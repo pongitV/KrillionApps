@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calculator</string>
+
+    <!-- Navigation & TopBar -->
+    <string name="tab_calculate">Calculate</string>
+    <string name="tab_graphs">Graphs</string>
+    <string name="tab_solver">Solver</string>
+    <string name="cd_history">History</string>
+    <string name="cd_backspace">Backspace</string>
+    <string name="cd_delete">Delete</string>
+    <string name="cd_clear">Clear</string>
+
+    <!-- Solver Upward Dropdown Modes -->
+    <string name="solver_derivative">Derivative</string>
+    <string name="solver_integral">Integral</string>
+    <string name="solver_differential">Differential (ODE)</string>
+    <string name="solver_series">Series</string>
+    <string name="solver_roots_limits">Roots &amp; Limits</string>
+    <string name="solver_mode_label">Mode: %1$s</string>
+
+    <!-- Calculate Tab -->
+    <string name="calc_scientific">Scientific</string>
+    <string name="calc_func_y_ode">y (ODE)</string>
+    <string name="calc_expression_placeholder">0</string>
+    <string name="calc_symbolic_saved">Function saved to history for Graphs &amp; Solver</string>
+    <string name="calc_invalid_expr">Invalid expression</string>
+
+    <!-- History Sheet / Picker -->
+    <string name="history_title">Calculation History</string>
+    <string name="history_clear_all">Clear all</string>
+    <string name="history_empty_title">No calculations yet</string>
+    <string name="history_empty_subtitle">Your solved expressions and f(x) functions will appear here.</string>
+    <string name="history_pick_title">Pick from History</string>
+
+    <!-- Graphs Tab -->
+    <string name="graphs_import_history">Import from history</string>
+    <string name="graphs_prompt_title">Plot a function f(x)</string>
+    <string name="graphs_prompt_subtitle">Enter a function in Calculate to plot it automatically, or import one from History.</string>
+    <string name="graphs_no_history_subtitle">Enter an equation in Calculate (e.g. x^2 - 4, sin(x)) to plot its graph automatically.</string>
+    <string name="graphs_go_calculate">Go to Calculate</string>
+    <string name="graphs_selected_eq">Equation: %1$s</string>
+    <string name="graphs_change_eq">Change</string>
+    <string name="graphs_zoom_in">Zoom in</string>
+    <string name="graphs_zoom_out">Zoom out</string>
+    <string name="graphs_reset_view">Reset view</string>
+    <string name="graphs_inspect_label">Inspect x = %1$s → y = %2$s</string>
+    <string name="graphs_constant_hint">Constant value y = %1$s</string>
+
+    <!-- Solver Tab -->
+    <string name="solver_expr_label">Expression f(x) or f(x, y)</string>
+    <string name="solver_expr_hint_deriv">e.g. x^3 + 2x^2 - 5x</string>
+    <string name="solver_expr_hint_ode">e.g. x + y or -2x*y</string>
+    <string name="solver_pick_history">From history</string>
+    <string name="solver_compute">Solve</string>
+    <string name="solver_save_to_history">Save to history</string>
+    <string name="solver_plot_graph">Plot</string>
+    <string name="solver_saved_toast">Saved to history</string>
+    <string name="solver_opt_short">opt</string>
+    <string name="solver_eval_x_optional">Evaluate at x₀ (optional)</string>
+    <string name="solver_deriv_symbolic">Symbolic f\'(x)</string>
+    <string name="solver_deriv_at_x">Value f\'(%1$s)</string>
+    <string name="solver_bound_a">Lower bound a</string>
+    <string name="solver_bound_b">Upper bound b</string>
+    <string name="solver_integral_symbolic">Indefinite ∫ f(x) dx</string>
+    <string name="solver_integral_numeric_only">Requires numerical integration</string>
+    <string name="solver_integral_definite">Definite ∫[%1$s, %2$s] f(x) dx</string>
+    <string name="solver_ode_subtitle">First-order ODE: dy/dx = f(x, y) via RK4</string>
+    <string name="solver_ode_x0">Initial x₀</string>
+    <string name="solver_ode_y0">Initial y₀</string>
+    <string name="solver_ode_target_x">Target x</string>
+    <string name="solver_ode_result">Solution y(%1$s)</string>
+    <string name="solver_ode_steps_title">RK4 Sample Points</string>
+    <string name="solver_series_taylor">Taylor Series</string>
+    <string name="solver_series_sum">Finite Sum ∑</string>
+    <string name="solver_series_center">Center a</string>
+    <string name="solver_series_order">Order n (0–8)</string>
+    <string name="solver_series_eval">Eval x (optional)</string>
+    <string name="solver_series_poly">Taylor Polynomial</string>
+    <string name="solver_series_approx">Approximation P(%1$s)</string>
+    <string name="solver_sum_start">Start k</string>
+    <string name="solver_sum_end">End k</string>
+    <string name="solver_sum_result">Sum ∑ f(k)</string>
+    <string name="solver_roots_min">Min x</string>
+    <string name="solver_roots_max">Max x</string>
+    <string name="solver_limit_a">Limit as x → a</string>
+    <string name="solver_roots_found">Real roots on [%1$s, %2$s]</string>
+    <string name="solver_no_roots">No real roots found in interval</string>
+    <string name="solver_limit_result">Limit x → %1$s</string>
+    <string name="solver_limit_sides">Left: %1$s  •  Right: %2$s</string>
+    <string name="solver_limit_dne">Does not exist / diverges</string>
+    <string name="solver_error_parse">Could not parse expression: %1$s</string>
+    <string name="solver_error_inputs">Check numeric parameters and try again.</string>
+
+    <!-- Settings Screen -->
+    <string name="pref_privacy_sub">Zero permissions • 100% offline</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="krillion_settings_title">Configurações</string>
+    <string name="krillion_cd_back">Voltar</string>
+    <string name="krillion_cd_settings">Configurações</string>
+    <string name="krillion_cd_switch_to_light">Mudar para tema claro</string>
+    <string name="krillion_cd_switch_to_dark">Mudar para tema escuro AMOLED</string>
+
+    <string name="krillion_section_appearance">Aparência</string>
+    <string name="krillion_pref_dynamic_color_title">Cores dinâmicas (Material You)</string>
+    <string name="krillion_pref_dynamic_color_on_sub">Mantém fundo AMOLED/Branco com destaque do sistema</string>
+    <string name="krillion_pref_dynamic_color_off_sub">Disponível apenas no Android 12 ou superior</string>
+    <string name="krillion_pref_language_title">Idioma</string>
+    <string name="krillion_dialog_language_title">Idioma do aplicativo</string>
+
+    <string name="krillion_section_about">Sobre</string>
+    <string name="krillion_pref_version_title">Versão</string>
+    <string name="krillion_pref_license_title">Licença</string>
+    <string name="krillion_pref_license_sub">GNU General Public License v3.0 (GPLv3)</string>
+    <string name="krillion_pref_privacy_title">Privacidade</string>
+    <string name="krillion_btn_close">Fechar</string>
+</resources>

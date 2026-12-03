@@ -5,10 +5,6 @@
     android:viewportWidth="72"
     android:viewportHeight="72">
 
-    <path
-        android:fillColor="#D95808"
-        android:pathData="M 0,0 H 72 V 72 H 0 Z" />
-
     <group
         android:translateX="-18"
         android:translateY="-18">

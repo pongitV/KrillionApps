@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Top-left: + centered at (40, 37) -->
+    <path
+        android:pathData="M 40,30.2 L 40,43.8 M 33.2,37 L 46.8,37"
+        android:strokeColor="#E65C0F"
+        android:strokeWidth="4.0"
+        android:strokeLineCap="round" />
+
+    <!-- Top-right: − centered at (70, 37) -->
+    <path
+        android:pathData="M 63.2,37 L 76.8,37"
+        android:strokeColor="#E65C0F"
+        android:strokeWidth="4.0"
+        android:strokeLineCap="round" />
+
+    <!-- Bottom-left: × centered at (40, 65) -->
+    <path
+        android:pathData="M 34.4,59.4 L 45.6,70.6 M 45.6,59.4 L 34.4,70.6"
+        android:strokeColor="#E65C0F"
+        android:strokeWidth="4.0"
+        android:strokeLineCap="round" />
+
+    <!-- Bottom-right: ÷ centered at (70, 65) -->
+    <path
+        android:pathData="M 63.2,65 L 76.8,65"
+        android:strokeColor="#E65C0F"
+        android:strokeWidth="4.0"
+        android:strokeLineCap="round" />
+
+    <path
+        android:fillColor="#E65C0F"
+        android:pathData="M 70,55.8 A 2.2,2.2 0 1,0 70,60.2 A 2.2,2.2 0 1,0 70,55.8 Z" />
+
+    <path
+        android:fillColor="#E65C0F"
+        android:pathData="M 70,69.8 A 2.2,2.2 0 1,0 70,74.2 A 2.2,2.2 0 1,0 70,69.8 Z" />
+
+</vector>

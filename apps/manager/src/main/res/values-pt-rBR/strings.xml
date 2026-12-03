@@ -5,10 +5,7 @@
     <!-- Navigation & TopBar -->
     <string name="tab_apps">Apps</string>
     <string name="tab_updates">Updates</string>
-    <string name="tab_settings">Configurações</string>
     <string name="cd_refresh_apps">Atualizar status dos apps</string>
-    <string name="cd_switch_to_light">Mudar para tema claro</string>
-    <string name="cd_switch_to_dark">Mudar para tema escuro AMOLED</string>
     <string name="cd_krillion_logo">Logo Krillion</string>
 
     <!-- Categories -->
@@ -63,19 +60,9 @@
     <string name="err_unknown">erro desconhecido</string>
 
     <!-- Settings Screen -->
-    <string name="section_appearance">Aparência</string>
-    <string name="pref_dynamic_color_title">Cores dinâmicas (Material You)</string>
-    <string name="pref_dynamic_color_on_sub">Mantém fundo AMOLED/Branco com destaque do sistema</string>
-    <string name="pref_dynamic_color_off_sub">Disponível apenas no Android 12 ou superior</string>
-    <string name="pref_language_title">Idioma</string>
     <string name="section_updates">Atualizações</string>
     <string name="pref_github_repo_title">Repositório no GitHub</string>
     <string name="pref_github_repo_unset">Não configurado (ex: pongitV/KrillionApps)</string>
-    <string name="section_about">Sobre</string>
-    <string name="pref_version_title">Versão</string>
-    <string name="pref_license_title">Licença</string>
-    <string name="pref_license_sub">GNU General Public License v3.0 (GPLv3)</string>
-    <string name="pref_privacy_title">Privacidade</string>
     <string name="pref_privacy_sub">Sem telemetria • Conecta apenas ao GitHub quando solicitado</string>
 
     <!-- Dialogs -->
@@ -83,7 +70,6 @@
     <string name="dialog_repo_desc">Informe o repositório no formato usuario/repositorio para consultar as Releases.</string>
     <string name="dialog_repo_label">usuario/repositorio</string>
     <string name="dialog_repo_hint">ex: pongitV/KrillionApps</string>
-    <string name="dialog_language_title">Idioma do aplicativo</string>
     <string name="btn_save">Salvar</string>
     <string name="btn_cancel">Cancelar</string>
     <string name="msg_repo_removed">Repositório removido</string>
@@ -93,57 +79,57 @@
     <string name="app_manager_name">Krillion Manager</string>
     <string name="app_manager_desc">Central do pack Krillion: versões instaladas, detalhes dos apps e atualizações via GitHub.</string>
 
-    <string name="app_music_name">Krillion Music</string>
+    <string name="app_music_name">Music</string>
     <string name="app_music_desc">Player de música local com suporte a codecs customizados (NDK/FFmpeg) e DSP.</string>
 
-    <string name="app_video_name">Krillion Video</string>
+    <string name="app_video_name">Video</string>
     <string name="app_video_desc">Player de vídeo offline com aceleração por hardware e legendas avançadas.</string>
 
-    <string name="app_gallery_name">Krillion Galeria</string>
+    <string name="app_gallery_name">Galeria</string>
     <string name="app_gallery_desc">Organizador e visualizador rápido de fotos e vídeos do dispositivo.</string>
 
-    <string name="app_camera_name">Krillion Câmera</string>
+    <string name="app_camera_name">Câmera</string>
     <string name="app_camera_desc">Câmera limpa e privada sem metadados extras ou telemetria.</string>
 
-    <string name="app_notes_name">Krillion Notas</string>
+    <string name="app_notes_name">Notas</string>
     <string name="app_notes_desc">Anotações rápidas em texto/Markdown armazenadas 100% localmente.</string>
 
-    <string name="app_messages_name">Krillion Mensagens</string>
+    <string name="app_messages_name">Mensagens</string>
     <string name="app_messages_desc">Cliente SMS/MMS leve e privado integrado ao sistema.</string>
 
-    <string name="app_phone_name">Krillion Telefone</string>
+    <string name="app_phone_name">Telefone</string>
     <string name="app_phone_desc">Discador, histórico de chamadas e suporte a Dual SIM.</string>
 
-    <string name="app_calendar_name">Krillion Calendário</string>
+    <string name="app_calendar_name">Calendário</string>
     <string name="app_calendar_desc">Agenda mensal/semanal local compatível com CalendarContract e DAVx⁵.</string>
 
-    <string name="app_clock_name">Krillion Relógio</string>
+    <string name="app_clock_name">Relógio</string>
     <string name="app_clock_desc">Alarmes, cronômetro, timer e relógio mundial.</string>
 
-    <string name="app_calculator_name">Krillion Calculadora</string>
+    <string name="app_calculator_name">Calculadora</string>
     <string name="app_calculator_desc">Calculadora simples e científica com histórico local.</string>
 
-    <string name="app_contacts_name">Krillion Contatos</string>
+    <string name="app_contacts_name">Contatos</string>
     <string name="app_contacts_desc">Lista telefônica integrada ao ContactsContract e exportação vCard.</string>
 
-    <string name="app_email_name">Krillion Email</string>
+    <string name="app_email_name">Email</string>
     <string name="app_email_desc">Cliente IMAP/SMTP direto sem servidores intermediários.</string>
 
-    <string name="app_files_name">Krillion Arquivos</string>
+    <string name="app_files_name">Arquivos</string>
     <string name="app_files_desc">Explorador de arquivos local com SAF, arquivos compactados e Shizuku opcional.</string>
 
-    <string name="app_freezer_name">Krillion App Freezer</string>
+    <string name="app_freezer_name">App Freezer</string>
     <string name="app_freezer_desc">Congelamento de apps em segundo plano via Shizuku ou Root.</string>
 
-    <string name="app_appmanager_name">Krillion App Manager</string>
+    <string name="app_appmanager_name">App Manager</string>
     <string name="app_appmanager_desc">Instalar, desinstalar e restaurar apps do sistema estilo Canta via Shizuku/Root.</string>
 
-    <string name="app_sysinfo_name">Krillion System Info</string>
+    <string name="app_sysinfo_name">System Info</string>
     <string name="app_sysinfo_desc">Diagnóstico completo de bateria, CPU, GPU, memória e sensores.</string>
 
-    <string name="app_tasks_name">Krillion Tarefas</string>
+    <string name="app_tasks_name">Tarefas</string>
     <string name="app_tasks_desc">Listas de tarefas offline com lembretes e widgets Jetpack Glance.</string>
 
-    <string name="app_weather_name">Krillion Clima</string>
+    <string name="app_weather_name">Clima</string>
     <string name="app_weather_desc">Previsão do tempo FOSS via Open-Meteo sem chave de API ou rastreamento.</string>
 </resources>

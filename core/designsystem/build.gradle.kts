@@ -24,6 +24,8 @@ android {
 dependencies {
     api(project(":core:common"))
     implementation(libs.androidx.core.ktx)
+    api(libs.androidx.activity.compose)
+    api(libs.androidx.lifecycle.runtime.compose)
 
     val composeBom = platform(libs.androidx.compose.bom)
     api(composeBom)

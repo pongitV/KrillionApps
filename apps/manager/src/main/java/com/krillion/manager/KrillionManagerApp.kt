@@ -2,11 +2,10 @@ package com.krillion.manager
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -27,31 +26,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,15 +49,12 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,25 +64,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.krillion.core.common.AppLanguage
-import com.krillion.core.common.ThemePreferences
+import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionEmptyState
+import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionPreferenceRow
 import com.krillion.core.designsystem.components.KrillionSectionHeader
-import com.krillion.core.designsystem.components.KrillionSwitchRow
+import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
-import com.krillion.core.designsystem.theme.ThemeToggleIconButton
-import com.krillion.core.designsystem.theme.ThemeWaterTransitionState
 import com.krillion.manager.data.GitHubRelease
 import com.krillion.manager.data.InstalledAppInfo
 import com.krillion.manager.data.InstalledAppsInspector
@@ -122,18 +105,11 @@ enum class ManagerTab(
         selectedIcon = Icons.Rounded.SystemUpdate,
         unselectedIcon = Icons.Outlined.SystemUpdate,
     ),
-    SETTINGS(
-        labelRes = R.string.tab_settings,
-        selectedIcon = Icons.Rounded.Settings,
-        unselectedIcon = Icons.Outlined.Settings,
-    ),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KrillionManagerApp(
-    waterState: ThemeWaterTransitionState,
-    themePreferences: ThemePreferences,
+    appState: KrillionAppState,
     githubRepo: String,
     selectedTab: ManagerTab,
     onSelectTab: (ManagerTab) -> Unit,
@@ -141,17 +117,15 @@ fun KrillionManagerApp(
     onSelectCategory: (AppCategory) -> Unit,
     selectedAppId: String?,
     onSelectAppId: (String?) -> Unit,
+    showSettingsScreen: Boolean,
+    onShowSettingsScreen: (Boolean) -> Unit,
     showRepoDialog: Boolean,
     onShowRepoDialog: (Boolean) -> Unit,
-    showLanguageDialog: Boolean,
-    onShowLanguageDialog: (Boolean) -> Unit,
     installedMap: Map<String, InstalledAppInfo>,
     updateResult: UpdateCheckResult,
     onRefreshInstalled: () -> Unit,
     onCheckUpdates: () -> Unit,
     onSaveGithubRepo: (String) -> Unit,
-    onDynamicColorChange: (Boolean) -> Unit,
-    onLanguageChange: (AppLanguage) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -169,107 +143,110 @@ fun KrillionManagerApp(
         KrillionAppCatalog.allApps.find { it.id == selectedAppId }
     }
 
+    BackHandler(enabled = showSettingsScreen) {
+        onShowSettingsScreen(false)
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        scrolledContainerColor = Color.Transparent,
-                    ),
-                    title = {
-                        Text(
-                            text = when (selectedTab) {
-                                ManagerTab.APPS -> appString(R.string.app_name)
-                                ManagerTab.UPDATES -> appString(R.string.tab_updates)
-                                ManagerTab.SETTINGS -> appString(R.string.tab_settings)
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+            KrillionTopAppBar(
+                title = when (selectedTab) {
+                    ManagerTab.APPS -> appString(R.string.app_name)
+                    ManagerTab.UPDATES -> appString(R.string.tab_updates)
+                },
+                showSettingsScreen = showSettingsScreen,
+                themeTransitionState = appState.themeTransitionState,
+                onOpenSettings = { onShowSettingsScreen(true) },
+                onBackFromSettings = { onShowSettingsScreen(false) },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            onRefreshInstalled()
+                            showMessage(appResources.getString(R.string.msg_apps_refreshed))
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = appString(R.string.cd_refresh_apps),
+                            tint = MaterialTheme.colorScheme.onSurface,
                         )
-                    },
-                    actions = {
-                        ThemeToggleIconButton(
-                            state = waterState,
-                            switchToLightDescription = appString(R.string.cd_switch_to_light),
-                            switchToDarkDescription = appString(R.string.cd_switch_to_dark),
-                        )
-                        IconButton(
-                            onClick = {
-                                onRefreshInstalled()
-                                showMessage(appResources.getString(R.string.msg_apps_refreshed))
-                            },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Refresh,
-                                contentDescription = appString(R.string.cd_refresh_apps),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    },
-                )
-            }
+                    }
+                },
+            )
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                ManagerTab.entries.forEach { tab ->
-                    val selected = tab == selectedTab
-                    val tabLabel = appString(tab.labelRes)
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { onSelectTab(tab) },
-                        icon = {
-                            Icon(
-                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                contentDescription = tabLabel,
-                            )
-                        },
-                        label = { Text(tabLabel) },
-                    )
+            if (!showSettingsScreen) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    ManagerTab.entries.forEach { tab ->
+                        val selected = tab == selectedTab
+                        val tabLabel = appString(tab.labelRes)
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { onSelectTab(tab) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = tabLabel,
+                                )
+                            },
+                            label = { Text(tabLabel) },
+                        )
+                    }
                 }
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        when (selectedTab) {
-            ManagerTab.APPS -> AppsCatalogScreen(
-                installedMap = installedMap,
-                selectedCategory = selectedCategory,
-                onSelectCategory = onSelectCategory,
-                onAppClick = { onSelectAppId(it.id) },
+        if (showSettingsScreen) {
+            KrillionSettingsScreen(
+                themePreferences = appState.themePreferences,
+                versionName = BuildConfig.VERSION_NAME,
+                privacySummary = appString(R.string.pref_privacy_sub),
+                onDynamicColorChange = appState.onDynamicColorChange,
+                onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
-            )
-
-            ManagerTab.UPDATES -> UpdatesScreen(
-                githubRepo = githubRepo,
-                updateResult = updateResult,
-                onCheckUpdates = onCheckUpdates,
-                onConfigureRepo = { onShowRepoDialog(true) },
-                onOpenUrl = { url ->
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            },
-                        )
-                    }.onFailure {
-                        showMessage(appResources.getString(R.string.msg_cannot_open_browser))
-                    }
+                extraSections = {
+                    KrillionSectionHeader(title = appString(R.string.section_updates))
+                    KrillionPreferenceRow(
+                        title = appString(R.string.pref_github_repo_title),
+                        subtitle = githubRepo.ifBlank { appString(R.string.pref_github_repo_unset) },
+                        icon = Icons.Outlined.SystemUpdate,
+                        onClick = { onShowRepoDialog(true) },
+                    )
                 },
-                modifier = Modifier.padding(innerPadding),
             )
+        } else {
+            when (selectedTab) {
+                ManagerTab.APPS -> AppsCatalogScreen(
+                    installedMap = installedMap,
+                    selectedCategory = selectedCategory,
+                    onSelectCategory = onSelectCategory,
+                    onAppClick = { onSelectAppId(it.id) },
+                    modifier = Modifier.padding(innerPadding),
+                )
 
-            ManagerTab.SETTINGS -> SettingsScreen(
-                themePreferences = themePreferences,
-                githubRepo = githubRepo,
-                onDynamicColorChange = onDynamicColorChange,
-                onEditLanguage = { onShowLanguageDialog(true) },
-                onEditGithubRepo = { onShowRepoDialog(true) },
-                modifier = Modifier.padding(innerPadding),
-            )
+                ManagerTab.UPDATES -> UpdatesScreen(
+                    githubRepo = githubRepo,
+                    updateResult = updateResult,
+                    onCheckUpdates = onCheckUpdates,
+                    onConfigureRepo = { onShowRepoDialog(true) },
+                    onOpenUrl = { url ->
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                },
+                            )
+                        }.onFailure {
+                            showMessage(appResources.getString(R.string.msg_cannot_open_browser))
+                        }
+                    },
+                    modifier = Modifier.padding(innerPadding),
+                )
+            }
         }
     }
 
@@ -304,17 +281,6 @@ fun KrillionManagerApp(
                         appResources.getString(R.string.msg_repo_saved, newRepo)
                     },
                 )
-            },
-        )
-    }
-
-    if (showLanguageDialog) {
-        LanguageDialog(
-            currentLanguage = themePreferences.language,
-            onDismiss = { onShowLanguageDialog(false) },
-            onSelectLanguage = { lang ->
-                onLanguageChange(lang)
-                onShowLanguageDialog(false)
             },
         )
     }
@@ -739,7 +705,7 @@ private fun UpdatesScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    CircularProgressIndicator()
+                    KrillionLoadingSpinner(size = 48.dp)
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = appString(R.string.updates_loading),
@@ -865,85 +831,6 @@ private fun ReleaseCard(
 }
 
 @Composable
-private fun SettingsScreen(
-    themePreferences: ThemePreferences,
-    githubRepo: String,
-    onDynamicColorChange: (Boolean) -> Unit,
-    onEditLanguage: () -> Unit,
-    onEditGithubRepo: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 24.dp),
-    ) {
-        KrillionSectionHeader(title = appString(R.string.section_appearance))
-
-        KrillionSwitchRow(
-            title = appString(R.string.pref_dynamic_color_title),
-            subtitle = appString(
-                if (supportsDynamicColor) {
-                    R.string.pref_dynamic_color_on_sub
-                } else {
-                    R.string.pref_dynamic_color_off_sub
-                },
-            ),
-            icon = Icons.Outlined.Palette,
-            checked = themePreferences.dynamicColor && supportsDynamicColor,
-            onCheckedChange = onDynamicColorChange,
-            enabled = supportsDynamicColor,
-        )
-
-        KrillionPreferenceRow(
-            title = appString(R.string.pref_language_title),
-            subtitle = themePreferences.language.displayName,
-            icon = Icons.Outlined.Language,
-            onClick = onEditLanguage,
-        )
-
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-        KrillionSectionHeader(title = appString(R.string.section_updates))
-
-        KrillionPreferenceRow(
-            title = appString(R.string.pref_github_repo_title),
-            subtitle = githubRepo.ifBlank { appString(R.string.pref_github_repo_unset) },
-            icon = Icons.Outlined.SystemUpdate,
-            onClick = onEditGithubRepo,
-        )
-
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-        KrillionSectionHeader(title = appString(R.string.section_about))
-
-        KrillionPreferenceRow(
-            title = appString(R.string.pref_version_title),
-            subtitle = BuildConfig.VERSION_NAME,
-            icon = Icons.Outlined.Info,
-            onClick = {},
-        )
-
-        KrillionPreferenceRow(
-            title = appString(R.string.pref_license_title),
-            subtitle = appString(R.string.pref_license_sub),
-            icon = Icons.Outlined.Description,
-            onClick = {},
-        )
-
-        KrillionPreferenceRow(
-            title = appString(R.string.pref_privacy_title),
-            subtitle = appString(R.string.pref_privacy_sub),
-            icon = Icons.Outlined.Lock,
-            onClick = {},
-        )
-    }
-}
-
-@Composable
 private fun GitHubRepoDialog(
     currentRepo: String,
     onDismiss: () -> Unit,
@@ -978,49 +865,6 @@ private fun GitHubRepoDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(appString(R.string.btn_cancel))
-            }
-        },
-    )
-}
-
-@Composable
-private fun LanguageDialog(
-    currentLanguage: AppLanguage,
-    onDismiss: () -> Unit,
-    onSelectLanguage: (AppLanguage) -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(appString(R.string.dialog_language_title)) },
-        text = {
-            Column {
-                AppLanguage.entries.forEach { language ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(
-                                role = Role.RadioButton,
-                                onClick = { onSelectLanguage(language) },
-                            )
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = language == currentLanguage,
-                            onClick = null,
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = language.displayName,
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
             TextButton(onClick = onDismiss) {
                 Text(appString(R.string.btn_cancel))
             }

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calculadora</string>
+
+    <!-- Navigation & TopBar -->
+    <string name="tab_calculate">Contas</string>
+    <string name="tab_graphs">Gráficos</string>
+    <string name="tab_solver">Soluções</string>
+    <string name="cd_history">Histórico</string>
+    <string name="cd_backspace">Apagar</string>
+    <string name="cd_delete">Excluir</string>
+    <string name="cd_clear">Limpar</string>
+
+    <!-- Solver Upward Dropdown Modes -->
+    <string name="solver_derivative">Derivada</string>
+    <string name="solver_integral">Integral</string>
+    <string name="solver_differential">Diferencial (EDO)</string>
+    <string name="solver_series">Séries</string>
+    <string name="solver_roots_limits">Raízes e Limites</string>
+    <string name="solver_mode_label">Modo: %1$s</string>
+
+    <!-- Calculate Tab -->
+    <string name="calc_scientific">Científica</string>
+    <string name="calc_expression_placeholder">0</string>
+    <string name="calc_symbolic_saved">Função salva no histórico para Gráficos e Soluções</string>
+    <string name="calc_invalid_expr">Expressão inválida</string>
+
+    <!-- History Sheet / Picker -->
+    <string name="history_title">Histórico de Contas</string>
+    <string name="history_clear_all">Limpar tudo</string>
+    <string name="history_empty_title">Nenhuma conta ainda</string>
+    <string name="history_empty_subtitle">Suas contas resolvidas e funções f(x) aparecerão aqui.</string>
+    <string name="history_pick_title">Escolher do Histórico</string>
+
+    <!-- Graphs Tab -->
+    <string name="graphs_import_history">Importar do histórico</string>
+    <string name="graphs_prompt_title">Gerar gráfico f(x)</string>
+    <string name="graphs_prompt_subtitle">Digite uma conta na aba Contas para gerar o gráfico automaticamente, ou importe do Histórico.</string>
+    <string name="graphs_no_history_subtitle">Digite uma equação na aba Contas (ex: x^2 - 4, sin(x)) para gerar o gráfico automaticamente.</string>
+    <string name="graphs_go_calculate">Ir para Contas</string>
+    <string name="graphs_selected_eq">Equação: %1$s</string>
+    <string name="graphs_change_eq">Trocar</string>
+    <string name="graphs_zoom_in">Aumentar zoom</string>
+    <string name="graphs_zoom_out">Diminuir zoom</string>
+    <string name="graphs_reset_view">Resetar visão</string>
+    <string name="graphs_inspect_label">Inspecionar x = %1$s → y = %2$s</string>
+    <string name="graphs_constant_hint">Valor constante y = %1$s</string>
+
+    <!-- Solver Tab -->
+    <string name="solver_expr_label">Expressão f(x) ou f(x, y)</string>
+    <string name="solver_expr_hint_deriv">ex: x^3 + 2x^2 - 5x</string>
+    <string name="solver_expr_hint_ode">ex: x + y ou -2x*y</string>
+    <string name="solver_pick_history">Do histórico</string>
+    <string name="solver_compute">Calcular</string>
+    <string name="solver_save_to_history">Salvar no histórico</string>
+    <string name="solver_plot_graph">Gráfico</string>
+    <string name="solver_saved_toast">Salvo no histórico</string>
+    <string name="solver_eval_x_optional">Avaliar em x₀ (opcional)</string>
+    <string name="solver_deriv_symbolic">Derivada simbólica f\'(x)</string>
+    <string name="solver_deriv_at_x">Valor f\'(%1$s)</string>
+    <string name="solver_bound_a">Limite inferior a</string>
+    <string name="solver_bound_b">Limite superior b</string>
+    <string name="solver_integral_symbolic">Indefinida ∫ f(x) dx</string>
+    <string name="solver_integral_numeric_only">Requer integração numérica</string>
+    <string name="solver_integral_definite">Definida ∫[%1$s, %2$s] f(x) dx</string>
+    <string name="solver_ode_subtitle">EDO de 1ª ordem: dy/dx = f(x, y) via RK4</string>
+    <string name="solver_ode_x0">x₀ inicial</string>
+    <string name="solver_ode_y0">y₀ inicial</string>
+    <string name="solver_ode_target_x">x alvo</string>
+    <string name="solver_ode_result">Solução y(%1$s)</string>
+    <string name="solver_ode_steps_title">Pontos amostrados (RK4)</string>
+    <string name="solver_series_taylor">Série de Taylor</string>
+    <string name="solver_series_sum">Somatório ∑</string>
+    <string name="solver_series_center">Centro a</string>
+    <string name="solver_series_order">Ordem n (0–8)</string>
+    <string name="solver_series_eval">Avaliar x (opcional)</string>
+    <string name="solver_series_poly">Polinômio de Taylor</string>
+    <string name="solver_series_approx">Aproximação P(%1$s)</string>
+    <string name="solver_sum_start">Início k</string>
+    <string name="solver_sum_end">Fim k</string>
+    <string name="solver_sum_result">Somatório ∑ f(k)</string>
+    <string name="solver_roots_min">x mínimo</string>
+    <string name="solver_roots_max">x máximo</string>
+    <string name="solver_limit_a">Limite com x → a</string>
+    <string name="solver_roots_found">Raízes reais em [%1$s, %2$s]</string>
+    <string name="solver_no_roots">Nenhuma raiz real encontrada no intervalo</string>
+    <string name="solver_limit_result">Limite x → %1$s</string>
+    <string name="solver_limit_sides">Esquerda: %1$s  •  Direita: %2$s</string>
+    <string name="solver_limit_dne">Não existe / diverge</string>
+    <string name="solver_error_parse">Erro na expressão: %1$s</string>
+    <string name="solver_error_inputs">Verifique os parâmetros numéricos e tente novamente.</string>
+
+    <!-- Settings Screen -->
+    <string name="pref_privacy_sub">Zero permissões • 100% offline</string>
+</resources>

@@ -1,6 +1,7 @@
 package com.krillion.core.common
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -52,6 +53,7 @@ class ThemePreferencesRepository(
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
+        cacheThemeModeSync(context, mode)
         context.themeDataStore.edit { prefs ->
             prefs[Keys.THEME_MODE] = mode.name
         }
@@ -66,6 +68,24 @@ class ThemePreferencesRepository(
     suspend fun setLanguage(language: AppLanguage) {
         context.themeDataStore.edit { prefs ->
             prefs[Keys.LANGUAGE] = language.tag
+        }
+    }
+
+    companion object {
+        private const val SYNC_PREFS_NAME = "krillion_theme_sync"
+        private const val KEY_IS_DARK = "is_dark_theme"
+
+        fun isDarkThemeSync(context: Context): Boolean =
+            context.applicationContext
+                .getSharedPreferences(SYNC_PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_IS_DARK, true)
+
+        fun cacheThemeModeSync(context: Context, mode: ThemeMode) {
+            context.applicationContext
+                .getSharedPreferences(SYNC_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit {
+                    putBoolean(KEY_IS_DARK, mode == ThemeMode.DARK)
+                }
         }
     }
 }
