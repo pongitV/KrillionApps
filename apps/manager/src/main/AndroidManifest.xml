@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Optional GitHub Releases update check only -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Explicit package visibility for all Krillion suite apps on Android 11+ -->
+    <queries>
+        <package android:name="com.krillion.music" />
+        <package android:name="com.krillion.video" />
+        <package android:name="com.krillion.gallery" />
+        <package android:name="com.krillion.camera" />
+        <package android:name="com.krillion.notes" />
+        <package android:name="com.krillion.messages" />
+        <package android:name="com.krillion.phone" />
+        <package android:name="com.krillion.calendar" />
+        <package android:name="com.krillion.clock" />
+        <package android:name="com.krillion.calculator" />
+        <package android:name="com.krillion.contacts" />
+        <package android:name="com.krillion.email" />
+        <package android:name="com.krillion.files" />
+        <package android:name="com.krillion.freezer" />
+        <package android:name="com.krillion.appmanager" />
+        <package android:name="com.krillion.sysinfo" />
+        <package android:name="com.krillion.tasks" />
+        <package android:name="com.krillion.weather" />
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Krillion">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

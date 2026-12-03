@@ -1,0 +1,85 @@
+package com.krillion.core.designsystem.theme
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Build
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import com.krillion.core.common.ThemeMode
+
+val LocalKrillionIsDark = compositionLocalOf { true }
+
+/**
+ * Shared Material 3 theme for all Krillion apps.
+ * - Dark mode uses pure AMOLED Black (`#000000`).
+ * - Light mode uses pure White (`#FFFFFF`).
+ */
+@Composable
+fun KrillionTheme(
+    themeMode: ThemeMode = ThemeMode.DARK,
+    dynamicColor: Boolean = false,
+    applySystemBars: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    KrillionTheme(
+        isDarkTheme = themeMode == ThemeMode.DARK,
+        dynamicColor = dynamicColor,
+        applySystemBars = applySystemBars,
+        content = content,
+    )
+}
+
+@Composable
+fun KrillionTheme(
+    isDarkTheme: Boolean,
+    dynamicColor: Boolean = false,
+    applySystemBars: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    val baseScheme = when {
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            if (isDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        isDarkTheme -> KrillionDarkColorScheme
+        else -> KrillionLightColorScheme
+    }
+
+    val colorScheme = if (isDarkTheme) {
+        baseScheme.toAmoledColorScheme()
+    } else {
+        baseScheme.toPureWhiteColorScheme()
+    }
+
+    val view = LocalView.current
+    if (applySystemBars && !view.isInEditMode) {
+        SideEffect {
+            val window = context.findActivity()?.window ?: return@SideEffect
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.isAppearanceLightStatusBars = !isDarkTheme
+            insetsController.isAppearanceLightNavigationBars = !isDarkTheme
+        }
+    }
+
+    CompositionLocalProvider(LocalKrillionIsDark provides isDarkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            content = content,
+        )
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}

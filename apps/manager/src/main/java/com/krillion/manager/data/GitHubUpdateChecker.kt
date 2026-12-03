@@ -1,0 +1,144 @@
+package com.krillion.manager.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import java.net.HttpURLConnection
+import java.net.URL
+
+private val Context.managerDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "krillion_manager_prefs",
+)
+
+const val DEFAULT_GITHUB_REPO = "pongitV/KrillionApps"
+
+class ManagerPreferencesRepository(
+    private val context: Context,
+) {
+    private object Keys {
+        val GITHUB_REPO = stringPreferencesKey("github_repo")
+    }
+
+    val githubRepo: Flow<String> = context.managerDataStore.data.map { prefs ->
+        prefs[Keys.GITHUB_REPO] ?: DEFAULT_GITHUB_REPO
+    }
+
+    suspend fun setGithubRepo(repoSlug: String) {
+        context.managerDataStore.edit { prefs ->
+            prefs[Keys.GITHUB_REPO] = repoSlug.trim()
+        }
+    }
+}
+
+data class GitHubReleaseAsset(
+    val name: String,
+    val downloadUrl: String,
+    val sizeBytes: Long,
+)
+
+data class GitHubRelease(
+    val tagName: String,
+    val title: String,
+    val publishedAt: String,
+    val htmlUrl: String,
+    val isPrerelease: Boolean,
+    val apkAssets: List<GitHubReleaseAsset>,
+)
+
+sealed interface UpdateError {
+    data object InvalidFormat : UpdateError
+    data class NotFound(val repoSlug: String) : UpdateError
+    data class HttpError(val code: Int) : UpdateError
+    data class NetworkError(val detail: String?) : UpdateError
+}
+
+sealed interface UpdateCheckResult {
+    data object Idle : UpdateCheckResult
+    data object Loading : UpdateCheckResult
+    data object RepoNotConfigured : UpdateCheckResult
+    data class Success(val releases: List<GitHubRelease>) : UpdateCheckResult
+    data class Error(val error: UpdateError) : UpdateCheckResult
+}
+
+object GitHubUpdateChecker {
+
+    private val REPO_REGEX = Regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+
+    fun isValidRepoSlug(slug: String): Boolean = REPO_REGEX.matches(slug.trim())
+
+    suspend fun checkReleases(repoSlug: String): UpdateCheckResult = withContext(Dispatchers.IO) {
+        val cleanSlug = repoSlug.trim()
+        if (cleanSlug.isEmpty()) {
+            return@withContext UpdateCheckResult.RepoNotConfigured
+        }
+        if (!isValidRepoSlug(cleanSlug)) {
+            return@withContext UpdateCheckResult.Error(UpdateError.InvalidFormat)
+        }
+
+        val url = URL("https://api.github.com/repos/$cleanSlug/releases?per_page=10")
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 10_000
+            readTimeout = 10_000
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("User-Agent", "KrillionManager/0.1.0")
+        }
+
+        try {
+            val code = connection.responseCode
+            if (code == HttpURLConnection.HTTP_NOT_FOUND) {
+                return@withContext UpdateCheckResult.Error(UpdateError.NotFound(cleanSlug))
+            }
+            if (code !in 200..299) {
+                return@withContext UpdateCheckResult.Error(UpdateError.HttpError(code))
+            }
+
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val jsonArray = JSONArray(body)
+            val releases = buildList {
+                for (i in 0 until jsonArray.length()) {
+                    val obj = jsonArray.getJSONObject(i)
+                    val assetsJson = obj.optJSONArray("assets") ?: JSONArray()
+                    val apkAssets = buildList {
+                        for (j in 0 until assetsJson.length()) {
+                            val asset = assetsJson.getJSONObject(j)
+                            val name = asset.optString("name")
+                            if (name.endsWith(".apk", ignoreCase = true)) {
+                                add(
+                                    GitHubReleaseAsset(
+                                        name = name,
+                                        downloadUrl = asset.optString("browser_download_url"),
+                                        sizeBytes = asset.optLong("size", 0L),
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                    add(
+                        GitHubRelease(
+                            tagName = obj.optString("tag_name"),
+                            title = obj.optString("name").ifBlank { obj.optString("tag_name") },
+                            publishedAt = obj.optString("published_at").take(10),
+                            htmlUrl = obj.optString("html_url"),
+                            isPrerelease = obj.optBoolean("prerelease", false),
+                            apkAssets = apkAssets,
+                        ),
+                    )
+                }
+            }
+            UpdateCheckResult.Success(releases)
+        } catch (e: Exception) {
+            UpdateCheckResult.Error(UpdateError.NetworkError(e.localizedMessage))
+        } finally {
+            connection.disconnect()
+        }
+    }
+}

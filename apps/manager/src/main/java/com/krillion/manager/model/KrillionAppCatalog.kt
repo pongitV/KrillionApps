@@ -1,0 +1,208 @@
+package com.krillion.manager.model
+
+import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AcUnit
+import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.CheckCircleOutline
+import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.krillion.manager.R
+
+enum class AppCategory(@param:StringRes val labelRes: Int) {
+    ALL(R.string.cat_all),
+    MANAGER(R.string.cat_manager),
+    MEDIA(R.string.cat_media),
+    COMMUNICATION(R.string.cat_communication),
+    SYSTEM(R.string.cat_system),
+    UTIL(R.string.cat_util),
+}
+
+data class KrillionAppSpec(
+    val id: String,
+    @param:StringRes val nameRes: Int,
+    val packageName: String,
+    val category: AppCategory,
+    @param:StringRes val descriptionRes: Int,
+    val icon: ImageVector,
+    val requiresNetwork: Boolean = false,
+)
+
+object KrillionAppCatalog {
+    val allApps: List<KrillionAppSpec> = listOf(
+        KrillionAppSpec(
+            id = "manager",
+            nameRes = R.string.app_manager_name,
+            packageName = "com.krillion.manager",
+            category = AppCategory.MANAGER,
+            descriptionRes = R.string.app_manager_desc,
+            icon = Icons.Outlined.SystemUpdate,
+            requiresNetwork = true,
+        ),
+        // Media
+        KrillionAppSpec(
+            id = "music",
+            nameRes = R.string.app_music_name,
+            packageName = "com.krillion.music",
+            category = AppCategory.MEDIA,
+            descriptionRes = R.string.app_music_desc,
+            icon = Icons.Outlined.MusicNote,
+        ),
+        KrillionAppSpec(
+            id = "video",
+            nameRes = R.string.app_video_name,
+            packageName = "com.krillion.video",
+            category = AppCategory.MEDIA,
+            descriptionRes = R.string.app_video_desc,
+            icon = Icons.Outlined.PlayCircle,
+        ),
+        KrillionAppSpec(
+            id = "gallery",
+            nameRes = R.string.app_gallery_name,
+            packageName = "com.krillion.gallery",
+            category = AppCategory.MEDIA,
+            descriptionRes = R.string.app_gallery_desc,
+            icon = Icons.Outlined.PhotoLibrary,
+        ),
+        KrillionAppSpec(
+            id = "camera",
+            nameRes = R.string.app_camera_name,
+            packageName = "com.krillion.camera",
+            category = AppCategory.MEDIA,
+            descriptionRes = R.string.app_camera_desc,
+            icon = Icons.Outlined.CameraAlt,
+        ),
+        KrillionAppSpec(
+            id = "notes",
+            nameRes = R.string.app_notes_name,
+            packageName = "com.krillion.notes",
+            category = AppCategory.MEDIA,
+            descriptionRes = R.string.app_notes_desc,
+            icon = Icons.Outlined.Description,
+        ),
+        // Communication
+        KrillionAppSpec(
+            id = "messages",
+            nameRes = R.string.app_messages_name,
+            packageName = "com.krillion.messages",
+            category = AppCategory.COMMUNICATION,
+            descriptionRes = R.string.app_messages_desc,
+            icon = Icons.Outlined.Sms,
+        ),
+        KrillionAppSpec(
+            id = "phone",
+            nameRes = R.string.app_phone_name,
+            packageName = "com.krillion.phone",
+            category = AppCategory.COMMUNICATION,
+            descriptionRes = R.string.app_phone_desc,
+            icon = Icons.Outlined.Call,
+        ),
+        KrillionAppSpec(
+            id = "calendar",
+            nameRes = R.string.app_calendar_name,
+            packageName = "com.krillion.calendar",
+            category = AppCategory.COMMUNICATION,
+            descriptionRes = R.string.app_calendar_desc,
+            icon = Icons.Outlined.CalendarMonth,
+        ),
+        KrillionAppSpec(
+            id = "clock",
+            nameRes = R.string.app_clock_name,
+            packageName = "com.krillion.clock",
+            category = AppCategory.COMMUNICATION,
+            descriptionRes = R.string.app_clock_desc,
+            icon = Icons.Outlined.AccessTime,
+        ),
+        KrillionAppSpec(
+            id = "calculator",
+            nameRes = R.string.app_calculator_name,
+            packageName = "com.krillion.calculator",
+            category = AppCategory.COMMUNICATION,
+            descriptionRes = R.string.app_calculator_desc,
+            icon = Icons.Outlined.Calculate,
+        ),
+        KrillionAppSpec(
+            id = "contacts",
+            nameRes = R.string.app_contacts_name,
+            packageName = "com.krillion.contacts",
+            category = AppCategory.COMMUNICATION,
+            descriptionRes = R.string.app_contacts_desc,
+            icon = Icons.Outlined.Contacts,
+        ),
+        KrillionAppSpec(
+            id = "email",
+            nameRes = R.string.app_email_name,
+            packageName = "com.krillion.email",
+            category = AppCategory.COMMUNICATION,
+            descriptionRes = R.string.app_email_desc,
+            icon = Icons.Outlined.Email,
+            requiresNetwork = true,
+        ),
+        // System
+        KrillionAppSpec(
+            id = "files",
+            nameRes = R.string.app_files_name,
+            packageName = "com.krillion.files",
+            category = AppCategory.SYSTEM,
+            descriptionRes = R.string.app_files_desc,
+            icon = Icons.Outlined.Folder,
+        ),
+        KrillionAppSpec(
+            id = "freezer",
+            nameRes = R.string.app_freezer_name,
+            packageName = "com.krillion.freezer",
+            category = AppCategory.SYSTEM,
+            descriptionRes = R.string.app_freezer_desc,
+            icon = Icons.Outlined.AcUnit,
+        ),
+        KrillionAppSpec(
+            id = "appmanager",
+            nameRes = R.string.app_appmanager_name,
+            packageName = "com.krillion.appmanager",
+            category = AppCategory.SYSTEM,
+            descriptionRes = R.string.app_appmanager_desc,
+            icon = Icons.Outlined.Apps,
+        ),
+        KrillionAppSpec(
+            id = "sysinfo",
+            nameRes = R.string.app_sysinfo_name,
+            packageName = "com.krillion.sysinfo",
+            category = AppCategory.SYSTEM,
+            descriptionRes = R.string.app_sysinfo_desc,
+            icon = Icons.Outlined.Info,
+        ),
+        // Util
+        KrillionAppSpec(
+            id = "tasks",
+            nameRes = R.string.app_tasks_name,
+            packageName = "com.krillion.tasks",
+            category = AppCategory.UTIL,
+            descriptionRes = R.string.app_tasks_desc,
+            icon = Icons.Outlined.CheckCircleOutline,
+        ),
+        KrillionAppSpec(
+            id = "weather",
+            nameRes = R.string.app_weather_name,
+            packageName = "com.krillion.weather",
+            category = AppCategory.UTIL,
+            descriptionRes = R.string.app_weather_desc,
+            icon = Icons.Outlined.WbSunny,
+            requiresNetwork = true,
+        ),
+    )
+}
