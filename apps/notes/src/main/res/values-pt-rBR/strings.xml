@@ -22,7 +22,7 @@
     <!-- Sort Options -->
     <string name="sort_updated">Última modificação</string>
     <string name="sort_created">Data de criação</string>
-    <string name="sort_title">Título (A–Z)</string>
+    <string name="sort_title">Título (A-Z)</string>
 
     <!-- Library & Filters -->
     <string name="search_hint">Buscar notas, tags, checklists…</string>
@@ -51,7 +51,7 @@
     <string name="btn_restore">Restaurar</string>
     <string name="btn_delete_forever">Excluir para sempre</string>
     <string name="note_untitled">Nota sem título</string>
-    <string name="note_locked_preview">Nota protegida — toque para desbloquear</string>
+    <string name="note_locked_preview">Nota protegida - toque para desbloquear</string>
     <string name="note_sketch_badge">Desenho</string>
     <string name="note_photos_badge">%1$d foto(s)</string>
 

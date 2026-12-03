@@ -4,6 +4,8 @@
 
 # Krillion Manager
 
+<p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
+
 Hub central do pack para acompanhar versões instaladas, baixar/instalar releases e gerenciar backups locais de APKs.
 
 </div>

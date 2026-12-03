@@ -21,8 +21,8 @@
     <string name="empty_alarms_sub">Tap + to add an offline recurring or one-time alarm.</string>
     <string name="dialog_new_alarm">New Alarm</string>
     <string name="dialog_edit_alarm">Edit Alarm</string>
-    <string name="field_hour">Hour (0–23)</string>
-    <string name="field_minute">Minute (0–59)</string>
+    <string name="field_hour">Hour (0-23)</string>
+    <string name="field_minute">Minute (0-59)</string>
     <string name="field_label">Label</string>
     <string name="field_repeat_days">Repeat</string>
     <string name="alarm_next_in">Next in %1$s</string>

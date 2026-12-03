@@ -92,11 +92,11 @@ object CalendarEngine {
     }
 
     /**
-     * Formata intervalo de horário (`09:00 – 10:00` ou rótulo passado para dia inteiro).
+     * Formata intervalo de horário (`09:00 - 10:00` ou rótulo passado para dia inteiro).
      */
     fun formatTimeRange(event: CalendarEvent, allDayLabel: String): String {
         if (event.allDay) return allDayLabel
-        return "${formatMinutes(event.startMinute)} – ${formatMinutes(event.endMinute)}"
+        return "${formatMinutes(event.startMinute)} - ${formatMinutes(event.endMinute)}"
     }
 
     fun formatMinutes(totalMinutes: Int): String {

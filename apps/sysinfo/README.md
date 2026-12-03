@@ -4,6 +4,8 @@
 
 # Krillion System Info
 
+<p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
+
 Monitor local de hardware, memória, bateria e sensores **100% offline** e sem permissões de rede.
 
 </div>

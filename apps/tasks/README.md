@@ -4,6 +4,8 @@
 
 # Krillion Tasks
 
+<p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
+
 Gerenciador de tarefas e subtarefas **100% offline** com recorrência, listas e widget nativo na tela inicial.
 
 </div>

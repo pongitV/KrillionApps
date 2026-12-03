@@ -47,7 +47,7 @@ apps/<nome>/
 
 ---
 
-## 3. Gradle (`build.gradle.kts`) — AGP 9.1.0 Built-in Kotlin
+## 3. Gradle (`build.gradle.kts`) - AGP 9.1.0 Built-in Kotlin
 
 > **Importante:** Nunca aplicar `org.jetbrains.kotlin.android` (o AGP 9 já embute Kotlin).
 

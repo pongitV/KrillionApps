@@ -4,6 +4,8 @@
 
 # KrillionApps
 
+<p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
+
 Pack de aplicativos Android **100% FOSS**, privados, modulares e sem telemetria sob licença **GNU GPLv3**.
 
 Todos os apps compartilham o mesmo design system (**AMOLED preto puro** com laranja camarão `#FF6D1A` e **claro branco puro** com cinza `#5A5E66`, transição líquida Lua/Sol, ícones adaptativos dinâmicos + camada `<monochrome>` para Ícones com Tema do Android 13+, animação padrão de carregamento do camarão, tela dedicada de Configurações e suporte a **English (US)** e **Português (Brasil)**).
@@ -46,7 +48,7 @@ Todos os apps compartilham o mesmo design system (**AMOLED preto puro** com lara
 ---
 
 <details>
-<summary><strong>Roadmap — próximos apps planejados do pack (12)</strong></summary>
+<summary><strong>Roadmap - próximos apps planejados do pack (12)</strong></summary>
 
 | Categoria | Apps |
 | :--- | :--- |

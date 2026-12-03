@@ -358,7 +358,7 @@ private fun HardwareTab(
     val c = report.cpu
     val d = report.display
     val freqText = if (c.minFreqKhz != null && c.maxFreqKhz != null) {
-        "${c.minFreqKhz / 1000} – ${c.maxFreqKhz / 1000} MHz"
+        "${c.minFreqKhz / 1000} - ${c.maxFreqKhz / 1000} MHz"
     } else {
         "-"
     }

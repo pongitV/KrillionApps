@@ -63,7 +63,7 @@ class CalendarEngineTest {
 
         val md = CalendarEngine.toMarkdown(event)
         assertTrue(md.contains("# Team Sync"))
-        assertTrue(md.contains("10:00 – 11:00"))
+        assertTrue(md.contains("10:00 - 11:00"))
         assertTrue(md.contains("Room B"))
     }
 

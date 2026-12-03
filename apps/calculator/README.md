@@ -4,6 +4,8 @@
 
 # Krillion Calculator
 
+<p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
+
 Calculadora científica, plotadora de gráficos e solucionadora simbólica/numérica **100% offline**.
 
 </div>

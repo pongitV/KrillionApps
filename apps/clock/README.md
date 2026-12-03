@@ -4,6 +4,8 @@
 
 # Krillion Clock
 
+<p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
+
 Relógio analógico e digital, fusos mundiais, alarmes, múltiplos timers e cronômetro **100% offline**.
 
 </div>

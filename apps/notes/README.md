@@ -4,6 +4,8 @@
 
 # Krillion Notes
 
+<p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
+
 Bloco de notas completo **100% offline** e sem telemetria com Markdown, checklists, desenho vetorial, pastas e PIN.
 
 </div>

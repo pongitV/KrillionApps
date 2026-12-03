@@ -100,7 +100,7 @@ object SysInfoFormatter {
         """.trimIndent()
 
         return KrillionShareHelper.formatMarkdownDocument(
-            title = "System Info — ${o.manufacturer} ${o.model}",
+            title = "System Info - ${o.manufacturer} ${o.model}",
             sections = listOf(
                 "Device" to overviewText,
                 "Memory & Storage" to ramStorageText,

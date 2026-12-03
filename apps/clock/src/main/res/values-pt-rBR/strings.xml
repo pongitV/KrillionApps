@@ -21,8 +21,8 @@
     <string name="empty_alarms_sub">Toque em + para criar um alarme local único ou recorrente.</string>
     <string name="dialog_new_alarm">Novo Alarme</string>
     <string name="dialog_edit_alarm">Editar Alarme</string>
-    <string name="field_hour">Hora (0–23)</string>
-    <string name="field_minute">Minuto (0–59)</string>
+    <string name="field_hour">Hora (0-23)</string>
+    <string name="field_minute">Minuto (0-59)</string>
     <string name="field_label">Rótulo</string>
     <string name="field_repeat_days">Repetir</string>
     <string name="alarm_next_in">Próximo em %1$s</string>

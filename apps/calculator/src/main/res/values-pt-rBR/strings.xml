@@ -72,7 +72,7 @@
     <string name="solver_series_taylor">Série de Taylor</string>
     <string name="solver_series_sum">Somatório ∑</string>
     <string name="solver_series_center">Centro a</string>
-    <string name="solver_series_order">Ordem n (0–8)</string>
+    <string name="solver_series_order">Ordem n (0-8)</string>
     <string name="solver_series_eval">Avaliar x (opcional)</string>
     <string name="solver_series_poly">Polinômio de Taylor</string>
     <string name="solver_series_approx">Aproximação P(%1$s)</string>

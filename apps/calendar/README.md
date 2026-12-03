@@ -4,6 +4,8 @@
 
 # Krillion Calendar
 
+<p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
+
 Calendário mensal e agenda futura **100% offline** com importação e exportação padrão iCalendar (`.ics`).
 
 </div>
