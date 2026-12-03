@@ -1,27 +1,27 @@
+<div align="center">
+
+<img src="../../assets/icons/manager.svg" alt="Krillion Manager" width="88" />
+
 # Krillion Manager
 
-Hub central do ecossistema **KrillionApps** para acompanhar os aplicativos do pack, verificar versões instaladas no dispositivo e consultar releases no GitHub.
+Hub central do pack para acompanhar versões instaladas, baixar/instalar releases e gerenciar backups locais de APKs.
+
+</div>
 
 - **Pacote:** `com.krillion.manager`
-- **Versão atual:** `0.1.0`
-- **Licença:** GNU GPLv3
-- **Idiomas:** English (US) *(padrão)* e Português (Brasil)
+- **Versão:** `0.1.0`
+- **Permissões:** `INTERNET` (sob demanda) e `REQUEST_INSTALL_PACKAGES`
+- **Backup / Exportação:** Cópias locais de APKs instalados (`filesDir/backups/`) e exportação/instalação via SAF
 
-## Funcionalidades
+## Recursos
+- **Catálogo (19 apps):** filtros por categoria, status de instalação e badge de atualização disponível.
+- **Instalador interno:** download direto das Releases do GitHub com barra de progresso, verificação SHA-256 e `FileProvider`.
+- **Manutenção de APKs:** backup individual ou em lote (sem root), restauração rápida, instalação de `.apk` local via SAF e limpeza de cache.
 
-- **Catálogo completo do pack (19 apps):** agrupamento por categoria (`Manager`, `Media`, `Comunicação`, `System`, `Util`) e painel de detalhes por app (pacote, versão instalada, status offline/rede e atalho para abrir ou acessar ajustes do sistema).
-- **Detecção automática de versões:** usa `<queries>` explícito no `AndroidManifest.xml` (sem `QUERY_ALL_PACKAGES`) e atualiza automaticamente via `ON_RESUME` ao voltar para o app.
-- **Verificador de updates via GitHub Releases:** pré-configurado para `pongitV/KrillionApps` (alterável nas Configurações).
-- **Tema e aparência:** AMOLED preto puro (`#000000`) e claro branco puro (`#FFFFFF`) com transição líquida Lua/Sol de 2 segundos, suporte a Material You e tela dedicada de Configurações.
-
-## Permissões
-
-- `android.permission.INTERNET`: usada exclusivamente quando o usuário solicita a verificação de releases no GitHub.
-
-## Build e instalação
+## Testes e build
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-.\gradlew.bat :apps:manager:assembleDebug
+.\gradlew.bat :apps:manager:testDebugUnitTest :apps:manager:assembleDebug
 adb install -r "apps\manager\build\outputs\apk\debug\manager-debug.apk"
 ```

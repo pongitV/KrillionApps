@@ -6,12 +6,14 @@
   </defs>
   <g clip-path="url(#squircle)">
     <rect x="18" y="18" width="72" height="72" fill="#000000" />
-    <path d="M 42,53 C 42,44 43,41 37,37 C 32,33 30,30 29,25" fill="none" stroke="#FF7A22" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-    <path d="M 66,53 C 66,44 65,41 71,37 C 76,33 78,30 79,25" fill="none" stroke="#FF7A22" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-    <path d="M 0,72 Q 54,32 108,72 L 108,108 L 0,108 Z" fill="#FF7A22" />
-    <circle cx="39" cy="64" r="4.2" fill="#16110F" />
-    <circle cx="69" cy="64" r="4.2" fill="#16110F" />
-    <path d="M 47.5,73 L 47.5,81.5" stroke="#CC4D06" stroke-width="2.3" stroke-linecap="round" />
-    <path d="M 60.5,73 L 60.5,81.5" stroke="#CC4D06" stroke-width="2.3" stroke-linecap="round" />
+    <g transform="translate(54, 108) scale(0.8) translate(-54, -108)">
+      <path d="M 42,53 C 42,44 43,41 37,37 C 32,33 30,30 29,25" fill="none" stroke="#FF6D1A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 66,53 C 66,44 65,41 71,37 C 76,33 78,30 79,25" fill="none" stroke="#FF6D1A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M -24,72 Q 54,32 132,72 L 132,108 L -24,108 Z" fill="#FF6D1A" />
+      <circle cx="39" cy="64" r="4.2" fill="#16110F" />
+      <circle cx="69" cy="64" r="4.2" fill="#16110F" />
+      <path d="M 47.5,73 L 47.5,81.5" stroke="#B33D04" stroke-width="2.3" stroke-linecap="round" />
+      <path d="M 60.5,73 L 60.5,81.5" stroke="#B33D04" stroke-width="2.3" stroke-linecap="round" />
+    </g>
   </g>
 </svg>

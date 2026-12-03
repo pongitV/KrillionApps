@@ -1,0 +1,105 @@
+package com.krillion.calendar
+
+import com.krillion.calendar.model.CalendarDatabase
+import com.krillion.calendar.model.CalendarEngine
+import com.krillion.calendar.model.CalendarEvent
+import com.krillion.calendar.model.CalendarJsonCodec
+import com.krillion.calendar.model.EventRecurrence
+import com.krillion.calendar.model.IcsCodec
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.YearMonth
+
+class CalendarEngineTest {
+    @Test
+    fun buildsFortyTwoCellMonthGridCorrectly() {
+        val grid = CalendarEngine.buildMonthGrid(YearMonth.of(2026, 12))
+        assertEquals(42, grid.size)
+        assertEquals(LocalDate.of(2026, 11, 29), grid.first()) // Domingo anterior a 1/12/2026 (Terça)
+        assertTrue(grid.contains(LocalDate.of(2026, 12, 31)))
+    }
+
+    @Test
+    fun expandsRecurringEventsAndOrdersDaySchedule() {
+        val start = LocalDate.of(2026, 1, 31)
+        val monthly = CalendarEvent(
+            id = "e1",
+            title = "Pay Bills",
+            dateEpochDay = start.toEpochDay(),
+            startMinute = 14 * 60,
+            endMinute = 15 * 60,
+            recurrence = EventRecurrence.MONTHLY,
+        )
+        val allDay = CalendarEvent(
+            id = "e2",
+            title = "Holiday",
+            dateEpochDay = LocalDate.of(2026, 2, 28).toEpochDay(),
+            allDay = true,
+        )
+
+        val feb28Events = CalendarEngine.eventsForDate(listOf(monthly, allDay), LocalDate.of(2026, 2, 28))
+        assertEquals(listOf("e2", "e1"), feb28Events.map { it.id })
+        assertFalse(CalendarEngine.occursOnDate(monthly, LocalDate.of(2026, 2, 27)))
+    }
+
+    @Test
+    fun filtersUpcomingAgendaAndExportsMarkdown() {
+        val base = LocalDate.of(2026, 12, 3)
+        val event = CalendarEvent(
+            id = "e1",
+            title = "Team Sync",
+            location = "Room B",
+            description = "Roadmap review",
+            dateEpochDay = base.toEpochDay(),
+            startMinute = 10 * 60,
+            endMinute = 11 * 60,
+            recurrence = EventRecurrence.WEEKLY,
+        )
+        val agenda = CalendarEngine.upcomingAgenda(listOf(event), fromDate = base, daysAhead = 14, query = "room")
+        assertEquals(3, agenda.size) // dia 0, dia +7, dia +14
+
+        val md = CalendarEngine.toMarkdown(event)
+        assertTrue(md.contains("# Team Sync"))
+        assertTrue(md.contains("10:00 – 11:00"))
+        assertTrue(md.contains("Room B"))
+    }
+
+    @Test
+    fun roundTripsIcsAndJsonCodecs() {
+        val baseDay = LocalDate.of(2026, 12, 10).toEpochDay()
+        val events = listOf(
+            CalendarEvent(
+                id = "ics-1",
+                title = "Kernel Meetup",
+                description = "Linux talk, offline",
+                location = "Lab 2",
+                dateEpochDay = baseDay,
+                startMinute = 18 * 60 + 30,
+                endMinute = 20 * 60,
+                recurrence = EventRecurrence.WEEKLY,
+            ),
+            CalendarEvent(
+                id = "ics-2",
+                title = "Vacation Day",
+                dateEpochDay = baseDay + 1,
+                allDay = true,
+            ),
+        )
+
+        val ics = IcsCodec.exportToIcs(events)
+        val parsedIcs = IcsCodec.importFromIcs(ics)
+        assertEquals(2, parsedIcs.size)
+        assertEquals("Kernel Meetup", parsedIcs[0].title)
+        assertEquals("Linux talk, offline", parsedIcs[0].description)
+        assertEquals(EventRecurrence.WEEKLY, parsedIcs[0].recurrence)
+        assertTrue(parsedIcs[1].allDay)
+
+        val json = CalendarJsonCodec.encode(CalendarDatabase(events = events))
+        val parsedJson = CalendarJsonCodec.decode(json)
+        assertEquals(2, parsedJson.events.size)
+        assertEquals(18 * 60 + 30, parsedJson.events[0].startMinute)
+    }
+}

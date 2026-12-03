@@ -245,9 +245,9 @@ fun KrillionWaterThemeHost(
             // Subtle liquid crest highlight along the rising wave edge
             if (state.progress > 0f && state.progress < 1f) {
                 val crestColor = if (state.targetIsDark) {
-                    Color(0xFFFFB59D).copy(alpha = 0.55f)
+                    Color(0xFFFF6D1A).copy(alpha = 0.65f)
                 } else {
-                    Color(0xFFC83E13).copy(alpha = 0.45f)
+                    Color(0xFF5A5E66).copy(alpha = 0.45f)
                 }
 
                 Canvas(modifier = Modifier.fillMaxSize()) {

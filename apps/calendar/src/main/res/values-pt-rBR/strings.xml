@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calendário</string>
+
+    <!-- Abas -->
+    <string name="tab_month">Mês</string>
+    <string name="tab_agenda">Agenda</string>
+
+    <!-- Ações & Controles -->
+    <string name="cd_prev_month">Mês anterior</string>
+    <string name="cd_next_month">Próximo mês</string>
+    <string name="btn_today">Hoje</string>
+    <string name="cd_add_event">Novo evento</string>
+    <string name="cd_delete">Excluir</string>
+    <string name="search_agenda_hint">Buscar próximos eventos…</string>
+    <string name="events_on_day">Eventos em %1$s</string>
+    <string name="empty_day_title">Nenhum evento neste dia</string>
+    <string name="empty_day_sub">Toque em + para adicionar um compromisso offline ou recorrente.</string>
+    <string name="empty_agenda_title">Nenhum evento próximo</string>
+    <string name="empty_agenda_sub">Os eventos dos próximos 45 dias aparecerão aqui.</string>
+
+    <!-- Editor de Evento -->
+    <string name="dialog_new_event">Novo Evento</string>
+    <string name="dialog_edit_event">Editar Evento</string>
+    <string name="field_title">Título</string>
+    <string name="field_location">Local</string>
+    <string name="field_description">Descrição</string>
+    <string name="field_all_day">Dia inteiro</string>
+    <string name="field_start_hour">Início (HH:MM)</string>
+    <string name="field_end_hour">Término (HH:MM)</string>
+    <string name="field_recurrence">Repetir</string>
+    <string name="recurrence_none">Uma vez</string>
+    <string name="recurrence_daily">Diário</string>
+    <string name="recurrence_weekly">Semanal</string>
+    <string name="recurrence_monthly">Mensal</string>
+    <string name="recurrence_yearly">Anual</string>
+    <string name="all_day_label">Dia inteiro</string>
+    <string name="btn_save">Salvar</string>
+
+    <!-- Confirmações & Backup / ICS -->
+    <string name="confirm_delete_event_title">Excluir evento?</string>
+    <string name="confirm_delete_event_msg">Este evento será removido permanentemente.</string>
+    <string name="section_ics">iCalendar (.ics)</string>
+    <string name="ics_sub">Importe ou exporte arquivos padrão .ics localmente pelo seletor (SAF).</string>
+    <string name="btn_export_ics">Exportar .ics</string>
+    <string name="btn_import_ics">Importar .ics</string>
+    <string name="ics_exported">Calendário exportado (.ics)</string>
+    <string name="ics_imported">%1$d eventos importados</string>
+    <string name="ics_failed">Não foi possível processar o arquivo .ics</string>
+    <string name="pref_privacy_sub">Zero permissões • 100% offline</string>
+    <string name="backup_exported">Backup exportado</string>
+    <string name="backup_imported">Backup restaurado</string>
+    <string name="backup_failed">Não foi possível processar o arquivo de backup</string>
+</resources>

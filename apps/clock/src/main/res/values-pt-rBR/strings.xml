@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Relógio</string>
+
+    <!-- Abas -->
+    <string name="tab_clock">Relógio</string>
+    <string name="tab_alarms">Alarmes</string>
+    <string name="tab_timer">Timer</string>
+    <string name="tab_stopwatch">Cronômetro</string>
+
+    <!-- Relógio & Fuso Mundial -->
+    <string name="world_clocks_title">Relógios Mundiais</string>
+    <string name="btn_add_timezone">Adicionar fuso</string>
+    <string name="dialog_pick_timezone">Selecionar Fuso Horário</string>
+    <string name="hint_search_timezone">Buscar cidade ou zona (ex: Sao_Paulo, Tokyo)</string>
+    <string name="cd_remove">Remover</string>
+
+    <!-- Alarmes -->
+    <string name="cd_add_alarm">Novo alarme</string>
+    <string name="empty_alarms_title">Nenhum alarme configurado</string>
+    <string name="empty_alarms_sub">Toque em + para criar um alarme local único ou recorrente.</string>
+    <string name="dialog_new_alarm">Novo Alarme</string>
+    <string name="dialog_edit_alarm">Editar Alarme</string>
+    <string name="field_hour">Hora (0–23)</string>
+    <string name="field_minute">Minuto (0–59)</string>
+    <string name="field_label">Rótulo</string>
+    <string name="field_repeat_days">Repetir</string>
+    <string name="alarm_next_in">Próximo em %1$s</string>
+    <string name="alarm_once">Uma vez</string>
+    <string name="alarm_disabled">Desativado</string>
+    <string name="confirm_delete_alarm_title">Excluir alarme?</string>
+    <string name="confirm_delete_alarm_msg">Este alarme será removido da sua lista local.</string>
+
+    <!-- Timer -->
+    <string name="timer_presets_title">Atalhos Rápidos</string>
+    <string name="timer_custom">Personalizar</string>
+    <string name="dialog_custom_timer">Novo Timer</string>
+    <string name="field_minutes">Minutos</string>
+    <string name="field_seconds">Segundos</string>
+    <string name="btn_start">Iniciar</string>
+    <string name="btn_pause">Pausar</string>
+    <string name="btn_resume">Retomar</string>
+    <string name="btn_reset">Zerar</string>
+    <string name="btn_plus_minute">+1m</string>
+    <string name="timer_finished">Tempo esgotado</string>
+    <string name="empty_timers_title">Nenhum timer ativo</string>
+    <string name="empty_timers_sub">Toque em um atalho acima ou em + para iniciar uma contagem.</string>
+
+    <!-- Cronômetro -->
+    <string name="btn_lap">Volta</string>
+    <string name="lap_fastest">Mais rápida</string>
+    <string name="lap_slowest">Mais lenta</string>
+    <string name="btn_share_laps">Compartilhar voltas</string>
+    <string name="stopwatch_no_laps">Toque em Volta enquanto corre para registrar parciais.</string>
+
+    <!-- Configurações & Comum -->
+    <string name="btn_save">Salvar</string>
+    <string name="pref_privacy_sub">Zero permissões • 100% offline</string>
+    <string name="backup_exported">Backup exportado</string>
+    <string name="backup_imported">Backup restaurado</string>
+    <string name="backup_failed">Não foi possível processar o arquivo de backup</string>
+</resources>

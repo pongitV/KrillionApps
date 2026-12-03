@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Marca de verificação reduzida em 20% em cinza camarão do tema claro -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+
+        <path
+            android:fillColor="#5A5E66"
+            android:pathData="M 33.5,53.0 A 3.4,3.4 0 0,1 38.3,48.2 L 48.0,57.9 L 69.7,36.2 A 3.4,3.4 0 0,1 74.5,41.0 L 50.4,65.1 A 3.4,3.4 0 0,1 45.6,65.1 Z" />
+
+        <path
+            android:fillColor="#5A5E66"
+            android:pathData="M 36,72.0 L 72,72.0 A 2.2,2.2 0 0,1 72,76.4 L 36,76.4 A 2.2,2.2 0 0,1 36,72.0 Z" />
+
+    </group>
+
+</vector>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Relógio sólido em HD reduzido em 20% com ponteiros vazados em laranja AMOLED -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+
+        <path
+            android:fillColor="#FF6D1A"
+            android:fillType="evenOdd"
+            android:pathData="M 54,29 A 25,25 0 1,0 54,79 A 25,25 0 1,0 54,29 Z M 51.8,37.5 A 2.2,2.2 0 0,1 56.2,37.5 L 56.2,52.6 L 66.5,58.6 A 2.2,2.2 0 0,1 64.3,62.4 L 52.8,55.7 A 2.2,2.2 0 0,1 51.8,53.8 Z" />
+
+    </group>
+
+</vector>

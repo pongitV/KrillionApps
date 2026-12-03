@@ -1,0 +1,67 @@
+package com.krillion.calendar
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.krillion.calendar.data.CalendarRepository
+import com.krillion.core.designsystem.app.KrillionActivity
+import com.krillion.core.designsystem.app.KrillionAppState
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.YearMonth
+
+/**
+ * Activity principal do Krillion Calendar herdando splash, tema AMOLED/Claro e persistência local.
+ */
+class MainActivity : KrillionActivity() {
+    @Composable
+    override fun KrillionContent(
+        appState: KrillionAppState,
+        hostContent: @Composable (@Composable () -> Unit) -> Unit,
+    ) {
+        val repository = remember { CalendarRepository(applicationContext) }
+        val database by repository.database.collectAsStateWithLifecycle()
+        val coroutineScope = rememberCoroutineScope()
+
+        val initialDate = remember { LocalDate.now() }
+        var selectedTab by rememberSaveable { mutableStateOf(CalendarTab.MONTH) }
+        var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
+        var currentMonthEpoch by rememberSaveable { mutableStateOf(initialDate.withDayOfMonth(1).toEpochDay()) }
+        var selectedDateEpoch by rememberSaveable { mutableStateOf(initialDate.toEpochDay()) }
+        var agendaQuery by rememberSaveable { mutableStateOf("") }
+
+        val visibleMonth = remember(currentMonthEpoch) {
+            val d = LocalDate.ofEpochDay(currentMonthEpoch)
+            YearMonth.of(d.year, d.monthValue)
+        }
+        val selectedDate = remember(selectedDateEpoch) { LocalDate.ofEpochDay(selectedDateEpoch) }
+
+        hostContent {
+            CalendarApp(
+                appState = appState,
+                database = database,
+                selectedTab = selectedTab,
+                onSelectTab = { selectedTab = it },
+                showSettingsScreen = showSettingsScreen,
+                onShowSettingsScreen = { showSettingsScreen = it },
+                visibleMonth = visibleMonth,
+                onChangeMonth = { ym -> currentMonthEpoch = ym.atDay(1).toEpochDay() },
+                selectedDate = selectedDate,
+                onSelectDate = { d -> selectedDateEpoch = d.toEpochDay() },
+                agendaQuery = agendaQuery,
+                onAgendaQueryChange = { agendaQuery = it },
+                onUpsertEvent = { event -> coroutineScope.launch { repository.upsertEvent(event) } },
+                onDeleteEvent = { id -> coroutineScope.launch { repository.deleteEvent(id) } },
+                onExportBackupJson = { repository.exportBackupJson() },
+                onImportBackupJson = { raw -> repository.importBackupJson(raw) },
+                onExportIcs = { repository.exportAllIcs() },
+                onImportIcs = { raw -> repository.importIcs(raw) },
+            )
+        }
+    }
+}

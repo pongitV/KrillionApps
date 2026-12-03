@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Info do Sistema</string>
+
+    <!-- Abas -->
+    <string name="tab_overview">Resumo</string>
+    <string name="tab_hardware">Hardware</string>
+    <string name="tab_sensors">Sensores</string>
+
+    <!-- Ações -->
+    <string name="cd_refresh">Atualizar</string>
+    <string name="btn_export_md">Exportar relatório (.md)</string>
+    <string name="report_exported">Relatório salvo</string>
+    <string name="report_export_failed">Não foi possível salvar o relatório</string>
+
+    <!-- Resumo -->
+    <string name="section_device">Dispositivo e Sistema</string>
+    <string name="label_model">Modelo</string>
+    <string name="label_android">Android</string>
+    <string name="label_security_patch">Patch de segurança</string>
+    <string name="label_kernel">Kernel</string>
+    <string name="label_uptime">Tempo ligado</string>
+    <string name="section_memory">Memória (RAM)</string>
+    <string name="section_storage">Armazenamento Interno</string>
+    <string name="used_of_total">%1$s usados de %2$s</string>
+    <string name="section_battery">Bateria</string>
+    <string name="battery_summary">%1$d%% • %2$s • %3$.1f °C • %4$d mV</string>
+
+    <!-- Hardware -->
+    <string name="section_cpu">Processador (CPU)</string>
+    <string name="label_cores">Núcleos</string>
+    <string name="label_hardware">SoC / Hardware</string>
+    <string name="label_abis">ABIs</string>
+    <string name="label_freq_range">Faixa de frequência</string>
+    <string name="section_display">Tela</string>
+    <string name="label_resolution">Resolução</string>
+    <string name="label_refresh_rate">Taxa de atualização</string>
+    <string name="label_hdr">Suporte a HDR</string>
+    <string name="value_yes">Sim</string>
+    <string name="value_no">Não</string>
+
+    <!-- Sensores -->
+    <string name="hint_search_sensors">Filtrar sensores por nome ou fabricante…</string>
+    <string name="sensor_meta">%1$s • %2$.2f mA • máx %3$.1f</string>
+    <string name="sensor_live_title">Leitura ao Vivo do Sensor</string>
+    <string name="sensor_waiting_data">Aguardando evento do hardware…</string>
+    <string name="empty_sensors_title">Nenhum sensor encontrado</string>
+    <string name="empty_sensors_sub">Limpe a busca para visualizar todos os sensores.</string>
+
+    <!-- Configurações -->
+    <string name="pref_privacy_sub">Zero permissões de rede • 100% offline</string>
+</resources>

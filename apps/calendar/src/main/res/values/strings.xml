@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calendar</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_month">Month</string>
+    <string name="tab_agenda">Agenda</string>
+
+    <!-- Actions & Controls -->
+    <string name="cd_prev_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="btn_today">Today</string>
+    <string name="cd_add_event">New event</string>
+    <string name="cd_delete">Delete</string>
+    <string name="search_agenda_hint">Search upcoming events…</string>
+    <string name="events_on_day">Events on %1$s</string>
+    <string name="empty_day_title">No events on this day</string>
+    <string name="empty_day_sub">Tap + to add an offline event or recurring reminder.</string>
+    <string name="empty_agenda_title">No upcoming events</string>
+    <string name="empty_agenda_sub">Upcoming events over the next 45 days will appear here.</string>
+
+    <!-- Event Dialog -->
+    <string name="dialog_new_event">New Event</string>
+    <string name="dialog_edit_event">Edit Event</string>
+    <string name="field_title">Title</string>
+    <string name="field_location">Location</string>
+    <string name="field_description">Description</string>
+    <string name="field_all_day">All day</string>
+    <string name="field_start_hour">Start (HH:MM)</string>
+    <string name="field_end_hour">End (HH:MM)</string>
+    <string name="field_recurrence">Repeat</string>
+    <string name="recurrence_none">Once</string>
+    <string name="recurrence_daily">Daily</string>
+    <string name="recurrence_weekly">Weekly</string>
+    <string name="recurrence_monthly">Monthly</string>
+    <string name="recurrence_yearly">Yearly</string>
+    <string name="all_day_label">All day</string>
+    <string name="btn_save">Save</string>
+
+    <!-- Confirmations & Backup / ICS -->
+    <string name="confirm_delete_event_title">Delete event?</string>
+    <string name="confirm_delete_event_msg">This event will be removed permanently.</string>
+    <string name="section_ics">iCalendar (.ics)</string>
+    <string name="ics_sub">Import or export standard .ics calendar files offline via SAF.</string>
+    <string name="btn_export_ics">Export .ics</string>
+    <string name="btn_import_ics">Import .ics</string>
+    <string name="ics_exported">Calendar exported (.ics)</string>
+    <string name="ics_imported">%1$d events imported</string>
+    <string name="ics_failed">Could not process .ics file</string>
+    <string name="pref_privacy_sub">Zero permissions • 100% offline</string>
+    <string name="backup_exported">Backup exported</string>
+    <string name="backup_imported">Backup restored</string>
+    <string name="backup_failed">Could not process backup file</string>
+</resources>

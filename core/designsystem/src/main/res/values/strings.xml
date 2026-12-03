@@ -19,4 +19,11 @@
     <string name="krillion_pref_license_sub">GNU General Public License v3.0 (GPLv3)</string>
     <string name="krillion_pref_privacy_title">Privacy</string>
     <string name="krillion_btn_close">Close</string>
+    <string name="krillion_btn_cancel">Cancel</string>
+    <string name="krillion_btn_confirm">Confirm</string>
+    <string name="krillion_cd_share">Share</string>
+    <string name="krillion_section_backup">Local Backup</string>
+    <string name="krillion_backup_sub">Export or restore your offline data via Android file picker (SAF).</string>
+    <string name="krillion_btn_export">Export</string>
+    <string name="krillion_btn_import">Import</string>
 </resources>

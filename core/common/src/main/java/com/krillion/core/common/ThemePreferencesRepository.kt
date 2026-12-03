@@ -60,6 +60,7 @@ class ThemePreferencesRepository(
     }
 
     suspend fun setDynamicColor(enabled: Boolean) {
+        cacheDynamicColorSync(context, enabled)
         context.themeDataStore.edit { prefs ->
             prefs[Keys.DYNAMIC_COLOR] = enabled
         }
@@ -74,6 +75,7 @@ class ThemePreferencesRepository(
     companion object {
         private const val SYNC_PREFS_NAME = "krillion_theme_sync"
         private const val KEY_IS_DARK = "is_dark_theme"
+        private const val KEY_DYNAMIC_COLOR = "dynamic_color"
 
         fun isDarkThemeSync(context: Context): Boolean =
             context.applicationContext
@@ -85,6 +87,19 @@ class ThemePreferencesRepository(
                 .getSharedPreferences(SYNC_PREFS_NAME, Context.MODE_PRIVATE)
                 .edit {
                     putBoolean(KEY_IS_DARK, mode == ThemeMode.DARK)
+                }
+        }
+
+        fun isDynamicColorSync(context: Context): Boolean =
+            context.applicationContext
+                .getSharedPreferences(SYNC_PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_DYNAMIC_COLOR, false)
+
+        fun cacheDynamicColorSync(context: Context, enabled: Boolean) {
+            context.applicationContext
+                .getSharedPreferences(SYNC_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit {
+                    putBoolean(KEY_DYNAMIC_COLOR, enabled)
                 }
         }
     }

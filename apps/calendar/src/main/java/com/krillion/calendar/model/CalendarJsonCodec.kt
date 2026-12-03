@@ -1,0 +1,55 @@
+package com.krillion.calendar.model
+
+import com.krillion.core.common.KrillionJson
+
+/**
+ * Serializador JSON puro usando [KrillionJson] para eventos do Krillion Calendar.
+ */
+object CalendarJsonCodec {
+    fun encode(db: CalendarDatabase): String = buildString {
+        append("{\"schemaVersion\":").append(db.schemaVersion)
+        append(",\"events\":[")
+        db.events.forEachIndexed { idx, event ->
+            if (idx > 0) append(',')
+            append("{\"id\":"); KrillionJson.appendQuoted(this, event.id)
+            append(",\"title\":"); KrillionJson.appendQuoted(this, event.title)
+            append(",\"description\":"); KrillionJson.appendQuoted(this, event.description)
+            append(",\"location\":"); KrillionJson.appendQuoted(this, event.location)
+            append(",\"dateEpochDay\":").append(event.dateEpochDay)
+            append(",\"startMinute\":").append(event.startMinute)
+            append(",\"endMinute\":").append(event.endMinute)
+            append(",\"allDay\":").append(event.allDay)
+            append(",\"recurrence\":"); KrillionJson.appendQuoted(this, event.recurrence.name)
+            append(",\"colorIndex\":").append(event.colorIndex)
+            append(",\"createdAt\":").append(event.createdAt)
+            append('}')
+        }
+        append("]}")
+    }
+
+    fun decode(rawJson: String): CalendarDatabase {
+        val root = KrillionJson.parseObject(rawJson) ?: return CalendarDatabase()
+        val schemaVersion = (root["schemaVersion"] as? Number)?.toInt() ?: 1
+        val events = (root["events"] as? List<*>)?.mapNotNull { entry ->
+            val obj = entry as? Map<*, *> ?: return@mapNotNull null
+            val id = obj["id"] as? String ?: return@mapNotNull null
+            CalendarEvent(
+                id = id,
+                title = obj["title"] as? String ?: "",
+                description = obj["description"] as? String ?: "",
+                location = obj["location"] as? String ?: "",
+                dateEpochDay = (obj["dateEpochDay"] as? Number)?.toLong() ?: return@mapNotNull null,
+                startMinute = ((obj["startMinute"] as? Number)?.toInt() ?: (9 * 60)).coerceIn(0, 1439),
+                endMinute = ((obj["endMinute"] as? Number)?.toInt() ?: (10 * 60)).coerceIn(0, 1439),
+                allDay = obj["allDay"] as? Boolean ?: false,
+                recurrence = runCatching {
+                    EventRecurrence.valueOf(obj["recurrence"] as? String ?: EventRecurrence.NONE.name)
+                }.getOrDefault(EventRecurrence.NONE),
+                colorIndex = (obj["colorIndex"] as? Number)?.toInt() ?: 0,
+                createdAt = (obj["createdAt"] as? Number)?.toLong() ?: System.currentTimeMillis(),
+            )
+        } ?: emptyList()
+
+        return CalendarDatabase(schemaVersion = schemaVersion, events = events)
+    }
+}

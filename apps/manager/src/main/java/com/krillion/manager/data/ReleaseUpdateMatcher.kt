@@ -1,0 +1,134 @@
+package com.krillion.manager.data
+
+import com.krillion.manager.model.KrillionAppSpec
+import java.util.Locale
+
+/**
+ * Situação de atualização de um aplicativo comparada às releases disponíveis.
+ */
+enum class AppUpdateStatus {
+    NOT_INSTALLED_AVAILABLE,
+    UPDATE_AVAILABLE,
+    UP_TO_DATE,
+}
+
+/**
+ * Associação entre um aplicativo do catálogo Krillion e um APK publicado em uma release do GitHub.
+ */
+data class MatchedAppRelease(
+    val appId: String,
+    val releaseTag: String,
+    val asset: GitHubReleaseAsset,
+    val status: AppUpdateStatus,
+)
+
+/**
+ * Motor puro de comparação semântica de versões e correspondência de `.apk` de releases.
+ */
+object ReleaseUpdateMatcher {
+    private val TOKEN_SPLIT_REGEX = Regex("[^a-z0-9]+")
+
+    /**
+     * Compara duas versões semânticas (ex.: `"v0.2.0"` vs `"0.1.5-beta"`).
+     * Retorna > 0 quando [a] for mais recente que [b], 0 se equivalentes, < 0 se anterior.
+     */
+    fun compareSemver(a: String, b: String): Int {
+        val partsA = parseNumericSegments(a)
+        val partsB = parseNumericSegments(b)
+        val maxLen = maxOf(partsA.size, partsB.size)
+        for (idx in 0 until maxLen) {
+            val va = partsA.getOrElse(idx) { 0 }
+            val vb = partsB.getOrElse(idx) { 0 }
+            if (va != vb) return va.compareTo(vb)
+        }
+        val preA = a.contains('-')
+        val preB = b.contains('-')
+        return when {
+            !preA && preB -> 1
+            preA && !preB -> -1
+            else -> 0
+        }
+    }
+
+    private fun parseNumericSegments(raw: String): List<Int> {
+        val core = raw.trim().removePrefix("v").removePrefix("V").substringBefore('-')
+        if (core.isEmpty()) return listOf(0)
+        return core.split('.').map { seg ->
+            seg.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
+        }
+    }
+
+    /**
+     * Identifica qual aplicativo do catálogo corresponde ao nome do arquivo `.apk` da release.
+     */
+    fun matchAssetToApp(
+        assetName: String,
+        apps: List<KrillionAppSpec>,
+    ): KrillionAppSpec? {
+        val lower = assetName.lowercase(Locale.US)
+        if (!lower.endsWith(".apk")) return null
+
+        // Primeiro tenta correspondência direta pelo packageName completo
+        apps.sortedByDescending { it.packageName.length }.firstOrNull { app ->
+            lower.contains(app.packageName.lowercase(Locale.US))
+        }?.let { return it }
+
+        // Em seguida compara tokens exatos para evitar colisões (ex.: "appmanager" vs "manager")
+        val tokens = lower.removeSuffix(".apk")
+            .split(TOKEN_SPLIT_REGEX)
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+        return apps.sortedByDescending { it.id.length }.firstOrNull { app ->
+            val cleanId = app.id.lowercase(Locale.US)
+            cleanId in tokens || lower.startsWith("$cleanId-") || lower.startsWith("krillion-$cleanId")
+        }
+    }
+
+    /**
+     * Calcula o mapa `appId -> MatchedAppRelease` considerando a release mais relevante para cada app.
+     */
+    fun computeMatchedUpdates(
+        apps: List<KrillionAppSpec>,
+        installedMap: Map<String, InstalledAppInfo>,
+        releases: List<GitHubRelease>,
+    ): Map<String, MatchedAppRelease> {
+        val result = LinkedHashMap<String, MatchedAppRelease>()
+        for (release in releases) {
+            for (asset in release.apkAssets) {
+                val app = matchAssetToApp(asset.name, apps) ?: continue
+                if (result.containsKey(app.id)) continue
+
+                val installed = installedMap[app.packageName]
+                val status = if (installed == null || !installed.installed) {
+                    AppUpdateStatus.NOT_INSTALLED_AVAILABLE
+                } else {
+                    val currentVer = installed.versionName.orEmpty()
+                    if (compareSemver(release.tagName, currentVer) > 0) {
+                        AppUpdateStatus.UPDATE_AVAILABLE
+                    } else {
+                        AppUpdateStatus.UP_TO_DATE
+                    }
+                }
+                result[app.id] = MatchedAppRelease(
+                    appId = app.id,
+                    releaseTag = release.tagName,
+                    asset = asset,
+                    status = status,
+                )
+            }
+        }
+        return result
+    }
+
+    /**
+     * Formata tamanhos de APK em KB ou MB para exibição limpa na interface.
+     */
+    fun formatSize(bytes: Long): String {
+        val safe = bytes.coerceAtLeast(0L)
+        if (safe < 1024L * 1024L) {
+            return String.format(Locale.US, "%.0f KB", safe / 1024.0)
+        }
+        return String.format(Locale.US, "%.1f MB", safe / (1024.0 * 1024.0))
+    }
+}

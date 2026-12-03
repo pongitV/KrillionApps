@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Símbolos geométricos sólidos em HD reduzidos em 20% em cinza camarão do tema claro -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+
+        <path
+            android:fillColor="#5A5E66"
+            android:pathData="M 36.7,32.3 A 2.3,2.3 0 0,1 41.3,32.3 L 41.3,45.7 A 2.3,2.3 0 0,1 36.7,45.7 Z M 32.3,36.7 L 45.7,36.7 A 2.3,2.3 0 0,1 45.7,41.3 L 32.3,41.3 A 2.3,2.3 0 0,1 32.3,36.7 Z" />
+
+        <path
+            android:fillColor="#5A5E66"
+            android:pathData="M 62.3,36.7 L 75.7,36.7 A 2.3,2.3 0 0,1 75.7,41.3 L 62.3,41.3 A 2.3,2.3 0 0,1 62.3,36.7 Z" />
+
+        <group
+            android:pivotX="39"
+            android:pivotY="69"
+            android:rotation="45">
+            <path
+                android:fillColor="#5A5E66"
+                android:pathData="M 36.7,62.3 A 2.3,2.3 0 0,1 41.3,62.3 L 41.3,75.7 A 2.3,2.3 0 0,1 36.7,75.7 Z M 32.3,66.7 L 45.7,66.7 A 2.3,2.3 0 0,1 45.7,71.3 L 32.3,71.3 A 2.3,2.3 0 0,1 32.3,66.7 Z" />
+        </group>
+
+        <path
+            android:fillColor="#5A5E66"
+            android:pathData="M 62.3,66.7 L 75.7,66.7 A 2.3,2.3 0 0,1 75.7,71.3 L 62.3,71.3 A 2.3,2.3 0 0,1 62.3,66.7 Z M 69,57.9 A 2.6,2.6 0 1,0 69,63.1 A 2.6,2.6 0 1,0 69,57.9 Z M 69,74.9 A 2.6,2.6 0 1,0 69,80.1 A 2.6,2.6 0 1,0 69,74.9 Z" />
+
+    </group>
+
+</vector>

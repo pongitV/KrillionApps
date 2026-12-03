@@ -5,53 +5,53 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// Pure White Light ColorScheme + Coral/Vermilion accents inspired by Krillion.png
+// Pure White Light ColorScheme + light shrimp-gray tones
 val KrillionLightColorScheme = lightColorScheme(
-    primary = Color(0xFFC83E13),
+    primary = Color(0xFF5A5E66),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFFFDBD0),
-    onPrimaryContainer = Color(0xFF3A0B00),
-    secondary = Color(0xFF77574D),
+    primaryContainer = Color(0xFFE6E8EC),
+    onPrimaryContainer = Color(0xFF1E2024),
+    secondary = Color(0xFF6F747D),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFFFDBD0),
-    onSecondaryContainer = Color(0xFF2C160E),
-    tertiary = Color(0xFF6B5E2F),
+    secondaryContainer = Color(0xFFECEEF1),
+    onSecondaryContainer = Color(0xFF22252A),
+    tertiary = Color(0xFF828790),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFF5E2A7),
-    onTertiaryContainer = Color(0xFF231B00),
+    tertiaryContainer = Color(0xFFF0F2F5),
+    onTertiaryContainer = Color(0xFF26292E),
     error = Color(0xFFBA1A1A),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
     background = Color.White,
-    onBackground = Color(0xFF141212),
+    onBackground = Color(0xFF1B1D21),
     surface = Color.White,
-    onSurface = Color(0xFF141212),
-    surfaceVariant = Color(0xFFF2EEEE),
-    onSurfaceVariant = Color(0xFF4A4442),
-    outline = Color(0xFF7D7572),
-    outlineVariant = Color(0xFFE0DADA),
+    onSurface = Color(0xFF1B1D21),
+    surfaceVariant = Color(0xFFF0F2F5),
+    onSurfaceVariant = Color(0xFF4B4F57),
+    outline = Color(0xFF7A7E86),
+    outlineVariant = Color(0xFFDCE0E6),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF7F7F7),
-    surfaceContainer = Color(0xFFF1F1F1),
-    surfaceContainerHigh = Color(0xFFEBEBEB),
-    surfaceContainerHighest = Color(0xFFE4E4E4),
+    surfaceContainerLow = Color(0xFFF7F8FA),
+    surfaceContainer = Color(0xFFF0F2F5),
+    surfaceContainerHigh = Color(0xFFE8EAEE),
+    surfaceContainerHighest = Color(0xFFDFE2E7),
 )
 
-// Pure AMOLED Black Dark ColorScheme + Coral/Vermilion accents
+// Pure AMOLED Black Dark ColorScheme + bold shrimp-orange tones
 val KrillionDarkColorScheme = darkColorScheme(
-    primary = Color(0xFFFFB59D),
-    onPrimary = Color(0xFF5F1600),
-    primaryContainer = Color(0xFF862403),
-    onPrimaryContainer = Color(0xFFFFDBD0),
-    secondary = Color(0xFFE7BDB0),
-    onSecondary = Color(0xFF442A21),
-    secondaryContainer = Color(0xFF5D4036),
-    onSecondaryContainer = Color(0xFFFFDBD0),
-    tertiary = Color(0xFFD8C68D),
-    onTertiary = Color(0xFF3A3005),
-    tertiaryContainer = Color(0xFF52461A),
-    onTertiaryContainer = Color(0xFFF5E2A7),
+    primary = Color(0xFFFF6D1A),
+    onPrimary = Color(0xFF1A0700),
+    primaryContainer = Color(0xFF7A2800),
+    onPrimaryContainer = Color(0xFFFFE1CC),
+    secondary = Color(0xFFFF8C3B),
+    onSecondary = Color(0xFF210B00),
+    secondaryContainer = Color(0xFF4A1D06),
+    onSecondaryContainer = Color(0xFFFFD8BD),
+    tertiary = Color(0xFFFFA952),
+    onTertiary = Color(0xFF241100),
+    tertiaryContainer = Color(0xFF522A04),
+    onTertiaryContainer = Color(0xFFFFE4C4),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
@@ -72,16 +72,16 @@ val KrillionDarkColorScheme = darkColorScheme(
 )
 
 /**
- * Forces pure white background/surface while keeping dynamic accents.
+ * Forces pure white background/surface while keeping light gray containers and dynamic accents.
  */
 fun ColorScheme.toPureWhiteColorScheme(): ColorScheme = copy(
     background = Color.White,
     surface = Color.White,
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF7F7F7),
-    surfaceContainer = Color(0xFFF1F1F1),
-    surfaceContainerHigh = Color(0xFFEBEBEB),
-    surfaceContainerHighest = Color(0xFFE4E4E4),
+    surfaceContainerLow = Color(0xFFF7F8FA),
+    surfaceContainer = Color(0xFFF0F2F5),
+    surfaceContainerHigh = Color(0xFFE8EAEE),
+    surfaceContainerHighest = Color(0xFFDFE2E7),
 )
 
 /**

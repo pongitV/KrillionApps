@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tarefas</string>
+
+    <!-- Navegação & Filtros -->
+    <string name="tab_tasks">Tarefas</string>
+    <string name="tab_lists">Listas</string>
+    <string name="tab_completed">Concluídas</string>
+    <string name="filter_all">Todas</string>
+    <string name="filter_today">Hoje</string>
+    <string name="filter_pending">Pendentes</string>
+    <string name="filter_tags_dropdown">Tags</string>
+    <string name="filter_all_tags">Todas as tags</string>
+    <string name="sort_label">Ordenar</string>
+    <string name="sort_priority">Prioridade</string>
+    <string name="sort_due_date">Prazo</string>
+    <string name="sort_updated">Atualização recente</string>
+
+    <!-- Ações & Estados Vazios -->
+    <string name="cd_search">Buscar tarefas</string>
+    <string name="cd_add_task">Nova tarefa</string>
+    <string name="cd_add_list">Nova lista</string>
+    <string name="cd_edit">Editar</string>
+    <string name="cd_delete">Excluir</string>
+    <string name="cd_clear_completed">Limpar concluídas</string>
+    <string name="search_placeholder">Buscar título, notas ou tags…</string>
+    <string name="empty_tasks_title">Nenhuma tarefa por aqui</string>
+    <string name="empty_tasks_sub">Toque em + para criar uma tarefa offline com prioridade, subtarefas e repetição.</string>
+    <string name="empty_completed_title">Nenhuma tarefa concluída</string>
+    <string name="empty_completed_sub">Tarefas finalizadas ficam aqui para consulta ou restauração.</string>
+    <string name="empty_lists_title">Nenhuma lista ainda</string>
+    <string name="empty_lists_sub">Organize suas tarefas em listas para trabalho, casa ou projetos.</string>
+
+    <!-- Editor de Tarefa -->
+    <string name="dialog_new_task">Nova Tarefa</string>
+    <string name="dialog_edit_task">Editar Tarefa</string>
+    <string name="field_title">Título</string>
+    <string name="field_notes">Notas</string>
+    <string name="field_tags">Tags (separadas por vírgula)</string>
+    <string name="field_subtasks">Subtarefas</string>
+    <string name="field_add_subtask">Adicionar etapa…</string>
+    <string name="field_priority">Prioridade</string>
+    <string name="field_recurrence">Repetir</string>
+    <string name="field_due_date">Prazo</string>
+    <string name="field_list">Lista</string>
+    <string name="list_none">Sem lista</string>
+    <string name="due_none">Sem prazo</string>
+    <string name="due_today">Hoje</string>
+    <string name="due_tomorrow">Amanhã</string>
+    <string name="due_next_week">+7 dias</string>
+    <string name="btn_save">Salvar</string>
+    <string name="btn_add">Adicionar</string>
+    <string name="btn_create">Criar</string>
+    <string name="priority_low">Baixa</string>
+    <string name="priority_medium">Média</string>
+    <string name="priority_high">Alta</string>
+    <string name="priority_urgent">Urgente</string>
+    <string name="recurrence_none">Nenhuma</string>
+    <string name="recurrence_daily">Diária</string>
+    <string name="recurrence_weekly">Semanal</string>
+    <string name="recurrence_monthly">Mensal</string>
+    <string name="recurring_spawned_msg">Próxima ocorrência recorrente agendada</string>
+
+    <!-- Listas & Confirmações -->
+    <string name="dialog_new_list">Nova Lista</string>
+    <string name="dialog_rename_list">Renomear Lista</string>
+    <string name="field_list_name">Nome da lista</string>
+    <string name="list_count_tasks">%1$d tarefas</string>
+    <string name="confirm_delete_task_title">Excluir tarefa?</string>
+    <string name="confirm_delete_task_msg">Esta tarefa será removida permanentemente.</string>
+    <string name="confirm_delete_list_title">Excluir lista?</string>
+    <string name="confirm_delete_list_msg">As tarefas desta lista permanecerão em Todas as tarefas.</string>
+    <string name="confirm_clear_completed_title">Limpar concluídas?</string>
+    <string name="confirm_clear_completed_msg">Todas as tarefas concluídas serão excluídas permanentemente.</string>
+
+    <!-- Widget & Backup -->
+    <string name="widget_empty">Tudo em dia</string>
+    <string name="pref_privacy_sub">Zero permissões • 100% offline</string>
+    <string name="backup_exported">Backup exportado</string>
+    <string name="backup_imported">Backup restaurado</string>
+    <string name="backup_failed">Não foi possível processar o arquivo de backup</string>
+</resources>

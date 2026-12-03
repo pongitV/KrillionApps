@@ -1,0 +1,131 @@
+package com.krillion.tasks
+
+import com.krillion.tasks.model.TaskItem
+import com.krillion.tasks.model.TaskList
+import com.krillion.tasks.model.TaskPriority
+import com.krillion.tasks.model.TaskQuickFilter
+import com.krillion.tasks.model.TaskRecurrence
+import com.krillion.tasks.model.TaskSortOrder
+import com.krillion.tasks.model.TaskSubItem
+import com.krillion.tasks.model.TasksDatabase
+import com.krillion.tasks.model.TasksEngine
+import com.krillion.tasks.model.TasksJsonCodec
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class TasksEngineTest {
+    @Test
+    fun filtersByCompletionQuickFilterListTagAndQuery() {
+        val today = LocalDate.of(2026, 12, 3).toEpochDay()
+        val tasks = listOf(
+            TaskItem(
+                id = "1",
+                title = "Pay rent",
+                listId = "home",
+                tags = listOf("finance"),
+                priority = TaskPriority.URGENT,
+                dueDateEpochDay = today,
+            ),
+            TaskItem(
+                id = "2",
+                title = "Buy groceries",
+                listId = "home",
+                tags = listOf("errands"),
+                priority = TaskPriority.LOW,
+                dueDateEpochDay = today + 3,
+            ),
+            TaskItem(
+                id = "3",
+                title = "Archived task",
+                completed = true,
+            ),
+        )
+
+        val todayOnly = TasksEngine.filterTasks(
+            tasks = tasks,
+            showCompleted = false,
+            quickFilter = TaskQuickFilter.TODAY,
+            todayEpochDay = today,
+        )
+        assertEquals(listOf("1"), todayOnly.map { it.id })
+
+        val homeSorted = TasksEngine.filterTasks(
+            tasks = tasks,
+            showCompleted = false,
+            selectedListId = "home",
+            sortOrder = TaskSortOrder.PRIORITY_DESC,
+        )
+        assertEquals(listOf("1", "2"), homeSorted.map { it.id })
+
+        val tagSearch = TasksEngine.filterTasks(
+            tasks = tasks,
+            showCompleted = false,
+            selectedTag = "finance",
+            query = "rent",
+        )
+        assertEquals(listOf("1"), tagSearch.map { it.id })
+    }
+
+    @Test
+    fun spawnsNextOccurrenceWithResetSubtasks() {
+        val baseDay = LocalDate.of(2026, 12, 3).toEpochDay()
+        val original = TaskItem(
+            title = "Water plants",
+            recurrence = TaskRecurrence.WEEKLY,
+            dueDateEpochDay = baseDay,
+            completed = true,
+            subtasks = listOf(TaskSubItem(text = "Living room", completed = true)),
+        )
+
+        val next = TasksEngine.spawnNextOccurrence(original, nowMillis = 999L, todayEpochDay = baseDay)
+        assertNotNull(next)
+        assertEquals(baseDay + 7L, next!!.dueDateEpochDay)
+        assertFalse(next.completed)
+        assertFalse(next.subtasks.first().completed)
+    }
+
+    @Test
+    fun parsesSharedChecklistTextIntoTaskWithSubtasks() {
+        val parsed = TasksEngine.parseSharedTextToTask(
+            title = "Market List",
+            body = "- [ ] Bread\n- [x] Milk\n- Coffee",
+        )
+        assertEquals("Market List", parsed.title)
+        assertEquals(3, parsed.subtasks.size)
+        assertEquals("Bread", parsed.subtasks[0].text)
+        assertEquals("Coffee", parsed.subtasks[2].text)
+    }
+
+    @Test
+    fun exportsMarkdownAndRoundTripsJsonDatabase() {
+        val db = TasksDatabase(
+            lists = listOf(TaskList(id = "l1", name = "Work")),
+            tasks = listOf(
+                TaskItem(
+                    id = "t1",
+                    title = "Ship FOSS release",
+                    notes = "Tag v0.1.0",
+                    listId = "l1",
+                    tags = listOf("release", "foss"),
+                    priority = TaskPriority.HIGH,
+                    recurrence = TaskRecurrence.MONTHLY,
+                    subtasks = listOf(TaskSubItem(id = "s1", text = "Run tests", completed = true)),
+                ),
+            ),
+        )
+        val encoded = TasksJsonCodec.encode(db)
+        val decoded = TasksJsonCodec.decode(encoded)
+        assertEquals(1, decoded.lists.size)
+        assertEquals(1, decoded.tasks.size)
+        assertEquals(TaskRecurrence.MONTHLY, decoded.tasks.first().recurrence)
+
+        val md = TasksEngine.toMarkdown(decoded.tasks.first(), listName = "Work")
+        assertTrue(md.contains("# Ship FOSS release"))
+        assertTrue(md.contains("- [x] Run tests"))
+        assertTrue(md.contains("#release"))
+    }
+}

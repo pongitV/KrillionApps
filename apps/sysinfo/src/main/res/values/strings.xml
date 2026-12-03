@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">System Info</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_overview">Overview</string>
+    <string name="tab_hardware">Hardware</string>
+    <string name="tab_sensors">Sensors</string>
+
+    <!-- Actions -->
+    <string name="cd_refresh">Refresh</string>
+    <string name="btn_export_md">Export report (.md)</string>
+    <string name="report_exported">Report saved</string>
+    <string name="report_export_failed">Could not save report</string>
+
+    <!-- Overview Tab -->
+    <string name="section_device">Device &amp; OS</string>
+    <string name="label_model">Model</string>
+    <string name="label_android">Android</string>
+    <string name="label_security_patch">Security patch</string>
+    <string name="label_kernel">Kernel</string>
+    <string name="label_uptime">Uptime</string>
+    <string name="section_memory">Memory (RAM)</string>
+    <string name="section_storage">Internal Storage</string>
+    <string name="used_of_total">%1$s used of %2$s</string>
+    <string name="section_battery">Battery</string>
+    <string name="battery_summary">%1$d%% • %2$s • %3$.1f °C • %4$d mV</string>
+
+    <!-- Hardware Tab -->
+    <string name="section_cpu">Processor (CPU)</string>
+    <string name="label_cores">Cores</string>
+    <string name="label_hardware">SoC / Hardware</string>
+    <string name="label_abis">ABIs</string>
+    <string name="label_freq_range">Frequency range</string>
+    <string name="section_display">Display</string>
+    <string name="label_resolution">Resolution</string>
+    <string name="label_refresh_rate">Refresh rate</string>
+    <string name="label_hdr">HDR support</string>
+    <string name="value_yes">Yes</string>
+    <string name="value_no">No</string>
+
+    <!-- Sensors Tab -->
+    <string name="hint_search_sensors">Filter sensors by name or vendor…</string>
+    <string name="sensor_meta">%1$s • %2$.2f mA • max %3$.1f</string>
+    <string name="sensor_live_title">Live Sensor Readout</string>
+    <string name="sensor_waiting_data">Waiting for hardware event…</string>
+    <string name="empty_sensors_title">No matching sensors</string>
+    <string name="empty_sensors_sub">Try clearing the filter or inspecting another device.</string>
+
+    <!-- Settings -->
+    <string name="pref_privacy_sub">Zero network permissions • 100% offline</string>
+</resources>

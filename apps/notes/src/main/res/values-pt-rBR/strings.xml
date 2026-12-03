@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Notas</string>
+
+    <!-- TopBar, Tabs & Actions -->
+    <string name="tab_notes">Notas</string>
+    <string name="tab_folders">Pastas</string>
+    <string name="tab_trash">Lixeira</string>
+    <string name="cd_search">Pesquisar</string>
+    <string name="cd_view_grid">Visualização em grade</string>
+    <string name="cd_view_list">Visualização em lista</string>
+    <string name="cd_sort">Ordenar notas</string>
+    <string name="cd_back">Voltar</string>
+    <string name="cd_delete">Excluir</string>
+    <string name="cd_more">Mais opções</string>
+    <string name="cd_pin">Fixar nota</string>
+    <string name="cd_unpin">Desafixar nota</string>
+    <string name="cd_undo">Desfazer</string>
+    <string name="cd_redo">Refazer</string>
+    <string name="cd_close">Fechar</string>
+
+    <!-- Sort Options -->
+    <string name="sort_updated">Última modificação</string>
+    <string name="sort_created">Data de criação</string>
+    <string name="sort_title">Título (A–Z)</string>
+
+    <!-- Library & Filters -->
+    <string name="search_hint">Buscar notas, tags, checklists…</string>
+    <string name="filter_all">Todas</string>
+    <string name="filter_pinned">Fixadas</string>
+    <string name="filter_trash">Lixeira</string>
+    <string name="filter_new_folder">Nova pasta</string>
+    <string name="folders_my_folders">Minhas pastas</string>
+    <string name="folders_note_count">%1$d nota(s)</string>
+    <string name="folders_empty_title">Nenhuma pasta ainda</string>
+    <string name="folders_empty_sub">Toque em + Nova pasta para organizar suas notas.</string>
+    <string name="cd_edit_folder">Editar pasta</string>
+    <string name="cd_delete_folder">Excluir pasta</string>
+    <string name="cd_folder_filters">Atribuir filtros</string>
+    <string name="filter_dropdown_label">Filtros</string>
+    <string name="filter_create">Criar filtro</string>
+    <string name="filter_manage">Editar filtros</string>
+    <string name="filter_clear">Limpar filtro</string>
+    <string name="empty_notes_title">Nenhuma nota ainda</string>
+    <string name="empty_notes_sub">Toque em + para criar uma nota, checklist ou desenho livre.</string>
+    <string name="empty_trash_title">A lixeira está vazia</string>
+    <string name="empty_trash_sub">Notas excluídas ficam aqui até você restaurá-las ou removê-las.</string>
+    <string name="empty_search_title">Nenhuma nota encontrada</string>
+    <string name="empty_search_sub">Tente outra palavra, pasta ou filtro de tag.</string>
+    <string name="btn_empty_trash">Esvaziar lixeira</string>
+    <string name="btn_restore">Restaurar</string>
+    <string name="btn_delete_forever">Excluir para sempre</string>
+    <string name="note_untitled">Nota sem título</string>
+    <string name="note_locked_preview">Nota protegida — toque para desbloquear</string>
+    <string name="note_sketch_badge">Desenho</string>
+    <string name="note_photos_badge">%1$d foto(s)</string>
+
+    <!-- FAB Quick Create -->
+    <string name="fab_new_note">Nova nota</string>
+    <string name="fab_new_checklist">Checklist</string>
+    <string name="fab_new_sketch">Desenho</string>
+
+    <!-- Editor -->
+    <string name="mode_text">Texto</string>
+    <string name="mode_draw">Desenho</string>
+    <string name="mode_preview">Leitura</string>
+    <string name="editor_title_hint">Título</string>
+    <string name="editor_body_hint">Comece a escrever sua nota (suporta Markdown)…</string>
+    <string name="editor_words_chars">%1$d palavras • %2$d caracteres</string>
+    <string name="editor_add_checklist_item">Adicionar item</string>
+    <string name="editor_checklist_item_hint">Item da lista…</string>
+    <string name="editor_checklist_section">Checklist</string>
+    <string name="editor_sketch_section">Escrita e desenho à mão</string>
+    <string name="editor_tap_to_draw">Toque para editar o desenho</string>
+    <string name="editor_attachments_section">Fotos</string>
+    <string name="cd_attach_photo">Anexar foto</string>
+    <string name="cd_add_checklist">Adicionar item ao checklist</string>
+
+    <!-- Drawing Tools -->
+    <string name="tool_pen">Caneta</string>
+    <string name="tool_highlighter">Marca-texto</string>
+    <string name="tool_marker">Pincel</string>
+    <string name="tool_eraser">Borracha</string>
+    <string name="btn_clear_canvas">Limpar desenho</string>
+    <string name="draw_thickness">Espessura</string>
+
+    <!-- Page Templates & Menus -->
+    <string name="menu_page_style">Modelo e cor da folha</string>
+    <string name="menu_tags">Filtros / Tags</string>
+    <string name="menu_folder">Mover para pasta</string>
+    <string name="menu_lock">Bloquear com PIN</string>
+    <string name="menu_unlock">Remover bloqueio</string>
+    <string name="menu_export_pdf">Exportar em PDF</string>
+    <string name="menu_export_md">Exportar em Markdown (.md)</string>
+    <string name="menu_duplicate">Duplicar nota</string>
+    <string name="menu_move_trash">Mover para a lixeira</string>
+    <string name="sheet_page_template">Modelo de folha</string>
+    <string name="sheet_page_tint">Cor do papel</string>
+    <string name="tpl_blank">Em branco</string>
+    <string name="tpl_ruled">Pautada</string>
+    <string name="tpl_grid">Quadriculada</string>
+    <string name="tpl_dotted">Pontilhada</string>
+    <string name="tpl_cornell">Cornell</string>
+
+    <!-- Dialogs & Feedback -->
+    <string name="dialog_new_folder">Nova pasta</string>
+    <string name="dialog_rename_folder">Renomear pasta</string>
+    <string name="dialog_folder_actions">Opções da pasta</string>
+    <string name="dialog_folder_name">Nome da pasta</string>
+    <string name="dialog_move_folder">Escolher pasta</string>
+    <string name="folder_none">Sem pasta</string>
+    <string name="dialog_tags_title">Filtros / Tags</string>
+    <string name="dialog_tags_hint">Novo filtro (ex: trabalho, ideias)</string>
+    <string name="dialog_new_filter">Novo filtro</string>
+    <string name="dialog_rename_filter">Editar filtro</string>
+    <string name="dialog_manage_filters">Editar filtros</string>
+    <string name="dialog_filter_name">Nome do filtro</string>
+    <string name="dialog_folder_filters">Filtros da pasta</string>
+    <string name="filters_empty">Nenhum filtro personalizado ainda.</string>
+    <string name="btn_add">Adicionar</string>
+    <string name="btn_save">Salvar</string>
+    <string name="btn_cancel">Cancelar</string>
+    <string name="btn_rename">Renomear</string>
+    <string name="btn_delete">Excluir</string>
+    <string name="confirm_delete_folder_title">Excluir pasta?</string>
+    <string name="confirm_delete_folder_msg">A pasta \"%1$s\" será excluída, e suas notas continuarão em Todas.</string>
+    <string name="confirm_delete_filter_title">Excluir filtro?</string>
+    <string name="confirm_delete_filter_msg">Remover \"#%1$s\" de todas as notas e pastas?</string>
+    <string name="confirm_trash_note_title">Mover nota para a lixeira?</string>
+    <string name="confirm_trash_note_msg">\"%1$s\" será movida para a lixeira.</string>
+    <string name="confirm_delete_note_title">Excluir nota definitivamente?</string>
+    <string name="confirm_delete_note_msg">\"%1$s\" será excluída permanentemente e não poderá ser recuperada.</string>
+    <string name="confirm_empty_trash_title">Esvaziar lixeira?</string>
+    <string name="confirm_empty_trash_msg">Todas as notas na lixeira serão excluídas permanentemente.</string>
+    <string name="dialog_set_pin_title">Definir PIN da nota</string>
+    <string name="dialog_enter_pin_title">Desbloquear nota</string>
+    <string name="dialog_pin_label">PIN (4+ caracteres)</string>
+    <string name="msg_pin_too_short">Use pelo menos 4 caracteres.</string>
+    <string name="msg_wrong_pin">PIN incorreto.</string>
+    <string name="msg_note_locked">Nota bloqueada</string>
+    <string name="msg_note_unlocked">Bloqueio removido</string>
+    <string name="msg_moved_trash">Movida para a lixeira</string>
+    <string name="msg_note_duplicated">Nota duplicada</string>
+    <string name="msg_export_success">Exportado com sucesso</string>
+    <string name="msg_export_error">Não foi possível exportar o arquivo</string>
+
+    <!-- Settings -->
+    <string name="section_notes_prefs">Editor e Backup</string>
+    <string name="pref_default_template">Modelo de folha padrão</string>
+    <string name="pref_backup_title">Exportar backup local (.json)</string>
+    <string name="pref_backup_sub">Salva todas as notas, checklists e desenhos localmente</string>
+    <string name="pref_restore_title">Importar backup local (.json)</string>
+    <string name="pref_restore_sub">Mescla ou restaura notas a partir de um JSON local</string>
+    <string name="msg_backup_saved">Backup local salvo</string>
+    <string name="msg_backup_restored">%1$d nota(s) importada(s)</string>
+    <string name="msg_backup_invalid">Não foi possível ler o arquivo de backup</string>
+    <string name="pref_privacy_sub">Zero permissões • Armazenamento 100% local e offline</string>
+</resources>

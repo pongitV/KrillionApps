@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- APKs baixados de releases aguardando instalação -->
+    <cache-path
+        name="downloaded_apks"
+        path="apks/" />
+
+    <!-- Backups locais de APKs instalados para restauração offline -->
+    <files-path
+        name="apk_backups"
+        path="backups/" />
+</paths>

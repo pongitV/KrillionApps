@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Functions
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Functions
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,6 +70,8 @@ import com.krillion.calculator.ui.GraphsScreen
 import com.krillion.calculator.ui.ScientificDropdownBar
 import com.krillion.calculator.ui.SolverScreen
 import com.krillion.calculator.ui.labelRes
+import com.krillion.core.common.KrillionShareHelper
+import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
@@ -126,6 +130,7 @@ fun CalculatorApp(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
     val appResources = LocalAppResources.current
 
     var historySheetMode by rememberSaveable { mutableStateOf(HistorySheetMode.VIEW_CALCULATE) }
@@ -325,7 +330,9 @@ private fun CalculateScreen(
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Display card
+        // Cartão do visor com botão rápido para enviar cálculo ao Notes/outros apps
+        val context = LocalContext.current
+        val appResources = LocalAppResources.current
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -334,13 +341,40 @@ private fun CalculateScreen(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.Bottom,
-                horizontalAlignment = Alignment.End,
-            ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (expression.isNotBlank()) {
+                    IconButton(
+                        onClick = {
+                            val shareBody = if (livePreview.isNotBlank()) {
+                                "$expression = $livePreview"
+                            } else {
+                                expression
+                            }
+                            KrillionShareHelper.sharePlainText(
+                                context = context,
+                                title = appResources.getString(R.string.app_name),
+                                body = shareBody,
+                                chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
+                            )
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Share,
+                            contentDescription = appString(DesignR.string.krillion_cd_share),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.Bottom,
+                    horizontalAlignment = Alignment.End,
+                ) {
                 Text(
                     text = expression.ifEmpty { appString(R.string.calc_expression_placeholder) },
                     style = MaterialTheme.typography.displaySmall.copy(fontSize = 36.sp),
@@ -366,6 +400,7 @@ private fun CalculateScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
             }
         }
 
@@ -405,6 +440,8 @@ private fun HistoryBottomSheet(
     onDeleteEntry: (Long) -> Unit,
     onClearAll: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val appResources = LocalAppResources.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -475,6 +512,21 @@ private fun HistoryBottomSheet(
                                         color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        KrillionShareHelper.sharePlainText(
+                                            context = context,
+                                            title = entry.expression,
+                                            body = "${entry.expression} = ${entry.result}",
+                                            chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
+                                        )
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Share,
+                                        contentDescription = appString(DesignR.string.krillion_cd_share),
                                     )
                                 }
                                 IconButton(onClick = { onDeleteEntry(entry.id) }) {

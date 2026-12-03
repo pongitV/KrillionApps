@@ -14,7 +14,7 @@ import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import kotlinx.coroutines.launch
 
-open class MainActivity : KrillionActivity() {
+class MainActivity : KrillionActivity() {
     @Composable
     override fun KrillionContent(
         appState: KrillionAppState,
@@ -68,7 +68,3 @@ open class MainActivity : KrillionActivity() {
         }
     }
 }
-
-class LauncherDark : MainActivity()
-
-class LauncherLight : MainActivity()

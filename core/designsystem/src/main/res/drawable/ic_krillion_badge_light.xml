@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Compact diagonal light-theme shrimp-gray badge tucked into bottom-left corner -->
+    <group
+        android:translateX="23"
+        android:translateY="85"
+        android:rotation="45"
+        android:scaleX="0.22"
+        android:scaleY="0.22">
+
+        <group
+            android:translateX="-54"
+            android:translateY="-88">
+
+            <!-- Antennae -->
+            <path
+                android:pathData="M 42,53 C 42,44 43,41 37,37 C 32,33 30,30 29,25"
+                android:strokeColor="#5A5E66"
+                android:strokeWidth="3.8"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+
+            <path
+                android:pathData="M 66,53 C 66,44 65,41 71,37 C 76,33 78,30 79,25"
+                android:strokeColor="#5A5E66"
+                android:strokeWidth="3.8"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+
+            <!-- Shrimp dome -->
+            <path
+                android:fillColor="#5A5E66"
+                android:pathData="M -6,72 Q 54,32 114,72 L 114,116 L -6,116 Z" />
+
+            <!-- Dark eyes -->
+            <path
+                android:fillColor="#16110F"
+                android:pathData="M 39,59.5 A 4.8,4.8 0 1,0 39,69.1 A 4.8,4.8 0 1,0 39,59.5 Z" />
+
+            <path
+                android:fillColor="#16110F"
+                android:pathData="M 69,59.5 A 4.8,4.8 0 1,0 69,69.1 A 4.8,4.8 0 1,0 69,59.5 Z" />
+
+            <!-- Front vertical lines -->
+            <path
+                android:pathData="M 47.5,73 L 47.5,82.5"
+                android:strokeColor="#3E4147"
+                android:strokeWidth="3.0"
+                android:strokeLineCap="round" />
+
+            <path
+                android:pathData="M 60.5,73 L 60.5,82.5"
+                android:strokeColor="#3E4147"
+                android:strokeWidth="3.0"
+                android:strokeLineCap="round" />
+
+        </group>
+
+    </group>
+
+</vector>

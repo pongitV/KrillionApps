@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -18,16 +19,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val KrillionShrimpOrange = Color(0xFFFF7A22)
-private val KrillionShrimpMidOrange = Color(0xFFE6600E)
-private val KrillionShrimpDarkOrange = Color(0xFFB33D04)
-private val KrillionShrimpHighlight = Color(0xFFFFB56B)
 private val KrillionShrimpEye = Color(0xFF16110F)
 
 private data class SomiteSpec(
@@ -41,15 +39,19 @@ private data class SomiteSpec(
 )
 
 /**
- * Standard Krillion loading spinner showing an anatomically faithful curled orange shrimp
- * rotating clockwise inside a low-alpha orange circular ring.
+ * Standard Krillion loading spinner showing an anatomically faithful curled shrimp
+ * rotating clockwise inside a low-alpha circular ring matching the active theme color.
  */
 @Composable
 fun KrillionLoadingSpinner(
     modifier: Modifier = Modifier,
     size: Dp = 56.dp,
-    shrimpColor: Color = KrillionShrimpOrange,
+    shrimpColor: Color = MaterialTheme.colorScheme.primary,
 ) {
+    val midColor = lerp(shrimpColor, Color.Black, 0.14f)
+    val darkColor = lerp(shrimpColor, Color.Black, 0.34f)
+    val highlightColor = lerp(shrimpColor, Color.White, 0.38f)
+
     val infiniteTransition = rememberInfiniteTransition(label = "krillion_shrimp_spin")
     val angle by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -116,7 +118,7 @@ fun KrillionLoadingSpinner(
                     lineTo(joint.x, joint.y)
                     lineTo(tip.x, tip.y)
                 }
-                drawPath(p, color = KrillionShrimpDarkOrange, style = limbStroke)
+                drawPath(p, color = darkColor, style = limbStroke)
             }
 
             // 2. Five articulated crustacean walking legs (pereiopods) bending forward
@@ -132,7 +134,7 @@ fun KrillionLoadingSpinner(
                     lineTo(knee.x, knee.y)
                     lineTo(foot.x, foot.y)
                 }
-                drawPath(legPath, color = KrillionShrimpDarkOrange, style = limbStroke)
+                drawPath(legPath, color = darkColor, style = limbStroke)
             }
 
             // 3. Five delicate swimmerets (pleopods) along the inner abdominal curve
@@ -149,7 +151,7 @@ fun KrillionLoadingSpinner(
                     moveTo(base.x, base.y)
                     quadraticTo(mid.x, mid.y, tip.x, tip.y)
                 }
-                drawPath(p, color = KrillionShrimpMidOrange, style = pleopodStroke)
+                drawPath(p, color = midColor, style = pleopodStroke)
             }
 
             // 4. Layered fanned tail (4 uropod blades + central telson) extending from Somite 6
@@ -210,19 +212,19 @@ fun KrillionLoadingSpinner(
             }
             drawPath(bladeUpper, color = shrimpColor)
             drawPath(bladeLower, color = shrimpColor)
-            drawPath(bladeUpperMid, color = KrillionShrimpMidOrange)
-            drawPath(bladeLowerMid, color = KrillionShrimpMidOrange)
-            drawPath(telsonPath, color = KrillionShrimpDarkOrange)
+            drawPath(bladeUpperMid, color = midColor)
+            drawPath(bladeLowerMid, color = midColor)
+            drawPath(telsonPath, color = darkColor)
 
             // 5. Six continuous abdominal somites in biological overlap order (Carapace -> S1 <- S2 -> S3 -> S4 -> S5 -> S6 -> Tail)
             val somites = listOf(
-                SomiteSpec(116f, 79f, 0.44f, 0.38f, 0.28f, 0.31f, KrillionShrimpMidOrange), // S6
-                SomiteSpec(146f, 113f, 0.50f, 0.44f, 0.26f, 0.28f, shrimpColor),           // S5
-                SomiteSpec(176f, 143f, 0.56f, 0.50f, 0.24f, 0.26f, KrillionShrimpMidOrange), // S4
-                SomiteSpec(206f, 173f, 0.61f, 0.56f, 0.22f, 0.24f, shrimpColor),           // S3
-                SomiteSpec(258f, 230f, 0.61f, 0.61f, 0.20f, 0.20f, shrimpColor),           // S1
+                SomiteSpec(116f, 79f, 0.44f, 0.38f, 0.28f, 0.31f, midColor), // S6
+                SomiteSpec(146f, 113f, 0.50f, 0.44f, 0.26f, 0.28f, shrimpColor), // S5
+                SomiteSpec(176f, 143f, 0.56f, 0.50f, 0.24f, 0.26f, midColor), // S4
+                SomiteSpec(206f, 173f, 0.61f, 0.56f, 0.22f, 0.24f, shrimpColor), // S3
+                SomiteSpec(258f, 230f, 0.61f, 0.61f, 0.20f, 0.20f, shrimpColor), // S1
                 // Broad rounded pleuron on S2 overlapping both S1 and S3 (Caridean shrimp signature)
-                SomiteSpec(235f, 202f, 0.615f, 0.615f, 0.155f, 0.175f, KrillionShrimpMidOrange), // S2
+                SomiteSpec(235f, 202f, 0.615f, 0.615f, 0.155f, 0.175f, midColor), // S2
             )
 
             somites.forEach { s ->
@@ -244,7 +246,7 @@ fun KrillionLoadingSpinner(
                     close()
                 }
                 drawPath(somitePath, color = s.fill)
-                drawPath(somitePath, color = KrillionShrimpDarkOrange.copy(alpha = 0.52f), style = seamStroke)
+                drawPath(somitePath, color = darkColor.copy(alpha = 0.52f), style = seamStroke)
             }
 
             // 6. Cephalothorax carapace + serrated forward-pointing rostrum
@@ -271,7 +273,7 @@ fun KrillionLoadingSpinner(
                 close()
             }
             drawPath(carapacePath, color = shrimpColor)
-            drawPath(carapacePath, color = KrillionShrimpDarkOrange.copy(alpha = 0.55f), style = seamStroke)
+            drawPath(carapacePath, color = darkColor.copy(alpha = 0.55f), style = seamStroke)
 
             // 7. Carapace dorsal & abdominal highlight + gill groove
             val highlightPath = Path().apply {
@@ -285,7 +287,7 @@ fun KrillionLoadingSpinner(
             }
             drawPath(
                 highlightPath,
-                color = KrillionShrimpHighlight.copy(alpha = 0.48f),
+                color = highlightColor.copy(alpha = 0.50f),
                 style = Stroke(width = (minDim * 0.018f).coerceAtLeast(1.0f), cap = StrokeCap.Round),
             )
 
@@ -295,7 +297,7 @@ fun KrillionLoadingSpinner(
             }
             drawPath(
                 gillGroove,
-                color = KrillionShrimpDarkOrange.copy(alpha = 0.52f),
+                color = darkColor.copy(alpha = 0.52f),
                 style = seamStroke,
             )
 
@@ -303,7 +305,7 @@ fun KrillionLoadingSpinner(
             val stalkStart = pt(0.43f, -0.33f)
             val eyeCenter = pt(0.55f, -0.37f)
             drawLine(
-                color = KrillionShrimpDarkOrange,
+                color = darkColor,
                 start = stalkStart,
                 end = eyeCenter,
                 strokeWidth = (minDim * 0.022f).coerceAtLeast(1.4f),
@@ -311,7 +313,7 @@ fun KrillionLoadingSpinner(
             )
             val eyeRadius = (minDim * 0.029f).coerceAtLeast(1.8f)
             drawCircle(
-                color = KrillionShrimpHighlight.copy(alpha = 0.42f),
+                color = highlightColor.copy(alpha = 0.42f),
                 radius = eyeRadius * 1.18f,
                 center = eyeCenter,
             )

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="128" height="128">
+  <defs>
+    <clipPath id="squircle">
+      <rect x="18" y="18" width="72" height="72" rx="16" ry="16" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect x="18" y="18" width="72" height="72" fill="#000000" />
+    <g transform="translate(54, 54) scale(0.8) translate(-54, -54)">
+      <path d="M 39,34 L 69,34 Q 74,34 74,39 L 74,69 Q 74,74 69,74 L 39,74 Q 34,74 34,69 L 34,39 Q 34,34 39,34 Z M 44.5,42.5 Q 42.5,42.5 42.5,44.5 L 42.5,63.5 Q 42.5,65.5 44.5,65.5 L 63.5,65.5 Q 65.5,65.5 65.5,63.5 L 65.5,44.5 Q 65.5,42.5 63.5,42.5 Z" fill="#FF6D1A" fill-rule="evenodd" />
+      <path d="M 49.5,47.5 L 58.5,47.5 Q 60.5,47.5 60.5,49.5 L 60.5,58.5 Q 60.5,60.5 58.5,60.5 L 49.5,60.5 Q 47.5,60.5 47.5,58.5 L 47.5,49.5 Q 47.5,47.5 49.5,47.5 Z" fill="#FF6D1A" />
+      <path d="M 42.7,27.8 A 1.8,1.8 0 0,1 46.3,27.8 L 46.3,34.5 L 42.7,34.5 Z M 52.2,27.8 A 1.8,1.8 0 0,1 55.8,27.8 L 55.8,34.5 L 52.2,34.5 Z M 61.7,27.8 A 1.8,1.8 0 0,1 65.3,27.8 L 65.3,34.5 L 61.7,34.5 Z M 42.7,73.5 L 46.3,73.5 L 46.3,80.2 A 1.8,1.8 0 0,1 42.7,80.2 Z M 52.2,73.5 L 55.8,73.5 L 55.8,80.2 A 1.8,1.8 0 0,1 52.2,80.2 Z M 61.7,73.5 L 65.3,73.5 L 65.3,80.2 A 1.8,1.8 0 0,1 61.7,80.2 Z M 27.8,42.7 L 34.5,42.7 L 34.5,46.3 L 27.8,46.3 A 1.8,1.8 0 0,1 27.8,42.7 Z M 27.8,52.2 L 34.5,52.2 L 34.5,55.8 L 27.8,55.8 A 1.8,1.8 0 0,1 27.8,52.2 Z M 27.8,61.7 L 34.5,61.7 L 34.5,65.3 L 27.8,65.3 A 1.8,1.8 0 0,1 27.8,61.7 Z M 73.5,42.7 L 80.2,42.7 A 1.8,1.8 0 0,1 80.2,46.3 L 73.5,46.3 Z M 73.5,52.2 L 80.2,52.2 A 1.8,1.8 0 0,1 80.2,55.8 L 73.5,55.8 Z M 73.5,61.7 L 80.2,61.7 A 1.8,1.8 0 0,1 80.2,65.3 L 73.5,65.3 Z" fill="#FF6D1A" />
+    </g>
+
+    <g transform="translate(23, 85) rotate(45) scale(0.22) translate(-54, -88)">
+      <path d="M 42,53 C 42,44 43,41 37,37 C 32,33 30,30 29,25" fill="none" stroke="#FF6D1A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 66,53 C 66,44 65,41 71,37 C 76,33 78,30 79,25" fill="none" stroke="#FF6D1A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M -6,72 Q 54,32 114,72 L 114,116 L -6,116 Z" fill="#FF6D1A" />
+      <circle cx="39" cy="64.3" r="4.8" fill="#16110F" />
+      <circle cx="69" cy="64.3" r="4.8" fill="#16110F" />
+      <path d="M 47.5,73 L 47.5,82.5" stroke="#B33D04" stroke-width="3.0" stroke-linecap="round" />
+      <path d="M 60.5,73 L 60.5,82.5" stroke="#B33D04" stroke-width="3.0" stroke-linecap="round" />
+    </g>
+  </g>
+</svg>

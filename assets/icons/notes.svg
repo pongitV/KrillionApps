@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="128" height="128">
+  <defs>
+    <clipPath id="squircle">
+      <rect x="18" y="18" width="72" height="72" rx="16" ry="16" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect x="18" y="18" width="72" height="72" fill="#000000" />
+    <!-- Solid thin vertical pen scaled to 80% -->
+    <g transform="translate(54, 54) scale(0.8) translate(-54, -54)">
+      <path d="M 50.5,29.5 A 3.5,3.5 0 0,1 57.5,29.5 L 57.5,33.2 L 50.5,33.2 Z" fill="#FF6D1A" />
+      <path d="M 50.5,35.6 L 57.5,35.6 L 57.5,69.2 L 50.5,69.2 Z" fill="#FF6D1A" />
+      <path d="M 50.5,71.0 L 57.5,71.0 L 54.4,81.4 Q 54,82.4 53.6,81.4 Z" fill="#FF6D1A" />
+    </g>
+
+    <!-- Diagonal Krillion shrimp badge tucked in bottom-left corner -->
+    <g transform="translate(23, 85) rotate(45) scale(0.22) translate(-54, -88)">
+      <path d="M 42,53 C 42,44 43,41 37,37 C 32,33 30,30 29,25" fill="none" stroke="#FF6D1A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 66,53 C 66,44 65,41 71,37 C 76,33 78,30 79,25" fill="none" stroke="#FF6D1A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M -6,72 Q 54,32 114,72 L 114,116 L -6,116 Z" fill="#FF6D1A" />
+      <circle cx="39" cy="64.3" r="4.8" fill="#16110F" />
+      <circle cx="69" cy="64.3" r="4.8" fill="#16110F" />
+      <path d="M 47.5,73 L 47.5,82.5" stroke="#B33D04" stroke-width="3.0" stroke-linecap="round" />
+      <path d="M 60.5,73 L 60.5,82.5" stroke="#B33D04" stroke-width="3.0" stroke-linecap="round" />
+    </g>
+  </g>
+</svg>

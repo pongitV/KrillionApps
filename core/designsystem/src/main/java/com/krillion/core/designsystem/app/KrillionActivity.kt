@@ -1,7 +1,9 @@
 package com.krillion.core.designsystem.app
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,8 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.krillion.core.common.AppLanguage
+import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.common.LauncherIconSwitcher
+import com.krillion.core.common.SharedTextPayload
 import com.krillion.core.common.ThemeMode
 import com.krillion.core.common.ThemePreferences
 import com.krillion.core.common.ThemePreferencesRepository
@@ -48,6 +53,8 @@ data class KrillionAppState(
     val themeTransitionState: ThemeWaterTransitionState,
     val onDynamicColorChange: (Boolean) -> Unit,
     val onLanguageChange: (AppLanguage) -> Unit,
+    val incomingSharedPayload: SharedTextPayload? = null,
+    val onConsumeSharedPayload: () -> Unit = {},
 )
 
 /**
@@ -61,21 +68,33 @@ data class KrillionAppState(
 abstract class KrillionActivity : ComponentActivity() {
     private lateinit var themeRepository: ThemePreferencesRepository
     private var desiredIconIsDark: Boolean? = null
+    private var isInForeground: Boolean = false
+    // Payload recebido via ACTION_SEND de outros apps da suíte (ex.: Calculadora/Relógio -> Notas)
+    private var pendingSharedPayload by mutableStateOf<SharedTextPayload?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val initialIsDark = ThemePreferencesRepository.isDarkThemeSync(applicationContext)
+        val initialDynamicColor = ThemePreferencesRepository.isDynamicColorSync(applicationContext)
+        desiredIconIsDark = initialIsDark
+        pendingSharedPayload = KrillionShareHelper.extractSharedText(intent)
         setTheme(if (initialIsDark) R.style.Theme_Krillion_Dark else R.style.Theme_Krillion_Light)
 
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { splashScreenView ->
+                splashScreenView.remove()
+            }
+        }
         enableEdgeToEdge()
         window.setBackgroundDrawable(ColorDrawable(if (initialIsDark) Color.BLACK else Color.WHITE))
         LauncherIconSwitcher.applyTaskDescription(this, initialIsDark)
         themeRepository = ThemePreferencesRepository(applicationContext)
 
         setContent {
-            val initialPreferences = remember(initialIsDark) {
+            val initialPreferences = remember(initialIsDark, initialDynamicColor) {
                 ThemePreferences(
                     themeMode = if (initialIsDark) ThemeMode.DARK else ThemeMode.LIGHT,
+                    dynamicColor = initialDynamicColor,
                 )
             }
             val themePreferences by themeRepository.themePreferences.collectAsStateWithLifecycle(
@@ -83,12 +102,15 @@ abstract class KrillionActivity : ComponentActivity() {
             )
             val scope = rememberCoroutineScope()
             val isDarkTheme = themePreferences.themeMode == ThemeMode.DARK
-            SideEffect { desiredIconIsDark = isDarkTheme }
 
-            LaunchedEffect(isDarkTheme) {
+            LaunchedEffect(isDarkTheme, themePreferences.dynamicColor) {
                 ThemePreferencesRepository.cacheThemeModeSync(
                     applicationContext,
                     if (isDarkTheme) ThemeMode.DARK else ThemeMode.LIGHT,
+                )
+                ThemePreferencesRepository.cacheDynamicColorSync(
+                    applicationContext,
+                    themePreferences.dynamicColor,
                 )
                 window.setBackgroundDrawable(
                     ColorDrawable(if (isDarkTheme) Color.BLACK else Color.WHITE),
@@ -118,7 +140,12 @@ abstract class KrillionActivity : ComponentActivity() {
                         if (committedDark) ThemeMode.DARK else ThemeMode.LIGHT,
                     )
                 }
+                if (!isInForeground) {
+                    LauncherIconSwitcher.applyThemeIcon(applicationContext, committedDark)
+                }
             }
+            val targetIsDark = themeTransitionState.targetIsDark
+            SideEffect { desiredIconIsDark = targetIsDark }
 
             val appState = KrillionAppState(
                 themePreferences = themePreferences,
@@ -129,6 +156,8 @@ abstract class KrillionActivity : ComponentActivity() {
                 onLanguageChange = { language ->
                     scope.launch { themeRepository.setLanguage(language) }
                 },
+                incomingSharedPayload = pendingSharedPayload,
+                onConsumeSharedPayload = { pendingSharedPayload = null },
             )
 
             KrillionContent(appState = appState) { screenContent ->
@@ -165,11 +194,41 @@ abstract class KrillionActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        KrillionShareHelper.extractSharedText(intent)?.let { payload ->
+            pendingSharedPayload = payload
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        isInForeground = true
+    }
+
+    override fun onPause() {
+        super.onPause()
+        syncIconAndThemeOnExit()
+    }
+
     override fun onStop() {
         super.onStop()
+        isInForeground = false
+        syncIconAndThemeOnExit()
+    }
+
+    private fun syncIconAndThemeOnExit() {
         val isDark = desiredIconIsDark ?: return
-        // Apply launcher component swap only after leaving the foreground.
+        // Aplica a troca do ícone ao sair do primeiro plano mantendo a persistência sincronizada
         if (!isChangingConfigurations) {
+            if (isDark != ThemePreferencesRepository.isDarkThemeSync(applicationContext)) {
+                val mode = if (isDark) ThemeMode.DARK else ThemeMode.LIGHT
+                ThemePreferencesRepository.cacheThemeModeSync(applicationContext, mode)
+                lifecycleScope.launch {
+                    themeRepository.setThemeMode(mode)
+                }
+            }
             LauncherIconSwitcher.applyThemeIcon(
                 context = applicationContext,
                 isDark = isDark,

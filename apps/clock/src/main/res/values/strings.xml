@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Clock</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_clock">Clock</string>
+    <string name="tab_alarms">Alarms</string>
+    <string name="tab_timer">Timer</string>
+    <string name="tab_stopwatch">Stopwatch</string>
+
+    <!-- Clock & World Clocks -->
+    <string name="world_clocks_title">World Clocks</string>
+    <string name="btn_add_timezone">Add timezone</string>
+    <string name="dialog_pick_timezone">Select Timezone</string>
+    <string name="hint_search_timezone">Search city or zone (e.g. Sao_Paulo, Tokyo)</string>
+    <string name="cd_remove">Remove</string>
+
+    <!-- Alarms -->
+    <string name="cd_add_alarm">Add alarm</string>
+    <string name="empty_alarms_title">No alarms configured</string>
+    <string name="empty_alarms_sub">Tap + to add an offline recurring or one-time alarm.</string>
+    <string name="dialog_new_alarm">New Alarm</string>
+    <string name="dialog_edit_alarm">Edit Alarm</string>
+    <string name="field_hour">Hour (0–23)</string>
+    <string name="field_minute">Minute (0–59)</string>
+    <string name="field_label">Label</string>
+    <string name="field_repeat_days">Repeat</string>
+    <string name="alarm_next_in">Next in %1$s</string>
+    <string name="alarm_once">Once</string>
+    <string name="alarm_disabled">Off</string>
+    <string name="confirm_delete_alarm_title">Delete alarm?</string>
+    <string name="confirm_delete_alarm_msg">This alarm will be removed from your local list.</string>
+
+    <!-- Timer -->
+    <string name="timer_presets_title">Quick Presets</string>
+    <string name="timer_custom">Custom</string>
+    <string name="dialog_custom_timer">New Timer</string>
+    <string name="field_minutes">Minutes</string>
+    <string name="field_seconds">Seconds</string>
+    <string name="btn_start">Start</string>
+    <string name="btn_pause">Pause</string>
+    <string name="btn_resume">Resume</string>
+    <string name="btn_reset">Reset</string>
+    <string name="btn_plus_minute">+1m</string>
+    <string name="timer_finished">Time\'s up</string>
+    <string name="empty_timers_title">No active timers</string>
+    <string name="empty_timers_sub">Tap a quick preset above or + to start a countdown timer.</string>
+
+    <!-- Stopwatch -->
+    <string name="btn_lap">Lap</string>
+    <string name="lap_fastest">Fastest</string>
+    <string name="lap_slowest">Slowest</string>
+    <string name="btn_share_laps">Share laps</string>
+    <string name="stopwatch_no_laps">Tap Lap while running to record split times.</string>
+
+    <!-- Settings & Common -->
+    <string name="btn_save">Save</string>
+    <string name="pref_privacy_sub">Zero permissions • 100% offline</string>
+    <string name="backup_exported">Backup exported</string>
+    <string name="backup_imported">Backup restored</string>
+    <string name="backup_failed">Could not process backup file</string>
+</resources>

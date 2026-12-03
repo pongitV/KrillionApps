@@ -4,7 +4,8 @@
 
     <!-- Navigation & TopBar -->
     <string name="tab_apps">Apps</string>
-    <string name="tab_updates">Updates</string>
+    <string name="tab_updates">Atualizações</string>
+    <string name="tab_backups">Backups</string>
     <string name="cd_refresh_apps">Atualizar status dos apps</string>
     <string name="cd_krillion_logo">Logo Krillion</string>
 
@@ -20,6 +21,7 @@
     <string name="summary_title">Pacote Krillion</string>
     <string name="summary_installed_count">%1$d de %2$d apps instalados neste dispositivo</string>
     <string name="status_not_installed">Não instalado</string>
+    <string name="status_update_available">Update %1$s</string>
     <string name="msg_apps_refreshed">Lista de apps atualizada</string>
 
     <!-- App Details Sheet -->
@@ -30,6 +32,33 @@
     <string name="badge_offline">100% Offline</string>
     <string name="btn_open_app">Abrir app</string>
     <string name="btn_android_details">Detalhes Android</string>
+    <string name="btn_install_apk">Instalar APK</string>
+    <string name="btn_update_apk">Atualizar (%1$s)</string>
+    <string name="btn_backup_apk">Backup APK</string>
+    <string name="btn_install_local_apk">Instalar .apk local</string>
+    <string name="btn_backup_all">Backup dos instalados</string>
+    <string name="btn_clear_cache">Limpar cache</string>
+    <string name="btn_restore_install">Instalar</string>
+    <string name="btn_export">Exportar</string>
+    <string name="cd_delete_backup">Excluir backup</string>
+    <string name="cd_open_browser">Abrir no navegador</string>
+    <string name="permission_install_title">Permissão de instalação necessária</string>
+    <string name="permission_install_sub">Autorize o Krillion Manager a instalar APKs baixados ou de backup.</string>
+    <string name="btn_allow_install">Autorizar</string>
+    <string name="msg_download_failed">Falha no download: %1$s</string>
+    <string name="msg_installer_launched">Abrindo instalador do Android…</string>
+    <string name="msg_installer_failed">Não foi possível abrir o instalador de pacotes</string>
+    <string name="msg_backup_created">Backup de APK salvo: %1$s</string>
+    <string name="msg_backup_failed">Não foi possível fazer backup do APK</string>
+    <string name="msg_backup_batch">%1$d backups de apps criados</string>
+    <string name="msg_cache_cleared">%1$s de cache de download liberados</string>
+    <string name="msg_sha256_verified">SHA-256 verificado: %1$s…</string>
+    <string name="backups_maintenance_title">Manutenção e Backups de APKs</string>
+    <string name="backups_summary_line">%1$d backups salvos (%2$s) • Cache: %3$s</string>
+    <string name="backups_empty_title">Nenhum backup de APK ainda</string>
+    <string name="backups_empty_sub">Salve cópias locais dos APKs instalados para restauração offline ou envio via SAF.</string>
+    <string name="confirm_delete_backup_title">Excluir backup do APK?</string>
+    <string name="confirm_delete_backup_msg">Remover %1$s permanentemente dos backups locais?</string>
     <string name="msg_not_built_yet">Este app ainda será compilado e publicado no repositório do projeto.</string>
     <string name="msg_cannot_open_app">Este app ainda não possui tela inicial ou não pode ser aberto.</string>
 

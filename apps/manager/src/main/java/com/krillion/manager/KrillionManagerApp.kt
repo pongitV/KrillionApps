@@ -3,6 +3,8 @@ package com.krillion.manager
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -28,12 +30,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.InstallMobile
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -43,6 +55,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
@@ -72,6 +85,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionPreferenceRow
@@ -80,15 +94,25 @@ import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
+import com.krillion.core.designsystem.theme.LocalKrillionIsDark
+import com.krillion.manager.data.ApkBackupEntry
+import com.krillion.manager.data.AppBackupManager
+import com.krillion.manager.data.AppUpdateStatus
 import com.krillion.manager.data.GitHubRelease
 import com.krillion.manager.data.InstalledAppInfo
 import com.krillion.manager.data.InstalledAppsInspector
+import com.krillion.manager.data.InternalApkInstaller
+import com.krillion.manager.data.MatchedAppRelease
+import com.krillion.manager.data.ReleaseUpdateMatcher
 import com.krillion.manager.data.UpdateCheckResult
 import com.krillion.manager.data.UpdateError
 import com.krillion.manager.model.AppCategory
 import com.krillion.manager.model.KrillionAppCatalog
 import com.krillion.manager.model.KrillionAppSpec
 import kotlinx.coroutines.launch
+import java.io.File
+import java.text.DateFormat
+import java.util.Date
 
 enum class ManagerTab(
     @param:StringRes val labelRes: Int,
@@ -105,8 +129,16 @@ enum class ManagerTab(
         selectedIcon = Icons.Rounded.SystemUpdate,
         unselectedIcon = Icons.Outlined.SystemUpdate,
     ),
+    BACKUPS(
+        labelRes = R.string.tab_backups,
+        selectedIcon = Icons.Rounded.Backup,
+        unselectedIcon = Icons.Outlined.Backup,
+    ),
 }
 
+/**
+ * Interface principal do Krillion Manager reunindo catálogo, instalador de releases e manutenção de APKs.
+ */
 @Composable
 fun KrillionManagerApp(
     appState: KrillionAppState,
@@ -122,20 +154,84 @@ fun KrillionManagerApp(
     showRepoDialog: Boolean,
     onShowRepoDialog: (Boolean) -> Unit,
     installedMap: Map<String, InstalledAppInfo>,
+    matchedUpdates: Map<String, MatchedAppRelease>,
     updateResult: UpdateCheckResult,
-    onRefreshInstalled: () -> Unit,
+    backups: List<ApkBackupEntry>,
+    cacheSizeBytes: Long,
+    canInstallPackages: Boolean,
+    downloadingUrl: String?,
+    downloadProgress: Float,
+    onRefreshAll: () -> Unit,
     onCheckUpdates: () -> Unit,
     onSaveGithubRepo: (String) -> Unit,
+    onDownloadAndInstall: (url: String, fileName: String, onFeedback: (launched: Boolean, sha256: String?, error: String?) -> Unit) -> Unit,
+    onBackupApp: (KrillionAppSpec, (success: Boolean, fileName: String?) -> Unit) -> Unit,
+    onBackupAllInstalled: ((count: Int) -> Unit) -> Unit,
+    onInstallLocalApkFile: (File, (Boolean) -> Unit) -> Unit,
+    onDeleteBackup: (ApkBackupEntry) -> Unit,
+    onClearCache: ((Long) -> Unit) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val appResources = LocalAppResources.current
 
+    var pendingDeleteBackup by remember { mutableStateOf<ApkBackupEntry?>(null) }
+    var pendingExportBackup by remember { mutableStateOf<ApkBackupEntry?>(null) }
+
     fun showMessage(message: String) {
         coroutineScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    val pickLocalApkLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            val copied = AppBackupManager.copyApkFromUriToCache(context, uri)
+            copied.onSuccess { file ->
+                onInstallLocalApkFile(file) { launched ->
+                    showMessage(
+                        appResources.getString(
+                            if (launched) R.string.msg_installer_launched else R.string.msg_installer_failed,
+                        ),
+                    )
+                }
+            }.onFailure { err ->
+                showMessage(appResources.getString(R.string.msg_download_failed, err.localizedMessage ?: ""))
+            }
+        }
+    }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/vnd.android.package-archive"),
+    ) { uri ->
+        val entry = pendingExportBackup ?: return@rememberLauncherForActivityResult
+        pendingExportBackup = null
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            val ok = AppBackupManager.exportFileToUri(context, entry.file, uri)
+            showMessage(
+                appResources.getString(
+                    if (ok) R.string.msg_backup_created else R.string.msg_backup_failed,
+                    entry.file.name,
+                ),
+            )
+        }
+    }
+
+    fun triggerReleaseInstall(url: String, fileName: String) {
+        onDownloadAndInstall(url, fileName) { launched, sha256, error ->
+            when {
+                error != null -> showMessage(appResources.getString(R.string.msg_download_failed, error))
+                launched && sha256 != null -> showMessage(
+                    appResources.getString(R.string.msg_sha256_verified, sha256.take(12)),
+                )
+                !launched -> showMessage(appResources.getString(R.string.msg_installer_failed))
+            }
         }
     }
 
@@ -151,10 +247,7 @@ fun KrillionManagerApp(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             KrillionTopAppBar(
-                title = when (selectedTab) {
-                    ManagerTab.APPS -> appString(R.string.app_name)
-                    ManagerTab.UPDATES -> appString(R.string.tab_updates)
-                },
+                title = appString(selectedTab.labelRes),
                 showSettingsScreen = showSettingsScreen,
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { onShowSettingsScreen(true) },
@@ -162,7 +255,7 @@ fun KrillionManagerApp(
                 actions = {
                     IconButton(
                         onClick = {
-                            onRefreshInstalled()
+                            onRefreshAll()
                             showMessage(appResources.getString(R.string.msg_apps_refreshed))
                         },
                     ) {
@@ -222,6 +315,7 @@ fun KrillionManagerApp(
             when (selectedTab) {
                 ManagerTab.APPS -> AppsCatalogScreen(
                     installedMap = installedMap,
+                    matchedUpdates = matchedUpdates,
                     selectedCategory = selectedCategory,
                     onSelectCategory = onSelectCategory,
                     onAppClick = { onSelectAppId(it.id) },
@@ -231,8 +325,13 @@ fun KrillionManagerApp(
                 ManagerTab.UPDATES -> UpdatesScreen(
                     githubRepo = githubRepo,
                     updateResult = updateResult,
+                    canInstallPackages = canInstallPackages,
+                    downloadingUrl = downloadingUrl,
+                    downloadProgress = downloadProgress,
+                    onAllowInstall = { InternalApkInstaller.openInstallPermissionSettings(context) },
                     onCheckUpdates = onCheckUpdates,
                     onConfigureRepo = { onShowRepoDialog(true) },
+                    onDownloadAsset = { asset -> triggerReleaseInstall(asset.downloadUrl, asset.name) },
                     onOpenUrl = { url ->
                         runCatching {
                             context.startActivity(
@@ -246,15 +345,61 @@ fun KrillionManagerApp(
                     },
                     modifier = Modifier.padding(innerPadding),
                 )
+
+                ManagerTab.BACKUPS -> BackupsScreen(
+                    backups = backups,
+                    cacheSizeBytes = cacheSizeBytes,
+                    canInstallPackages = canInstallPackages,
+                    onAllowInstall = { InternalApkInstaller.openInstallPermissionSettings(context) },
+                    onBackupAllInstalled = {
+                        onBackupAllInstalled { count ->
+                            showMessage(appResources.getString(R.string.msg_backup_batch, count))
+                        }
+                    },
+                    onPickLocalApk = {
+                        pickLocalApkLauncher.launch(
+                            arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"),
+                        )
+                    },
+                    onClearCache = {
+                        onClearCache { cleared ->
+                            showMessage(
+                                appResources.getString(
+                                    R.string.msg_cache_cleared,
+                                    ReleaseUpdateMatcher.formatSize(cleared),
+                                ),
+                            )
+                        }
+                    },
+                    onInstallBackup = { entry ->
+                        onInstallLocalApkFile(entry.file) { launched ->
+                            showMessage(
+                                appResources.getString(
+                                    if (launched) R.string.msg_installer_launched else R.string.msg_installer_failed,
+                                ),
+                            )
+                        }
+                    },
+                    onExportBackup = { entry ->
+                        pendingExportBackup = entry
+                        exportBackupLauncher.launch(entry.file.name)
+                    },
+                    onRequestDeleteBackup = { pendingDeleteBackup = it },
+                    modifier = Modifier.padding(innerPadding),
+                )
             }
         }
     }
 
     if (selectedApp != null) {
         val info = installedMap[selectedApp.packageName] ?: InstalledAppInfo(installed = false)
+        val matched = matchedUpdates[selectedApp.id]
         AppDetailsSheet(
             app = selectedApp,
             info = info,
+            matchedRelease = matched,
+            isDownloading = matched != null && downloadingUrl == matched.asset.downloadUrl,
+            downloadProgress = downloadProgress,
             onDismiss = { onSelectAppId(null) },
             onOpenApp = {
                 if (!InstalledAppsInspector.openApp(context, selectedApp.packageName)) {
@@ -264,6 +409,32 @@ fun KrillionManagerApp(
             onOpenSystemSettings = {
                 InstalledAppsInspector.openAppSystemSettings(context, selectedApp.packageName)
             },
+            onInstallMatched = { rel ->
+                triggerReleaseInstall(rel.asset.downloadUrl, rel.asset.name)
+            },
+            onBackupApk = {
+                onBackupApp(selectedApp) { ok, fileName ->
+                    showMessage(
+                        if (ok && fileName != null) {
+                            appResources.getString(R.string.msg_backup_created, fileName)
+                        } else {
+                            appResources.getString(R.string.msg_backup_failed)
+                        },
+                    )
+                }
+            },
+        )
+    }
+
+    pendingDeleteBackup?.let { entry ->
+        KrillionConfirmDialog(
+            title = appString(R.string.confirm_delete_backup_title),
+            message = appString(R.string.confirm_delete_backup_msg, entry.file.name),
+            onConfirm = {
+                onDeleteBackup(entry)
+                pendingDeleteBackup = null
+            },
+            onDismiss = { pendingDeleteBackup = null },
         )
     }
 
@@ -289,6 +460,7 @@ fun KrillionManagerApp(
 @Composable
 private fun AppsCatalogScreen(
     installedMap: Map<String, InstalledAppInfo>,
+    matchedUpdates: Map<String, MatchedAppRelease>,
     selectedCategory: AppCategory,
     onSelectCategory: (AppCategory) -> Unit,
     onAppClick: (KrillionAppSpec) -> Unit,
@@ -339,6 +511,7 @@ private fun AppsCatalogScreen(
             AppCatalogCard(
                 app = app,
                 info = info,
+                matchedRelease = matchedUpdates[app.id],
                 onClick = { onAppClick(app) },
             )
         }
@@ -364,8 +537,11 @@ private fun ManagerSummaryCard(
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
+                    val isDark = LocalKrillionIsDark.current
                     Image(
-                        painter = painterResource(id = R.drawable.ic_krillion_logo),
+                        painter = painterResource(
+                            id = if (isDark) R.drawable.ic_krillion_logo else R.drawable.ic_krillion_logo_light,
+                        ),
                         contentDescription = appString(R.string.cd_krillion_logo),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -402,8 +578,11 @@ private fun ManagerSummaryCard(
 private fun AppCatalogCard(
     app: KrillionAppSpec,
     info: InstalledAppInfo,
+    matchedRelease: MatchedAppRelease?,
     onClick: () -> Unit,
 ) {
+    val hasUpdate = matchedRelease?.status == AppUpdateStatus.UPDATE_AVAILABLE
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -477,6 +656,19 @@ private fun AppCatalogCard(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         )
                     }
+                    if (hasUpdate) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                        ) {
+                            Text(
+                                text = appString(R.string.status_update_available, matchedRelease.releaseTag),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
                 }
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
@@ -496,9 +688,14 @@ private fun AppCatalogCard(
 private fun AppDetailsSheet(
     app: KrillionAppSpec,
     info: InstalledAppInfo,
+    matchedRelease: MatchedAppRelease?,
+    isDownloading: Boolean,
+    downloadProgress: Float,
     onDismiss: () -> Unit,
     onOpenApp: () -> Unit,
     onOpenSystemSettings: () -> Unit,
+    onInstallMatched: (MatchedAppRelease) -> Unit,
+    onBackupApk: () -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -572,28 +769,62 @@ private fun AppDetailsSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            if (isDownloading) {
+                Spacer(modifier = Modifier.height(14.dp))
+                LinearProgressIndicator(
+                    progress = { downloadProgress },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+            if (matchedRelease != null && (!info.installed || matchedRelease.status == AppUpdateStatus.UPDATE_AVAILABLE)) {
+                Button(
+                    onClick = { onInstallMatched(matchedRelease) },
+                    enabled = !isDownloading,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        if (matchedRelease.status == AppUpdateStatus.UPDATE_AVAILABLE) {
+                            appString(R.string.btn_update_apk, matchedRelease.releaseTag)
+                        } else {
+                            appString(R.string.btn_install_apk)
+                        },
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+
             if (info.installed) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (info.isLaunchable) {
                         Button(
                             onClick = onOpenApp,
                             modifier = Modifier.weight(1f),
                         ) {
-                            Text(appString(R.string.btn_open_app))
+                            Text(appString(R.string.btn_open_app), maxLines = 1)
                         }
                     }
                     OutlinedButton(
-                        onClick = onOpenSystemSettings,
+                        onClick = onBackupApk,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(appString(R.string.btn_android_details))
+                        Icon(Icons.Outlined.Archive, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(appString(R.string.btn_backup_apk), maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = onOpenSystemSettings,
+                    ) {
+                        Text(appString(R.string.btn_android_details), maxLines = 1)
                     }
                 }
-            } else {
+            } else if (matchedRelease == null) {
                 Text(
                     text = appString(R.string.msg_not_built_yet),
                     style = MaterialTheme.typography.bodySmall,
@@ -619,11 +850,54 @@ private fun InfoBadge(text: String) {
 }
 
 @Composable
+private fun InstallPermissionBanner(onAllowClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Security,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = appString(R.string.permission_install_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = appString(R.string.permission_install_sub),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Button(onClick = onAllowClick) {
+                Text(appString(R.string.btn_allow_install))
+            }
+        }
+    }
+}
+
+@Composable
 private fun UpdatesScreen(
     githubRepo: String,
     updateResult: UpdateCheckResult,
+    canInstallPackages: Boolean,
+    downloadingUrl: String?,
+    downloadProgress: Float,
+    onAllowInstall: () -> Unit,
     onCheckUpdates: () -> Unit,
     onConfigureRepo: () -> Unit,
+    onDownloadAsset: (com.krillion.manager.data.GitHubReleaseAsset) -> Unit,
     onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -631,7 +905,12 @@ private fun UpdatesScreen(
         modifier = modifier
             .fillMaxSize()
             .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (!canInstallPackages) {
+            InstallPermissionBanner(onAllowClick = onAllowInstall)
+        }
+
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
@@ -675,8 +954,6 @@ private fun UpdatesScreen(
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
 
         when (updateResult) {
             UpdateCheckResult.Idle -> {
@@ -748,6 +1025,9 @@ private fun UpdatesScreen(
                         items(items = updateResult.releases, key = { it.tagName }) { release ->
                             ReleaseCard(
                                 release = release,
+                                downloadingUrl = downloadingUrl,
+                                downloadProgress = downloadProgress,
+                                onDownloadAsset = onDownloadAsset,
                                 onOpenUrl = onOpenUrl,
                             )
                         }
@@ -761,6 +1041,9 @@ private fun UpdatesScreen(
 @Composable
 private fun ReleaseCard(
     release: GitHubRelease,
+    downloadingUrl: String?,
+    downloadProgress: Float,
+    onDownloadAsset: (com.krillion.manager.data.GitHubReleaseAsset) -> Unit,
     onOpenUrl: (String) -> Unit,
 ) {
     Card(
@@ -798,17 +1081,47 @@ private fun ReleaseCard(
             if (release.apkAssets.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 release.apkAssets.forEach { asset ->
-                    TextButton(
-                        onClick = { onOpenUrl(asset.downloadUrl) },
-                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(asset.name)
+                    val isThisDownloading = downloadingUrl == asset.downloadUrl
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(
+                                onClick = { onDownloadAsset(asset) },
+                                enabled = downloadingUrl == null,
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Download,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "${asset.name} (${ReleaseUpdateMatcher.formatSize(asset.sizeBytes)})",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            IconButton(onClick = { onOpenUrl(asset.downloadUrl) }) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                                    contentDescription = appString(R.string.cd_open_browser),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        if (isThisDownloading) {
+                            LinearProgressIndicator(
+                                progress = { downloadProgress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 6.dp),
+                            )
+                        }
                     }
                 }
             } else if (release.htmlUrl.isNotBlank()) {
@@ -824,6 +1137,146 @@ private fun ReleaseCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(appString(R.string.btn_view_release_github))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BackupsScreen(
+    backups: List<ApkBackupEntry>,
+    cacheSizeBytes: Long,
+    canInstallPackages: Boolean,
+    onAllowInstall: () -> Unit,
+    onBackupAllInstalled: () -> Unit,
+    onPickLocalApk: () -> Unit,
+    onClearCache: () -> Unit,
+    onInstallBackup: (ApkBackupEntry) -> Unit,
+    onExportBackup: (ApkBackupEntry) -> Unit,
+    onRequestDeleteBackup: (ApkBackupEntry) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val totalBackupBytes = remember(backups) { backups.sumOf { it.sizeBytes } }
+    val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (!canInstallPackages) {
+            item(key = "perm_banner") {
+                InstallPermissionBanner(onAllowClick = onAllowInstall)
+            }
+        }
+
+        item(key = "maintenance_card") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = appString(R.string.backups_maintenance_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = appString(
+                            R.string.backups_summary_line,
+                            backups.size,
+                            ReleaseUpdateMatcher.formatSize(totalBackupBytes),
+                            ReleaseUpdateMatcher.formatSize(cacheSizeBytes),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(onClick = onBackupAllInstalled) {
+                            Icon(Icons.Outlined.Archive, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(appString(R.string.btn_backup_all))
+                        }
+                        OutlinedButton(onClick = onPickLocalApk) {
+                            Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(appString(R.string.btn_install_local_apk))
+                        }
+                        if (cacheSizeBytes > 0L) {
+                            OutlinedButton(onClick = onClearCache) {
+                                Icon(Icons.Outlined.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(appString(R.string.btn_clear_cache))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (backups.isEmpty()) {
+            item(key = "empty_backups") {
+                Box(modifier = Modifier.height(260.dp)) {
+                    KrillionEmptyState(
+                        icon = Icons.Outlined.Backup,
+                        title = appString(R.string.backups_empty_title),
+                        subtitle = appString(R.string.backups_empty_sub),
+                    )
+                }
+            }
+        } else {
+            items(items = backups, key = { it.file.absolutePath }) { entry ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${entry.displayName} v${entry.versionName}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "${ReleaseUpdateMatcher.formatSize(entry.sizeBytes)} • ${dateFormat.format(Date(entry.createdAtMillis))}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = { onInstallBackup(entry) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.InstallMobile,
+                                contentDescription = appString(R.string.btn_restore_install),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        IconButton(onClick = { onExportBackup(entry) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Upload,
+                                contentDescription = appString(R.string.btn_export),
+                            )
+                        }
+                        IconButton(onClick = { onRequestDeleteBackup(entry) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.DeleteOutline,
+                                contentDescription = appString(R.string.cd_delete_backup),
+                            )
+                        }
+                    }
                 }
             }
         }

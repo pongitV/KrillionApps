@@ -17,35 +17,60 @@ import androidx.core.content.ContextCompat
  */
 object LauncherIconSwitcher {
     fun applyThemeIcon(context: Context, isDark: Boolean) {
-        val pm = context.packageManager
-        val pkg = context.packageName
-        val darkComponent = ComponentName(context, "$pkg.LauncherDark")
-        val lightComponent = ComponentName(context, "$pkg.LauncherLight")
+        runCatching {
+            val pm = context.packageManager
+            val pkg = context.packageName
+            val darkComponent = ComponentName(context, "$pkg.LauncherDark")
+            val lightComponent = ComponentName(context, "$pkg.LauncherLight")
 
-        val darkState = pm.getComponentEnabledSetting(darkComponent)
-        val lightState = pm.getComponentEnabledSetting(lightComponent)
+            val darkState = pm.getComponentEnabledSetting(darkComponent)
+            val lightState = pm.getComponentEnabledSetting(lightComponent)
 
-        val isDarkCurrentlyEnabled =
-            darkState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
-                (darkState == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT &&
-                    lightState != PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+            val darkEffectiveEnabled =
+                darkState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+                    darkState == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+            val lightEffectiveEnabled =
+                lightState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 
-        if (isDark == isDarkCurrentlyEnabled) return
+            val alreadyExact = if (isDark) {
+                darkEffectiveEnabled && !lightEffectiveEnabled
+            } else {
+                lightEffectiveEnabled && !darkEffectiveEnabled
+            }
+            if (alreadyExact) return
 
-        val toEnable = if (isDark) darkComponent else lightComponent
-        val toDisable = if (isDark) lightComponent else darkComponent
+            val toEnable = if (isDark) darkComponent else lightComponent
+            val toDisable = if (isDark) lightComponent else darkComponent
 
-        // Enable target alias first so launcher never sees zero active MAIN activities.
-        pm.setComponentEnabledSetting(
-            toEnable,
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP,
-        )
-        pm.setComponentEnabledSetting(
-            toDisable,
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            PackageManager.DONT_KILL_APP,
-        )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.setComponentEnabledSettings(
+                    listOf(
+                        PackageManager.ComponentEnabledSetting(
+                            toEnable,
+                            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                            PackageManager.DONT_KILL_APP,
+                        ),
+                        PackageManager.ComponentEnabledSetting(
+                            toDisable,
+                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                            PackageManager.DONT_KILL_APP,
+                        ),
+                    ),
+                )
+            } else {
+                // Enable target alias first so launcher never sees zero active MAIN activities.
+                pm.setComponentEnabledSetting(
+                    toEnable,
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+                pm.setComponentEnabledSetting(
+                    toDisable,
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+            }
+        }
     }
 
     /**
@@ -61,10 +86,15 @@ object LauncherIconSwitcher {
                 "$pkg.${if (isDark) "LauncherDark" else "LauncherLight"}",
             )
             val activityInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getActivityInfo(targetComponent, PackageManager.ComponentInfoFlags.of(0))
+                pm.getActivityInfo(
+                    targetComponent,
+                    PackageManager.ComponentInfoFlags.of(
+                        PackageManager.MATCH_DISABLED_COMPONENTS.toLong(),
+                    ),
+                )
             } else {
                 @Suppress("DEPRECATION")
-                pm.getActivityInfo(targetComponent, 0)
+                pm.getActivityInfo(targetComponent, PackageManager.MATCH_DISABLED_COMPONENTS)
             }
             val iconResId = activityInfo.iconResource.takeIf { it != 0 }
                 ?: activity.applicationInfo.icon

@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Notes</string>
+
+    <!-- TopBar, Tabs & Actions -->
+    <string name="tab_notes">Notes</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_trash">Trash</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_view_grid">Grid view</string>
+    <string name="cd_view_list">List view</string>
+    <string name="cd_sort">Sort notes</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_delete">Delete</string>
+    <string name="cd_more">More options</string>
+    <string name="cd_pin">Pin note</string>
+    <string name="cd_unpin">Unpin note</string>
+    <string name="cd_undo">Undo</string>
+    <string name="cd_redo">Redo</string>
+    <string name="cd_close">Close</string>
+
+    <!-- Sort Options -->
+    <string name="sort_updated">Last modified</string>
+    <string name="sort_created">Creation date</string>
+    <string name="sort_title">Title (A–Z)</string>
+
+    <!-- Library & Filters -->
+    <string name="search_hint">Search notes, tags, checklists…</string>
+    <string name="filter_all">All</string>
+    <string name="filter_pinned">Pinned</string>
+    <string name="filter_trash">Trash</string>
+    <string name="filter_new_folder">New folder</string>
+    <string name="folders_my_folders">My folders</string>
+    <string name="folders_note_count">%1$d note(s)</string>
+    <string name="folders_empty_title">No folders yet</string>
+    <string name="folders_empty_sub">Tap + New folder to group your notes.</string>
+    <string name="cd_edit_folder">Edit folder</string>
+    <string name="cd_delete_folder">Delete folder</string>
+    <string name="cd_folder_filters">Assign filters</string>
+    <string name="filter_dropdown_label">Filters</string>
+    <string name="filter_create">Create filter</string>
+    <string name="filter_manage">Edit filters</string>
+    <string name="filter_clear">Clear filter</string>
+    <string name="empty_notes_title">No notes yet</string>
+    <string name="empty_notes_sub">Tap + to create a rich note, checklist, or freehand sketch.</string>
+    <string name="empty_trash_title">Trash is empty</string>
+    <string name="empty_trash_sub">Deleted notes stay here until you restore or remove them.</string>
+    <string name="empty_search_title">No matching notes</string>
+    <string name="empty_search_sub">Try another keyword, folder, or tag filter.</string>
+    <string name="btn_empty_trash">Empty trash</string>
+    <string name="btn_restore">Restore</string>
+    <string name="btn_delete_forever">Delete forever</string>
+    <string name="note_untitled">Untitled note</string>
+    <string name="note_locked_preview">Locked note — tap to unlock</string>
+    <string name="note_sketch_badge">Sketch</string>
+    <string name="note_photos_badge">%1$d photo(s)</string>
+
+    <!-- FAB Quick Create -->
+    <string name="fab_new_note">New note</string>
+    <string name="fab_new_checklist">Checklist</string>
+    <string name="fab_new_sketch">Sketch</string>
+
+    <!-- Editor -->
+    <string name="mode_text">Text</string>
+    <string name="mode_draw">Draw</string>
+    <string name="mode_preview">Read</string>
+    <string name="editor_title_hint">Title</string>
+    <string name="editor_body_hint">Start writing your note (supports Markdown)…</string>
+    <string name="editor_words_chars">%1$d words • %2$d chars</string>
+    <string name="editor_add_checklist_item">Add checklist item</string>
+    <string name="editor_checklist_item_hint">To-do item…</string>
+    <string name="editor_checklist_section">Checklist</string>
+    <string name="editor_sketch_section">Handwriting &amp; Sketch</string>
+    <string name="editor_tap_to_draw">Tap to edit sketch</string>
+    <string name="editor_attachments_section">Photos</string>
+    <string name="cd_attach_photo">Attach photo</string>
+    <string name="cd_add_checklist">Add checklist item</string>
+
+    <!-- Drawing Tools -->
+    <string name="tool_pen">Pen</string>
+    <string name="tool_highlighter">Highlighter</string>
+    <string name="tool_marker">Marker</string>
+    <string name="tool_eraser">Eraser</string>
+    <string name="btn_clear_canvas">Clear sketch</string>
+    <string name="draw_thickness">Size</string>
+
+    <!-- Page Templates & Menus -->
+    <string name="menu_page_style">Page template &amp; tint</string>
+    <string name="menu_tags">Filters / Tags</string>
+    <string name="menu_folder">Move to folder</string>
+    <string name="menu_lock">Lock with PIN</string>
+    <string name="menu_unlock">Remove PIN lock</string>
+    <string name="menu_export_pdf">Export as PDF</string>
+    <string name="menu_export_md">Export as Markdown (.md)</string>
+    <string name="menu_duplicate">Duplicate note</string>
+    <string name="menu_move_trash">Move to trash</string>
+    <string name="sheet_page_template">Page template</string>
+    <string name="sheet_page_tint">Page color</string>
+    <string name="tpl_blank">Blank</string>
+    <string name="tpl_ruled">Ruled</string>
+    <string name="tpl_grid">Grid</string>
+    <string name="tpl_dotted">Dotted</string>
+    <string name="tpl_cornell">Cornell</string>
+
+    <!-- Dialogs & Feedback -->
+    <string name="dialog_new_folder">New folder</string>
+    <string name="dialog_rename_folder">Rename folder</string>
+    <string name="dialog_folder_actions">Folder options</string>
+    <string name="dialog_folder_name">Folder name</string>
+    <string name="dialog_move_folder">Choose folder</string>
+    <string name="folder_none">No folder</string>
+    <string name="dialog_tags_title">Filters / Tags</string>
+    <string name="dialog_tags_hint">New filter (e.g. work, ideas)</string>
+    <string name="dialog_new_filter">New filter</string>
+    <string name="dialog_rename_filter">Edit filter</string>
+    <string name="dialog_manage_filters">Edit filters</string>
+    <string name="dialog_filter_name">Filter name</string>
+    <string name="dialog_folder_filters">Folder filters</string>
+    <string name="filters_empty">No custom filters yet.</string>
+    <string name="btn_add">Add</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_rename">Rename</string>
+    <string name="btn_delete">Delete</string>
+    <string name="confirm_delete_folder_title">Delete folder?</string>
+    <string name="confirm_delete_folder_msg">The folder \"%1$s\" will be removed, and its notes will remain in All.</string>
+    <string name="confirm_delete_filter_title">Delete filter?</string>
+    <string name="confirm_delete_filter_msg">Remove \"#%1$s\" from all notes and folders?</string>
+    <string name="confirm_trash_note_title">Move note to trash?</string>
+    <string name="confirm_trash_note_msg">\"%1$s\" will be moved to Trash.</string>
+    <string name="confirm_delete_note_title">Delete note permanently?</string>
+    <string name="confirm_delete_note_msg">\"%1$s\" will be permanently deleted and cannot be recovered.</string>
+    <string name="confirm_empty_trash_title">Empty trash?</string>
+    <string name="confirm_empty_trash_msg">All notes in Trash will be permanently deleted.</string>
+    <string name="dialog_set_pin_title">Set note PIN</string>
+    <string name="dialog_enter_pin_title">Unlock note</string>
+    <string name="dialog_pin_label">PIN (4+ characters)</string>
+    <string name="msg_pin_too_short">Use at least 4 characters.</string>
+    <string name="msg_wrong_pin">Incorrect PIN.</string>
+    <string name="msg_note_locked">Note locked</string>
+    <string name="msg_note_unlocked">Lock removed</string>
+    <string name="msg_moved_trash">Moved to trash</string>
+    <string name="msg_note_duplicated">Note duplicated</string>
+    <string name="msg_export_success">Exported successfully</string>
+    <string name="msg_export_error">Could not export file</string>
+
+    <!-- Settings -->
+    <string name="section_notes_prefs">Editor &amp; Backup</string>
+    <string name="pref_default_template">Default page template</string>
+    <string name="pref_backup_title">Export local backup (.json)</string>
+    <string name="pref_backup_sub">Save all notes, checklists, and drawings offline</string>
+    <string name="pref_restore_title">Import local backup (.json)</string>
+    <string name="pref_restore_sub">Merge or restore notes from a local JSON file</string>
+    <string name="msg_backup_saved">Local backup saved</string>
+    <string name="msg_backup_restored">Imported %1$d note(s)</string>
+    <string name="msg_backup_invalid">Could not read backup file</string>
+    <string name="pref_privacy_sub">Zero permissions • 100% offline &amp; local storage</string>
+</resources>

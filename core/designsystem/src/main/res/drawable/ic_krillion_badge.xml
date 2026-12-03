@@ -5,7 +5,7 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Compact diagonal shrimp badge tucked into the bottom-left corner without stretching -->
+    <!-- Compact diagonal dark-theme orange shrimp badge tucked into bottom-left corner -->
     <group
         android:translateX="23"
         android:translateY="85"
@@ -20,21 +20,21 @@
             <!-- Antennae -->
             <path
                 android:pathData="M 42,53 C 42,44 43,41 37,37 C 32,33 30,30 29,25"
-                android:strokeColor="#FF7A22"
+                android:strokeColor="#FF6D1A"
                 android:strokeWidth="3.8"
                 android:strokeLineCap="round"
                 android:strokeLineJoin="round" />
 
             <path
                 android:pathData="M 66,53 C 66,44 65,41 71,37 C 76,33 78,30 79,25"
-                android:strokeColor="#FF7A22"
+                android:strokeColor="#FF6D1A"
                 android:strokeWidth="3.8"
                 android:strokeLineCap="round"
                 android:strokeLineJoin="round" />
 
-            <!-- Shrimp dome tucked cleanly to the corner edge -->
+            <!-- Shrimp dome -->
             <path
-                android:fillColor="#FF7A22"
+                android:fillColor="#FF6D1A"
                 android:pathData="M -6,72 Q 54,32 114,72 L 114,116 L -6,116 Z" />
 
             <!-- Dark eyes -->
@@ -49,13 +49,13 @@
             <!-- Front vertical lines -->
             <path
                 android:pathData="M 47.5,73 L 47.5,82.5"
-                android:strokeColor="#CC4D06"
+                android:strokeColor="#B33D04"
                 android:strokeWidth="3.0"
                 android:strokeLineCap="round" />
 
             <path
                 android:pathData="M 60.5,73 L 60.5,82.5"
-                android:strokeColor="#CC4D06"
+                android:strokeColor="#B33D04"
                 android:strokeWidth="3.0"
                 android:strokeLineCap="round" />
 

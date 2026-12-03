@@ -6,23 +6,25 @@
   </defs>
   <g clip-path="url(#squircle)">
     <rect x="18" y="18" width="72" height="72" fill="#000000" />
-    <!-- Calculator symbols (+ − × ÷) -->
-    <path d="M 40,30.2 L 40,43.8 M 33.2,37 L 46.8,37" stroke="#E65C0F" stroke-width="4.0" stroke-linecap="round" />
-    <path d="M 63.2,37 L 76.8,37" stroke="#E65C0F" stroke-width="4.0" stroke-linecap="round" />
-    <path d="M 34.4,59.4 L 45.6,70.6 M 45.6,59.4 L 34.4,70.6" stroke="#E65C0F" stroke-width="4.0" stroke-linecap="round" />
-    <path d="M 63.2,65 L 76.8,65" stroke="#E65C0F" stroke-width="4.0" stroke-linecap="round" />
-    <circle cx="70" cy="58" r="2.2" fill="#E65C0F" />
-    <circle cx="70" cy="72" r="2.2" fill="#E65C0F" />
+    <g transform="translate(54, 54) scale(0.8) translate(-54, -54)">
+      <path d="M 36.7,32.3 A 2.3,2.3 0 0,1 41.3,32.3 L 41.3,45.7 A 2.3,2.3 0 0,1 36.7,45.7 Z M 32.3,36.7 L 45.7,36.7 A 2.3,2.3 0 0,1 45.7,41.3 L 32.3,41.3 A 2.3,2.3 0 0,1 32.3,36.7 Z" fill="#FF6D1A" />
+      <path d="M 62.3,36.7 L 75.7,36.7 A 2.3,2.3 0 0,1 75.7,41.3 L 62.3,41.3 A 2.3,2.3 0 0,1 62.3,36.7 Z" fill="#FF6D1A" />
+      <g transform="rotate(45 39 69)">
+        <path d="M 36.7,62.3 A 2.3,2.3 0 0,1 41.3,62.3 L 41.3,75.7 A 2.3,2.3 0 0,1 36.7,75.7 Z M 32.3,66.7 L 45.7,66.7 A 2.3,2.3 0 0,1 45.7,71.3 L 32.3,71.3 A 2.3,2.3 0 0,1 32.3,66.7 Z" fill="#FF6D1A" />
+      </g>
+      <path d="M 62.3,66.7 L 75.7,66.7 A 2.3,2.3 0 0,1 75.7,71.3 L 62.3,71.3 A 2.3,2.3 0 0,1 62.3,66.7 Z" fill="#FF6D1A" />
+      <circle cx="69" cy="60.5" r="2.6" fill="#FF6D1A" />
+      <circle cx="69" cy="77.5" r="2.6" fill="#FF6D1A" />
+    </g>
 
-    <!-- Diagonal Krillion shrimp badge tucked in bottom-left corner -->
     <g transform="translate(23, 85) rotate(45) scale(0.22) translate(-54, -88)">
-      <path d="M 42,53 C 42,44 43,41 37,37 C 32,33 30,30 29,25" fill="none" stroke="#FF7A22" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M 66,53 C 66,44 65,41 71,37 C 76,33 78,30 79,25" fill="none" stroke="#FF7A22" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M -6,72 Q 54,32 114,72 L 114,116 L -6,116 Z" fill="#FF7A22" />
+      <path d="M 42,53 C 42,44 43,41 37,37 C 32,33 30,30 29,25" fill="none" stroke="#FF6D1A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 66,53 C 66,44 65,41 71,37 C 76,33 78,30 79,25" fill="none" stroke="#FF6D1A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M -6,72 Q 54,32 114,72 L 114,116 L -6,116 Z" fill="#FF6D1A" />
       <circle cx="39" cy="64.3" r="4.8" fill="#16110F" />
       <circle cx="69" cy="64.3" r="4.8" fill="#16110F" />
-      <path d="M 47.5,73 L 47.5,82.5" stroke="#CC4D06" stroke-width="3.0" stroke-linecap="round" />
-      <path d="M 60.5,73 L 60.5,82.5" stroke="#CC4D06" stroke-width="3.0" stroke-linecap="round" />
+      <path d="M 47.5,73 L 47.5,82.5" stroke="#B33D04" stroke-width="3.0" stroke-linecap="round" />
+      <path d="M 60.5,73 L 60.5,82.5" stroke="#B33D04" stroke-width="3.0" stroke-linecap="round" />
     </g>
   </g>
 </svg>

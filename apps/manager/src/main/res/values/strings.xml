@@ -5,6 +5,7 @@
     <!-- Navigation & TopBar -->
     <string name="tab_apps">Apps</string>
     <string name="tab_updates">Updates</string>
+    <string name="tab_backups">Backups</string>
     <string name="cd_refresh_apps">Refresh app status</string>
     <string name="cd_krillion_logo">Krillion Logo</string>
 
@@ -20,6 +21,7 @@
     <string name="summary_title">Krillion Pack</string>
     <string name="summary_installed_count">%1$d of %2$d apps installed on this device</string>
     <string name="status_not_installed">Not installed</string>
+    <string name="status_update_available">Update %1$s</string>
     <string name="msg_apps_refreshed">App list refreshed</string>
 
     <!-- App Details Sheet -->
@@ -30,6 +32,33 @@
     <string name="badge_offline">100% Offline</string>
     <string name="btn_open_app">Open app</string>
     <string name="btn_android_details">Android details</string>
+    <string name="btn_install_apk">Install APK</string>
+    <string name="btn_update_apk">Update to %1$s</string>
+    <string name="btn_backup_apk">Backup APK</string>
+    <string name="btn_install_local_apk">Install local .apk</string>
+    <string name="btn_backup_all">Backup all installed</string>
+    <string name="btn_clear_cache">Clear cache</string>
+    <string name="btn_restore_install">Install</string>
+    <string name="btn_export">Export</string>
+    <string name="cd_delete_backup">Delete backup</string>
+    <string name="cd_open_browser">Open in browser</string>
+    <string name="permission_install_title">Install permission required</string>
+    <string name="permission_install_sub">Allow Krillion Manager to install downloaded or backed-up APKs.</string>
+    <string name="btn_allow_install">Allow</string>
+    <string name="msg_download_failed">Download failed: %1$s</string>
+    <string name="msg_installer_launched">Opening Android package installer…</string>
+    <string name="msg_installer_failed">Could not launch package installer</string>
+    <string name="msg_backup_created">APK backup saved: %1$s</string>
+    <string name="msg_backup_failed">Could not back up APK</string>
+    <string name="msg_backup_batch">%1$d app backups created</string>
+    <string name="msg_cache_cleared">Cleared %1$s of download cache</string>
+    <string name="msg_sha256_verified">Verified SHA-256: %1$s…</string>
+    <string name="backups_maintenance_title">APK Maintenance &amp; Backups</string>
+    <string name="backups_summary_line">%1$d saved backups (%2$s) • Download cache: %3$s</string>
+    <string name="backups_empty_title">No APK backups yet</string>
+    <string name="backups_empty_sub">Back up installed Krillion APKs locally for offline rollback or sharing via SAF.</string>
+    <string name="confirm_delete_backup_title">Delete APK backup?</string>
+    <string name="confirm_delete_backup_msg">Remove %1$s permanently from local backups?</string>
     <string name="msg_not_built_yet">This app will still be built and published in the project repository.</string>
     <string name="msg_cannot_open_app">This app does not have a launcher screen or cannot be opened.</string>
 

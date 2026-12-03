@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Microchip sólido em HD reduzido em 20% em laranja AMOLED (zero linhas/outline) -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+
+        <!-- Corpo principal + núcleo interno em silício sólido -->
+        <path
+            android:fillColor="#FF6D1A"
+            android:fillType="evenOdd"
+            android:pathData="M 39,34 L 69,34 Q 74,34 74,39 L 74,69 Q 74,74 69,74 L 39,74 Q 34,74 34,69 L 34,39 Q 34,34 39,34 Z M 44.5,42.5 Q 42.5,42.5 42.5,44.5 L 42.5,63.5 Q 42.5,65.5 44.5,65.5 L 63.5,65.5 Q 65.5,65.5 65.5,63.5 L 65.5,44.5 Q 65.5,42.5 63.5,42.5 Z" />
+
+        <path
+            android:fillColor="#FF6D1A"
+            android:pathData="M 49.5,47.5 L 58.5,47.5 Q 60.5,47.5 60.5,49.5 L 60.5,58.5 Q 60.5,60.5 58.5,60.5 L 49.5,60.5 Q 47.5,60.5 47.5,58.5 L 47.5,49.5 Q 47.5,47.5 49.5,47.5 Z" />
+
+        <!-- 12 pinos sólidos arredondados -->
+        <path
+            android:fillColor="#FF6D1A"
+            android:pathData="M 42.7,27.8 A 1.8,1.8 0 0,1 46.3,27.8 L 46.3,34.5 L 42.7,34.5 Z M 52.2,27.8 A 1.8,1.8 0 0,1 55.8,27.8 L 55.8,34.5 L 52.2,34.5 Z M 61.7,27.8 A 1.8,1.8 0 0,1 65.3,27.8 L 65.3,34.5 L 61.7,34.5 Z M 42.7,73.5 L 46.3,73.5 L 46.3,80.2 A 1.8,1.8 0 0,1 42.7,80.2 Z M 52.2,73.5 L 55.8,73.5 L 55.8,80.2 A 1.8,1.8 0 0,1 52.2,80.2 Z M 61.7,73.5 L 65.3,73.5 L 65.3,80.2 A 1.8,1.8 0 0,1 61.7,80.2 Z M 27.8,42.7 L 34.5,42.7 L 34.5,46.3 L 27.8,46.3 A 1.8,1.8 0 0,1 27.8,42.7 Z M 27.8,52.2 L 34.5,52.2 L 34.5,55.8 L 27.8,55.8 A 1.8,1.8 0 0,1 27.8,52.2 Z M 27.8,61.7 L 34.5,61.7 L 34.5,65.3 L 27.8,65.3 A 1.8,1.8 0 0,1 27.8,61.7 Z M 73.5,42.7 L 80.2,42.7 A 1.8,1.8 0 0,1 80.2,46.3 L 73.5,46.3 Z M 73.5,52.2 L 80.2,52.2 A 1.8,1.8 0 0,1 80.2,55.8 L 73.5,55.8 Z M 73.5,61.7 L 80.2,61.7 A 1.8,1.8 0 0,1 80.2,65.3 L 73.5,65.3 Z" />
+
+    </group>
+
+</vector>

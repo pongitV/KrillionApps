@@ -19,4 +19,11 @@
     <string name="krillion_pref_license_sub">GNU General Public License v3.0 (GPLv3)</string>
     <string name="krillion_pref_privacy_title">Privacidade</string>
     <string name="krillion_btn_close">Fechar</string>
+    <string name="krillion_btn_cancel">Cancelar</string>
+    <string name="krillion_btn_confirm">Confirmar</string>
+    <string name="krillion_cd_share">Compartilhar</string>
+    <string name="krillion_section_backup">Backup Local</string>
+    <string name="krillion_backup_sub">Exporte ou restaure seus dados offline pelo seletor do sistema (SAF).</string>
+    <string name="krillion_btn_export">Exportar</string>
+    <string name="krillion_btn_import">Importar</string>
 </resources>

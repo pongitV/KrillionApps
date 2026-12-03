@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tasks</string>
+
+    <!-- Navigation & Filters -->
+    <string name="tab_tasks">Tasks</string>
+    <string name="tab_lists">Lists</string>
+    <string name="tab_completed">Completed</string>
+    <string name="filter_all">All</string>
+    <string name="filter_today">Today</string>
+    <string name="filter_pending">Pending</string>
+    <string name="filter_tags_dropdown">Tags</string>
+    <string name="filter_all_tags">All tags</string>
+    <string name="sort_label">Sort</string>
+    <string name="sort_priority">Priority</string>
+    <string name="sort_due_date">Due date</string>
+    <string name="sort_updated">Recently updated</string>
+
+    <!-- Actions & Empty States -->
+    <string name="cd_search">Search tasks</string>
+    <string name="cd_add_task">New task</string>
+    <string name="cd_add_list">New list</string>
+    <string name="cd_edit">Edit</string>
+    <string name="cd_delete">Delete</string>
+    <string name="cd_clear_completed">Clear completed</string>
+    <string name="search_placeholder">Search title, notes, or tags…</string>
+    <string name="empty_tasks_title">No tasks here</string>
+    <string name="empty_tasks_sub">Tap + to create an offline task with priorities, subtasks, and recurrence.</string>
+    <string name="empty_completed_title">No completed tasks</string>
+    <string name="empty_completed_sub">Finished tasks appear here so you can review or restore them.</string>
+    <string name="empty_lists_title">No lists yet</string>
+    <string name="empty_lists_sub">Group tasks into custom lists for work, home, or projects.</string>
+
+    <!-- Task Editor Dialog -->
+    <string name="dialog_new_task">New Task</string>
+    <string name="dialog_edit_task">Edit Task</string>
+    <string name="field_title">Title</string>
+    <string name="field_notes">Notes</string>
+    <string name="field_tags">Tags (comma separated)</string>
+    <string name="field_subtasks">Subtasks</string>
+    <string name="field_add_subtask">Add step…</string>
+    <string name="field_priority">Priority</string>
+    <string name="field_recurrence">Repeat</string>
+    <string name="field_due_date">Due</string>
+    <string name="field_list">List</string>
+    <string name="list_none">No list</string>
+    <string name="due_none">No date</string>
+    <string name="due_today">Today</string>
+    <string name="due_tomorrow">Tomorrow</string>
+    <string name="due_next_week">+7 days</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_add">Add</string>
+    <string name="btn_create">Create</string>
+    <string name="priority_low">Low</string>
+    <string name="priority_medium">Medium</string>
+    <string name="priority_high">High</string>
+    <string name="priority_urgent">Urgent</string>
+    <string name="recurrence_none">None</string>
+    <string name="recurrence_daily">Daily</string>
+    <string name="recurrence_weekly">Weekly</string>
+    <string name="recurrence_monthly">Monthly</string>
+    <string name="recurring_spawned_msg">Next recurring task scheduled</string>
+
+    <!-- Lists & Confirmations -->
+    <string name="dialog_new_list">New List</string>
+    <string name="dialog_rename_list">Rename List</string>
+    <string name="field_list_name">List name</string>
+    <string name="list_count_tasks">%1$d tasks</string>
+    <string name="confirm_delete_task_title">Delete task?</string>
+    <string name="confirm_delete_task_msg">This task will be permanently removed.</string>
+    <string name="confirm_delete_list_title">Delete list?</string>
+    <string name="confirm_delete_list_msg">Tasks inside this list will remain under All tasks.</string>
+    <string name="confirm_clear_completed_title">Clear completed?</string>
+    <string name="confirm_clear_completed_msg">All completed tasks will be permanently deleted.</string>
+
+    <!-- Widget & Backup -->
+    <string name="widget_empty">All caught up</string>
+    <string name="pref_privacy_sub">Zero permissions • 100% offline</string>
+    <string name="backup_exported">Backup exported</string>
+    <string name="backup_imported">Backup restored</string>
+    <string name="backup_failed">Could not process backup file</string>
+</resources>

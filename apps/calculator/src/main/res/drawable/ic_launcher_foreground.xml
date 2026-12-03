@@ -5,40 +5,38 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Top-left: + centered at (40, 37) -->
-    <path
-        android:pathData="M 40,30.2 L 40,43.8 M 33.2,37 L 46.8,37"
-        android:strokeColor="#E65C0F"
-        android:strokeWidth="4.0"
-        android:strokeLineCap="round" />
+    <!-- Símbolos geométricos sólidos em HD reduzidos em 20% em laranja AMOLED -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
 
-    <!-- Top-right: − centered at (70, 37) -->
-    <path
-        android:pathData="M 63.2,37 L 76.8,37"
-        android:strokeColor="#E65C0F"
-        android:strokeWidth="4.0"
-        android:strokeLineCap="round" />
+        <!-- + sólido -->
+        <path
+            android:fillColor="#FF6D1A"
+            android:pathData="M 36.7,32.3 A 2.3,2.3 0 0,1 41.3,32.3 L 41.3,45.7 A 2.3,2.3 0 0,1 36.7,45.7 Z M 32.3,36.7 L 45.7,36.7 A 2.3,2.3 0 0,1 45.7,41.3 L 32.3,41.3 A 2.3,2.3 0 0,1 32.3,36.7 Z" />
 
-    <!-- Bottom-left: × centered at (40, 65) -->
-    <path
-        android:pathData="M 34.4,59.4 L 45.6,70.6 M 45.6,59.4 L 34.4,70.6"
-        android:strokeColor="#E65C0F"
-        android:strokeWidth="4.0"
-        android:strokeLineCap="round" />
+        <!-- − sólido -->
+        <path
+            android:fillColor="#FF6D1A"
+            android:pathData="M 62.3,36.7 L 75.7,36.7 A 2.3,2.3 0 0,1 75.7,41.3 L 62.3,41.3 A 2.3,2.3 0 0,1 62.3,36.7 Z" />
 
-    <!-- Bottom-right: ÷ centered at (70, 65) -->
-    <path
-        android:pathData="M 63.2,65 L 76.8,65"
-        android:strokeColor="#E65C0F"
-        android:strokeWidth="4.0"
-        android:strokeLineCap="round" />
+        <!-- × sólido rotacionado 45 graus -->
+        <group
+            android:pivotX="39"
+            android:pivotY="69"
+            android:rotation="45">
+            <path
+                android:fillColor="#FF6D1A"
+                android:pathData="M 36.7,62.3 A 2.3,2.3 0 0,1 41.3,62.3 L 41.3,75.7 A 2.3,2.3 0 0,1 36.7,75.7 Z M 32.3,66.7 L 45.7,66.7 A 2.3,2.3 0 0,1 45.7,71.3 L 32.3,71.3 A 2.3,2.3 0 0,1 32.3,66.7 Z" />
+        </group>
 
-    <path
-        android:fillColor="#E65C0F"
-        android:pathData="M 70,55.8 A 2.2,2.2 0 1,0 70,60.2 A 2.2,2.2 0 1,0 70,55.8 Z" />
+        <!-- ÷ sólido -->
+        <path
+            android:fillColor="#FF6D1A"
+            android:pathData="M 62.3,66.7 L 75.7,66.7 A 2.3,2.3 0 0,1 75.7,71.3 L 62.3,71.3 A 2.3,2.3 0 0,1 62.3,66.7 Z M 69,57.9 A 2.6,2.6 0 1,0 69,63.1 A 2.6,2.6 0 1,0 69,57.9 Z M 69,74.9 A 2.6,2.6 0 1,0 69,80.1 A 2.6,2.6 0 1,0 69,74.9 Z" />
 
-    <path
-        android:fillColor="#E65C0F"
-        android:pathData="M 70,69.8 A 2.2,2.2 0 1,0 70,74.2 A 2.2,2.2 0 1,0 70,69.8 Z" />
+    </group>
 
 </vector>
