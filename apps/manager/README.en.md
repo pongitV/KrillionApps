@@ -6,7 +6,7 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Central pack hub to track installed versions, download/install releases, and manage local APK backups.
+Krillion suite manager to track installed versions, download GitHub releases, and maintain local APK backups.
 
 </div>
 
@@ -16,7 +16,7 @@ Central pack hub to track installed versions, download/install releases, and man
 - **Backup / Export:** Local copies of installed APKs (`filesDir/backups/`) and export/install via SAF
 
 ## Features
-- **Catalog (19 apps):** category filters, install status, and available update badge.
+- **Catalog (19 apps):** category filters, install status, and update indicators.
 - **Internal installer:** direct download from GitHub Releases with progress bar, SHA-256 verification, and `FileProvider`.
 - **APK maintenance:** single or batch backup (rootless), quick restore, local `.apk` install via SAF, and cache cleanup.
 

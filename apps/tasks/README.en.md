@@ -6,13 +6,13 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Task and subtask manager that works **100% offline** with recurrence, lists, and a native home screen widget.
+Offline task and subtask manager with recurrence, custom lists, and a home screen widget.
 
 </div>
 
 - **Package:** `com.krillion.tasks`
 - **Version:** `0.1.0`
-- **Permissions:** Zero permissions
+- **Permissions:** None
 - **Backup / Export:** JSON backup via SAF and Markdown export
 
 ## Features

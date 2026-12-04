@@ -6,13 +6,13 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Scientific calculator, function plotter, and symbolic/numeric solver that runs **100% offline**.
+Offline scientific calculator, function plotter, and symbolic/numeric solver.
 
 </div>
 
 - **Package:** `com.krillion.calculator`
 - **Version:** `0.1.0`
-- **Permissions:** Zero permissions
+- **Permissions:** None
 - **Backup / Export:** Local history in DataStore and expression sharing (`ACTION_SEND`)
 
 ## Features

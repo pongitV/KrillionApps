@@ -6,13 +6,13 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Relógio analógico e digital, fusos mundiais, alarmes, múltiplos timers e cronômetro **100% offline**.
+Relógio analógico e digital, fusos mundiais, alarmes, múltiplos timers e cronômetro offline.
 
 </div>
 
 - **Pacote:** `com.krillion.clock`
 - **Versão:** `0.1.0`
-- **Permissões:** Zero permissões
+- **Permissões:** Nenhuma
 - **Backup / Exportação:** Backup JSON de alarmes/fusos via SAF e parciais em Markdown
 
 ## Recursos

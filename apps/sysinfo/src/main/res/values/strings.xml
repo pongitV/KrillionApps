@@ -124,5 +124,5 @@
     <string name="empty_sensors_sub">Try clearing the filter or inspecting another device.</string>
 
     <!-- Settings -->
-    <string name="pref_privacy_sub">Zero network permissions • 100% offline</string>
+    <string name="pref_privacy_sub">Offline • No network permissions</string>
 </resources>

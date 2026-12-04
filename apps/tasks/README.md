@@ -6,13 +6,13 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Gerenciador de tarefas e subtarefas **100% offline** com recorrência, listas e widget nativo na tela inicial.
+Gerenciador de tarefas e subtarefas offline com recorrência, listas e widget na tela inicial.
 
 </div>
 
 - **Pacote:** `com.krillion.tasks`
 - **Versão:** `0.1.0`
-- **Permissões:** Zero permissões
+- **Permissões:** Nenhuma
 - **Backup / Exportação:** Backup JSON via SAF e exportação Markdown
 
 ## Recursos

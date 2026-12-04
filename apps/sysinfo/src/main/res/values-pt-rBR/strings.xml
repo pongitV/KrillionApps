@@ -124,5 +124,5 @@
     <string name="empty_sensors_sub">Limpe a busca para visualizar todos os sensores.</string>
 
     <!-- Configurações -->
-    <string name="pref_privacy_sub">Zero permissões de rede • 100% offline</string>
+    <string name="pref_privacy_sub">Offline • Sem permissões de rede</string>
 </resources>

@@ -6,13 +6,13 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Calculadora científica, plotadora de gráficos e solucionadora simbólica/numérica **100% offline**.
+Calculadora científica, plotadora de funções e resolvedor simbólico/numérico offline.
 
 </div>
 
 - **Pacote:** `com.krillion.calculator`
 - **Versão:** `0.1.0`
-- **Permissões:** Zero permissões
+- **Permissões:** Nenhuma
 - **Backup / Exportação:** Histórico local em DataStore e compartilhamento de contas (`ACTION_SEND`)
 
 ## Recursos

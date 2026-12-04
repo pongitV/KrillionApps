@@ -6,13 +6,13 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Bloco de notas completo **100% offline** e sem telemetria com Markdown, checklists, desenho vetorial, pastas e PIN.
+Editor de notas offline com suporte a Markdown, checklists, desenho vetorial, pastas e bloqueio por PIN.
 
 </div>
 
 - **Pacote:** `com.krillion.notes`
 - **Versão:** `0.1.0`
-- **Permissões:** Zero permissões (Photo Picker e SAF nativos)
+- **Permissões:** Nenhuma (usa Photo Picker e SAF do sistema)
 - **Backup / Exportação:** Backup JSON via SAF, exportação `.md` e **PDF (A4)**
 
 ## Recursos

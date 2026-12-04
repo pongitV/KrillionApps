@@ -6,13 +6,13 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Calendário mensal e agenda futura **100% offline** com importação e exportação padrão iCalendar (`.ics`).
+Calendário mensal e agenda futura offline com importação e exportação padrão iCalendar (`.ics`).
 
 </div>
 
 - **Pacote:** `com.krillion.calendar`
 - **Versão:** `0.1.0`
-- **Permissões:** Zero permissões
+- **Permissões:** Nenhuma
 - **Backup / Exportação:** Backup JSON e arquivos `.ics` (RFC 5545) via SAF
 
 ## Recursos

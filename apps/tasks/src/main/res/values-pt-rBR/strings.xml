@@ -75,7 +75,7 @@
 
     <!-- Widget & Backup -->
     <string name="widget_empty">Tudo em dia</string>
-    <string name="pref_privacy_sub">Zero permissões • 100% offline</string>
+    <string name="pref_privacy_sub">Offline • Sem permissões necessárias</string>
     <string name="backup_exported">Backup exportado</string>
     <string name="backup_imported">Backup restaurado</string>
     <string name="backup_failed">Não foi possível processar o arquivo de backup</string>

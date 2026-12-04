@@ -6,13 +6,13 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Monitor completo de sistema, saúde da bateria, GPU, câmeras, codecs, memória e sensores **100% offline** e sem permissões extras.
+Inspetor offline de sistema, saúde da bateria, GPU, câmeras, codecs, memória e sensores.
 
 </div>
 
 - **Pacote:** `com.krillion.sysinfo`
 - **Versão:** `0.1.0`
-- **Permissões:** Zero permissões perigosas ou de rede
+- **Permissões:** Nenhuma permissão de rede ou sensível
 - **Backup / Exportação:** Relatório técnico completo em Markdown (`.md`) via SAF ou compartilhamento
 
 ## Recursos

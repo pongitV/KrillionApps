@@ -6,13 +6,13 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Analog and digital clock, world time zones, alarms, multiple timers, and lap stopwatch running **100% offline**.
+Offline analog and digital clock, world time zones, alarms, multiple timers, and lap stopwatch.
 
 </div>
 
 - **Package:** `com.krillion.clock`
 - **Version:** `0.1.0`
-- **Permissions:** Zero permissions
+- **Permissions:** None
 - **Backup / Export:** JSON backup of alarms/time zones via SAF and Markdown lap splits
 
 ## Features

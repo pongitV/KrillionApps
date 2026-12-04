@@ -93,5 +93,5 @@
     <string name="solver_error_inputs">Check numeric parameters and try again.</string>
 
     <!-- Settings Screen -->
-    <string name="pref_privacy_sub">Zero permissions • 100% offline</string>
+    <string name="pref_privacy_sub">Offline • No permissions required</string>
 </resources>

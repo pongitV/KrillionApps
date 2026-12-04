@@ -6,13 +6,13 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Monthly calendar and upcoming agenda running **100% offline** with standard iCalendar (`.ics`) import and export.
+Offline monthly calendar and upcoming agenda with standard iCalendar (`.ics`) import and export.
 
 </div>
 
 - **Package:** `com.krillion.calendar`
 - **Version:** `0.1.0`
-- **Permissions:** Zero permissions
+- **Permissions:** None
 - **Backup / Export:** JSON backup and `.ics` files (RFC 5545) via SAF
 
 ## Features

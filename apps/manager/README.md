@@ -6,7 +6,7 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Hub central do pack para acompanhar versões instaladas, baixar/instalar releases e gerenciar backups locais de APKs.
+Gerenciador da suíte Krillion para acompanhar versões instaladas, baixar releases do GitHub e manter backups locais de APKs.
 
 </div>
 
@@ -16,7 +16,7 @@ Hub central do pack para acompanhar versões instaladas, baixar/instalar release
 - **Backup / Exportação:** Cópias locais de APKs instalados (`filesDir/backups/`) e exportação/instalação via SAF
 
 ## Recursos
-- **Catálogo (19 apps):** filtros por categoria, status de instalação e badge de atualização disponível.
+- **Catálogo (19 apps):** filtros por categoria, status de instalação e indicador de atualização disponível.
 - **Instalador interno:** download direto das Releases do GitHub com barra de progresso, verificação SHA-256 e `FileProvider`.
 - **Manutenção de APKs:** backup individual ou em lote (sem root), restauração rápida, instalação de `.apk` local via SAF e limpeza de cache.
 

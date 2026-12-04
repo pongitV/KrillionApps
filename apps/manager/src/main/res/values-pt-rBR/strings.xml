@@ -29,7 +29,7 @@
     <string name="badge_installed_version">Instalado: v%1$s (%2$d)</string>
     <string name="badge_status_not_installed">Status: Não instalado</string>
     <string name="badge_optional_network">Rede opcional</string>
-    <string name="badge_offline">100% Offline</string>
+    <string name="badge_offline">Offline</string>
     <string name="btn_open_app">Abrir app</string>
     <string name="btn_android_details">Detalhes Android</string>
     <string name="btn_install_apk">Instalar APK</string>
@@ -106,7 +106,7 @@
 
     <!-- Catalog Apps (19) -->
     <string name="app_manager_name">Krillion Manager</string>
-    <string name="app_manager_desc">Central do pack Krillion: versões instaladas, detalhes dos apps e atualizações via GitHub.</string>
+    <string name="app_manager_desc">Gerenciador da suíte: versões instaladas, releases no GitHub e backups locais de APK.</string>
 
     <string name="app_music_name">Music</string>
     <string name="app_music_desc">Player de música local com suporte a codecs customizados (NDK/FFmpeg) e DSP.</string>
@@ -121,7 +121,7 @@
     <string name="app_camera_desc">Câmera limpa e privada sem metadados extras ou telemetria.</string>
 
     <string name="app_notes_name">Notas</string>
-    <string name="app_notes_desc">Anotações rápidas em texto/Markdown armazenadas 100% localmente.</string>
+    <string name="app_notes_desc">Bloco de notas offline com Markdown, checklists, desenho vetorial, pastas e bloqueio por PIN.</string>
 
     <string name="app_messages_name">Mensagens</string>
     <string name="app_messages_desc">Cliente SMS/MMS leve e privado integrado ao sistema.</string>
@@ -130,13 +130,13 @@
     <string name="app_phone_desc">Discador, histórico de chamadas e suporte a Dual SIM.</string>
 
     <string name="app_calendar_name">Calendário</string>
-    <string name="app_calendar_desc">Agenda mensal/semanal local compatível com CalendarContract e DAVx⁵.</string>
+    <string name="app_calendar_desc">Calendário mensal, agenda futura, eventos recorrentes e importação/exportação .ics via SAF.</string>
 
     <string name="app_clock_name">Relógio</string>
-    <string name="app_clock_desc">Alarmes, cronômetro, timer e relógio mundial.</string>
+    <string name="app_clock_desc">Relógio analógico/digital, fusos horários, alarmes recorrentes, timers e cronômetro.</string>
 
     <string name="app_calculator_name">Calculadora</string>
-    <string name="app_calculator_desc">Calculadora simples e científica com histórico local.</string>
+    <string name="app_calculator_desc">Calculadora científica, gráficos interativos, histórico local e resolução simbólica/numérica.</string>
 
     <string name="app_contacts_name">Contatos</string>
     <string name="app_contacts_desc">Lista telefônica integrada ao ContactsContract e exportação vCard.</string>
@@ -154,10 +154,10 @@
     <string name="app_appmanager_desc">Instalar, desinstalar e restaurar apps do sistema estilo Canta via Shizuku/Root.</string>
 
     <string name="app_sysinfo_name">System Info</string>
-    <string name="app_sysinfo_desc">Diagnóstico completo de bateria, CPU, GPU, memória e sensores.</string>
+    <string name="app_sysinfo_desc">Diagnóstico de sistema, segurança, saúde da bateria, CPU/GPU, tela, câmeras, codecs e sensores.</string>
 
     <string name="app_tasks_name">Tarefas</string>
-    <string name="app_tasks_desc">Listas de tarefas offline com lembretes e widgets Jetpack Glance.</string>
+    <string name="app_tasks_desc">Listas de tarefas offline com prioridades, subtarefas, recorrência e widget na tela inicial.</string>
 
     <string name="app_weather_name">Clima</string>
     <string name="app_weather_desc">Previsão do tempo FOSS via Open-Meteo sem chave de API ou rastreamento.</string>

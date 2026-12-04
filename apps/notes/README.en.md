@@ -6,13 +6,13 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Full-featured **100% offline** notepad without telemetry, featuring Markdown, checklists, vector drawing, folders, and PIN lock.
+Offline notepad with Markdown, checklists, vector drawing, folders, and PIN lock.
 
 </div>
 
 - **Package:** `com.krillion.notes`
 - **Version:** `0.1.0`
-- **Permissions:** Zero permissions (native Photo Picker and SAF)
+- **Permissions:** None (uses native Photo Picker and SAF)
 - **Backup / Export:** JSON backup via SAF, `.md` export, and **PDF (A4)**
 
 ## Features

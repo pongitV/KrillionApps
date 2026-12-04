@@ -6,13 +6,13 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Complete system inspector covering battery health, GPU, cameras, codecs, memory, security diagnostics, and live sensors, running **100% offline** with zero extra permissions.
+Offline system inspector covering battery health, GPU, cameras, codecs, memory, security diagnostics, and live sensors.
 
 </div>
 
 - **Package:** `com.krillion.sysinfo`
 - **Version:** `0.1.0`
-- **Permissions:** Zero dangerous or network permissions
+- **Permissions:** No network or sensitive permissions
 - **Backup / Export:** Full technical report in Markdown (`.md`) via SAF or system share
 
 ## Features

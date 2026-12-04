@@ -154,5 +154,5 @@
     <string name="msg_backup_saved">Backup local salvo</string>
     <string name="msg_backup_restored">%1$d nota(s) importada(s)</string>
     <string name="msg_backup_invalid">Não foi possível ler o arquivo de backup</string>
-    <string name="pref_privacy_sub">Zero permissões • Armazenamento 100% local e offline</string>
+    <string name="pref_privacy_sub">Offline • Armazenamento apenas local</string>
 </resources>

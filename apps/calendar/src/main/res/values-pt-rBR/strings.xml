@@ -47,7 +47,7 @@
     <string name="ics_exported">Calendário exportado (.ics)</string>
     <string name="ics_imported">%1$d eventos importados</string>
     <string name="ics_failed">Não foi possível processar o arquivo .ics</string>
-    <string name="pref_privacy_sub">Zero permissões • 100% offline</string>
+    <string name="pref_privacy_sub">Offline • Sem permissões necessárias</string>
     <string name="backup_exported">Backup exportado</string>
     <string name="backup_imported">Backup restaurado</string>
     <string name="backup_failed">Não foi possível processar o arquivo de backup</string>
