@@ -6,7 +6,7 @@
   </defs>
   <g clip-path="url(#squircle)">
     <rect x="18" y="18" width="72" height="72" fill="#000000" />
-    <g transform="translate(54, 54) scale(0.8) translate(-54, -54)">
+    <g transform="translate(54, 54) scale(0.8) translate(-54, -55.05)">
       <path d="M 36.7,32.3 A 2.3,2.3 0 0,1 41.3,32.3 L 41.3,45.7 A 2.3,2.3 0 0,1 36.7,45.7 Z M 32.3,36.7 L 45.7,36.7 A 2.3,2.3 0 0,1 45.7,41.3 L 32.3,41.3 A 2.3,2.3 0 0,1 32.3,36.7 Z" fill="#FF6D1A" />
       <path d="M 62.3,36.7 L 75.7,36.7 A 2.3,2.3 0 0,1 75.7,41.3 L 62.3,41.3 A 2.3,2.3 0 0,1 62.3,36.7 Z" fill="#FF6D1A" />
       <g transform="rotate(45 39 69)">

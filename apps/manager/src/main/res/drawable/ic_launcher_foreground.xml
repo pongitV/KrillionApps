@@ -5,10 +5,10 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Arte principal reduzida em 20% mantendo a base ancorada ao fundo -->
+    <!-- Arte principal reduzida em 20% e centralizada no quadro -->
     <group
         android:pivotX="54"
-        android:pivotY="108"
+        android:pivotY="54"
         android:scaleX="0.8"
         android:scaleY="0.8">
 
@@ -30,7 +30,7 @@
         <!-- Domo estendido horizontalmente para preencher toda a largura após escala 0.8x -->
         <path
             android:fillColor="#FF6D1A"
-            android:pathData="M -24,72 Q 54,32 132,72 L 132,108 L -24,108 Z" />
+            android:pathData="M -24,72 Q 54,32 132,72 L 132,130 L -24,130 Z" />
 
         <!-- Olhos escuros -->
         <path

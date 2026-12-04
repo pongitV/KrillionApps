@@ -6,20 +6,21 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Monitor local de hardware, memória, bateria e sensores **100% offline** e sem permissões de rede.
+Monitor completo de sistema, saúde da bateria, GPU, câmeras, codecs, memória e sensores **100% offline** e sem permissões extras.
 
 </div>
 
 - **Pacote:** `com.krillion.sysinfo`
 - **Versão:** `0.1.0`
 - **Permissões:** Zero permissões perigosas ou de rede
-- **Backup / Exportação:** Relatório técnico em Markdown (`.md`) via SAF ou compartilhamento
+- **Backup / Exportação:** Relatório técnico completo em Markdown (`.md`) via SAF ou compartilhamento
 
 ## Recursos
-- **Resumo:** modelo, Android, patch de segurança, kernel, uptime, barras de RAM/armazenamento e bateria em tempo real.
-- **Hardware:** núcleos da CPU, ABIs, faixas de frequência, resolução da tela, taxa de atualização e HDR.
-- **Sensores:** lista pesquisável com leitura de hardware ao vivo.
-- **Interoperabilidade:** exporta ou compartilha o diagnóstico completo em Markdown direto para o **Notes**.
+- **Resumo:** dispositivo, SoC, arquitetura, Build ID, bootloader, baseband, WebView, deep sleep, criptografia, ADB/root, RAM/swap/buffers/heap e partições `/data` e `/system`.
+- **Bateria:** saúde reportada e capacidade estimada (%), ciclos de carga, mAh nominal/cheio/restante, corrente atual/média, potência (W), temperatura, tensão, estimativa de carga, modo economia e zonas térmicas do kernel.
+- **Hardware:** núcleos da CPU ao vivo com *governor*, GPU (OpenGL ES, renderer EGL e Vulkan), tela (polegadas físicas, bucket DPI, taxas suportadas, HDR, ampla gama e brilho), câmeras, codecs HW/SW e recursos do aparelho.
+- **Sensores:** lista pesquisável com indicador de wake-up e leitura ao vivo dos eixos do hardware.
+- **Interoperabilidade:** exporta ou compartilha todo o diagnóstico em Markdown direto para o **Notes**.
 
 ## Testes e build
 

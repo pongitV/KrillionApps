@@ -4,6 +4,7 @@
 
     <!-- Abas -->
     <string name="tab_overview">Resumo</string>
+    <string name="tab_battery">Bateria</string>
     <string name="tab_hardware">Hardware</string>
     <string name="tab_sensors">Sensores</string>
 
@@ -14,34 +15,109 @@
     <string name="report_export_failed">Não foi possível salvar o relatório</string>
 
     <!-- Resumo -->
-    <string name="section_device">Dispositivo e Sistema</string>
+    <string name="section_device">Dispositivo e Hardware</string>
+    <string name="section_os">Sistema Operacional e Build</string>
+    <string name="section_security">Segurança e Diagnóstico</string>
     <string name="label_model">Modelo</string>
+    <string name="label_brand_product">Marca / Produto</string>
+    <string name="label_board">Placa / Plataforma</string>
+    <string name="label_soc">SoC</string>
+    <string name="label_arch">Arquitetura</string>
     <string name="label_android">Android</string>
     <string name="label_security_patch">Patch de segurança</string>
     <string name="label_kernel">Kernel</string>
+    <string name="label_build_id">ID da Build</string>
+    <string name="label_bootloader">Bootloader</string>
+    <string name="label_radio">Baseband / Rádio</string>
+    <string name="label_java_vm">VM Java</string>
+    <string name="label_webview">WebView</string>
+    <string name="label_locale_tz">Idioma / Fuso horário</string>
     <string name="label_uptime">Tempo ligado</string>
-    <string name="section_memory">Memória (RAM)</string>
-    <string name="section_storage">Armazenamento Interno</string>
+    <string name="label_deep_sleep">Sono profundo</string>
+    <string name="label_encryption">Criptografia</string>
+    <string name="label_dev_options">Opções do desenvolvedor</string>
+    <string name="label_adb">Depuração USB (ADB)</string>
+    <string name="label_root">Verificação de root</string>
+    <string name="root_detected">Detectado</string>
+    <string name="root_not_detected">Não detectado</string>
+    <string name="state_enabled">Ativado</string>
+    <string name="state_disabled">Desativado</string>
+
+    <!-- Memória e Armazenamento -->
+    <string name="section_memory">Memória (RAM e Swap)</string>
+    <string name="section_storage">Partições de Armazenamento</string>
     <string name="used_of_total">%1$s usados de %2$s</string>
-    <string name="section_battery">Bateria</string>
+    <string name="label_ram_available">Disponível / Limite baixo</string>
+    <string name="label_ram_buffers">Buffers / Cache</string>
+    <string name="label_swap">Swap</string>
+    <string name="label_app_heap">Heap da VM do App</string>
+    <string name="label_low_memory">Memória baixa</string>
+    <string name="label_data_partition">Interno (/data)</string>
+    <string name="label_system_partition">Sistema (/system)</string>
+
+    <!-- Bateria -->
+    <string name="section_battery_health">Bateria e Saúde</string>
+    <string name="section_battery_electrical">Dados Elétricos e Capacidade</string>
+    <string name="section_thermal">Energia e Temperatura</string>
     <string name="battery_summary">%1$d%% • %2$s • %3$.1f °C • %4$d mV</string>
+    <string name="label_bat_status">Estado</string>
+    <string name="label_bat_source">Fonte de energia</string>
+    <string name="label_bat_health">Saúde</string>
+    <string name="label_bat_est_health">Saúde estimada da capacidade</string>
+    <string name="label_bat_cycles">Ciclos de carga</string>
+    <string name="label_bat_tech">Tecnologia</string>
+    <string name="label_bat_present">Bateria presente</string>
+    <string name="label_bat_temp">Temperatura</string>
+    <string name="label_bat_voltage">Tensão</string>
+    <string name="label_bat_current_now">Corrente atual</string>
+    <string name="label_bat_current_avg">Corrente média</string>
+    <string name="label_bat_wattage">Potência instantânea</string>
+    <string name="label_bat_charge_counter">Carga restante</string>
+    <string name="label_bat_design_cap">Capacidade nominal</string>
+    <string name="label_bat_est_full">Capacidade cheia estimada</string>
+    <string name="label_bat_eta">Tempo até 100%</string>
+    <string name="label_power_save">Economia de bateria</string>
+    <string name="label_thermal_status">Estado térmico</string>
+    <string name="label_thermal_zones">Zonas térmicas do kernel</string>
+    <string name="value_unavailable_oem">Indisponível (OEM/kernel)</string>
 
     <!-- Hardware -->
     <string name="section_cpu">Processador (CPU)</string>
+    <string name="section_cpu_cores">Núcleos da CPU e Governors</string>
+    <string name="section_gpu">Gráficos (GPU)</string>
     <string name="label_cores">Núcleos</string>
     <string name="label_hardware">SoC / Hardware</string>
     <string name="label_abis">ABIs</string>
     <string name="label_freq_range">Faixa de frequência</string>
+    <string name="label_bogomips">BogoMIPS</string>
+    <string name="label_gpu_renderer">Renderizador</string>
+    <string name="label_gpu_vendor">Fabricante</string>
+    <string name="label_opengles">OpenGL ES</string>
+    <string name="label_vulkan">Suporte a Vulkan</string>
     <string name="section_display">Tela</string>
     <string name="label_resolution">Resolução</string>
+    <string name="label_physical_size">Diagonal física</string>
+    <string name="label_density">Densidade</string>
+    <string name="label_smallest_width">Menor largura</string>
     <string name="label_refresh_rate">Taxa de atualização</string>
+    <string name="label_refresh_modes">Taxas suportadas</string>
     <string name="label_hdr">Suporte a HDR</string>
+    <string name="label_hdr_types">Formatos HDR</string>
+    <string name="label_wide_color">Ampla gama de cores</string>
+    <string name="label_brightness">Brilho da tela</string>
+    <string name="brightness_auto">Automático</string>
+    <string name="brightness_manual">Manual</string>
+    <string name="section_cameras">Câmeras (%1$d)</string>
+    <string name="section_codecs">Codecs de Mídia (HW / SW)</string>
+    <string name="section_features">Recursos de Hardware</string>
     <string name="value_yes">Sim</string>
     <string name="value_no">Não</string>
 
     <!-- Sensores -->
-    <string name="hint_search_sensors">Filtrar sensores por nome ou fabricante…</string>
-    <string name="sensor_meta">%1$s • %2$.2f mA • máx %3$.1f</string>
+    <string name="hint_search_sensors">Filtrar sensores (%1$d no total)…</string>
+    <string name="sensor_meta">%1$s • %2$.2f mA • máx %3$.1f • %4$s</string>
+    <string name="sensor_wakeup">Wake-up</string>
+    <string name="sensor_non_wakeup">Sem wake-up</string>
     <string name="sensor_live_title">Leitura ao Vivo do Sensor</string>
     <string name="sensor_waiting_data">Aguardando evento do hardware…</string>
     <string name="empty_sensors_title">Nenhum sensor encontrado</string>

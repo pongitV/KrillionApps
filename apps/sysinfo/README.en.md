@@ -6,19 +6,20 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Local monitor for hardware, memory, battery, and sensors that runs **100% offline** with no network permissions.
+Complete system inspector covering battery health, GPU, cameras, codecs, memory, security diagnostics, and live sensors, running **100% offline** with zero extra permissions.
 
 </div>
 
 - **Package:** `com.krillion.sysinfo`
 - **Version:** `0.1.0`
 - **Permissions:** Zero dangerous or network permissions
-- **Backup / Export:** Technical report in Markdown (`.md`) via SAF or system share
+- **Backup / Export:** Full technical report in Markdown (`.md`) via SAF or system share
 
 ## Features
-- **Overview:** device model, Android version, security patch, kernel, uptime, RAM/storage bars, and live battery metrics.
-- **Hardware:** CPU cores, ABIs, frequency ranges, display resolution, refresh rate, and HDR capabilities.
-- **Sensors:** searchable sensor list with live hardware readout.
+- **Overview:** device, SoC, architecture, Build ID, bootloader, baseband, WebView, deep sleep, encryption, ADB/root check, RAM/swap/buffers/VM heap, and `/data` + `/system` partitions.
+- **Battery:** reported health and estimated capacity health (%), charge cycles, design/full/remaining mAh, live/average current, wattage, temperature, voltage, charge ETA, battery saver, and kernel thermal zones.
+- **Hardware:** per-core CPU frequencies and governors, GPU (OpenGL ES, EGL renderer, Vulkan), display (physical inches, DPI bucket, refresh modes, HDR formats, wide color gamut, brightness), cameras, HW/SW media codecs, and device capabilities.
+- **Sensors:** searchable list with wake-up flag and real-time hardware readout dialog.
 - **Interoperability:** exports or shares full diagnostics in Markdown directly to **Notes**.
 
 ## Test and build

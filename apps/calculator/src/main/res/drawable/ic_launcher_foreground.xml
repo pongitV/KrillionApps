@@ -10,7 +10,8 @@
         android:pivotX="54"
         android:pivotY="54"
         android:scaleX="0.8"
-        android:scaleY="0.8">
+        android:scaleY="0.8"
+        android:translateY="-0.84">
 
         <!-- + sólido -->
         <path

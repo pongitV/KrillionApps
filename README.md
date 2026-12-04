@@ -6,9 +6,9 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Pack de aplicativos Android **100% FOSS**, privados, modulares e sem telemetria sob licença **GNU GPLv3**.
+Suíte de aplicativos Android de código aberto (**GNU GPLv3**), focada em funcionamento local, armazenamento privado e zero telemetria.
 
-Todos os apps compartilham o mesmo design system (**AMOLED preto puro** com laranja camarão `#FF6D1A` e **claro branco puro** com cinza `#5A5E66`, transição líquida Lua/Sol, ícones adaptativos dinâmicos + camada `<monochrome>` para Ícones com Tema do Android 13+, animação padrão de carregamento do camarão, tela dedicada de Configurações e suporte a **English (US)** e **Português (Brasil)**).
+Os apps utilizam uma base visual única em **Jetpack Compose**: temas AMOLED (`#000000` / `#FF6D1A`) e Claro (`#FFFFFF` / `#5A5E66`), ícones adaptativos com suporte a *Themed Icons* (Android 13+), configurações padronizadas e tradução completa em Português (Brasil) e Inglês (US).
 
 <p>
   <img src="https://img.shields.io/badge/Kotlin-2.3.0-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
@@ -26,33 +26,31 @@ Todos os apps compartilham o mesmo design system (**AMOLED preto puro** com lara
 
 | Ícone | App | Versão | Descrição | Documentação |
 | :---: | :--- | :---: | :--- | :--- |
-| <img src="assets/icons/manager.svg" alt="Krillion Manager" width="44" /> | **Krillion Manager** | `v0.1.0` | Hub central do pack: catálogo, instalador interno com SHA-256, updates via GitHub Releases e backups de APKs. | [Ver README](apps/manager/README.md) |
-| <img src="assets/icons/calculator.svg" alt="Calculator" width="44" /> | **Calculator** | `v0.1.0` | Calculadora científica, gráficos interativos, histórico e solucionador simbólico/numérico 100% offline. | [Ver README](apps/calculator/README.md) |
-| <img src="assets/icons/notes.svg" alt="Notes" width="44" /> | **Notes** | `v0.1.0` | Notas completas offline com Markdown, checklists, desenho à mão, modelos de folha, pastas, filtros, PIN e exportação PDF. | [Ver README](apps/notes/README.md) |
-| <img src="assets/icons/tasks.svg" alt="Tasks" width="44" /> | **Tasks** | `v0.1.0` | Tarefas locais com listas, prioridades, subtarefas, recorrência, filtros e widget nativo na tela inicial. | [Ver README](apps/tasks/README.md) |
-| <img src="assets/icons/clock.svg" alt="Clock" width="44" /> | **Clock** | `v0.1.0` | Relógio analógico/digital, fusos mundiais, alarmes recorrentes, múltiplos timers e cronômetro com parciais. | [Ver README](apps/clock/README.md) |
-| <img src="assets/icons/sysinfo.svg" alt="System Info" width="44" /> | **System Info** | `v0.1.0` | Monitor local de RAM, armazenamento, bateria, CPU, tela, sensores ao vivo e exportação de relatório Markdown. | [Ver README](apps/sysinfo/README.md) |
-| <img src="assets/icons/calendar.svg" alt="Calendar" width="44" /> | **Calendar** | `v0.1.0` | Calendário mensal, agenda futura, eventos recorrentes e importação/exportação `.ics` (RFC 5545) via SAF. | [Ver README](apps/calendar/README.md) |
+| <img src="assets/icons/manager.svg" alt="Krillion Manager" width="44" /> | **Krillion Manager** | `v0.1.0` | Catálogo do projeto, verificador de updates via GitHub Releases, instalador de APK com SHA-256 e gerenciador de backups locais. | [Ver README](apps/manager/README.md) |
+| <img src="assets/icons/calculator.svg" alt="Calculator" width="44" /> | **Calculator** | `v0.1.0` | Calculadora científica, gráficos em `Canvas`, histórico e resolução simbólica/numérica offline. | [Ver README](apps/calculator/README.md) |
+| <img src="assets/icons/notes.svg" alt="Notes" width="44" /> | **Notes** | `v0.1.0` | Editor offline com Markdown, checklists, desenho vetorial, pastas, filtros, PIN e exportação para PDF. | [Ver README](apps/notes/README.md) |
+| <img src="assets/icons/tasks.svg" alt="Tasks" width="44" /> | **Tasks** | `v0.1.0` | Gerenciador de tarefas e subtarefas com listas, recorrência, prioridades e widget na tela inicial. | [Ver README](apps/tasks/README.md) |
+| <img src="assets/icons/clock.svg" alt="Clock" width="44" /> | **Clock** | `v0.1.0` | Relógio analógico/digital, fusos horários, alarmes recorrentes, múltiplos timers e cronômetro com parciais. | [Ver README](apps/clock/README.md) |
+| <img src="assets/icons/sysinfo.svg" alt="System Info" width="44" /> | **System Info** | `v0.1.0` | Diagnóstico do aparelho: sistema, segurança, saúde da bateria, CPU/GPU, tela, câmeras, codecs e sensores ao vivo. | [Ver README](apps/sysinfo/README.md) |
+| <img src="assets/icons/calendar.svg" alt="Calendar" width="44" /> | **Calendar** | `v0.1.0` | Visão mensal, agenda de eventos recorrentes e importação/exportação `.ics` (RFC 5545). | [Ver README](apps/calendar/README.md) |
 
 ---
 
-## Interoperabilidade Local & Templates
+## Arquitetura e Interoperabilidade
 
-- **Zero rede / Zero nuvem**: todos os dados ficam no armazenamento interno privado de cada app usando escrita atômica (`AtomicFileStore`) + codec JSON puro (`KrillionJson`).
-- **Compartilhamento entre apps (`ACTION_SEND` `text/plain`)**:
-  - **Calculator** envia contas/resultados; **Clock** envia parciais de voltas; **System Info** envia diagnóstico em Markdown; **Calendar** e **Tasks** compartilham compromissos e checklists.
-  - **Notes** e **Tasks** recebem textos/checklists compartilhados diretamente pelo seletor padrão do Android, abrindo o editor ou criando uma tarefa estruturada.
-- **Padrões abertos e SAF**: backup JSON local em **Notes**, **Tasks**, **Clock** e **Calendar**, PDF em **Notes**, Markdown em **Notes**/**System Info** e `.ics` em **Calendar**.
-- **Template para novos módulos**: consulte [docs/APP_TEMPLATE.md](docs/APP_TEMPLATE.md).
+- **Armazenamento local:** dados gravados no diretório privado de cada app com escrita atômica (`AtomicFileStore`) e serialização JSON própria (`KrillionJson`), sem dependência de nuvem.
+- **Integração entre apps (`ACTION_SEND`):** **Calculator**, **Clock**, **System Info**, **Calendar** e **Tasks** exportam cálculos, parciais, diagnósticos e agendas direto para **Notes** ou **Tasks**.
+- **Formatos abertos e SAF:** backups em JSON (**Notes**, **Tasks**, **Clock**, **Calendar**), exportação em PDF/Markdown (**Notes**, **System Info**) e iCalendar `.ics` (**Calendar**).
+- **Novo módulo:** siga o guia em [docs/APP_TEMPLATE.md](docs/APP_TEMPLATE.md).
 
 ---
 
 <details>
-<summary><strong>Roadmap - próximos apps planejados do pack (12)</strong></summary>
+<summary><strong>Roadmap - próximos apps planejados (12)</strong></summary>
 
 | Categoria | Apps |
 | :--- | :--- |
-| **Mídia** | Music *(codecs custom)*, Video, Gallery, Camera |
+| **Mídia** | Music *(codecs customizados)*, Video, Gallery, Camera |
 | **Comunicação** | Messages, Phone, Contacts, Email |
 | **Sistema** | Files, App Freezer, App Manager *(estilo Canta)* |
 | **Utilitários** | Weather *(Open-Meteo)* |
@@ -61,13 +59,13 @@ Todos os apps compartilham o mesmo design system (**AMOLED preto puro** com lara
 
 ---
 
-## Estrutura do Monorepo
+## Estrutura do Repositório
 
 ```text
 KrillionApps/
 ├── core/
 │   ├── common/         # Preferências locais, AtomicFileStore, KrillionJson, KrillionShareHelper e LauncherIconSwitcher
-│   └── designsystem/   # Tema AMOLED/Branco, transição líquida, KrillionActivity, KrillionChrome, KrillionDialogs e Spinner
+│   └── designsystem/   # Temas AMOLED/Claro, transição de tema, KrillionActivity, KrillionChrome, KrillionDialogs e Spinner
 ├── apps/
 │   ├── manager/        # Krillion Manager (:apps:manager)
 │   ├── calculator/     # Calculator (:apps:calculator)
@@ -77,10 +75,10 @@ KrillionApps/
 │   ├── sysinfo/        # System Info (:apps:sysinfo)
 │   └── calendar/       # Calendar (:apps:calendar)
 ├── docs/
-│   └── APP_TEMPLATE.md # Blueprint padrão DRY para criação de novos apps Krillion
+│   └── APP_TEMPLATE.md # Modelo base para novos módulos do projeto
 ├── assets/
 │   ├── Krillion.png    # Mascote original
-│   └── icons/          # Ícones SVG dos apps para documentação
+│   └── icons/          # Ícones SVG dos aplicativos
 ├── gradle/
 │   └── libs.versions.toml
 └── LICENSE             # GNU GPLv3
@@ -88,16 +86,16 @@ KrillionApps/
 
 ---
 
-## Como compilar e testar
+## Build e Testes
 
-No Windows (PowerShell), aponte `JAVA_HOME` para o JBR do Android Studio (JDK 17/21):
+No Windows (PowerShell), defina `JAVA_HOME` apontando para o JBR do Android Studio (JDK 17/21):
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
-# Rodar todos os testes unitários do monorepo
+# Executar todos os testes unitários
 .\gradlew.bat :core:common:testDebugUnitTest :apps:manager:testDebugUnitTest :apps:calculator:testDebugUnitTest :apps:notes:testDebugUnitTest :apps:tasks:testDebugUnitTest :apps:clock:testDebugUnitTest :apps:sysinfo:testDebugUnitTest :apps:calendar:testDebugUnitTest
 
-# Compilar todos os APKs Debug
+# Gerar todos os APKs Debug
 .\gradlew.bat :apps:manager:assembleDebug :apps:calculator:assembleDebug :apps:notes:assembleDebug :apps:tasks:assembleDebug :apps:clock:assembleDebug :apps:sysinfo:assembleDebug :apps:calendar:assembleDebug
 ```

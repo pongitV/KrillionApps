@@ -6,9 +6,9 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-An Android app suite that is **100% FOSS**, private, modular, and free of telemetry under the **GNU GPLv3** license.
+Open-source Android app suite (**GNU GPLv3**) built for offline use, private local storage, and zero telemetry.
 
-All apps share the same design system (**pure AMOLED black** with shrimp orange `#FF6D1A` and **pure light white** with slate `#5A5E66`, liquid Moon/Sun transition, dynamic adaptive icons + `<monochrome>` layer for Android 13+ Themed Icons, shared shrimp loading spinner, dedicated Settings screen, and built-in **English (US)** and **Portuguese (Brazil)** support).
+All apps share a common **Jetpack Compose** foundation: AMOLED (`#000000` / `#FF6D1A`) and Light (`#FFFFFF` / `#5A5E66`) themes, adaptive icons with Android 13+ Themed Icons support, shared settings, and full English (US) and Portuguese (Brazil) localization.
 
 <p>
   <img src="https://img.shields.io/badge/Kotlin-2.3.0-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
@@ -26,29 +26,27 @@ All apps share the same design system (**pure AMOLED black** with shrimp orange 
 
 | Icon | App | Version | Description | Documentation |
 | :---: | :--- | :---: | :--- | :--- |
-| <img src="assets/icons/manager.svg" alt="Krillion Manager" width="44" /> | **Krillion Manager** | `v0.1.0` | Central pack hub: catalog, internal SHA-256 installer, GitHub Releases updates, and APK backups. | [Read README](apps/manager/README.en.md) |
-| <img src="assets/icons/calculator.svg" alt="Calculator" width="44" /> | **Calculator** | `v0.1.0` | Scientific calculator, interactive plots, history, and 100% offline symbolic/numeric solver. | [Read README](apps/calculator/README.en.md) |
-| <img src="assets/icons/notes.svg" alt="Notes" width="44" /> | **Notes** | `v0.1.0` | Complete offline notes with Markdown, checklists, freehand drawing, page templates, folders, filters, PIN lock, and PDF export. | [Read README](apps/notes/README.en.md) |
-| <img src="assets/icons/tasks.svg" alt="Tasks" width="44" /> | **Tasks** | `v0.1.0` | Local task manager with lists, priorities, subtasks, recurrence, filters, and native home screen widget. | [Read README](apps/tasks/README.en.md) |
-| <img src="assets/icons/clock.svg" alt="Clock" width="44" /> | **Clock** | `v0.1.0` | Analog/digital clock, world clocks, recurring alarms, multiple timers, and lap stopwatch. | [Read README](apps/clock/README.en.md) |
-| <img src="assets/icons/sysinfo.svg" alt="System Info" width="44" /> | **System Info** | `v0.1.0` | Local monitor for RAM, storage, battery, CPU, display, live sensors, and Markdown report export. | [Read README](apps/sysinfo/README.en.md) |
-| <img src="assets/icons/calendar.svg" alt="Calendar" width="44" /> | **Calendar** | `v0.1.0` | Monthly calendar, upcoming agenda, recurring events, and `.ics` (RFC 5545) import/export via SAF. | [Read README](apps/calendar/README.en.md) |
+| <img src="assets/icons/manager.svg" alt="Krillion Manager" width="44" /> | **Krillion Manager** | `v0.1.0` | App catalog, GitHub Releases update checker, SHA-256 APK installer, and local APK backup manager. | [Read README](apps/manager/README.en.md) |
+| <img src="assets/icons/calculator.svg" alt="Calculator" width="44" /> | **Calculator** | `v0.1.0` | Scientific calculator, interactive `Canvas` graphing, history, and offline symbolic/numeric solver. | [Read README](apps/calculator/README.en.md) |
+| <img src="assets/icons/notes.svg" alt="Notes" width="44" /> | **Notes** | `v0.1.0` | Offline editor with Markdown, checklists, vector drawing, folders, filters, PIN lock, and PDF export. | [Read README](apps/notes/README.en.md) |
+| <img src="assets/icons/tasks.svg" alt="Tasks" width="44" /> | **Tasks** | `v0.1.0` | Task and subtask manager with custom lists, priorities, recurrence, and a home screen widget. | [Read README](apps/tasks/README.en.md) |
+| <img src="assets/icons/clock.svg" alt="Clock" width="44" /> | **Clock** | `v0.1.0` | Analog/digital clock, world time zones, recurring alarms, multiple timers, and lap stopwatch. | [Read README](apps/clock/README.en.md) |
+| <img src="assets/icons/sysinfo.svg" alt="System Info" width="44" /> | **System Info** | `v0.1.0` | Device diagnostics: OS/security, battery health, CPU/GPU, display, cameras, codecs, and live sensors. | [Read README](apps/sysinfo/README.en.md) |
+| <img src="assets/icons/calendar.svg" alt="Calendar" width="44" /> | **Calendar** | `v0.1.0` | Monthly calendar, upcoming agenda, recurring events, and `.ics` (RFC 5545) import/export. | [Read README](apps/calendar/README.en.md) |
 
 ---
 
-## Local Interoperability & Templates
+## Architecture & Interoperability
 
-- **Zero network / Zero cloud**: all data stays in each app's private internal storage using atomic writes (`AtomicFileStore`) + pure-Kotlin JSON codec (`KrillionJson`).
-- **Inter-app sharing (`ACTION_SEND` `text/plain`)**:
-  - **Calculator** sends expressions/results; **Clock** sends stopwatch laps; **System Info** sends Markdown diagnostics; **Calendar** and **Tasks** share events and checklists.
-  - **Notes** and **Tasks** receive shared text/checklists directly through Android's standard share sheet, opening the editor or creating a structured task.
-- **Open standards & SAF**: local JSON backup in **Notes**, **Tasks**, **Clock**, and **Calendar**, PDF in **Notes**, Markdown in **Notes**/**System Info**, and `.ics` in **Calendar**.
-- **Template for new modules**: see [docs/APP_TEMPLATE.md](docs/APP_TEMPLATE.md).
+- **Local storage:** app data stays in private internal storage using atomic file writes (`AtomicFileStore`) and a pure-Kotlin JSON codec (`KrillionJson`), with no cloud sync.
+- **App-to-app sharing (`ACTION_SEND`):** **Calculator**, **Clock**, **System Info**, **Calendar**, and **Tasks** send calculations, lap splits, diagnostics, and schedules straight to **Notes** or **Tasks**.
+- **Open formats & SAF:** JSON backups (**Notes**, **Tasks**, **Clock**, **Calendar**), PDF/Markdown export (**Notes**, **System Info**), and iCalendar `.ics` (**Calendar**).
+- **New modules:** follow the blueprint in [docs/APP_TEMPLATE.md](docs/APP_TEMPLATE.md).
 
 ---
 
 <details>
-<summary><strong>Roadmap - next planned apps in the pack (12)</strong></summary>
+<summary><strong>Roadmap - next planned apps (12)</strong></summary>
 
 | Category | Apps |
 | :--- | :--- |
@@ -61,13 +59,13 @@ All apps share the same design system (**pure AMOLED black** with shrimp orange 
 
 ---
 
-## Monorepo Structure
+## Repository Structure
 
 ```text
 KrillionApps/
 ├── core/
 │   ├── common/         # Local preferences, AtomicFileStore, KrillionJson, KrillionShareHelper, and LauncherIconSwitcher
-│   └── designsystem/   # AMOLED/Light theme, liquid transition, KrillionActivity, KrillionChrome, KrillionDialogs, and Spinner
+│   └── designsystem/   # AMOLED/Light themes, theme transition, KrillionActivity, KrillionChrome, KrillionDialogs, and Spinner
 ├── apps/
 │   ├── manager/        # Krillion Manager (:apps:manager)
 │   ├── calculator/     # Calculator (:apps:calculator)
@@ -77,10 +75,10 @@ KrillionApps/
 │   ├── sysinfo/        # System Info (:apps:sysinfo)
 │   └── calendar/       # Calendar (:apps:calendar)
 ├── docs/
-│   └── APP_TEMPLATE.md # Standard DRY blueprint for creating new Krillion apps
+│   └── APP_TEMPLATE.md # Base template for new project modules
 ├── assets/
 │   ├── Krillion.png    # Original mascot
-│   └── icons/          # SVG app icons for documentation
+│   └── icons/          # SVG app icons
 ├── gradle/
 │   └── libs.versions.toml
 └── LICENSE             # GNU GPLv3
@@ -88,14 +86,14 @@ KrillionApps/
 
 ---
 
-## Build and Test
+## Build & Test
 
 On Windows (PowerShell), point `JAVA_HOME` to Android Studio's JBR (JDK 17/21):
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
-# Run all unit tests in the monorepo
+# Run all unit tests
 .\gradlew.bat :core:common:testDebugUnitTest :apps:manager:testDebugUnitTest :apps:calculator:testDebugUnitTest :apps:notes:testDebugUnitTest :apps:tasks:testDebugUnitTest :apps:clock:testDebugUnitTest :apps:sysinfo:testDebugUnitTest :apps:calendar:testDebugUnitTest
 
 # Build all Debug APKs

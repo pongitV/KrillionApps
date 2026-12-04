@@ -5,10 +5,10 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Silhueta monocromática reduzida em 20% -->
+    <!-- Silhueta monocromática reduzida em 20% e centralizada no quadro -->
     <group
         android:pivotX="54"
-        android:pivotY="108"
+        android:pivotY="54"
         android:scaleX="0.8"
         android:scaleY="0.8">
 
@@ -29,7 +29,7 @@
         <path
             android:fillColor="#000000"
             android:fillType="evenOdd"
-            android:pathData="M -24,72 Q 54,32 132,72 L 132,108 L -24,108 Z M 39,59.8 A 4.2,4.2 0 1,0 39,68.2 A 4.2,4.2 0 1,0 39,59.8 Z M 69,59.8 A 4.2,4.2 0 1,0 69,68.2 A 4.2,4.2 0 1,0 69,59.8 Z" />
+            android:pathData="M -24,72 Q 54,32 132,72 L 132,130 L -24,130 Z M 39,59.8 A 4.2,4.2 0 1,0 39,68.2 A 4.2,4.2 0 1,0 39,59.8 Z M 69,59.8 A 4.2,4.2 0 1,0 69,68.2 A 4.2,4.2 0 1,0 69,59.8 Z" />
 
     </group>
 
