@@ -1,0 +1,94 @@
+package com.krillion.launcher.data
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import com.krillion.launcher.model.LauncherAppItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Carregador de apps instaláveis via PackageManager e utilitários de abertura, desinstalação e gestos do sistema.
+ */
+object InstalledLauncherAppsLoader {
+    suspend fun loadLaunchableApps(context: Context): List<LauncherAppItem> = withContext(Dispatchers.IO) {
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(intent, 0)
+        }
+
+        val myPkg = context.packageName
+        resolved
+            .filter { it.activityInfo.packageName != myPkg }
+            .distinctBy { it.activityInfo.packageName }
+            .map { info ->
+                val pkg = info.activityInfo.packageName
+                val pInfo = runCatching {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        pm.getPackageInfo(pkg, 0)
+                    }
+                }.getOrNull()
+                val isSys = (info.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                LauncherAppItem(
+                    packageName = pkg,
+                    activityName = info.activityInfo.name,
+                    label = info.loadLabel(pm)?.toString()?.trim().orEmpty().ifBlank { pkg },
+                    installedAtMillis = pInfo?.firstInstallTime ?: 0L,
+                    isSystem = isSys,
+                )
+            }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    fun launchApp(context: Context, packageName: String): Boolean {
+        val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(intent); true }.getOrDefault(false)
+    }
+
+    fun openAppInfo(context: Context, packageName: String) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", packageName, null)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    fun requestUninstall(context: Context, packageName: String) {
+        val intent = Intent(Intent.ACTION_DELETE).apply {
+            data = Uri.fromParts("package", packageName, null)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    fun openDefaultHomeSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_HOME_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    @SuppressLint("WrongConstant")
+    fun expandNotifications(context: Context) {
+        runCatching {
+            val sb = context.getSystemService("statusbar") ?: return@runCatching
+            val method = sb.javaClass.getMethod("expandNotificationsPanel")
+            method.invoke(sb)
+        }
+    }
+}

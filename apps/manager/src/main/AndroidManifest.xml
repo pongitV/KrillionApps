@@ -26,6 +26,7 @@
         <package android:name="com.krillion.sysinfo" />
         <package android:name="com.krillion.tasks" />
         <package android:name="com.krillion.weather" />
+        <package android:name="com.krillion.launcher" />
     </queries>
 
     <application

@@ -186,6 +186,14 @@ object KrillionAppCatalog {
             descriptionRes = R.string.app_sysinfo_desc,
             icon = Icons.Outlined.Info,
         ),
+        KrillionAppSpec(
+            id = "launcher",
+            nameRes = R.string.app_launcher_name,
+            packageName = "com.krillion.launcher",
+            category = AppCategory.SYSTEM,
+            descriptionRes = R.string.app_launcher_desc,
+            icon = Icons.Outlined.Apps,
+        ),
         // Util
         KrillionAppSpec(
             id = "tasks",

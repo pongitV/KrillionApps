@@ -45,6 +45,7 @@ All apps share a common **Jetpack Compose** foundation: AMOLED (`#000000` / `#FF
 | <img src="assets/icons/phone.svg" alt="Phone" width="44" /> | **Phone** | `v0.1.0` | Offline T9 dialer, Dual SIM selection, speed dial, editable call-log filters, `.txt`/`.csv` spam list import, and regex call blocker. | [Read README](apps/phone/README.en.md) |
 | <img src="assets/icons/messages.svg" alt="Messages" width="44" /> | **Messages** | `v0.1.0` | Offline SMS inbox with OTP extractor, 1-tap > 24h OTP archive, regex spam rules, scheduled sends, and quick templates. | [Read README](apps/messages/README.en.md) |
 | <img src="assets/icons/email.svg" alt="Email" width="44" /> | **Email** | `v0.1.0` | Direct IMAP/SMTP mail client with unified multi-account inbox, MIME attachment badges, tracking-pixel shield, and URL tracker stripping. | [Read README](apps/email/README.en.md) |
+| <img src="assets/icons/launcher.svg" alt="Launcher" width="44" /> | **Launcher** | `v0.1.0` | Offline home screen combining Nova Launcher and Smart Launcher 5: auto categories, thumb zone, grid/dock, folders, gestures, and quick-math search. | [Read README](apps/launcher/README.en.md) |
 
 ---
 
@@ -73,6 +74,7 @@ Detailed wave tracking and remaining milestones live in [docs/ROADMAP.md](docs/R
 | **Phone** | Fossify Phone + YACB | T9 dialer, Dual SIM, speed dial, filters, `.txt`/`.csv` spam list, regex call blocker | Custom `InCallService` UI, local recording, VoIP/SIP |
 | **Messages** | QUIK (QKSMS) + Fossify Messages | SMS inbox, OTP + > 24h cleanup, regex spam rules, scheduling, templates | MMS/groups, full default SMS handler, encrypted bridge |
 | **Email** | FairEmail + Thunderbird (K-9) | Direct IMAP/SMTP, unified inbox, MIME badges, pixel shield, URL strip | IMAP IDLE push, OAuth2, OpenPGP/Autocrypt, HTML composer |
+| **Launcher** | Nova Launcher + Smart Launcher 5 | Auto categories, thumb zone, grid/dock/shapes, folders, gestures, hide/rename, quick-math search | External icon packs, Home widgets, scheduled backup |
 
 ---
 
@@ -116,7 +118,8 @@ KrillionApps/
 │   ├── camera/              # Camera (:apps:camera)
 │   ├── phone/               # Phone (:apps:phone)
 │   ├── messages/            # Messages (:apps:messages)
-│   └── email/               # Email (:apps:email)
+│   ├── email/               # Email (:apps:email)
+│   └── launcher/            # Launcher (:apps:launcher)
 ├── tools/
 │   └── krillion-emulator/   # Android emulation bench (PowerShell CLI + WPF GUI) for local PC testing
 ├── apks/

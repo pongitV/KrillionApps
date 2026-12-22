@@ -45,6 +45,7 @@ Os apps compartilham uma base única em **Jetpack Compose**: temas AMOLED (`#000
 | <img src="assets/icons/phone.svg" alt="Phone" width="44" /> | **Phone** | `v0.1.0` | Discador T9 local, Dual SIM, discagem rápida, filtros editáveis, importação de lista spam (`.txt`/`.csv`) e bloqueio por regex. | [Ver README](apps/phone/README.md) |
 | <img src="assets/icons/messages.svg" alt="Messages" width="44" /> | **Messages** | `v0.1.0` | Caixa SMS local com extrator de OTP, limpeza em 1 toque de OTPs > 24h, regras anti-spam por regex, agendamento e modelos rápidos. | [Ver README](apps/messages/README.md) |
 | <img src="assets/icons/email.svg" alt="Email" width="44" /> | **Email** | `v0.1.0` | Cliente IMAP/SMTP direto com caixa unificada multi-conta, badges de anexos MIME, escudo contra pixels rastreadores e limpeza de URLs. | [Ver README](apps/email/README.md) |
+| <img src="assets/icons/launcher.svg" alt="Launcher" width="44" /> | **Launcher** | `v0.1.0` | Tela inicial offline unindo Nova Launcher e Smart Launcher 5: categorias automáticas, zona do polegar, grade/dock, pastas, gestos e busca com matemática inline. | [Ver README](apps/launcher/README.md) |
 
 ---
 
@@ -73,6 +74,7 @@ O acompanhamento detalhado das ondas concluídas e dos itens pendentes fica em [
 | **Phone** | Fossify Phone + YACB | Discador T9, Dual SIM, discagem rápida, filtros, lista spam `.txt`/`.csv`, bloqueio regex | UI `InCallService` própria, gravação local, VoIP/SIP |
 | **Messages** | QUIK (QKSMS) + Fossify Messages | Caixa SMS, OTP + limpeza > 24h, anti-spam regex, agendamento, templates | MMS/grupos, handler SMS padrão completo, ponte criptografada |
 | **Email** | FairEmail + Thunderbird (K-9) | IMAP/SMTP direto, caixa unificada, badges MIME, escudo pixel, limpeza URL | IMAP IDLE push, OAuth2, OpenPGP/Autocrypt, compositor HTML |
+| **Launcher** | Nova Launcher + Smart Launcher 5 | Categorias automáticas, zona do polegar, grade/dock/formatos, pastas, gestos, ocultar/renomear, busca com cálculo inline | Pacotes de ícones externos, widgets na Home, backup agendado |
 
 ---
 
@@ -116,7 +118,8 @@ KrillionApps/
 │   ├── camera/              # Camera (:apps:camera)
 │   ├── phone/               # Phone (:apps:phone)
 │   ├── messages/            # Messages (:apps:messages)
-│   └── email/               # Email (:apps:email)
+│   ├── email/               # Email (:apps:email)
+│   └── launcher/            # Launcher (:apps:launcher)
 ├── tools/
 │   └── krillion-emulator/   # Bancada de emulação Android (PowerShell CLI + GUI WPF) para testes locais no PC
 ├── apks/

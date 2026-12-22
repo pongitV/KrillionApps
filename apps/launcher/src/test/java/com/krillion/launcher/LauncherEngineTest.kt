@@ -1,0 +1,96 @@
+package com.krillion.launcher
+
+import com.krillion.launcher.model.DrawerSortMode
+import com.krillion.launcher.model.GestureAction
+import com.krillion.launcher.model.HomeLayoutMode
+import com.krillion.launcher.model.IconShapeMode
+import com.krillion.launcher.model.LauncherAppItem
+import com.krillion.launcher.model.LauncherCategoryEngine
+import com.krillion.launcher.model.LauncherDatabase
+import com.krillion.launcher.model.LauncherFolder
+import com.krillion.launcher.model.LauncherGestureConfig
+import com.krillion.launcher.model.LauncherJsonCodec
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class LauncherEngineTest {
+    @Test
+    fun classifiesAppsAutomaticallyAndHonorsOverrides() {
+        val music = LauncherAppItem("com.krillion.music", "Main", "Music")
+        val phone = LauncherAppItem("com.krillion.phone", "Main", "Phone")
+        val notes = LauncherAppItem("com.krillion.notes", "Main", "Notes")
+        val sys = LauncherAppItem("com.krillion.files", "Main", "Files")
+        val game = LauncherAppItem("com.example.supergame", "Main", "Arcade Game")
+
+        assertEquals("media", LauncherCategoryEngine.classifyApp(music))
+        assertEquals("communication", LauncherCategoryEngine.classifyApp(phone))
+        assertEquals("productivity", LauncherCategoryEngine.classifyApp(notes))
+        assertEquals("system", LauncherCategoryEngine.classifyApp(sys))
+        assertEquals("games", LauncherCategoryEngine.classifyApp(game))
+        assertEquals("utilities", LauncherCategoryEngine.classifyApp(music, mapOf(music.packageName to "utilities")))
+    }
+
+    @Test
+    fun filtersSortsAndHidesAppsInDrawer() {
+        val a = LauncherAppItem("pkg.a", "Main", "Alpha")
+        val b = LauncherAppItem("pkg.b", "Main", "Beta")
+        val c = LauncherAppItem("pkg.c", "Main", "Gamma")
+
+        val list = LauncherCategoryEngine.filterAndSortDrawer(
+            apps = listOf(a, b, c),
+            categoryId = null,
+            sortMode = DrawerSortMode.MOST_USED,
+            hiddenPackages = setOf("pkg.c"),
+            customLabels = mapOf("pkg.b" to "Zeta"),
+            categoryOverrides = emptyMap(),
+            usageCounts = mapOf("pkg.b" to 10, "pkg.a" to 2),
+            query = "",
+        )
+        assertEquals(listOf("pkg.b", "pkg.a"), list.map { it.packageName })
+    }
+
+    @Test
+    fun evaluatesQuickMathSafely() {
+        assertEquals("96", LauncherCategoryEngine.evaluateQuickMath("12 * 8"))
+        assertEquals("14", LauncherCategoryEngine.evaluateQuickMath("2 + 3 * 4"))
+        assertEquals("2.5", LauncherCategoryEngine.evaluateQuickMath("5 / 2"))
+        assertNull(LauncherCategoryEngine.evaluateQuickMath("whatsapp"))
+    }
+
+    @Test
+    fun jsonCodecRoundTripsFullLauncherDatabase() {
+        val db = LauncherDatabase(
+            homeLayout = HomeLayoutMode.GRID,
+            iconShape = IconShapeMode.TEARDROP,
+            drawerSort = DrawerSortMode.MOST_USED,
+            gridColumns = 5,
+            iconSizeDp = 48,
+            dockSlots = 4,
+            showHomeLabels = false,
+            showDrawerLabels = true,
+            lockDesktop = true,
+            homePackages = listOf("com.krillion.music"),
+            dockPackages = listOf("com.krillion.phone"),
+            folders = listOf(LauncherFolder("f1", "Media", listOf("com.krillion.video"))),
+            hiddenPackages = listOf("pkg.hidden"),
+            customLabels = mapOf("com.krillion.music" to "Audio"),
+            categoryOverrides = mapOf("com.krillion.music" to "media"),
+            usageCounts = mapOf("com.krillion.music" to 7),
+            gestures = LauncherGestureConfig(
+                swipeUp = GestureAction.OPEN_DRAWER,
+                swipeDown = GestureAction.OPEN_SEARCH,
+                doubleTap = GestureAction.OPEN_SETTINGS,
+            ),
+        )
+        val decoded = LauncherJsonCodec.decode(LauncherJsonCodec.encode(db))
+        assertNotNull(decoded)
+        assertEquals(HomeLayoutMode.GRID, decoded!!.homeLayout)
+        assertEquals(IconShapeMode.TEARDROP, decoded.iconShape)
+        assertEquals(5, decoded.gridColumns)
+        assertEquals("Media", decoded.folders.first().name)
+        assertEquals("Audio", decoded.customLabels["com.krillion.music"])
+        assertEquals(7, decoded.usageCounts["com.krillion.music"])
+    }
+}

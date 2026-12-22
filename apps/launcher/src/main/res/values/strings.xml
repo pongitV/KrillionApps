@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Krillion Launcher</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_drawer">Apps</string>
+    <string name="search_apps_hint">Search apps or calculate (e.g. 12*8)</string>
+    <string name="quick_math_result">Result: %1$s</string>
+    <string name="empty_home_title">No shortcuts pinned</string>
+    <string name="empty_home_sub">Swipe up or open Apps, then long-press an app to pin it.</string>
+    <string name="empty_apps">No matching apps</string>
+
+    <string name="layout_grid">Classic Grid (Nova)</string>
+    <string name="layout_smart">Smart Thumb Zone</string>
+    <string name="layout_minimal">Minimal List</string>
+
+    <string name="shape_circle">Circle</string>
+    <string name="shape_squircle">Squircle</string>
+    <string name="shape_rounded">Rounded Square</string>
+    <string name="shape_teardrop">Teardrop</string>
+
+    <string name="sort_alpha">A to Z</string>
+    <string name="sort_most_used">Most used</string>
+    <string name="sort_recent">Newest</string>
+
+    <string name="gesture_none">None</string>
+    <string name="gesture_drawer">Open app drawer</string>
+    <string name="gesture_search">Universal search</string>
+    <string name="gesture_settings">Launcher settings</string>
+    <string name="gesture_notifications">Expand notifications</string>
+
+    <string name="action_pin_home">Pin to Home</string>
+    <string name="action_unpin_home">Remove from Home</string>
+    <string name="action_pin_dock">Pin to Dock</string>
+    <string name="action_unpin_dock">Remove from Dock</string>
+    <string name="action_hide_app">Hide app</string>
+    <string name="action_unhide_app">Show app</string>
+    <string name="action_app_info">App info</string>
+    <string name="action_uninstall">Uninstall</string>
+    <string name="field_custom_label">Custom label</string>
+    <string name="field_folder_name">New folder name</string>
+    <string name="section_folders">Folders</string>
+    <string name="action_add_to_folder">Add to %1$s</string>
+    <string name="btn_delete_folder">Delete folder</string>
+
+    <string name="btn_set_default_launcher">Set as Default Launcher</string>
+    <string name="section_home_layout">Home &amp; Grid (Nova + Smart)</string>
+    <string name="label_grid_columns">Columns</string>
+    <string name="label_icon_size">Icon size</string>
+    <string name="label_dock_slots">Dock slots</string>
+    <string name="toggle_home_labels">Show labels on Home</string>
+    <string name="toggle_drawer_labels">Show labels in Drawer</string>
+    <string name="toggle_lock_desktop">Lock desktop layout</string>
+    <string name="section_gestures">Gestures</string>
+    <string name="label_swipe_up">Swipe up</string>
+    <string name="label_swipe_down">Swipe down</string>
+    <string name="label_double_tap">Double tap</string>
+    <string name="section_hidden_apps">Hidden Apps (%1$d)</string>
+    <string name="msg_backup_saved">Layout backup saved</string>
+    <string name="msg_backup_restored">Layout backup restored</string>
+    <string name="msg_backup_invalid">Could not read layout backup</string>
+    <string name="pref_privacy_sub">Offline • Zero network permissions</string>
+</resources>

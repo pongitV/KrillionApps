@@ -118,3 +118,4 @@ As decisões seguem a arquitetura local do projeto: Kotlin puro sempre que poss�
 - **Notes:** [x] visão em grafo dos wikilinks (`NoteGraphEngine`), notas de voz e sincronização local criptografada (WebDAV/Syncthing).
 - **Clock:** volume crescente suave (fade-in) com desafios de matemática/QR e acompanhamento de ciclos de sono.
 - **Messages:** anexos MMS e grupos, handler padrão completo de SMS e ponte criptografada.
+- **Launcher (`:apps:launcher`):** [x] categorias automáticas Smart Launcher 5, zona do polegar, grade/dock/formatos Nova, pastas, gestos, ocultar/renomear e busca universal com matemática inline; [ ] suporte a icon packs externos e hospedagem de widgets `AppWidgetHost` na Home.

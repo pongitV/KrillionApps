@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Krillion Launcher</string>
+    <string name="tab_home">Início</string>
+    <string name="tab_drawer">Apps</string>
+    <string name="search_apps_hint">Buscar apps ou calcular (ex.: 12*8)</string>
+    <string name="quick_math_result">Resultado: %1$s</string>
+    <string name="empty_home_title">Nenhum atalho fixado</string>
+    <string name="empty_home_sub">Deslize para cima ou abra Apps e segure um ícone para fixar.</string>
+    <string name="empty_apps">Nenhum app encontrado</string>
+
+    <string name="layout_grid">Grade Clássica (Nova)</string>
+    <string name="layout_smart">Zona do Polegar (Smart)</string>
+    <string name="layout_minimal">Lista Minimalista</string>
+
+    <string name="shape_circle">Círculo</string>
+    <string name="shape_squircle">Squircle</string>
+    <string name="shape_rounded">Quadrado Arredondado</string>
+    <string name="shape_teardrop">Gota</string>
+
+    <string name="sort_alpha">A até Z</string>
+    <string name="sort_most_used">Mais usados</string>
+    <string name="sort_recent">Recentes</string>
+
+    <string name="gesture_none">Nenhum</string>
+    <string name="gesture_drawer">Abrir gaveta de apps</string>
+    <string name="gesture_search">Busca universal</string>
+    <string name="gesture_settings">Configurações do launcher</string>
+    <string name="gesture_notifications">Abrir notificações</string>
+
+    <string name="action_pin_home">Fixar no Início</string>
+    <string name="action_unpin_home">Remover do Início</string>
+    <string name="action_pin_dock">Fixar no Dock</string>
+    <string name="action_unpin_dock">Remover do Dock</string>
+    <string name="action_hide_app">Ocultar app</string>
+    <string name="action_unhide_app">Mostrar app</string>
+    <string name="action_app_info">Informações do app</string>
+    <string name="action_uninstall">Desinstalar</string>
+    <string name="field_custom_label">Nome personalizado</string>
+    <string name="field_folder_name">Nome da nova pasta</string>
+    <string name="section_folders">Pastas</string>
+    <string name="action_add_to_folder">Adicionar em %1$s</string>
+    <string name="btn_delete_folder">Excluir pasta</string>
+
+    <string name="btn_set_default_launcher">Definir como Launcher Padrão</string>
+    <string name="section_home_layout">Início e Grade (Nova + Smart)</string>
+    <string name="label_grid_columns">Colunas</string>
+    <string name="label_icon_size">Tamanho do ícone</string>
+    <string name="label_dock_slots">Espaços no Dock</string>
+    <string name="toggle_home_labels">Mostrar nomes no Início</string>
+    <string name="toggle_drawer_labels">Mostrar nomes na Gaveta</string>
+    <string name="toggle_lock_desktop">Bloquear área de trabalho</string>
+    <string name="section_gestures">Gestos</string>
+    <string name="label_swipe_up">Deslizar para cima</string>
+    <string name="label_swipe_down">Deslizar para baixo</string>
+    <string name="label_double_tap">Toque duplo</string>
+    <string name="section_hidden_apps">Apps Ocultos (%1$d)</string>
+    <string name="msg_backup_saved">Backup de layout salvo</string>
+    <string name="msg_backup_restored">Backup de layout restaurado</string>
+    <string name="msg_backup_invalid">Não foi possível ler o backup de layout</string>
+    <string name="pref_privacy_sub">Offline • Zero permissões de rede</string>
+</resources>
