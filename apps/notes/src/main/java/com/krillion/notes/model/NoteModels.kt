@@ -95,11 +95,85 @@ data class NoteItem(
             imagePaths.isEmpty()
 }
 
+data class NoteTemplateItem(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val body: String,
+)
+
+fun defaultNoteTemplates(): List<NoteTemplateItem> = listOf(
+    NoteTemplateItem(
+        id = "meeting",
+        name = "Meeting Notes",
+        body = "## Agenda\n- \n\n## Notes\n\n## Action Items\n- [ ] ",
+    ),
+    NoteTemplateItem(
+        id = "journal",
+        name = "Daily Journal",
+        body = "## Highlights\n- \n\n## Priorities\n- \n\n## Gratitude\n- ",
+    ),
+    NoteTemplateItem(
+        id = "project",
+        name = "Project Brief",
+        body = "## Goal\n\n## Scope\n- \n\n## Milestones\n- ",
+    ),
+)
+
 data class NotesDatabase(
     val folders: List<NoteFolder> = emptyList(),
     val notes: List<NoteItem> = emptyList(),
     val filters: List<String> = emptyList(),
+    val templates: List<NoteTemplateItem> = defaultNoteTemplates(),
 )
+
+data class NoteStats(
+    val words: Int,
+    val chars: Int,
+    val readingMinutes: Int,
+)
+
+/**
+ * Motor puro para links estilo Wiki (`[[Nota]]`), backlinks, índice (TOC) e estatísticas de leitura.
+ */
+object NoteLinkEngine {
+    private val wikiLinkRegex = Regex("\\[\\[([^\\]\\n]+)]]")
+    private val headingRegex = Regex("^(#{1,3})\\s+(.+)$")
+
+    fun extractWikiLinks(content: String): List<String> =
+        wikiLinkRegex.findAll(content)
+            .map { it.groupValues[1].trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+            .toList()
+
+    fun findBacklinks(
+        targetTitle: String,
+        allNotes: List<NoteItem>,
+        excludeNoteId: String? = null,
+    ): List<NoteItem> {
+        val clean = targetTitle.trim()
+        if (clean.isEmpty()) return emptyList()
+        return allNotes.filter { candidate ->
+            !candidate.isTrashed &&
+                candidate.id != excludeNoteId &&
+                extractWikiLinks(candidate.content).any { it.equals(clean, ignoreCase = true) }
+        }
+    }
+
+    fun extractHeadings(content: String): List<Pair<Int, String>> =
+        content.lineSequence().mapNotNull { line ->
+            val match = headingRegex.find(line.trim()) ?: return@mapNotNull null
+            match.groupValues[1].length to match.groupValues[2].trim()
+        }.toList()
+
+    fun computeStats(content: String, checklistCount: Int = 0): NoteStats {
+        val trimmed = content.trim()
+        val words = if (trimmed.isEmpty()) 0 else trimmed.split(Regex("\\s+")).count { it.isNotEmpty() }
+        val chars = content.length
+        val readingMin = if (words == 0 && checklistCount == 0) 0 else maxOf(1, (words + 199) / 200)
+        return NoteStats(words = words, chars = chars, readingMinutes = readingMin)
+    }
+}
 
 object NotePinHasher {
     fun hashPin(pin: String, salt: String): String {
@@ -115,6 +189,61 @@ object NotePinHasher {
 }
 
 object NoteFilterEngine {
+    // Interpreta busca literal ou regex (toggle ou sintaxe /padrao/)
+    fun resolveSearchRegex(query: String, useRegex: Boolean): Pair<Boolean, Regex?> {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return false to null
+        val slashSyntax = trimmed.length >= 2 && trimmed.startsWith("/") && trimmed.endsWith("/")
+        val isRegexMode = useRegex || slashSyntax
+        if (!isRegexMode) return false to null
+        val rawPattern = if (slashSyntax) trimmed.substring(1, trimmed.length - 1) else trimmed
+        if (rawPattern.isEmpty()) return true to null
+        val compiled = runCatching { Regex(rawPattern, RegexOption.IGNORE_CASE) }.getOrNull()
+        return true to compiled
+    }
+
+    fun isValidRegex(query: String, useRegex: Boolean): Boolean {
+        val (isRegexMode, compiled) = resolveSearchRegex(query, useRegex)
+        return !isRegexMode || query.trim().isEmpty() || compiled != null
+    }
+
+    fun countMatches(note: NoteItem, query: String, useRegex: Boolean): Int {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return 0
+        val haystacks = buildList {
+            add(note.title)
+            addAll(note.tags)
+            if (!note.isLocked) {
+                add(note.content)
+                addAll(note.checklist.map { it.text })
+            }
+        }
+        val (isRegexMode, regex) = resolveSearchRegex(trimmed, useRegex)
+        return if (isRegexMode) {
+            if (regex == null) 0 else haystacks.sumOf { regex.findAll(it).count() }
+        } else {
+            val needle = trimmed.lowercase()
+            haystacks.sumOf { text ->
+                var count = 0
+                var start = 0
+                val lower = text.lowercase()
+                while (true) {
+                    val idx = lower.indexOf(needle, start)
+                    if (idx < 0) break
+                    count++
+                    start = idx + needle.length
+                }
+                count
+            }
+        }
+    }
+
+    fun matchesQuery(note: NoteItem, query: String, useRegex: Boolean): Boolean {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return true
+        return countMatches(note, trimmed, useRegex) > 0
+    }
+
     fun filterAndSort(
         notes: List<NoteItem>,
         query: String = "",
@@ -124,8 +253,9 @@ object NoteFilterEngine {
         showTrash: Boolean = false,
         sortOrder: NoteSortOrder = NoteSortOrder.UPDATED_DESC,
         folders: List<NoteFolder> = emptyList(),
+        useRegex: Boolean = false,
     ): List<NoteItem> {
-        val normalizedQuery = query.trim().lowercase()
+        val normalizedQuery = query.trim()
         val folderTagsById = folders.associate { it.id to it.tags }
         val filtered = notes.filter { note ->
             if (note.isTrashed != showTrash) return@filter false
@@ -139,15 +269,8 @@ object NoteFilterEngine {
                     if (!directMatch && !folderMatch) return@filter false
                 }
             }
-            if (normalizedQuery.isNotEmpty()) {
-                val matchesTitle = note.title.lowercase().contains(normalizedQuery)
-                val matchesTag = note.tags.any { it.lowercase().contains(normalizedQuery) }
-                // Locked note content stays hidden from search results for privacy
-                val matchesBody = !note.isLocked && (
-                    note.content.lowercase().contains(normalizedQuery) ||
-                        note.checklist.any { it.text.lowercase().contains(normalizedQuery) }
-                    )
-                if (!matchesTitle && !matchesTag && !matchesBody) return@filter false
+            if (normalizedQuery.isNotEmpty() && !matchesQuery(note, normalizedQuery, useRegex)) {
+                return@filter false
             }
             true
         }

@@ -145,6 +145,15 @@ class MainActivity : KrillionActivity() {
                 onDeleteFilter = { name ->
                     coroutineScope.launch { repository.deleteFilter(name) }
                 },
+                onMoveFilter = { name, delta ->
+                    coroutineScope.launch { repository.moveFilter(name, delta) }
+                },
+                onUpsertTemplate = { template ->
+                    coroutineScope.launch { repository.upsertTemplate(template) }
+                },
+                onDeleteTemplate = { id ->
+                    coroutineScope.launch { repository.deleteTemplate(id) }
+                },
                 onCopyAttachment = { uri -> repository.copyAttachmentFromUri(uri) },
                 onDefaultTemplateChange = { tpl ->
                     coroutineScope.launch { repository.setDefaultPageTemplate(tpl) }

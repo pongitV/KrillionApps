@@ -43,6 +43,11 @@ enum class MathFunction(val id: String) {
     }
 }
 
+enum class AngleMode {
+    RAD,
+    DEG,
+}
+
 sealed interface Expr {
     data class Num(val value: Double) : Expr
     data class Var(val name: String) : Expr
@@ -61,7 +66,11 @@ fun Expr.containsVariable(name: String): Boolean = when (this) {
 
 fun Expr.hasAnyVariable(): Boolean = containsVariable("x") || containsVariable("y")
 
-fun Expr.evaluate(x: Double = 0.0, y: Double = 0.0): Double = when (this) {
+fun Expr.evaluate(
+    x: Double = 0.0,
+    y: Double = 0.0,
+    angleMode: AngleMode = AngleMode.RAD,
+): Double = when (this) {
     is Expr.Num -> value
     is Expr.Var -> when (name.lowercase()) {
         "x" -> x
@@ -71,10 +80,10 @@ fun Expr.evaluate(x: Double = 0.0, y: Double = 0.0): Double = when (this) {
         else -> Double.NaN
     }
 
-    is Expr.Neg -> -inner.evaluate(x, y)
+    is Expr.Neg -> -inner.evaluate(x, y, angleMode)
     is Expr.BinOp -> {
-        val l = left.evaluate(x, y)
-        val r = right.evaluate(x, y)
+        val l = left.evaluate(x, y, angleMode)
+        val r = right.evaluate(x, y, angleMode)
         when (op) {
             BinaryOperator.ADD -> l + r
             BinaryOperator.SUB -> l - r
@@ -85,14 +94,24 @@ fun Expr.evaluate(x: Double = 0.0, y: Double = 0.0): Double = when (this) {
     }
 
     is Expr.FuncCall -> {
-        val v = arg.evaluate(x, y)
+        val v = arg.evaluate(x, y, angleMode)
+        val rad = if (angleMode == AngleMode.DEG) Math.toRadians(v) else v
         when (fn) {
-            MathFunction.SIN -> sin(v)
-            MathFunction.COS -> cos(v)
-            MathFunction.TAN -> tan(v)
-            MathFunction.ASIN -> asin(v)
-            MathFunction.ACOS -> acos(v)
-            MathFunction.ATAN -> atan(v)
+            MathFunction.SIN -> sin(rad)
+            MathFunction.COS -> cos(rad)
+            MathFunction.TAN -> tan(rad)
+            MathFunction.ASIN -> {
+                val res = asin(v)
+                if (angleMode == AngleMode.DEG) Math.toDegrees(res) else res
+            }
+            MathFunction.ACOS -> {
+                val res = acos(v)
+                if (angleMode == AngleMode.DEG) Math.toDegrees(res) else res
+            }
+            MathFunction.ATAN -> {
+                val res = atan(v)
+                if (angleMode == AngleMode.DEG) Math.toDegrees(res) else res
+            }
             MathFunction.SQRT -> if (v < 0.0) Double.NaN else sqrt(v)
             MathFunction.ABS -> abs(v)
             MathFunction.LN -> if (v <= 0.0) Double.NaN else ln(v)

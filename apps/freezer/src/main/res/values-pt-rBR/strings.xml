@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">App Freezer</string>
+
+    <string name="tab_apps">Apps</string>
+    <string name="tab_groups">Grupos</string>
+    <string name="tab_automation">Regras</string>
+
+    <string name="cd_refresh">Atualizar lista de apps</string>
+    <string name="hint_search_apps">Filtrar %1$d apps instalados…</string>
+    <string name="freezer_filter_rule_hint">group:social, state:frozen, type:user</string>
+
+    <string name="mode_disable">Desativar</string>
+    <string name="mode_suspend">Suspender</string>
+    <string name="mode_hide">Ocultar</string>
+    <string name="active_mode_label">Modo: %1$s</string>
+
+    <string name="status_frozen">Congelado</string>
+    <string name="status_active">Ativo</string>
+    <string name="badge_whitelisted">Protegido</string>
+    <string name="badge_system">Sistema</string>
+    <string name="badge_user">Usuário</string>
+
+    <string name="btn_freeze">Congelar</string>
+    <string name="btn_unfreeze">Descongelar</string>
+    <string name="btn_freeze_group">Congelar grupo</string>
+    <string name="btn_unfreeze_group">Descongelar grupo</string>
+    <string name="btn_unfreeze_launch">Descongelar e Abrir</string>
+    <string name="btn_copy_cmd">Copiar comando</string>
+    <string name="btn_export_script">Exportar script .sh</string>
+    <string name="btn_toggle_whitelist">Lista branca protegida</string>
+    <string name="btn_export_backup">Exportar backup JSON</string>
+    <string name="btn_import_backup">Restaurar backup JSON</string>
+    <string name="btn_remove">Remover</string>
+
+    <string name="group_summary">%1$d apps • %2$d congelados</string>
+    <string name="section_groups">Grupos por Tag</string>
+    <string name="section_freeze_mode">Mecanismo de Restrição</string>
+    <string name="section_auto_policy">Política de Congelamento Automático</string>
+    <string name="section_whitelist">Lista Branca Protegida (%1$d)</string>
+    <string name="section_backup">Backup e Restauração</string>
+
+    <string name="policy_screen_off">Congelar grupos marcados ao apagar a tela</string>
+    <string name="policy_skip_charging">Pausar congelamento automático ao carregar</string>
+    <string name="policy_skip_foreground">Ignorar aplicativo aberto em primeiro plano</string>
+    <string name="policy_delay">Atraso após tela apagada (minutos)</string>
+
+    <string name="dialog_script_title">Script de Congelamento</string>
+    <string name="dialog_script_sub">Binário root não detectado; copie ou exporte este script para Shizuku ou ADB.</string>
+    <string name="dialog_app_groups">Atribuir Grupos de Congelamento</string>
+
+    <string name="msg_copied">Copiado para a área de transferência</string>
+    <string name="msg_protected_skip">Pacote protegido na lista branca</string>
+    <string name="msg_root_ok">Ação concluída via shell root</string>
+    <string name="msg_root_fail">Falha no shell: %1$s</string>
+    <string name="msg_backup_saved">Backup salvo</string>
+    <string name="msg_backup_restored">Backup restaurado</string>
+    <string name="msg_backup_invalid">Arquivo de backup inválido</string>
+
+    <string name="pref_privacy_sub">Offline • Regras locais e comandos shell, sem permissões de rede</string>
+    <string name="btn_pin_shortcut">Fixar atalho</string>
+    <string name="msg_shortcut_pinned">Atalho solicitado</string>
+    <string name="msg_shortcut_unsupported">Launcher não suporta atalhos fixados</string>
+</resources>

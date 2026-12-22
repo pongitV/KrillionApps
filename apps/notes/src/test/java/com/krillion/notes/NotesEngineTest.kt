@@ -7,9 +7,11 @@ import com.krillion.notes.model.DrawingTool
 import com.krillion.notes.model.NoteFilterEngine
 import com.krillion.notes.model.NoteFolder
 import com.krillion.notes.model.NoteItem
+import com.krillion.notes.model.NoteLinkEngine
 import com.krillion.notes.model.NoteMarkdownExporter
 import com.krillion.notes.model.NotePinHasher
 import com.krillion.notes.model.NoteSortOrder
+import com.krillion.notes.model.NoteTemplateItem
 import com.krillion.notes.model.NoteTint
 import com.krillion.notes.model.NotesDatabase
 import com.krillion.notes.model.PageTemplate
@@ -63,6 +65,7 @@ class NotesEngineTest {
                 folders = listOf(folder),
                 notes = listOf(note),
                 filters = listOf("custom", "sprint"),
+                templates = listOf(NoteTemplateItem(id = "t1", name = "Daily", body = "## Top")),
             ),
         )
         val decoded = NotesJsonCodec.decode(encoded)
@@ -71,6 +74,8 @@ class NotesEngineTest {
         assertEquals(folder.name, decoded.folders.first().name)
         assertEquals(listOf("sprint", "priority"), decoded.folders.first().tags)
         assertEquals(listOf("custom", "sprint"), decoded.filters)
+        assertEquals(1, decoded.templates.size)
+        assertEquals("Daily", decoded.templates.first().name)
         assertEquals(1, decoded.notes.size)
         val restored = decoded.notes.first()
         assertEquals(note.title, restored.title)
@@ -182,5 +187,37 @@ class NotesEngineTest {
         assertTrue(md.contains("#journal"))
         assertTrue(md.contains("- [x] Backup JSON"))
         assertTrue(md.contains("- [ ] Review tasks"))
+    }
+
+    @Test
+    fun extractsWikiLinksBacklinksHeadingsAndReadingStats() {
+        val alpha = NoteItem(id = "a", title = "Roadmap", content = "# Q1\nSee [[Sprint Plan]] and [[Budget]].\n## Risks")
+        val beta = NoteItem(id = "b", title = "Sprint Plan", content = "Details here.")
+        val trashed = NoteItem(id = "c", title = "Old", content = "[[Sprint Plan]]", isTrashed = true)
+
+        assertEquals(listOf("Sprint Plan", "Budget"), NoteLinkEngine.extractWikiLinks(alpha.content))
+        val backlinks = NoteLinkEngine.findBacklinks("Sprint Plan", listOf(alpha, beta, trashed), excludeNoteId = "b")
+        assertEquals(listOf("a"), backlinks.map { it.id })
+        assertEquals(listOf(1 to "Q1", 2 to "Risks"), NoteLinkEngine.extractHeadings(alpha.content))
+        val stats = NoteLinkEngine.computeStats(alpha.content)
+        assertTrue(stats.words >= 6)
+        assertEquals(1, stats.readingMinutes)
+    }
+
+    @Test
+    fun supportsRegexSearchSlashSyntaxMatchCountAndSafeInvalidPattern() {
+        val n1 = NoteItem(id = "1", title = "Invoices", content = "Order #1024 and #2048 paid.")
+        val n2 = NoteItem(id = "2", title = "Memo", content = "No numbers here")
+        val locked = NoteItem(id = "3", title = "Secret", content = "Order #9999", lockPinHash = "hash")
+
+        val regexHits = NoteFilterEngine.filterAndSort(listOf(n1, n2, locked), query = "#\\d{4}", useRegex = true)
+        assertEquals(listOf("1"), regexHits.map { it.id })
+        assertEquals(2, NoteFilterEngine.countMatches(n1, "#\\d{4}", useRegex = true))
+
+        val slashHits = NoteFilterEngine.filterAndSort(listOf(n1, n2), query = "/#\\d{4}/")
+        assertEquals(listOf("1"), slashHits.map { it.id })
+
+        assertFalse(NoteFilterEngine.isValidRegex("[unclosed", useRegex = true))
+        assertEquals(0, NoteFilterEngine.filterAndSort(listOf(n1, n2), query = "[unclosed", useRegex = true).size)
     }
 }

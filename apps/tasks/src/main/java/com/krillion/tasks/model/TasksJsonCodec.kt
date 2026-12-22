@@ -1,5 +1,6 @@
 package com.krillion.tasks.model
 
+import com.krillion.core.common.KrillionFilterJson
 import com.krillion.core.common.KrillionJson
 
 /**
@@ -27,6 +28,7 @@ object TasksJsonCodec {
             append(",\"tags\":"); KrillionJson.appendStringList(this, task.tags)
             append(",\"priority\":"); KrillionJson.appendQuoted(this, task.priority.name)
             append(",\"recurrence\":"); KrillionJson.appendQuoted(this, task.recurrence.name)
+            append(",\"customRecurrenceDays\":").append(task.customRecurrenceDays)
             append(",\"dueDateEpochDay\":").append(task.dueDateEpochDay ?: "null")
             append(",\"subtasks\":[")
             task.subtasks.forEachIndexed { sIdx, sub ->
@@ -38,11 +40,14 @@ object TasksJsonCodec {
             }
             append("],\"completed\":").append(task.completed)
             append(",\"completedAt\":").append(task.completedAt ?: "null")
+            append(",\"focusedMinutes\":").append(task.focusedMinutes)
             append(",\"createdAt\":").append(task.createdAt)
             append(",\"updatedAt\":").append(task.updatedAt)
             append('}')
         }
-        append("]}")
+        append("],\"filters\":")
+        KrillionFilterJson.appendFilterList(this, db.filters)
+        append('}')
     }
 
     fun decode(rawJson: String): TasksDatabase {
@@ -86,19 +91,28 @@ object TasksJsonCodec {
                 recurrence = runCatching {
                     TaskRecurrence.valueOf(obj["recurrence"] as? String ?: TaskRecurrence.NONE.name)
                 }.getOrDefault(TaskRecurrence.NONE),
+                customRecurrenceDays = (obj["customRecurrenceDays"] as? Number)?.toInt()?.coerceAtLeast(1) ?: 3,
                 dueDateEpochDay = (obj["dueDateEpochDay"] as? Number)?.toLong(),
                 subtasks = subtasks,
                 completed = obj["completed"] as? Boolean ?: false,
                 completedAt = (obj["completedAt"] as? Number)?.toLong(),
+                focusedMinutes = (obj["focusedMinutes"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0,
                 createdAt = (obj["createdAt"] as? Number)?.toLong() ?: System.currentTimeMillis(),
                 updatedAt = (obj["updatedAt"] as? Number)?.toLong() ?: System.currentTimeMillis(),
             )
         } ?: emptyList()
 
+        val filters = if (root.containsKey("filters")) {
+            KrillionFilterJson.parseFilterList(root["filters"])
+        } else {
+            defaultTaskFilters()
+        }
+
         return TasksDatabase(
             schemaVersion = schemaVersion,
             lists = lists,
             tasks = tasks,
+            filters = filters,
         )
     }
 }

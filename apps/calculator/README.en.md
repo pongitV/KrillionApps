@@ -6,7 +6,7 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Offline scientific calculator, function plotter, and symbolic/numeric solver.
+Offline scientific calculator, interactive function plotter, and symbolic/numeric solver.
 
 </div>
 
@@ -16,15 +16,21 @@ Offline scientific calculator, function plotter, and symbolic/numeric solver.
 - **Backup / Export:** Local history in DataStore and expression sharing (`ACTION_SEND`)
 
 ## Features
-- **Expressions:** live preview, scientific toolbar with dropdowns, and locally persisted history.
+- **Calculations:** real-time preview, scientific dropdown bar, and locally persisted history.
 - **Graphing:** interactive `Canvas` plotting with zoom, pan, and `(x, y)` inspection.
-- **Solver:** symbolic derivative, definite/indefinite integral, ODE (RK4), Taylor series, summation, roots, and limits.
+- **Solver:** symbolic derivatives, definite/indefinite integrals, ODE (RK4), Taylor series, summations, roots, and limits.
+- **Dropdown Tools:** unit converter (length, mass, temperature, data, energy, and pressure), Programmer mode (HEX/DEC/OCT/BIN + bitwise), date/duration math, and custom formulas with editable filters.
 - **Interoperability:** shares expressions and results directly to **Notes**.
 
-## Test and build
+## Ideal Benchmark & Roadmap
+- **Benchmark:** GeoGebra + WolframAlpha (offline) + NumWorks
+- **Already matched:** scientific parser, interactive `Canvas` graphing, symbolic derivative/integral/ODE/Taylor solver, unit converter, programmer base/bitwise, date math, and custom formulas.
+- **Next ideal milestones:** matrix/linear algebra engine, 2D/3D implicit and polar plots, LaTeX expression rendering, and financial/statistics modes.
+
+## Build & Test
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat :apps:calculator:testDebugUnitTest :apps:calculator:assembleDebug
-adb install -r "apps\calculator\build\outputs\apk\debug\calculator-debug.apk"
+adb install -r "apks\debug\krillion-calculator-debug.apk"
 ```

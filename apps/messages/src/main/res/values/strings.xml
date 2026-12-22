@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Krillion Messages</string>
+    <string name="settings_subtitle">Offline SMS &amp; MMS manager with OTP extractor, spam rules, and templates</string>
+    <string name="tab_inbox">Inbox</string>
+    <string name="tab_scheduled">Scheduled</string>
+    <string name="tab_spam">Spam</string>
+
+    <string name="perm_card_title">SMS permission needed to read device threads</string>
+    <string name="perm_card_body">Grant Read SMS and Contacts to browse your local inbox. All OTP parsing and spam checks run locally without network permissions.</string>
+    <string name="perm_grant">Grant Permissions</string>
+
+    <string name="search_hint">Search sender, number, or message text</string>
+    <string name="filter_all">All</string>
+    <string name="filter_rule_hint">Rules: state:unread, otp:true, tag:pinned, has_link:true, state:spam, state:archived, or keyword</string>
+
+    <string name="copy_otp_chip">Copy OTP: %1$s</string>
+    <string name="otp_copied_msg">OTP %1$s copied to clipboard</string>
+    <string name="pin_label">Pin</string>
+    <string name="unpin_label">Unpin</string>
+    <string name="archive_label">Archive</string>
+    <string name="unarchive_label">Unarchive</string>
+    <string name="spam_badge">Spam</string>
+    <string name="pinned_badge">Pinned</string>
+    <string name="archived_badge">Archived</string>
+    <string name="msgs_count_fmt">%1$d msgs</string>
+
+    <string name="empty_inbox_title">No messages match this view</string>
+    <string name="empty_inbox_body">Try another filter, clear your search, or compose a new SMS.</string>
+
+    <string name="compose_title">New SMS Message</string>
+    <string name="recipient_label">Recipient number</string>
+    <string name="message_body_label">Message text</string>
+    <string name="send_now">Send SMS</string>
+    <string name="schedule_later">Schedule</string>
+    <string name="delay_minutes_label">Delay (minutes)</string>
+    <string name="sms_sent_msg">SMS dispatched</string>
+    <string name="sms_failed_msg">Could not dispatch SMS</string>
+    <string name="scheduled_added_msg">Scheduled SMS saved locally</string>
+    <string name="quick_reply_label">Quick reply</string>
+    <string name="templates_section">Quick-Reply Templates</string>
+    <string name="new_template_hint">New template text</string>
+    <string name="add_template">Add Template</string>
+    <string name="scheduled_section">Scheduled Queue (Local Reminders)</string>
+    <string name="send_scheduled_now">Send Now</string>
+    <string name="empty_scheduled">No scheduled SMS items yet</string>
+
+    <string name="spam_section_title">Anti-Spam &amp; Keyword Rules</string>
+    <string name="spam_label_hint">Rule label (e.g. Promo links)</string>
+    <string name="spam_pattern_hint">Keyword or regex pattern</string>
+    <string name="spam_regex_switch">Regular expression</string>
+    <string name="spam_add_rule">Add Rule</string>
+    <string name="spam_tester_title">Live Spam &amp; OTP Tester</string>
+    <string name="spam_tester_sender_hint">Test sender number or name</string>
+    <string name="spam_tester_body_hint">Paste sample SMS to check OTP &amp; spam match</string>
+    <string name="spam_match_result">Matched spam rule: %1$s</string>
+    <string name="spam_clean_result">Clean message (no spam rule matched)</string>
+    <string name="otp_detected_result">Detected OTP: %1$s</string>
+    <string name="empty_spam_rules">No custom spam rules yet</string>
+
+    <string name="backup_export">Export Rules &amp; Templates (JSON)</string>
+    <string name="backup_import">Restore Rules &amp; Templates (JSON)</string>
+    <string name="backup_saved_msg">Backup exported</string>
+    <string name="backup_restored_msg">Backup restored</string>
+    <string name="backup_invalid_msg">Invalid JSON backup file</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_compose">Compose</string>
+    <string name="cd_refresh">Refresh threads</string>
+    <string name="thread_export_notes">Share Thread</string>
+    <string name="schedule_due_fmt">In %1$d min</string>
+    <string name="schedule_ready">Due now</string>
+    <string name="otp_cleanup_banner_fmt">%1$d OTP threads older than 24h</string>
+    <string name="btn_archive_expired_otps">Archive</string>
+    <string name="msg_otps_archived_fmt">Archived %1$d OTP threads</string>
+</resources>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Krillion Email</string>
+    <string name="settings_subtitle">Offline-first IMAP/SMTP email client with remote pixel blocking, URL tracker stripping, and redacted JSON backups</string>
+    <string name="tab_inbox">Mail</string>
+    <string name="tab_accounts">Accounts</string>
+    <string name="tab_privacy">Privacy</string>
+
+    <string name="search_hint">Search sender, recipient, subject, or body</string>
+    <string name="filter_all">All</string>
+    <string name="filter_rule_hint">Rules: state:unread, state:read, tag:starred, has_attach:true, trackers:true, from:, or keyword</string>
+
+    <string name="folder_inbox">Inbox</string>
+    <string name="folder_sent">Sent</string>
+    <string name="folder_drafts">Drafts</string>
+    <string name="folder_archive">Archive</string>
+    <string name="folder_trash">Trash</string>
+
+    <string name="trackers_blocked_fmt">%1$d trackers blocked</string>
+    <string name="clean_badge">No trackers</string>
+    <string name="empty_mail_title">No messages in this folder</string>
+    <string name="empty_mail_body">Add an IMAP/SMTP account, change filter, or compose a draft.</string>
+
+    <string name="compose_title">Compose Email</string>
+    <string name="from_account_label">Account: %1$s</string>
+    <string name="no_account_local">Local Draft Only (no SMTP account)</string>
+    <string name="to_label">To</string>
+    <string name="subject_label">Subject</string>
+    <string name="body_label">Message</string>
+    <string name="save_draft">Save Draft</string>
+    <string name="send_email">Send</string>
+    <string name="draft_saved_msg">Draft saved locally</string>
+    <string name="mail_sent_msg">Message sent</string>
+    <string name="mail_send_failed_fmt">Send failed: %1$s</string>
+
+    <string name="reply_btn">Reply</string>
+    <string name="archive_btn">Archive</string>
+    <string name="trash_btn">Trash</string>
+    <string name="delete_forever_btn">Delete</string>
+    <string name="share_notes_btn">Share</string>
+    <string name="privacy_shield_banner_fmt">Privacy Shield neutralized %1$d tracking pixels or external images</string>
+    <string name="cleaned_links_title">Cleaned Links (tracking parameters stripped)</string>
+
+    <string name="accounts_section">IMAP / SMTP Accounts</string>
+    <string name="add_account_title">Add Mail Account</string>
+    <string name="preset_label">Provider Preset</string>
+    <string name="display_name_label">Display Name</string>
+    <string name="email_address_label">Email Address</string>
+    <string name="imap_host_label">IMAP Host</string>
+    <string name="imap_port_label">IMAP Port</string>
+    <string name="smtp_host_label">SMTP Host</string>
+    <string name="smtp_port_label">SMTP Port</string>
+    <string name="smtp_ssl_label">Use implicit SSL/TLS (port 465)</string>
+    <string name="username_label">Username</string>
+    <string name="password_label">App Password</string>
+    <string name="save_account">Save Account</string>
+    <string name="sync_now">Sync INBOX</string>
+    <string name="sync_all">Sync Accounts</string>
+    <string name="syncing_msg">Syncing...</string>
+    <string name="no_accounts_hint">No IMAP/SMTP accounts saved yet. Add one above or keep using local drafts offline.</string>
+
+    <string name="privacy_controls_title">Privacy Shield Settings</string>
+    <string name="block_remote_images">Block remote tracking pixels &amp; images</string>
+    <string name="strip_url_trackers">Strip UTM, fbclid, and gclid trackers from links</string>
+    <string name="url_cleaner_title">Live Link Tracker Cleaner</string>
+    <string name="url_cleaner_hint">Paste any URL with tracking parameters</string>
+    <string name="cleaned_url_output">Clean URL: %1$s</string>
+
+    <string name="backup_export">Export Safe Backup (Passwords Redacted)</string>
+    <string name="backup_import">Restore Mail Backup (JSON)</string>
+    <string name="backup_saved_msg">Safe backup exported (passwords redacted)</string>
+    <string name="backup_restored_msg">Backup restored</string>
+    <string name="backup_invalid_msg">Invalid JSON backup file</string>
+    <string name="btn_compose">Compose</string>
+    <string name="all_accounts_label">All Accounts</string>
+    <string name="attachments_section_label">Attachments</string>
+</resources>

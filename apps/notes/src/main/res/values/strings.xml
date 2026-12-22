@@ -143,6 +143,7 @@
     <string name="msg_note_duplicated">Note duplicated</string>
     <string name="msg_export_success">Exported successfully</string>
     <string name="msg_export_error">Could not export file</string>
+    <string name="menu_share_note">Share note</string>
 
     <!-- Settings -->
     <string name="section_notes_prefs">Editor &amp; Backup</string>
@@ -155,4 +156,26 @@
     <string name="msg_backup_restored">Imported %1$d note(s)</string>
     <string name="msg_backup_invalid">Could not read backup file</string>
     <string name="pref_privacy_sub">Offline • Local storage only</string>
+
+    <!-- Wiki-links, TOC, Templates & Reading Stats -->
+    <string name="editor_stats_full">%1$d words • %2$d chars • %3$d min read</string>
+    <string name="menu_toc">Outline (TOC)</string>
+    <string name="dialog_toc_title">Document Outline</string>
+    <string name="toc_empty">No # headings found in this note.</string>
+    <string name="menu_templates">Insert template…</string>
+    <string name="dialog_templates_title">Note Templates</string>
+    <string name="templates_empty">No templates saved yet.</string>
+    <string name="field_template_name">Template name</string>
+    <string name="field_template_body">Markdown template body</string>
+    <string name="btn_save_template">+ New template</string>
+    <string name="section_links">Links &amp; Backlinks</string>
+    <string name="links_outgoing">Linked: [[%1$s]]</string>
+    <string name="links_backlink">Backlink: %1$s</string>
+    <string name="search_regex_mode">Regex</string>
+    <string name="search_regex_invalid">Invalid regex</string>
+    <string name="search_matches_fmt">%1$d matches</string>
+    <string name="cd_graph_view">Wikilink graph view</string>
+    <string name="graph_title">Knowledge Graph</string>
+    <string name="graph_summary_fmt">%1$d notes • %2$d links</string>
+    <string name="graph_empty">No notes available to graph.</string>
 </resources>

@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -48,6 +50,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -97,15 +100,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionActionInputBar
+import com.krillion.core.designsystem.components.KrillionActiveSearchChip
+import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
+import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
 import com.krillion.core.designsystem.components.KrillionPreferenceRow
+import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
@@ -113,10 +125,12 @@ import com.krillion.notes.data.NotesUserPreferences
 import com.krillion.notes.model.ChecklistItem
 import com.krillion.notes.model.DrawingTool
 import com.krillion.notes.model.NoteFilterEngine
+import com.krillion.notes.model.NoteGraphEngine
 import com.krillion.notes.model.NoteFolder
 import com.krillion.notes.model.NoteItem
 import com.krillion.notes.model.NotePinHasher
 import com.krillion.notes.model.NoteSortOrder
+import com.krillion.notes.model.NoteTemplateItem
 import com.krillion.notes.model.NotesDatabase
 import com.krillion.notes.model.PageTemplate
 import com.krillion.notes.ui.DrawingCanvas
@@ -191,6 +205,9 @@ fun NotesApp(
     onCreateFilter: (String) -> Unit,
     onRenameFilter: (String, String) -> Unit,
     onDeleteFilter: (String) -> Unit,
+    onMoveFilter: (String, Int) -> Unit,
+    onUpsertTemplate: (NoteTemplateItem) -> Unit,
+    onDeleteTemplate: (String) -> Unit,
     onCopyAttachment: suspend (android.net.Uri) -> String?,
     onDefaultTemplateChange: (PageTemplate) -> Unit,
     onGridViewChange: (Boolean) -> Unit,
@@ -198,15 +215,38 @@ fun NotesApp(
     onExportBackupJson: suspend () -> String,
     onImportBackupJson: suspend (String) -> Int,
 ) {
+    val scope = rememberCoroutineScope()
     if (editingNote != null) {
         NoteEditorScreen(
             initialNote = editingNote,
             initialMode = initialEditorMode,
             folders = database.folders,
+            allNotes = database.notes,
+            templates = database.templates,
             availableFilters = allFilters,
             onCopyAttachment = onCopyAttachment,
             onAutoSave = onAutoSaveNote,
             onDuplicate = onDuplicateNote,
+            onUpsertTemplate = onUpsertTemplate,
+            onDeleteTemplate = onDeleteTemplate,
+            onOpenLinkedNote = { targetTitle ->
+                scope.launch {
+                    val existing = database.notes.firstOrNull {
+                        !it.isTrashed && it.title.equals(targetTitle.trim(), ignoreCase = true)
+                    }
+                    if (existing != null) {
+                        onOpenNote(existing, EditorMode.TEXT)
+                    } else {
+                        val created = NoteItem(
+                            title = targetTitle.trim(),
+                            folderId = selectedFolderId,
+                            pageTemplate = userPrefs.defaultPageTemplate,
+                        )
+                        onAutoSaveNote(created)
+                        onOpenNote(created, EditorMode.TEXT)
+                    }
+                }
+            },
             onMoveToTrash = { noteId ->
                 onMoveToTrash(noteId)
                 onCloseEditor(editingNote.copy(isTrashed = true))
@@ -218,7 +258,6 @@ fun NotesApp(
 
     val context = LocalContext.current
     val appResources = LocalAppResources.current
-    val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
     var showSortMenu by remember { mutableStateOf(false) }
@@ -236,6 +275,8 @@ fun NotesApp(
     var confirmEmptyTrash by remember { mutableStateOf(false) }
     var unlockingNote by remember { mutableStateOf<NoteItem?>(null) }
     var showDefaultTemplateDialog by remember { mutableStateOf(false) }
+    var useRegexSearch by remember { mutableStateOf(false) }
+    var showGraphDialog by remember { mutableStateOf(false) }
 
     fun showMessage(message: String) {
         scope.launch {
@@ -297,6 +338,7 @@ fun NotesApp(
         database.notes,
         database.folders,
         searchQuery,
+        useRegexSearch,
         selectedFolderId,
         selectedTag,
         pinnedOnly,
@@ -312,7 +354,16 @@ fun NotesApp(
             showTrash = isTrashTab,
             sortOrder = userPrefs.sortOrder,
             folders = database.folders,
+            useRegex = useRegexSearch,
         )
+    }
+
+    val isSearchRegexValid = remember(searchQuery, useRegexSearch) {
+        NoteFilterEngine.isValidRegex(searchQuery, useRegexSearch)
+    }
+    val totalSearchMatches = remember(filteredNotes, searchQuery, useRegexSearch) {
+        if (searchQuery.isBlank()) 0
+        else filteredNotes.sumOf { NoteFilterEngine.countMatches(it, searchQuery, useRegexSearch) }
     }
 
     val filteredFolders = remember(database.folders, selectedTag) {
@@ -339,20 +390,13 @@ fun NotesApp(
                 onBackFromSettings = { onShowSettingsScreen(false) },
                 actions = {
                     if (selectedTab != NotesTab.FOLDERS) {
-                        IconButton(
-                            onClick = {
-                                if (searchActive) {
-                                    onSearchQueryChange("")
-                                    onSearchActiveChange(false)
-                                } else {
-                                    onSearchActiveChange(true)
-                                }
-                            },
-                        ) {
-                            Icon(
-                                imageVector = if (searchActive) Icons.Outlined.Close else Icons.Outlined.Search,
-                                contentDescription = appString(R.string.cd_search),
-                            )
+                        if (selectedTab == NotesTab.NOTES) {
+                            IconButton(onClick = { showGraphDialog = true }) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AccountTree,
+                                    contentDescription = appString(R.string.cd_graph_view),
+                                )
+                            }
                         }
                         IconButton(onClick = { onGridViewChange(!userPrefs.isGridView) }) {
                             Icon(
@@ -552,6 +596,10 @@ fun NotesApp(
                 },
                 onSelectTag = onSelectTag,
                 onCreateFilter = { showCreateFilterDialog = true },
+                onCreateFilterDirect = onCreateFilter,
+                onRenameFilterDirect = onRenameFilter,
+                onDeleteFilterDirect = onDeleteFilter,
+                onMoveFilterDirect = onMoveFilter,
                 onManageFilters = { showManageFiltersDialog = true },
                 onSelectFolder = { folder ->
                     onSelectPinnedOnly(false)
@@ -567,32 +615,62 @@ fun NotesApp(
                     .padding(innerPadding),
             )
         } else {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                AnimatedVisibility(visible = searchActive) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = onSearchQueryChange,
-                        singleLine = true,
-                        placeholder = { Text(appString(R.string.search_hint)) },
-                        leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { onSearchQueryChange("") }) {
-                                    Icon(Icons.Outlined.Close, null)
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                Column(modifier = Modifier.fillMaxSize()) {
+                    KrillionActiveSearchChip(
+                        query = searchQuery,
+                        onOpenSearch = { onSearchActiveChange(true) },
+                        onClear = { onSearchQueryChange("") },
                     )
-                }
+                    if (searchQuery.isNotBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Surface(
+                                onClick = { useRegexSearch = !useRegexSearch },
+                                shape = RoundedCornerShape(KrillionTokens.BadgeRadius),
+                                color = if (useRegexSearch) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                },
+                            ) {
+                                Text(
+                                    text = appString(R.string.search_regex_mode),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (useRegexSearch) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                            Text(
+                                text = if (!isSearchRegexValid) {
+                                    appString(R.string.search_regex_invalid)
+                                } else {
+                                    appResources.getString(R.string.search_matches_fmt, totalSearchMatches)
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (!isSearchRegexValid) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                    }
 
-                if (selectedTab == NotesTab.NOTES) {
+                    if (selectedTab == NotesTab.NOTES) {
                     // Fixed "All" + "Pinned" chips with custom filters kept inside a clean dropdown
                     FiltersTopBar(
                         isAllSelected = !pinnedOnly && selectedTag == null && selectedFolderId == null,
@@ -610,6 +688,10 @@ fun NotesApp(
                         onSelectTag = onSelectTag,
                         onClearFolder = { onSelectFolderId(null) },
                         onCreateFilter = { showCreateFilterDialog = true },
+                        onCreateFilterDirect = onCreateFilter,
+                        onRenameFilterDirect = onRenameFilter,
+                        onDeleteFilterDirect = onDeleteFilter,
+                        onMoveFilterDirect = onMoveFilter,
                         onManageFilters = { showManageFiltersDialog = true },
                     )
                 }
@@ -646,7 +728,7 @@ fun NotesApp(
                 } else if (userPrefs.isGridView) {
                     LazyVerticalStaggeredGrid(
                         columns = StaggeredGridCells.Fixed(2),
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = KrillionTokens.ListPaddingWithDualFab,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalItemSpacing = 10.dp,
                         modifier = Modifier.weight(1f),
@@ -673,7 +755,7 @@ fun NotesApp(
                     }
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = KrillionTokens.ListPaddingWithDualFab,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.weight(1f),
                     ) {
@@ -698,8 +780,111 @@ fun NotesApp(
                         }
                     }
                 }
+                }
+                KrillionFloatingSearchFab(
+                    hasActiveQuery = searchQuery.isNotBlank(),
+                    onClick = { onSearchActiveChange(true) },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
+                )
             }
         }
+    }
+
+    if (searchActive) {
+        KrillionSearchDialog(
+            query = searchQuery,
+            onQueryChange = onSearchQueryChange,
+            placeholder = appString(R.string.search_hint),
+            onDismiss = { onSearchActiveChange(false) },
+        )
+    }
+
+    if (showGraphDialog) {
+        val graph = remember(database.notes) { NoteGraphEngine.buildGraph(database.notes) }
+        val edgeColor = MaterialTheme.colorScheme.outlineVariant
+        val nodeColor = MaterialTheme.colorScheme.primary
+        val hubColor = MaterialTheme.colorScheme.tertiary
+        AlertDialog(
+            onDismissRequest = { showGraphDialog = false },
+            title = { Text(appString(R.string.graph_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (graph.nodes.isEmpty()) {
+                        Text(appString(R.string.graph_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        Text(
+                            text = appResources.getString(R.string.graph_summary_fmt, graph.nodes.size, graph.edges.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Canvas(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(260.dp)
+                                .pointerInput(graph) {
+                                    detectTapGestures { tap ->
+                                        val hit = graph.nodes.minByOrNull { node ->
+                                            val nx = node.xNorm * size.width
+                                            val ny = node.yNorm * size.height
+                                            (tap.x - nx) * (tap.x - nx) + (tap.y - ny) * (tap.y - ny)
+                                        }
+                                        if (hit != null) {
+                                            val nx = hit.xNorm * size.width
+                                            val ny = hit.yNorm * size.height
+                                            val distSq = (tap.x - nx) * (tap.x - nx) + (tap.y - ny) * (tap.y - ny)
+                                            if (distSq <= 48f * 48f * 4f) {
+                                                database.notes.firstOrNull { it.id == hit.noteId }?.let { note ->
+                                                    showGraphDialog = false
+                                                    onOpenNote(note, EditorMode.TEXT)
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                        ) {
+                            graph.edges.forEach { edge ->
+                                val a = graph.nodes[edge.fromIndex]
+                                val b = graph.nodes[edge.toIndex]
+                                drawLine(
+                                    color = edgeColor,
+                                    start = Offset(a.xNorm * size.width, a.yNorm * size.height),
+                                    end = Offset(b.xNorm * size.width, b.yNorm * size.height),
+                                    strokeWidth = 3f,
+                                )
+                            }
+                            graph.nodes.forEach { node ->
+                                val r = (10f + node.degree * 4f).coerceAtMost(24f)
+                                drawCircle(
+                                    color = if (node.degree > 0) hubColor else nodeColor,
+                                    radius = r,
+                                    center = Offset(node.xNorm * size.width, node.yNorm * size.height),
+                                )
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            graph.nodes.sortedByDescending { it.degree }.take(6).forEach { node ->
+                                Text(
+                                    text = "${node.label} (${node.degree})",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.clickable {
+                                        database.notes.firstOrNull { it.id == node.noteId }?.let { note ->
+                                            showGraphDialog = false
+                                            onOpenNote(note, EditorMode.TEXT)
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showGraphDialog = false }) {
+                    Text(appString(R.string.cd_close))
+                }
+            },
+        )
     }
 
     if (showCreateFolderDialog) {
@@ -905,112 +1090,57 @@ private fun FiltersTopBar(
     onSelectTag: (String?) -> Unit,
     onClearFolder: () -> Unit,
     onCreateFilter: () -> Unit,
+    onCreateFilterDirect: (String) -> Unit,
+    onRenameFilterDirect: (String, String) -> Unit,
+    onDeleteFilterDirect: (String) -> Unit,
+    onMoveFilterDirect: (String, Int) -> Unit,
     onManageFilters: () -> Unit,
 ) {
-    var showDropdown by remember { mutableStateOf(false) }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        FilterChip(
-            selected = isAllSelected,
-            onClick = onSelectAll,
-            label = { Text(appString(R.string.filter_all)) },
+    val filterItems = remember(allFilters) {
+        allFilters.map { KrillionFilterItem(id = it, label = "#$it") }
+    }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        KrillionEditableFilterBar(
+            filters = filterItems,
+            selectedFilterId = if (isAllSelected) null else selectedTag,
+            onSelectFilter = { id ->
+                if (id == null) onSelectAll() else onSelectTag(id)
+            },
+            onCreateFilter = { label, _ -> onCreateFilterDirect(label.removePrefix("#")) },
+            onUpdateFilter = { oldId, newLabel, _ ->
+                val clean = newLabel.removePrefix("#").trim()
+                onRenameFilterDirect(oldId, clean)
+                if (selectedTag.equals(oldId, ignoreCase = true) && clean.isNotEmpty()) {
+                    onSelectTag(clean)
+                }
+            },
+            onDeleteFilter = { id ->
+                if (selectedTag.equals(id, ignoreCase = true)) onSelectTag(null)
+                onDeleteFilterDirect(id)
+            },
+            onMoveFilter = onMoveFilterDirect,
+            allLabel = appString(R.string.filter_all),
+            leadingContent = {
+                if (showPinnedChip) {
+                    FilterChip(
+                        selected = pinnedOnly,
+                        onClick = onTogglePinned,
+                        leadingIcon = { Icon(Icons.Outlined.PushPin, null, modifier = Modifier.size(16.dp)) },
+                        label = { Text(appString(R.string.filter_pinned)) },
+                    )
+                }
+            },
         )
-
-        if (showPinnedChip) {
-            FilterChip(
-                selected = pinnedOnly,
-                onClick = onTogglePinned,
-                leadingIcon = { Icon(Icons.Outlined.PushPin, null, modifier = Modifier.size(16.dp)) },
-                label = { Text(appString(R.string.filter_pinned)) },
-            )
-        }
-
-        Box {
-            FilterChip(
-                selected = selectedTag != null,
-                onClick = { showDropdown = true },
-                leadingIcon = { Icon(Icons.Outlined.FilterList, null, modifier = Modifier.size(16.dp)) },
-                label = {
-                    Text(
-                        text = if (selectedTag != null) {
-                            "#$selectedTag"
-                        } else {
-                            appString(R.string.filter_dropdown_label)
-                        },
-                    )
-                },
-                trailingIcon = { Icon(Icons.Outlined.ArrowDropDown, null, modifier = Modifier.size(18.dp)) },
-            )
-            DropdownMenu(
-                expanded = showDropdown,
-                onDismissRequest = { showDropdown = false },
-            ) {
-                if (selectedTag != null) {
-                    DropdownMenuItem(
-                        text = { Text(appString(R.string.filter_clear)) },
-                        leadingIcon = { Icon(Icons.Outlined.Close, null) },
-                        onClick = {
-                            showDropdown = false
-                            onSelectTag(null)
-                        },
-                    )
-                }
-                allFilters.forEach { filter ->
-                    val active = selectedTag.equals(filter, ignoreCase = true)
-                    DropdownMenuItem(
-                        text = { Text("#$filter") },
-                        trailingIcon = {
-                            if (active) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        },
-                        onClick = {
-                            showDropdown = false
-                            onSelectTag(if (active) null else filter)
-                        },
-                    )
-                }
-                if (allFilters.isNotEmpty() || selectedTag != null) {
-                    HorizontalDivider()
-                }
-                DropdownMenuItem(
-                    text = { Text(appString(R.string.filter_create)) },
-                    leadingIcon = { Icon(Icons.Outlined.Add, null) },
-                    onClick = {
-                        showDropdown = false
-                        onCreateFilter()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(appString(R.string.filter_manage)) },
-                    leadingIcon = { Icon(Icons.Outlined.Edit, null) },
-                    onClick = {
-                        showDropdown = false
-                        onManageFilters()
-                    },
+        if (activeFolder != null) {
+            Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
+                InputChip(
+                    selected = true,
+                    onClick = onClearFolder,
+                    leadingIcon = { Icon(Icons.Outlined.Folder, null, modifier = Modifier.size(16.dp)) },
+                    label = { Text(activeFolder.name) },
+                    trailingIcon = { Icon(Icons.Outlined.Close, null, modifier = Modifier.size(16.dp)) },
                 )
             }
-        }
-
-        if (activeFolder != null) {
-            InputChip(
-                selected = true,
-                onClick = onClearFolder,
-                leadingIcon = { Icon(Icons.Outlined.Folder, null, modifier = Modifier.size(16.dp)) },
-                label = { Text(activeFolder.name) },
-                trailingIcon = { Icon(Icons.Outlined.Close, null, modifier = Modifier.size(16.dp)) },
-            )
         }
     }
 }
@@ -1026,6 +1156,10 @@ private fun FoldersListScreen(
     onSelectAll: () -> Unit,
     onSelectTag: (String?) -> Unit,
     onCreateFilter: () -> Unit,
+    onCreateFilterDirect: (String) -> Unit,
+    onRenameFilterDirect: (String, String) -> Unit,
+    onDeleteFilterDirect: (String) -> Unit,
+    onMoveFilterDirect: (String, Int) -> Unit,
     onManageFilters: () -> Unit,
     onSelectFolder: (NoteFolder) -> Unit,
     onCreateFolder: () -> Unit,
@@ -1049,6 +1183,10 @@ private fun FoldersListScreen(
             onSelectTag = onSelectTag,
             onClearFolder = {},
             onCreateFilter = onCreateFilter,
+            onCreateFilterDirect = onCreateFilterDirect,
+            onRenameFilterDirect = onRenameFilterDirect,
+            onDeleteFilterDirect = onDeleteFilterDirect,
+            onMoveFilterDirect = onMoveFilterDirect,
             onManageFilters = onManageFilters,
         )
 
@@ -1260,31 +1398,21 @@ private fun AssignFolderFiltersDialog(
         title = { Text("${appString(R.string.dialog_folder_filters)}: ${folder.name}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedTextField(
-                        value = input,
-                        onValueChange = { input = it },
-                        singleLine = true,
-                        placeholder = { Text(appString(R.string.dialog_tags_hint)) },
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(
-                        onClick = {
-                            val clean = input.trim().removePrefix("#")
-                            if (clean.isNotEmpty() &&
-                                folder.tags.none { it.equals(clean, ignoreCase = true) }
-                            ) {
-                                onUpdateTags(folder.tags + clean)
-                            }
-                            input = ""
-                        },
-                    ) {
-                        Text(appString(R.string.btn_add))
-                    }
-                }
+                KrillionActionInputBar(
+                    value = input,
+                    onValueChange = { input = it },
+                    placeholder = appString(R.string.dialog_tags_hint),
+                    actionContentDescription = appString(R.string.btn_add),
+                    onSubmit = {
+                        val clean = input.trim().removePrefix("#")
+                        if (clean.isNotEmpty() &&
+                            folder.tags.none { it.equals(clean, ignoreCase = true) }
+                        ) {
+                            onUpdateTags(folder.tags + clean)
+                        }
+                        input = ""
+                    },
+                )
                 if (allOptions.isEmpty()) {
                     Text(
                         text = appString(R.string.filters_empty),
@@ -1336,28 +1464,18 @@ private fun ManageFiltersDialog(
         title = { Text(appString(R.string.dialog_manage_filters)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedTextField(
-                        value = input,
-                        onValueChange = { input = it },
-                        singleLine = true,
-                        placeholder = { Text(appString(R.string.dialog_tags_hint)) },
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(
-                        onClick = {
-                            if (input.isNotBlank()) {
-                                onCreateFilter(input)
-                                input = ""
-                            }
-                        },
-                    ) {
-                        Text(appString(R.string.btn_add))
-                    }
-                }
+                KrillionActionInputBar(
+                    value = input,
+                    onValueChange = { input = it },
+                    placeholder = appString(R.string.dialog_tags_hint),
+                    actionContentDescription = appString(R.string.btn_add),
+                    onSubmit = {
+                        if (input.isNotBlank()) {
+                            onCreateFilter(input.trim())
+                            input = ""
+                        }
+                    },
+                )
                 if (filters.isEmpty()) {
                     Text(
                         text = appString(R.string.filters_empty),

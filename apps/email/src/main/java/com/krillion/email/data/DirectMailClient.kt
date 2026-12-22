@@ -1,0 +1,279 @@
+package com.krillion.email.data
+
+import android.util.Base64
+import com.krillion.email.model.EmailMessage
+import com.krillion.email.model.MailAccount
+import com.krillion.email.model.MailFolder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.util.UUID
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
+
+data class MailSyncResult(
+    val ok: Boolean,
+    val messages: List<EmailMessage> = emptyList(),
+    val statusMessage: String = "",
+)
+
+/**
+ * Cliente IMAP/SMTP direto usando apenas sockets TLS/TCP da biblioteca padrão, sem SDK externo.
+ */
+object DirectMailClient {
+    private const val TIMEOUT_MS = 12_000
+
+    suspend fun syncInbox(account: MailAccount, maxMessages: Int = 20): MailSyncResult =
+        withContext(Dispatchers.IO) {
+            if (account.imapHost.isBlank() || account.username.isBlank() || account.password.isBlank()) {
+                return@withContext MailSyncResult(ok = false, statusMessage = "Missing IMAP host or credentials")
+            }
+            runCatching {
+                val socket = (SSLSocketFactory.getDefault().createSocket() as SSLSocket).apply {
+                    soTimeout = TIMEOUT_MS
+                    connect(InetSocketAddress(account.imapHost.trim(), account.imapPort), TIMEOUT_MS)
+                    startHandshake()
+                }
+                socket.use { s ->
+                    val reader = BufferedReader(InputStreamReader(s.inputStream, Charsets.UTF_8))
+                    val writer = BufferedWriter(OutputStreamWriter(s.outputStream, Charsets.UTF_8))
+
+                    reader.readLine() // greeting
+
+                    writeImapCmd(writer, "A1", "LOGIN ${quoteImap(account.username)} ${quoteImap(account.password)}")
+                    val loginLines = readUntilTag(reader, "A1")
+                    if (loginLines.none { it.startsWith("A1 OK", ignoreCase = true) }) {
+                        return@runCatching MailSyncResult(ok = false, statusMessage = "IMAP login rejected")
+                    }
+
+                    writeImapCmd(writer, "A2", "SELECT INBOX")
+                    val selectLines = readUntilTag(reader, "A2")
+                    val exists = selectLines
+                        .firstOrNull { it.contains(" EXISTS", ignoreCase = true) }
+                        ?.trim()
+                        ?.removePrefix("*")
+                        ?.trim()
+                        ?.substringBefore(' ')
+                        ?.toIntOrNull()
+                        ?: 0
+
+                    if (exists <= 0) {
+                        writeImapCmd(writer, "A9", "LOGOUT")
+                        return@runCatching MailSyncResult(ok = true, messages = emptyList(), statusMessage = "Inbox empty")
+                    }
+
+                    val startSeq = (exists - maxMessages + 1).coerceAtLeast(1)
+                    writeImapCmd(
+                        writer,
+                        "A3",
+                        "FETCH $startSeq:$exists (FLAGS BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT DATE MESSAGE-ID)] BODY.PEEK[TEXT]<0.2048>)",
+                    )
+                    val fetchLines = readUntilTag(reader, "A3")
+                    writeImapCmd(writer, "A9", "LOGOUT")
+
+                    val parsed = parseImapFetchLines(account.id, fetchLines)
+                    MailSyncResult(ok = true, messages = parsed, statusMessage = "Synced ${parsed.size} messages")
+                }
+            }.getOrElse { err ->
+                MailSyncResult(ok = false, statusMessage = err.message ?: "IMAP connection failed")
+            }
+        }
+
+    suspend fun sendEmail(
+        account: MailAccount,
+        toAddress: String,
+        subject: String,
+        body: String,
+    ): MailSyncResult = withContext(Dispatchers.IO) {
+        if (account.smtpHost.isBlank() || account.username.isBlank() || account.password.isBlank()) {
+            return@withContext MailSyncResult(ok = false, statusMessage = "Missing SMTP host or credentials")
+        }
+        val cleanTo = toAddress.trim()
+        if (cleanTo.isEmpty()) {
+            return@withContext MailSyncResult(ok = false, statusMessage = "Recipient address required")
+        }
+        runCatching {
+            val plainSocket = if (account.smtpUseSsl) {
+                (SSLSocketFactory.getDefault().createSocket() as SSLSocket).apply {
+                    soTimeout = TIMEOUT_MS
+                    connect(InetSocketAddress(account.smtpHost.trim(), account.smtpPort), TIMEOUT_MS)
+                    startHandshake()
+                }
+            } else {
+                Socket().apply {
+                    soTimeout = TIMEOUT_MS
+                    connect(InetSocketAddress(account.smtpHost.trim(), account.smtpPort), TIMEOUT_MS)
+                }
+            }
+
+            plainSocket.use { initial ->
+                var currentSocket: Socket = initial
+                var reader = BufferedReader(InputStreamReader(currentSocket.getInputStream(), Charsets.UTF_8))
+                var writer = BufferedWriter(OutputStreamWriter(currentSocket.getOutputStream(), Charsets.UTF_8))
+
+                readSmtpMultiline(reader)
+                writeLineCrlf(writer, "EHLO krillion.local")
+                readSmtpMultiline(reader)
+
+                if (!account.smtpUseSsl) {
+                    writeLineCrlf(writer, "STARTTLS")
+                    val startTlsResp = readSmtpMultiline(reader)
+                    if (startTlsResp.startsWith("220")) {
+                        val upgraded = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(
+                            currentSocket,
+                            account.smtpHost.trim(),
+                            account.smtpPort,
+                            true,
+                        ) as SSLSocket
+                        upgraded.soTimeout = TIMEOUT_MS
+                        upgraded.startHandshake()
+                        currentSocket = upgraded
+                        reader = BufferedReader(InputStreamReader(currentSocket.getInputStream(), Charsets.UTF_8))
+                        writer = BufferedWriter(OutputStreamWriter(currentSocket.getOutputStream(), Charsets.UTF_8))
+                        writeLineCrlf(writer, "EHLO krillion.local")
+                        readSmtpMultiline(reader)
+                    }
+                }
+
+                writeLineCrlf(writer, "AUTH LOGIN")
+                readSmtpMultiline(reader)
+                writeLineCrlf(writer, encodeBase64(account.username))
+                readSmtpMultiline(reader)
+                writeLineCrlf(writer, encodeBase64(account.password))
+                val authResp = readSmtpMultiline(reader)
+                if (!authResp.startsWith("235")) {
+                    return@runCatching MailSyncResult(ok = false, statusMessage = "SMTP auth failed: $authResp")
+                }
+
+                writeLineCrlf(writer, "MAIL FROM:<${account.emailAddress.ifBlank { account.username }}>")
+                readSmtpMultiline(reader)
+                writeLineCrlf(writer, "RCPT TO:<$cleanTo>")
+                readSmtpMultiline(reader)
+                writeLineCrlf(writer, "DATA")
+                readSmtpMultiline(reader)
+
+                val fullBody = buildString {
+                    append("From: ").append(account.displayName.ifBlank { account.emailAddress }).append(" <")
+                        .append(account.emailAddress.ifBlank { account.username }).append(">\r\n")
+                    append("To: <").append(cleanTo).append(">\r\n")
+                    append("Subject: ").append(subject.replace("\r", " ").replace("\n", " ")).append("\r\n")
+                    append("MIME-Version: 1.0\r\n")
+                    append("Content-Type: text/plain; charset=UTF-8\r\n\r\n")
+                    val normalizedBody = body.replace("\r\n", "\n").lines().joinToString("\r\n") { line ->
+                        if (line.startsWith(".")) ".$line" else line
+                    }
+                    append(normalizedBody)
+                    if (account.signature.isNotBlank()) {
+                        append("\r\n\r\n").append(account.signature)
+                    }
+                    append("\r\n.")
+                }
+                writeLineCrlf(writer, fullBody)
+                val sendResp = readSmtpMultiline(reader)
+                writeLineCrlf(writer, "QUIT")
+                val ok = sendResp.startsWith("250")
+                MailSyncResult(ok = ok, statusMessage = if (ok) "Sent via SMTP" else sendResp)
+            }
+        }.getOrElse { err ->
+            MailSyncResult(ok = false, statusMessage = err.message ?: "SMTP send failed")
+        }
+    }
+
+    internal fun parseImapFetchLines(accountId: String, lines: List<String>): List<EmailMessage> {
+        val result = mutableListOf<EmailMessage>()
+        val blocks = mutableListOf<List<String>>()
+        var current = mutableListOf<String>()
+        for (line in lines) {
+            if (line.startsWith("* ") && line.contains(" FETCH ", ignoreCase = true)) {
+                if (current.isNotEmpty()) blocks += current
+                current = mutableListOf(line)
+            } else {
+                current += line
+            }
+        }
+        if (current.isNotEmpty()) blocks += current
+
+        val now = System.currentTimeMillis()
+        blocks.forEachIndexed { idx, block ->
+            val joined = block.joinToString("\n")
+            val from = extractHeader(block, "From") ?: "Unknown sender"
+            val to = extractHeader(block, "To") ?: ""
+            val subject = extractHeader(block, "Subject") ?: "(No subject)"
+            val msgId = extractHeader(block, "Message-ID")?.trim('<', '>') ?: "${accountId}_${UUID.randomUUID()}"
+            val isRead = joined.contains("\\Seen", ignoreCase = true)
+            val isStarred = joined.contains("\\Flagged", ignoreCase = true)
+            val bodyStart = block.indexOfFirst { it.isBlank() }
+            val bodyText = if (bodyStart >= 0 && bodyStart + 1 < block.size) {
+                block.drop(bodyStart + 1)
+                    .dropLastWhile { it.trim() == ")" || it.startsWith("A3 OK", ignoreCase = true) }
+                    .joinToString("\n")
+            } else {
+                ""
+            }
+            result += EmailMessage(
+                id = msgId,
+                accountId = accountId,
+                folder = MailFolder.INBOX,
+                fromAddress = from,
+                toAddress = to,
+                subject = subject,
+                rawBody = bodyText.trim(),
+                timestampMillis = now - idx * 60_000L,
+                isRead = isRead,
+                isStarred = isStarred,
+            )
+        }
+        return result
+    }
+
+    private fun extractHeader(lines: List<String>, name: String): String? {
+        val prefix = "$name:"
+        return lines.firstOrNull { it.startsWith(prefix, ignoreCase = true) }
+            ?.substringAfter(':')
+            ?.trim()
+    }
+
+    private fun writeImapCmd(writer: BufferedWriter, tag: String, cmd: String) {
+        writer.write("$tag $cmd\r\n")
+        writer.flush()
+    }
+
+    private fun readUntilTag(reader: BufferedReader, tag: String): List<String> {
+        val out = mutableListOf<String>()
+        while (true) {
+            val line = reader.readLine() ?: break
+            out += line
+            if (line.startsWith("$tag ")) break
+        }
+        return out
+    }
+
+    private fun writeLineCrlf(writer: BufferedWriter, text: String) {
+        writer.write(text)
+        writer.write("\r\n")
+        writer.flush()
+    }
+
+    private fun readSmtpMultiline(reader: BufferedReader): String {
+        val sb = StringBuilder()
+        while (true) {
+            val line = reader.readLine() ?: break
+            if (sb.isNotEmpty()) sb.append('\n')
+            sb.append(line)
+            if (line.length >= 4 && line[3] == ' ') break
+            if (line.length < 4) break
+        }
+        return sb.toString()
+    }
+
+    private fun quoteImap(value: String): String =
+        "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+    private fun encodeBase64(text: String): String =
+        Base64.encodeToString(text.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+}

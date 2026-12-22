@@ -21,10 +21,10 @@ import com.krillion.manager.data.DEFAULT_GITHUB_REPO
 import com.krillion.manager.data.GitHubUpdateChecker
 import com.krillion.manager.data.InstalledAppsInspector
 import com.krillion.manager.data.InternalApkInstaller
+import com.krillion.manager.data.ManagerFiltersRepository
 import com.krillion.manager.data.ManagerPreferencesRepository
 import com.krillion.manager.data.ReleaseUpdateMatcher
 import com.krillion.manager.data.UpdateCheckResult
-import com.krillion.manager.model.AppCategory
 import com.krillion.manager.model.KrillionAppCatalog
 import kotlinx.coroutines.launch
 
@@ -38,13 +38,15 @@ class MainActivity : KrillionActivity() {
         hostContent: @Composable (@Composable () -> Unit) -> Unit,
     ) {
         val managerRepository = remember { ManagerPreferencesRepository(applicationContext) }
+        val filtersRepository = remember { ManagerFiltersRepository(applicationContext) }
+        val catalogFilters by filtersRepository.filters.collectAsStateWithLifecycle()
         val githubRepo by managerRepository.githubRepo
             .collectAsStateWithLifecycle(initialValue = DEFAULT_GITHUB_REPO)
         val coroutineScope = rememberCoroutineScope()
 
         // Estados elevados acima do hostContent para sincronizar as camadas da transição líquida
         var selectedTab by rememberSaveable { mutableStateOf(ManagerTab.APPS) }
-        var selectedCategory by rememberSaveable { mutableStateOf(AppCategory.ALL) }
+        var selectedFilterId by rememberSaveable { mutableStateOf<String?>(null) }
         var selectedAppId by rememberSaveable { mutableStateOf<String?>(null) }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
         var showRepoDialog by rememberSaveable { mutableStateOf(false) }
@@ -115,8 +117,20 @@ class MainActivity : KrillionActivity() {
                 githubRepo = githubRepo,
                 selectedTab = selectedTab,
                 onSelectTab = { selectedTab = it },
-                selectedCategory = selectedCategory,
-                onSelectCategory = { selectedCategory = it },
+                catalogFilters = catalogFilters,
+                selectedFilterId = selectedFilterId,
+                onSelectFilter = { selectedFilterId = it },
+                onCreateFilter = filtersRepository::addFilter,
+                onUpdateFilter = filtersRepository::updateFilter,
+                onDeleteFilter = { id ->
+                    if (selectedFilterId == id) selectedFilterId = null
+                    filtersRepository.deleteFilter(id)
+                },
+                onMoveFilter = filtersRepository::moveFilter,
+                onResetFilters = {
+                    selectedFilterId = null
+                    filtersRepository.resetDefaults()
+                },
                 selectedAppId = selectedAppId,
                 onSelectAppId = { selectedAppId = it },
                 showSettingsScreen = showSettingsScreen,

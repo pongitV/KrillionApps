@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Silhueta sólida de contato reduzida em 20% e centralizada em (54, 54) -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8"
+        android:scaleY="0.8"
+        android:translateY="-0.8">
+
+        <path
+            android:fillColor="#FF6D1A"
+            android:pathData="M 54,30 A 11,11 0 1,0 54,52 A 11,11 0 1,0 54,30 Z" />
+
+        <path
+            android:fillColor="#FF6D1A"
+            android:pathData="M 34,76 Q 34,57 54,57 Q 74,57 74,76 Q 74,80 70,80 L 38,80 Q 34,80 34,76 Z" />
+
+    </group>
+
+</vector>

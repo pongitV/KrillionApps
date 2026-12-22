@@ -1,9 +1,10 @@
 package com.krillion.calendar.model
 
+import com.krillion.core.common.KrillionFilterJson
 import com.krillion.core.common.KrillionJson
 
 /**
- * Serializador JSON puro usando [KrillionJson] para eventos do Krillion Calendar.
+ * Serializador JSON puro usando [KrillionJson] para eventos e categorias do Krillion Calendar.
  */
 object CalendarJsonCodec {
     fun encode(db: CalendarDatabase): String = buildString {
@@ -20,11 +21,16 @@ object CalendarJsonCodec {
             append(",\"endMinute\":").append(event.endMinute)
             append(",\"allDay\":").append(event.allDay)
             append(",\"recurrence\":"); KrillionJson.appendQuoted(this, event.recurrence.name)
+            append(",\"categoryId\":"); KrillionJson.appendQuoted(this, event.categoryId)
+            append(",\"reminderMinutesBefore\":").append(event.reminderMinutesBefore ?: "null")
             append(",\"colorIndex\":").append(event.colorIndex)
+            append(",\"timeZoneId\":"); KrillionJson.appendQuoted(this, event.timeZoneId)
             append(",\"createdAt\":").append(event.createdAt)
             append('}')
         }
-        append("]}")
+        append("],\"filters\":")
+        KrillionFilterJson.appendFilterList(this, db.filters)
+        append('}')
     }
 
     fun decode(rawJson: String): CalendarDatabase {
@@ -45,11 +51,24 @@ object CalendarJsonCodec {
                 recurrence = runCatching {
                     EventRecurrence.valueOf(obj["recurrence"] as? String ?: EventRecurrence.NONE.name)
                 }.getOrDefault(EventRecurrence.NONE),
+                categoryId = (obj["categoryId"] as? String)?.trim()?.takeIf(String::isNotEmpty) ?: "personal",
+                reminderMinutesBefore = (obj["reminderMinutesBefore"] as? Number)?.toInt(),
                 colorIndex = (obj["colorIndex"] as? Number)?.toInt() ?: 0,
+                timeZoneId = obj["timeZoneId"] as? String ?: "",
                 createdAt = (obj["createdAt"] as? Number)?.toLong() ?: System.currentTimeMillis(),
             )
         } ?: emptyList()
 
-        return CalendarDatabase(schemaVersion = schemaVersion, events = events)
+        val filters = if (root.containsKey("filters")) {
+            KrillionFilterJson.parseFilterList(root["filters"])
+        } else {
+            defaultCalendarCategories()
+        }
+
+        return CalendarDatabase(
+            schemaVersion = schemaVersion,
+            events = events,
+            filters = filters,
+        )
     }
 }

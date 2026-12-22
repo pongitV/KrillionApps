@@ -6,6 +6,7 @@
     <string name="tab_calculate">Contas</string>
     <string name="tab_graphs">Gráficos</string>
     <string name="tab_solver">Soluções</string>
+    <string name="tab_tools">Ferramentas</string>
     <string name="cd_history">Histórico</string>
     <string name="cd_backspace">Apagar</string>
     <string name="cd_delete">Excluir</string>
@@ -24,6 +25,11 @@
     <string name="calc_expression_placeholder">0</string>
     <string name="calc_symbolic_saved">Função salva no histórico para Gráficos e Soluções</string>
     <string name="calc_invalid_expr">Expressão inválida</string>
+    <string name="angle_deg">GRAUS</string>
+    <string name="angle_rad">RAD</string>
+    <string name="btn_ans">ANS</string>
+    <string name="cd_copy">Copiar resultado</string>
+    <string name="calc_copied">Copiado para a área de transferência</string>
 
     <!-- History Sheet / Picker -->
     <string name="history_title">Histórico de Contas</string>
@@ -92,4 +98,39 @@
 
     <!-- Settings Screen -->
     <string name="pref_privacy_sub">Offline • Sem permissões necessárias</string>
+
+    <!-- Ferramentas -->
+    <string name="tools_units">Unidades</string>
+    <string name="tools_programmer">Programador</string>
+    <string name="tools_datetime">Datas/Tempo</string>
+    <string name="tools_formulas">Fórmulas</string>
+    <string name="tools_input_value">Valor</string>
+    <string name="tools_from_unit">De</string>
+    <string name="tools_to_unit">Para</string>
+    <string name="tools_swap">Inverter</string>
+    <string name="tools_use_in_calc">Usar na Calculadora</string>
+    <string name="tools_date_diff_title">Diferença e Soma de Datas</string>
+    <string name="tools_start_date">Início (AAAA-MM-DD)</string>
+    <string name="tools_end_date">Fim (AAAA-MM-DD)</string>
+    <string name="tools_days_between_res">Diferença: %1$d dia(s)</string>
+    <string name="tools_add_days_label">Somar/Subtrair dias (+/-)</string>
+    <string name="tools_target_date_res">Data resultante: %1$s</string>
+    <string name="tools_time_scale_title">Multiplicador de Tempo</string>
+    <string name="tools_new_formula">Nova fórmula</string>
+    <string name="tools_formula_name">Nome da fórmula</string>
+    <string name="tools_formula_expr">Expressão (ex.: 70 / (1.75 ^ 2))</string>
+    <string name="tools_formula_desc">Descrição (opcional)</string>
+    <string name="tools_matrix">Matrizes</string>
+    <string name="matrix_size_2">2x2</string>
+    <string name="matrix_size_3">3x3</string>
+    <string name="matrix_op_add">A + B</string>
+    <string name="matrix_op_sub">A - B</string>
+    <string name="matrix_op_mul">A x B</string>
+    <string name="matrix_op_det">det(A)</string>
+    <string name="matrix_op_trace">tr(A)</string>
+    <string name="matrix_op_transpose">Transposta(A)</string>
+    <string name="matrix_op_inverse">Inversa(A)</string>
+    <string name="matrix_a">Matriz A</string>
+    <string name="matrix_b">Matriz B</string>
+    <string name="matrix_singular">Matriz singular (det = 0, sem inversa)</string>
 </resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Phone</string>
+
+    <string name="tab_keypad">Keypad</string>
+    <string name="tab_recents">Recents</string>
+    <string name="tab_blocker">Blocker</string>
+    <string name="tab_speed_dial">Speed Dial</string>
+
+    <string name="cd_refresh">Refresh logs &amp; contacts</string>
+    <string name="btn_grant_perm">Grant phone permissions</string>
+    <string name="perm_title">Call log &amp; contacts permissions optional</string>
+    <string name="perm_sub">Allow reading recents, contacts for T9 search, and Dual SIM labels, or dial directly using the keypad.</string>
+
+    <string name="phone_filter_rule_hint">type:missed, type:incoming, state:blocked, dur_min:&gt;5, unknown:true</string>
+    <string name="hint_dial_number">Enter number or T9 digits…</string>
+    <string name="btn_call">Call</string>
+    <string name="btn_block">Block</string>
+
+    <string name="block_unknown_label">Block unknown / hidden numbers</string>
+    <string name="btn_add_rule">Add Rule</string>
+    <string name="hint_block_pattern">Number, wildcard (+27*) or regex (^800\\d+)</string>
+    <string name="hint_block_label">Rule label (optional)</string>
+    <string name="hint_test_number">Test incoming number…</string>
+    <string name="test_blocked_by">Matched rule: %1$s</string>
+    <string name="test_allowed">Allowed (no blocking rule matched)</string>
+
+    <string name="speed_dial_slot">Slot %1$d</string>
+    <string name="speed_dial_empty">Unassigned</string>
+    <string name="dialog_speed_dial_title">Edit Speed Dial Slot %1$d</string>
+    <string name="hint_contact_label">Label</string>
+    <string name="hint_phone_number">Phone number</string>
+    <string name="btn_export_backup">Export JSON backup</string>
+    <string name="btn_import_backup">Restore JSON backup</string>
+
+    <string name="msg_blocked_added">Added to call blocker</string>
+    <string name="msg_backup_saved">Phone backup saved</string>
+    <string name="msg_backup_restored">Phone backup restored</string>
+    <string name="msg_backup_invalid">Invalid backup file</string>
+
+    <string name="pref_privacy_sub">Offline • T9 search, Dual SIM &amp; local regex call blocker, zero network</string>
+    <string name="btn_import_spam_list">Import spam list (.txt / .csv)</string>
+    <string name="msg_spam_imported_fmt">Imported %1$d spam rule(s)</string>
+</resources>

@@ -10,6 +10,8 @@
 
     <!-- Ações -->
     <string name="cd_refresh">Atualizar</string>
+    <string name="cd_live_refresh">Alternar atualização ao vivo (2s)</string>
+    <string name="metric_copied">Copiado: %1$s</string>
     <string name="btn_export_md">Exportar relatório (.md)</string>
     <string name="report_exported">Relatório salvo</string>
     <string name="report_export_failed">Não foi possível salvar o relatório</string>
@@ -115,6 +117,7 @@
 
     <!-- Sensores -->
     <string name="hint_search_sensors">Filtrar sensores (%1$d no total)…</string>
+    <string name="sensor_filter_rule_hint">accel,gyro ou wakeup:true ou vendor:nome</string>
     <string name="sensor_meta">%1$s • %2$.2f mA • máx %3$.1f • %4$s</string>
     <string name="sensor_wakeup">Wake-up</string>
     <string name="sensor_non_wakeup">Sem wake-up</string>
@@ -123,6 +126,31 @@
     <string name="empty_sensors_title">Nenhum sensor encontrado</string>
     <string name="empty_sensors_sub">Limpe a busca para visualizar todos os sensores.</string>
 
+    <!-- Telemetria & Diagnósticos -->
+    <string name="section_network_interfaces">Interfaces de Rede Locais</string>
+    <string name="network_no_interfaces">Nenhuma interface IP local ativa</string>
+    <string name="network_loopback_tag">Loopback</string>
+    <string name="network_up_tag">ATIVA</string>
+    <string name="network_down_tag">INATIVA</string>
+    <string name="chart_ram_title">Uso de RAM ao Vivo</string>
+    <string name="chart_battery_temp_title">Histórico de Temperatura da Bateria</string>
+    <string name="chart_cpu_freq_title">Clock Médio da CPU</string>
+    <string name="chart_samples_range">%1$d amostras • mín %2$s • máx %3$s</string>
+    <string name="btn_display_test">Teste de Tela &amp; Multi-Touch</string>
+    <string name="display_test_mode_colors">Cores</string>
+    <string name="display_test_mode_touch">Multi-Touch</string>
+    <string name="display_test_tap_hint">Toque para alternar a cor: %1$s</string>
+    <string name="display_test_touch_hint">Toque com vários dedos (%1$d ativos)</string>
+
     <!-- Configurações -->
     <string name="pref_privacy_sub">Offline • Sem permissões de rede</string>
+    <string name="section_benchmark">Benchmark Local</string>
+    <string name="btn_run_benchmark">Executar Benchmark</string>
+    <string name="benchmark_running">Executando benchmark...</string>
+    <string name="benchmark_result_fmt">CPU: %1$d pts (%2$d ms) • Escrita: %3$s MB/s • Leitura: %4$s MB/s</string>
+    <string name="section_wifi_analyzer">Analisador Wi-Fi</string>
+    <string name="wifi_band_label">Banda</string>
+    <string name="wifi_channel_label">Canal</string>
+    <string name="wifi_signal_label">Sinal / Link</string>
+    <string name="wifi_unavailable">Detalhes de Wi-Fi indisponíveis</string>
 </resources>

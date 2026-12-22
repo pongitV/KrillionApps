@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Video</string>
+
+    <string name="tab_videos">Vídeos</string>
+    <string name="tab_folders">Pastas</string>
+
+    <string name="cd_refresh">Atualizar vídeos</string>
+    <string name="btn_open_saf">Abrir vídeo via SAF</string>
+    <string name="btn_grant_perm">Permitir vídeos</string>
+    <string name="perm_title">Permissão de vídeo opcional</string>
+    <string name="perm_sub">Permita listar pastas de vídeo do aparelho ou abra arquivos direto via SAF.</string>
+
+    <string name="hint_search_videos">Filtrar %1$d vídeos e pastas…</string>
+    <string name="video_filter_rule_hint">res:&gt;=1080, dur_min:&lt;2, dur_min:&gt;15, state:in_progress, tag:fav</string>
+
+    <string name="folder_videos_count">%1$d vídeos</string>
+    <string name="empty_videos_title">Nenhum vídeo encontrado</string>
+    <string name="empty_videos_sub">Ajuste os filtros ou abra um vídeo via SAF.</string>
+
+    <string name="btn_load_sub">Abrir .srt/.ass</string>
+    <string name="btn_aspect">Proporção: %1$s</string>
+    <string name="btn_lock_screen">Bloquear</string>
+    <string name="btn_unlock_screen">Desbloquear</string>
+    <string name="sub_delay_label">Atraso legenda: %1$+d ms</string>
+    <string name="sub_scale_label">Tamanho</string>
+    <string name="gesture_seek_hud">Avanço %1$+d s</string>
+    <string name="gesture_vol_hud">Volume %1$d%%</string>
+    <string name="gesture_dim_hud">Brilho %1$d%%</string>
+
+    <string name="pref_privacy_sub">Offline • Decodificação local por hardware e legendas SRT/ASS, sem rede</string>
+</resources>

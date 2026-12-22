@@ -26,4 +26,21 @@
     <string name="krillion_backup_sub">Export or restore your offline data via Android file picker (SAF).</string>
     <string name="krillion_btn_export">Export</string>
     <string name="krillion_btn_import">Import</string>
+    <string name="krillion_btn_save">Save</string>
+    <string name="krillion_btn_add">Add</string>
+    <string name="krillion_filter_all">All</string>
+    <string name="krillion_filter_new">New filter</string>
+    <string name="krillion_filter_manage">Manage filters</string>
+    <string name="krillion_filter_edit">Edit filter</string>
+    <string name="krillion_filter_delete">Delete filter</string>
+    <string name="krillion_filter_name_label">Filter name</string>
+    <string name="krillion_filter_rule_label">Rule / keywords</string>
+    <string name="krillion_filter_reset_defaults">Restore defaults</string>
+    <string name="krillion_filter_empty">No custom filters yet.</string>
+    <string name="krillion_cd_move_up">Move up</string>
+    <string name="krillion_cd_move_down">Move down</string>
+    <string name="krillion_search_title">Search</string>
+    <string name="krillion_search_clear">Clear</string>
+    <string name="krillion_search_done">Done</string>
+    <string name="krillion_search_active_fmt">Search: %1$s</string>
 </resources>

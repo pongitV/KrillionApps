@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Weather</string>
+
+    <string name="tab_forecast">Forecast</string>
+    <string name="tab_locations">Locations</string>
+    <string name="tab_layout">Layout</string>
+
+    <string name="cd_refresh">Refresh forecast</string>
+    <string name="btn_add_city">Search city</string>
+    <string name="btn_add_coords">Coordinates</string>
+    <string name="btn_reset_blocks">Reset blocks</string>
+    <string name="btn_export_backup">Export JSON backup</string>
+    <string name="btn_import_backup">Restore JSON backup</string>
+    <string name="btn_toggle_fav">Favorite</string>
+
+    <string name="weather_filter_rule_hint">tag:fav, rain:true, uv:&gt;6, aqi:&gt;80, temp:&gt;30</string>
+    <string name="msg_forecast_updated">Forecast updated for %1$s</string>
+    <string name="msg_forecast_failed">Could not fetch forecast: %1$s</string>
+    <string name="msg_backup_saved">Weather backup saved</string>
+    <string name="msg_backup_restored">Weather backup restored</string>
+    <string name="msg_backup_invalid">Invalid weather backup file</string>
+
+    <string name="no_forecast_title">Cached forecast unavailable</string>
+    <string name="no_forecast_sub">Tap Refresh to fetch Open-Meteo data for %1$s.</string>
+    <string name="btn_fetch_now">Fetch forecast</string>
+
+    <string name="label_feels_like">Feels like %1$s</string>
+    <string name="label_high_low">H %1$s • L %2$s</string>
+    <string name="label_humidity">Humidity</string>
+    <string name="label_clouds">Cloud cover</string>
+    <string name="label_rain_chance">Precipitation chance</string>
+
+    <string name="block_hourly">Next 24 Hours</string>
+    <string name="block_daily">7-Day Outlook</string>
+    <string name="block_air_quality">Air Quality &amp; Pollen</string>
+    <string name="block_uv_solar">UV Index &amp; Solar Ephemeris</string>
+    <string name="block_wind_pressure">Wind &amp; Barometric Pressure</string>
+    <string name="block_comfort_dew">Dew Point &amp; Comfort</string>
+    <string name="block_moon_phase">Moon Phase</string>
+
+    <string name="label_eu_aqi">EU AQI</string>
+    <string name="label_us_aqi">US AQI</string>
+    <string name="label_pollen">Pollen (Grass / Birch / Ragweed)</string>
+    <string name="label_uv_now">Current UV</string>
+    <string name="label_sunrise_sunset">Sunrise / Sunset</string>
+    <string name="label_golden_hour">Golden hour</string>
+    <string name="label_blue_hour">Blue hour</string>
+    <string name="label_wind_speed">Wind</string>
+    <string name="label_wind_gusts">Gusts</string>
+    <string name="label_pressure">Surface pressure</string>
+    <string name="label_dew_point">Dew point</string>
+    <string name="label_comfort">Comfort</string>
+    <string name="label_moon_illum">Illumination</string>
+    <string name="label_moon_age">Lunar age</string>
+    <string name="moon_age_days">%.1f days</string>
+
+    <string name="wmo_clear">Clear sky</string>
+    <string name="wmo_partly_cloudy">Partly cloudy</string>
+    <string name="wmo_overcast">Overcast</string>
+    <string name="wmo_fog">Fog</string>
+    <string name="wmo_drizzle">Drizzle</string>
+    <string name="wmo_rain">Rain</string>
+    <string name="wmo_snow">Snow</string>
+    <string name="wmo_showers">Rain showers</string>
+    <string name="wmo_snow_showers">Snow showers</string>
+    <string name="wmo_thunderstorm">Thunderstorm</string>
+    <string name="wmo_cloudy">Cloudy</string>
+
+    <string name="aqi_good">Good</string>
+    <string name="aqi_fair">Fair</string>
+    <string name="aqi_moderate">Moderate</string>
+    <string name="aqi_poor">Poor</string>
+    <string name="aqi_very_poor">Very poor</string>
+
+    <string name="comfort_dry">Dry</string>
+    <string name="comfort_comfortable">Comfortable</string>
+    <string name="comfort_humid">Humid</string>
+    <string name="comfort_oppressive">Oppressive</string>
+
+    <string name="moon_new_moon">New Moon</string>
+    <string name="moon_waxing_crescent">Waxing Crescent</string>
+    <string name="moon_first_quarter">First Quarter</string>
+    <string name="moon_waxing_gibbous">Waxing Gibbous</string>
+    <string name="moon_full_moon">Full Moon</string>
+    <string name="moon_waning_gibbous">Waning Gibbous</string>
+    <string name="moon_last_quarter">Last Quarter</string>
+    <string name="moon_waning_crescent">Waning Crescent</string>
+
+    <string name="dialog_search_city_title">Search Open-Meteo Cities</string>
+    <string name="hint_city_name">City or region name</string>
+    <string name="btn_search">Search</string>
+    <string name="dialog_coords_title">Add Coordinates Manually</string>
+    <string name="hint_location_label">Display name</string>
+    <string name="hint_lat">Latitude (e.g. -23.5505)</string>
+    <string name="hint_lon">Longitude (e.g. -46.6333)</string>
+    <string name="hint_tags_csv">Tags (comma separated, e.g. fav,work)</string>
+    <string name="dialog_edit_tags_title">Location Tags</string>
+
+    <string name="section_dashboard_blocks">Modular Dashboard Blocks</string>
+    <string name="section_units">Measurement Units</string>
+    <string name="section_backup">Backup &amp; Restore</string>
+    <string name="unit_temp">Temperature</string>
+    <string name="unit_wind">Wind speed</string>
+    <string name="unit_pressure">Pressure</string>
+
+    <string name="pref_privacy_sub">Open-Meteo FOSS • On-demand queries only</string>
+    <string name="alert_uv_extreme">High UV (%1$s)</string>
+    <string name="alert_wind_high">Strong Wind (%1$s)</string>
+    <string name="alert_rain_heavy">Rain Alert (%1$s)</string>
+    <string name="alert_freeze">Freeze Warning (%1$s)</string>
+    <string name="alert_heat">Heat Advisory (%1$s)</string>
+    <string name="alert_aqi_poor">Poor Air Quality (%1$s)</string>
+    <string name="widget_weather_desc">Current temperature and conditions from local cache</string>
+    <string name="widget_weather_no_data">Open app to refresh</string>
+</resources>

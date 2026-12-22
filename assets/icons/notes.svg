@@ -7,7 +7,7 @@
   <g clip-path="url(#squircle)">
     <rect x="18" y="18" width="72" height="72" fill="#000000" />
     <!-- Solid thin vertical pen scaled to 80% -->
-    <g transform="translate(54, 54) scale(0.8) translate(-54, -54)">
+    <g transform="translate(54, 54) scale(0.8) translate(-54, -54.2)">
       <path d="M 50.5,29.5 A 3.5,3.5 0 0,1 57.5,29.5 L 57.5,33.2 L 50.5,33.2 Z" fill="#FF6D1A" />
       <path d="M 50.5,35.6 L 57.5,35.6 L 57.5,69.2 L 50.5,69.2 Z" fill="#FF6D1A" />
       <path d="M 50.5,71.0 L 57.5,71.0 L 54.4,81.4 Q 54,82.4 53.6,81.4 Z" fill="#FF6D1A" />

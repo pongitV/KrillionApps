@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Files</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_browse">Browse</string>
+    <string name="tab_storage">Storage</string>
+    <string name="tab_bookmarks">Bookmarks</string>
+    <string name="tab_lan">LAN Share</string>
+
+    <!-- Actions & Search -->
+    <string name="cd_up">Parent folder</string>
+    <string name="cd_new_folder">New folder</string>
+    <string name="cd_link_folder">Link external folder (SAF)</string>
+    <string name="cd_import_file">Import file into workspace</string>
+    <string name="cd_bookmark">Bookmark folder</string>
+    <string name="cd_compress_zip">Compress selected (.zip)</string>
+    <string name="sort_label">Sort</string>
+    <string name="sort_name">Name (A-Z)</string>
+    <string name="sort_size">Size (largest first)</string>
+    <string name="sort_date">Modified (newest first)</string>
+    <string name="hint_search_files">Filter files and folders…</string>
+    <string name="workspace_root_label">App Workspace</string>
+    <string name="kind_folder">Folder</string>
+
+    <!-- Empty States -->
+    <string name="empty_folder_title">Empty folder</string>
+    <string name="empty_folder_sub">Create a folder, import a file, or link a system folder via SAF.</string>
+    <string name="empty_bookmarks_title">No bookmarks yet</string>
+    <string name="empty_bookmarks_sub">Pin any local or SAF folder here for quick access.</string>
+
+    <!-- Menus & Dialogs -->
+    <string name="dialog_new_folder">New Folder</string>
+    <string name="field_folder_name">Folder name</string>
+    <string name="dialog_rename">Rename</string>
+    <string name="field_new_name">New name</string>
+    <string name="dialog_compress_zip">Create ZIP Archive</string>
+    <string name="field_archive_name">Archive name (.zip)</string>
+    <string name="menu_sha256">Properties &amp; SHA-256</string>
+    <string name="menu_open_with">Open with…</string>
+    <string name="menu_delete">Delete</string>
+    <string name="confirm_delete_title">Delete item?</string>
+    <string name="confirm_delete_msg">Remove \"%1$s\" permanently?</string>
+    <string name="prop_type">Type</string>
+    <string name="prop_size">Size</string>
+    <string name="prop_modified">Modified</string>
+    <string name="btn_copy_sha">Copy SHA-256</string>
+    <string name="btn_extract_zip">Extract to workspace</string>
+    <string name="btn_ok">OK</string>
+    <string name="zip_empty">ZIP archive is empty.</string>
+
+    <!-- Storage Tab -->
+    <string name="storage_internal">Internal Storage (/data)</string>
+    <string name="storage_free">%1$s available</string>
+    <string name="section_quick_tools">Tools</string>
+    <string name="tool_workspace_title">Open App Workspace</string>
+    <string name="tool_workspace_sub">Browse extracted archives, local docs, and saved files</string>
+    <string name="tool_link_saf_title">Link Device Folder (SAF)</string>
+    <string name="tool_link_saf_sub">Browse Downloads or SD card via Android folder picker</string>
+    <string name="tool_inspect_zip_title">Inspect &amp; Extract .zip</string>
+    <string name="tool_inspect_zip_sub">Preview contents and verify paths safely</string>
+    <string name="tool_sha256_title">Compute File SHA-256</string>
+    <string name="tool_sha256_sub">Verify checksum of any APK or document via SAF</string>
+    <string name="section_linked_folders">Linked SAF Folders</string>
+
+    <!-- Feedback & Settings -->
+    <string name="msg_folder_created">Folder created</string>
+    <string name="msg_folder_linked">External folder linked</string>
+    <string name="msg_file_imported">File copied into folder</string>
+    <string name="msg_bookmark_added">Bookmark saved</string>
+    <string name="msg_renamed">Renamed</string>
+    <string name="msg_deleted">Deleted</string>
+    <string name="msg_sha_copied">SHA-256 copied</string>
+    <string name="msg_zip_extracted">Extracted %1$d file(s) to workspace</string>
+    <string name="msg_zip_created">Created ZIP with %1$d file(s)</string>
+    <string name="msg_no_viewer">No compatible viewer found</string>
+    <string name="msg_action_failed">Operation could not be completed</string>
+    <string name="pref_privacy_sub">Local • SAF • LAN only on demand</string>
+
+    <!-- Filters, LAN Share, Crypto & Power Tools -->
+    <string name="filter_rule_hint">.pdf,.md or kind:IMAGE</string>
+    <string name="cd_batch_rename">Batch regex rename</string>
+    <string name="cd_send_lan">Stage for LAN / Web Share</string>
+    <string name="dialog_batch_rename">Batch Regex Rename</string>
+    <string name="field_regex_pattern">Regex pattern (e.g. ^IMG_)</string>
+    <string name="field_regex_replacement">Replacement</string>
+    <string name="batch_rename_preview">%1$d item(s) matched</string>
+    <string name="msg_batch_renamed">Renamed %1$d file(s)</string>
+    <string name="menu_encrypt">Encrypt (.kenc)</string>
+    <string name="menu_decrypt">Decrypt (.kenc)</string>
+    <string name="dialog_encrypt_title">AES-256-GCM Encryption</string>
+    <string name="dialog_decrypt_title">Decrypt File</string>
+    <string name="field_password">Passphrase</string>
+    <string name="msg_encrypted">Encrypted file created</string>
+    <string name="msg_decrypted">File decrypted</string>
+    <string name="section_analyzer">Workspace Breakdown</string>
+    <string name="btn_scan_duplicates">Find Duplicate Files (SHA-256)</string>
+    <string name="duplicates_none">No duplicate files found in workspace.</string>
+    <string name="duplicates_group_title">Duplicate group (%1$d copies)</string>
+    <string name="btn_delete_copy">Delete</string>
+
+    <!-- LocalSend / Web Share -->
+    <string name="lan_server_title">LocalSend v2 &amp; Web Share</string>
+    <string name="lan_server_sub">Transfer offline over Wi-Fi with LocalSend or any browser.</string>
+    <string name="lan_server_toggle">LAN Server</string>
+    <string name="lan_alias_label">Device alias</string>
+    <string name="lan_pin_label">Optional PIN</string>
+    <string name="lan_quick_save">Quick Save (auto-accept transfers)</string>
+    <string name="lan_web_url">Web Share URL</string>
+    <string name="lan_qr_hint">Scan with another phone browser to download/upload</string>
+    <string name="lan_staged_title">Staged files (%1$d)</string>
+    <string name="lan_stage_empty">Long-press local files in Browse or pick below to share.</string>
+    <string name="lan_btn_pick_stage">Pick file to stage</string>
+    <string name="lan_btn_clear_stage">Clear</string>
+    <string name="lan_peers_title">Nearby Peers</string>
+    <string name="lan_btn_refresh">Scan</string>
+    <string name="lan_btn_add_ip">Add IP</string>
+    <string name="lan_peers_empty">No LocalSend peers detected yet. Turn LAN Server on or add an IP.</string>
+    <string name="lan_btn_send">Send staged</string>
+    <string name="lan_msg_staged">%1$d file(s) staged for LAN / Web Share</string>
+    <string name="lan_msg_sent">Sent %1$d file(s) to %2$s</string>
+    <string name="lan_incoming_title">Incoming LAN Transfer</string>
+    <string name="lan_incoming_from">From %1$s (%2$s)</string>
+    <string name="lan_btn_accept">Accept</string>
+    <string name="lan_btn_decline">Decline</string>
+    <string name="lan_dialog_add_ip">Add Peer by IP</string>
+    <string name="lan_field_ip">IP address (e.g. 192.168.1.50)</string>
+    <string name="lan_open_received">Open Received folder</string>
+    <string name="btn_inspect_file">Inspect (Text / Hex)</string>
+    <string name="inspect_mode_text">Text</string>
+    <string name="inspect_mode_hex">Hex</string>
+    <string name="storage_treemap_title">Storage Treemap</string>
+    <string name="storage_treemap_other">Other</string>
+</resources>

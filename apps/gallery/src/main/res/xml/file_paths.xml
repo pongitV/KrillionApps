@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="clean_share" path="clean_share/" />
+    <files-path name="vault_media" path="vault/" />
+</paths>

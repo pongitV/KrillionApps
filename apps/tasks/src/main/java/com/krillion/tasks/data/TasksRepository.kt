@@ -7,12 +7,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.krillion.core.common.AtomicFileStore
+import com.krillion.core.common.KrillionFilterMutations
 import com.krillion.tasks.model.TaskItem
 import com.krillion.tasks.model.TaskList
 import com.krillion.tasks.model.TaskSortOrder
 import com.krillion.tasks.model.TasksDatabase
 import com.krillion.tasks.model.TasksEngine
 import com.krillion.tasks.model.TasksJsonCodec
+import com.krillion.tasks.model.defaultTaskFilters
 import com.krillion.tasks.widget.TasksWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -165,6 +167,52 @@ class TasksRepository(context: Context) {
         appContext.tasksDataStore.edit { it[Keys.SORT_ORDER] = order.name }
     }
 
+    suspend fun createFilter(label: String, rule: String) {
+        mutate { db ->
+            db.copy(filters = KrillionFilterMutations.addFilter(db.filters, label, rule))
+        }
+    }
+
+    suspend fun updateFilter(id: String, newLabel: String, newRule: String) {
+        mutate { db ->
+            db.copy(filters = KrillionFilterMutations.updateFilter(db.filters, id, newLabel, newRule))
+        }
+    }
+
+    suspend fun deleteFilter(id: String) {
+        mutate { db ->
+            db.copy(filters = KrillionFilterMutations.deleteFilter(db.filters, id))
+        }
+    }
+
+    suspend fun moveFilter(id: String, delta: Int) {
+        mutate { db ->
+            db.copy(filters = KrillionFilterMutations.moveFilter(db.filters, id, delta))
+        }
+    }
+
+    suspend fun resetDefaultFilters() {
+        mutate { db ->
+            db.copy(filters = defaultTaskFilters())
+        }
+    }
+
+    suspend fun addFocusMinutes(taskId: String, minutes: Int) {
+        if (minutes <= 0) return
+        val now = System.currentTimeMillis()
+        mutate { db ->
+            db.copy(
+                tasks = db.tasks.map { task ->
+                    if (task.id == taskId) {
+                        task.copy(focusedMinutes = task.focusedMinutes + minutes, updatedAt = now)
+                    } else {
+                        task
+                    }
+                },
+            )
+        }
+    }
+
     suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
         mutex.withLock { TasksJsonCodec.encode(_database.value) }
     }
@@ -174,7 +222,8 @@ class TasksRepository(context: Context) {
         mutate { current ->
             val mergedLists = (current.lists + decoded.lists).distinctBy { it.id }
             val mergedTasks = (current.tasks + decoded.tasks).distinctBy { it.id }
-            current.copy(lists = mergedLists, tasks = mergedTasks)
+            val mergedFilters = (current.filters + decoded.filters).distinctBy { it.id }
+            current.copy(lists = mergedLists, tasks = mergedTasks, filters = mergedFilters)
         }
         true
     }.getOrDefault(false)

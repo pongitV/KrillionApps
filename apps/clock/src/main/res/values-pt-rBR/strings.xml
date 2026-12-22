@@ -30,6 +30,18 @@
     <string name="alarm_disabled">Desativado</string>
     <string name="confirm_delete_alarm_title">Excluir alarme?</string>
     <string name="confirm_delete_alarm_msg">Este alarme será removido da sua lista local.</string>
+    <string name="alarm_channel_name">Alarmes</string>
+    <string name="alarm_notification_title">Alarme</string>
+    <string name="alarm_notification_body">Alarme programado</string>
+    <string name="btn_dismiss_alarm">Dispensar</string>
+    <string name="btn_snooze_10m">Soneca 10m</string>
+    <string name="btn_stop_alert">Parar</string>
+
+    <!-- Preferências do Relógio -->
+    <string name="section_clock_prefs">Exibição do Relógio</string>
+    <string name="pref_24h_title">Formato 24 horas</string>
+    <string name="pref_24h_sub_on">Exibindo hora no padrão 24h (HH:mm)</string>
+    <string name="pref_24h_sub_off">Exibindo hora no padrão 12h (AM/PM)</string>
 
     <!-- Timer -->
     <string name="timer_presets_title">Atalhos Rápidos</string>
@@ -59,4 +71,34 @@
     <string name="backup_exported">Backup exportado</string>
     <string name="backup_imported">Backup restaurado</string>
     <string name="backup_failed">Não foi possível processar o arquivo de backup</string>
+
+    <!-- Grupos, Desafio, Reunião, Sono e Intervalos -->
+    <string name="filter_all_alarms">Todos</string>
+    <string name="btn_enable_group">Ativar grupo</string>
+    <string name="btn_disable_group">Desativar grupo</string>
+    <string name="field_alarm_group">Grupo</string>
+    <string name="group_none">Nenhum</string>
+    <string name="field_math_challenge">Desafio matemático ao desligar</string>
+    <string name="btn_test_challenge">Testar desafio</string>
+    <string name="dialog_math_challenge_title">Desafio de Desbloqueio</string>
+    <string name="field_answer">Resposta</string>
+    <string name="msg_challenge_solved">Alarme dispensado!</string>
+    <string name="msg_challenge_wrong">Resposta incorreta, tente novamente.</string>
+    <string name="section_meeting_slider">Simulador de Fuso (Reuniões)</string>
+    <string name="btn_reset_now">Voltar para agora</string>
+    <string name="section_sleep_cycles">Calculadora de Ciclos do Sono</string>
+    <string name="sleep_wake_target">Acordar às %1$s</string>
+    <string name="sleep_cycle_row">%1$d ciclos • Dormir às %2$s</string>
+    <string name="section_interval_presets">Intervalos / Pomodoro / HIIT</string>
+    <string name="btn_new_interval">+ Novo</string>
+    <string name="dialog_interval_title">Modelo de Intervalo</string>
+    <string name="field_interval_name">Nome do modelo</string>
+    <string name="field_work_sec">Foco/Treino (seg)</string>
+    <string name="field_rest_sec">Descanso (seg)</string>
+    <string name="field_rounds">Séries</string>
+    <string name="interval_phase_work">ATIVO • Série %1$d/%2$d</string>
+    <string name="interval_phase_rest">PAUSA • Série %1$d/%2$d</string>
+    <string name="interval_done">Treino concluído!</string>
+    <string name="btn_export_csv">Exportar CSV</string>
+    <string name="msg_csv_exported">Voltas exportadas em CSV</string>
 </resources>

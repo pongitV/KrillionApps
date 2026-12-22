@@ -4,6 +4,7 @@ import com.krillion.core.common.KrillionShareHelper
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.WeekFields
 
 /**
  * Representa uma ocorrência expandida em um dia específico (para agenda ou grid mensal).
@@ -119,4 +120,60 @@ object CalendarEngine {
             ),
         )
     }
+
+    /**
+     * Filtra eventos por categoria editável quando [categoryId] estiver selecionado.
+     */
+    fun filterByCategory(events: List<CalendarEvent>, categoryId: String?): List<CalendarEvent> {
+        if (categoryId.isNullOrBlank()) return events
+        return events.filter { it.categoryId == categoryId }
+    }
+
+    /**
+     * Retorna os 7 dias da semana (Domingo..Sábado) contendo [anchorDate].
+     */
+    fun buildWeekDays(
+        anchorDate: LocalDate,
+        firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
+    ): List<LocalDate> {
+        val shift = ((anchorDate.dayOfWeek.value - firstDayOfWeek.value) + 7) % 7
+        val start = anchorDate.minusDays(shift.toLong())
+        return List(7) { offset -> start.plusDays(offset.toLong()) }
+    }
+
+    /**
+     * Retorna o número da semana ISO-8601 do ano.
+     */
+    fun isoWeekNumber(date: LocalDate): Int = date.get(WeekFields.ISO.weekOfWeekBasedYear())
+
+    /**
+     * Encontra janelas livres com duração mínima de [minDurationMinutes] dentro do expediente configurado.
+     */
+    fun findFreeSlots(
+        eventsOnDay: List<CalendarEvent>,
+        dayStartMinute: Int = 8 * 60,
+        dayEndMinute: Int = 22 * 60,
+        minDurationMinutes: Int = 30,
+    ): List<Pair<Int, Int>> {
+        val busy = eventsOnDay
+            .filter { !it.allDay && it.endMinute > dayStartMinute && it.startMinute < dayEndMinute }
+            .map { maxOf(it.startMinute, dayStartMinute) to minOf(it.endMinute, dayEndMinute) }
+            .filter { it.second > it.first }
+            .sortedBy { it.first }
+
+        val slots = mutableListOf<Pair<Int, Int>>()
+        var cursor = dayStartMinute
+        for ((start, end) in busy) {
+            if (start - cursor >= minDurationMinutes) {
+                slots += cursor to start
+            }
+            if (end > cursor) cursor = end
+        }
+        if (dayEndMinute - cursor >= minDurationMinutes) {
+            slots += cursor to dayEndMinute
+        }
+        return slots
+    }
+
+    fun daysUntil(dateEpochDay: Long, todayEpochDay: Long): Long = dateEpochDay - todayEpochDay
 }

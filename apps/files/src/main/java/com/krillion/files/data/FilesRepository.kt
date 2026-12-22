@@ -1,0 +1,414 @@
+package com.krillion.files.data
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
+import android.os.StatFs
+import android.provider.DocumentsContract
+import android.webkit.MimeTypeMap
+import androidx.core.content.FileProvider
+import com.krillion.core.common.AtomicFileStore
+import com.krillion.core.common.KrillionFilterItem
+import com.krillion.core.common.KrillionFilterMutations
+import com.krillion.files.lan.LocalSendEngine
+import com.krillion.files.model.FileBookmark
+import com.krillion.files.model.FileCryptoEngine
+import com.krillion.files.model.FileEntry
+import com.krillion.files.model.FilesDatabase
+import com.krillion.files.model.FilesEngine
+import com.krillion.files.model.FilesJsonCodec
+import com.krillion.files.model.ZipEntryInfo
+import com.krillion.files.model.ZipInspector
+import com.krillion.files.model.defaultFileFilters
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+
+data class StorageOverview(
+    val totalBytes: Long,
+    val availableBytes: Long,
+) {
+    val usedBytes: Long get() = (totalBytes - availableBytes).coerceAtLeast(0L)
+}
+
+/**
+ * Repositório local e SAF do Krillion Files com suporte a navegação, ZIP, SHA-256 e favoritos.
+ */
+class FilesRepository(context: Context) {
+    private val appContext = context.applicationContext
+    val workspaceDir: File = File(appContext.filesDir, "workspace").apply { mkdirs() }
+    val receivedDir: File = File(workspaceDir, "Received").apply { mkdirs() }
+    private val bookmarksFile = File(appContext.filesDir, "krillion_files_db.json")
+    private val mutex = Mutex()
+
+    private val _database = MutableStateFlow(loadInitialDatabase())
+    val database: StateFlow<FilesDatabase> = _database.asStateFlow()
+
+    private val _externalRefreshTick = MutableStateFlow(0)
+    val externalRefreshTick: StateFlow<Int> = _externalRefreshTick.asStateFlow()
+
+    val localSendEngine: LocalSendEngine = LocalSendEngine(
+        context = appContext,
+        receivedDir = receivedDir,
+        onFilesChanged = { _externalRefreshTick.value += 1 },
+    )
+
+    private fun loadInitialDatabase(): FilesDatabase {
+        val raw = AtomicFileStore.readTextOrNull(bookmarksFile) ?: return FilesDatabase()
+        return runCatching { FilesJsonCodec.decode(raw) }.getOrDefault(FilesDatabase())
+    }
+
+    private suspend fun mutateBookmarks(transform: (FilesDatabase) -> FilesDatabase) {
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val updated = transform(_database.value)
+                AtomicFileStore.writeTextAtomic(bookmarksFile, FilesJsonCodec.encode(updated))
+                _database.value = updated
+            }
+        }
+    }
+
+    suspend fun getStorageOverview(): StorageOverview = withContext(Dispatchers.IO) {
+        val stat = StatFs(Environment.getDataDirectory().path)
+        StorageOverview(totalBytes = stat.totalBytes, availableBytes = stat.availableBytes)
+    }
+
+    suspend fun listLocalDirectory(dir: File): List<FileEntry> = withContext(Dispatchers.IO) {
+        dir.listFiles().orEmpty().map { file ->
+            val mime = guessMime(file.name, file.isDirectory)
+            FileEntry(
+                id = file.absolutePath,
+                name = file.name,
+                isDirectory = file.isDirectory,
+                sizeBytes = if (file.isDirectory) 0L else file.length(),
+                lastModifiedMillis = file.lastModified(),
+                mimeType = mime,
+                kind = FilesEngine.classifyKind(file.name, file.isDirectory),
+                localPath = file.absolutePath,
+            )
+        }
+    }
+
+    suspend fun listSafDirectory(treeUri: Uri, parentDocId: String): List<FileEntry> = withContext(Dispatchers.IO) {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+        )
+        val out = mutableListOf<FileEntry>()
+        runCatching {
+            appContext.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+                val idIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                val sizeIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
+                val modIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+
+                while (cursor.moveToNext()) {
+                    val docId = if (idIdx >= 0) cursor.getString(idIdx).orEmpty() else continue
+                    val name = if (nameIdx >= 0) cursor.getString(nameIdx).orEmpty() else continue
+                    val mime = if (mimeIdx >= 0) cursor.getString(mimeIdx).orEmpty() else ""
+                    val isDir = mime == DocumentsContract.Document.MIME_TYPE_DIR
+                    val size = if (sizeIdx >= 0 && !isDir) cursor.getLong(sizeIdx) else 0L
+                    val modified = if (modIdx >= 0) cursor.getLong(modIdx) else 0L
+                    val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+                    out += FileEntry(
+                        id = docId,
+                        name = name,
+                        isDirectory = isDir,
+                        sizeBytes = size,
+                        lastModifiedMillis = modified,
+                        mimeType = mime.ifBlank { guessMime(name, isDir) },
+                        kind = FilesEngine.classifyKind(name, isDir),
+                        documentUriString = docUri.toString(),
+                    )
+                }
+            }
+        }
+        out
+    }
+
+    suspend fun createLocalFolder(parent: File, name: String): Boolean = withContext(Dispatchers.IO) {
+        val clean = name.trim()
+        if (clean.isEmpty() || clean.contains('/')) return@withContext false
+        File(parent, clean).mkdirs()
+    }
+
+    suspend fun createSafFolder(treeUri: Uri, parentDocId: String, name: String): Boolean = withContext(Dispatchers.IO) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return@withContext false
+        runCatching {
+            val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
+            DocumentsContract.createDocument(
+                appContext.contentResolver,
+                parentDocUri,
+                DocumentsContract.Document.MIME_TYPE_DIR,
+                clean,
+            ) != null
+        }.getOrDefault(false)
+    }
+
+    suspend fun renameEntry(entry: FileEntry, newName: String): Boolean = withContext(Dispatchers.IO) {
+        val clean = newName.trim()
+        if (clean.isEmpty()) return@withContext false
+        if (entry.localPath != null) {
+            val src = File(entry.localPath)
+            val dst = File(src.parentFile ?: workspaceDir, clean)
+            src.renameTo(dst)
+        } else if (entry.documentUriString != null) {
+            runCatching {
+                DocumentsContract.renameDocument(
+                    appContext.contentResolver,
+                    Uri.parse(entry.documentUriString),
+                    clean,
+                ) != null
+            }.getOrDefault(false)
+        } else {
+            false
+        }
+    }
+
+    suspend fun deleteEntry(entry: FileEntry): Boolean = withContext(Dispatchers.IO) {
+        if (entry.localPath != null) {
+            File(entry.localPath).deleteRecursively()
+        } else if (entry.documentUriString != null) {
+            runCatching {
+                DocumentsContract.deleteDocument(
+                    appContext.contentResolver,
+                    Uri.parse(entry.documentUriString),
+                )
+            }.getOrDefault(false)
+        } else {
+            false
+        }
+    }
+
+    suspend fun readTextPreview(entry: FileEntry, maxBytes: Int = 131_072): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val input = openInputStream(entry) ?: return@runCatching null
+            input.use { stream ->
+                val bytes = stream.readNBytes(maxBytes)
+                bytes.toString(Charsets.UTF_8)
+            }
+        }.getOrNull()
+    }
+
+    suspend fun computeSha256(entry: FileEntry): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val input = openInputStream(entry) ?: return@runCatching null
+            input.use { FilesEngine.sha256Hex(it) }
+        }.getOrNull()
+    }
+
+    suspend fun computeUriSha256(uri: Uri): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            appContext.contentResolver.openInputStream(uri)?.use { FilesEngine.sha256Hex(it) }
+        }.getOrNull()
+    }
+
+    suspend fun inspectZip(entry: FileEntry): List<ZipEntryInfo> = withContext(Dispatchers.IO) {
+        runCatching {
+            val input = openInputStream(entry) ?: return@runCatching emptyList()
+            input.use { ZipInspector.listEntries(it) }
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun inspectZipUri(uri: Uri): List<ZipEntryInfo> = withContext(Dispatchers.IO) {
+        runCatching {
+            appContext.contentResolver.openInputStream(uri)?.use { ZipInspector.listEntries(it) }
+                ?: emptyList()
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun extractZipToWorkspace(entry: FileEntry): Pair<Int, File>? = withContext(Dispatchers.IO) {
+        runCatching {
+            val folderName = entry.name.removeSuffix(".zip").ifBlank { "extracted" }
+            val dest = File(workspaceDir, "${folderName}_extracted").apply { mkdirs() }
+            val input = openInputStream(entry) ?: return@runCatching null
+            val count = input.use { ZipInspector.extractAll(it, dest) }
+            count to dest
+        }.getOrNull()
+    }
+
+    suspend fun extractZipUriToWorkspace(uri: Uri, archiveName: String): Pair<Int, File>? = withContext(Dispatchers.IO) {
+        runCatching {
+            val folderName = archiveName.removeSuffix(".zip").ifBlank { "extracted" }
+            val dest = File(workspaceDir, "${folderName}_extracted").apply { mkdirs() }
+            val input = appContext.contentResolver.openInputStream(uri) ?: return@runCatching null
+            val count = input.use { ZipInspector.extractAll(it, dest) }
+            count to dest
+        }.getOrNull()
+    }
+
+    suspend fun compressLocalEntries(entries: List<FileEntry>, destDir: File, archiveName: String): Int = withContext(Dispatchers.IO) {
+        val sources = entries.mapNotNull { it.localPath?.let(::File) }.filter { it.exists() }
+        if (sources.isEmpty()) return@withContext 0
+        val safeName = if (archiveName.lowercase().endsWith(".zip")) archiveName else "$archiveName.zip"
+        val target = File(destDir, safeName)
+        runCatching {
+            target.outputStream().use { out -> ZipInspector.createZip(sources, out) }
+        }.getOrDefault(0)
+    }
+
+    suspend fun importUriIntoDirectory(uri: Uri, targetDir: File, displayName: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val dest = File(targetDir, displayName)
+            appContext.contentResolver.openInputStream(uri)?.use { input ->
+                dest.outputStream().use { output -> input.copyTo(output) }
+            } ?: return@runCatching false
+            true
+        }.getOrDefault(false)
+    }
+
+    suspend fun addSafBookmark(treeUri: Uri, label: String): FileBookmark {
+        runCatching {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            appContext.contentResolver.takePersistableUriPermission(treeUri, flags)
+        }
+        val bm = FileBookmark(
+            label = label.ifBlank { treeUri.lastPathSegment ?: "SAF Folder" },
+            isSafTree = true,
+            target = treeUri.toString(),
+        )
+        mutateBookmarks { db ->
+            if (db.bookmarks.any { it.target == bm.target }) db
+            else db.copy(bookmarks = db.bookmarks + bm)
+        }
+        return bm
+    }
+
+    suspend fun addLocalBookmark(dir: File) {
+        val bm = FileBookmark(
+            label = dir.name.ifBlank { "Workspace" },
+            isSafTree = false,
+            target = dir.absolutePath,
+        )
+        mutateBookmarks { db ->
+            if (db.bookmarks.any { it.target == bm.target }) db
+            else db.copy(bookmarks = db.bookmarks + bm)
+        }
+    }
+
+    suspend fun removeBookmark(id: String) {
+        mutateBookmarks { db ->
+            db.copy(bookmarks = db.bookmarks.filterNot { it.id == id })
+        }
+    }
+
+    suspend fun createFilter(label: String, rule: String) {
+        mutateBookmarks { db ->
+            db.copy(filters = KrillionFilterMutations.addFilter(db.filters, label, rule))
+        }
+    }
+
+    suspend fun updateFilter(id: String, newLabel: String, newRule: String) {
+        mutateBookmarks { db ->
+            db.copy(filters = KrillionFilterMutations.updateFilter(db.filters, id, newLabel, newRule))
+        }
+    }
+
+    suspend fun deleteFilter(id: String) {
+        mutateBookmarks { db ->
+            db.copy(filters = KrillionFilterMutations.deleteFilter(db.filters, id))
+        }
+    }
+
+    suspend fun moveFilter(id: String, delta: Int) {
+        mutateBookmarks { db ->
+            db.copy(filters = KrillionFilterMutations.moveFilter(db.filters, id, delta))
+        }
+    }
+
+    suspend fun resetDefaultFilters() {
+        mutateBookmarks { db ->
+            db.copy(filters = defaultFileFilters())
+        }
+    }
+
+    suspend fun batchRegexRename(
+        entries: List<FileEntry>,
+        pattern: String,
+        replacement: String,
+    ): Int = withContext(Dispatchers.IO) {
+        val pairs = FilesEngine.previewBatchRegexRename(entries, pattern, replacement)
+        var renamed = 0
+        pairs.forEach { (entry, targetName) ->
+            val local = entry.localPath?.let(::File) ?: return@forEach
+            val dest = File(local.parentFile ?: workspaceDir, targetName)
+            if (!dest.exists() && local.renameTo(dest)) {
+                renamed++
+            }
+        }
+        renamed
+    }
+
+    suspend fun encryptLocalFile(entry: FileEntry, password: String): File? = withContext(Dispatchers.IO) {
+        val src = entry.localPath?.let(::File) ?: return@withContext null
+        if (!src.exists() || !src.isFile || password.isEmpty()) return@withContext null
+        runCatching { FileCryptoEngine.encryptFile(src, password) }.getOrNull()
+    }
+
+    suspend fun decryptLocalFile(entry: FileEntry, password: String): File? = withContext(Dispatchers.IO) {
+        val src = entry.localPath?.let(::File) ?: return@withContext null
+        if (!src.exists() || !src.isFile || password.isEmpty()) return@withContext null
+        runCatching { FileCryptoEngine.decryptFile(src, password) }.getOrNull()
+    }
+
+    suspend fun computeFolderUsage(root: File = workspaceDir): List<Pair<String, Long>> = withContext(Dispatchers.IO) {
+        root.listFiles().orEmpty().map { child ->
+            val bytes = if (child.isDirectory) directorySizeBytes(child) else child.length()
+            child.name to bytes
+        }.sortedByDescending { it.second }
+    }
+
+    suspend fun findDuplicatesInDirectory(root: File = workspaceDir): List<List<String>> = withContext(Dispatchers.IO) {
+        val allFiles = root.walkTopDown().filter { it.isFile && it.length() > 0L }.toList()
+        val sizeCandidates = allFiles.groupBy { it.length() }.values.filter { it.size >= 2 }.flatten()
+        val pathsAndHashes = sizeCandidates.mapNotNull { file ->
+            runCatching {
+                val hash = file.inputStream().use { FilesEngine.sha256Hex(it) }
+                file.absolutePath to hash
+            }.getOrNull()
+        }
+        FilesEngine.findDuplicateGroups(pathsAndHashes)
+    }
+
+    suspend fun deleteFilePath(path: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching { File(path).delete() }.getOrDefault(false)
+    }
+
+    private fun directorySizeBytes(dir: File): Long {
+        var total = 0L
+        dir.walkTopDown().filter { it.isFile }.forEach { total += it.length() }
+        return total
+    }
+
+    fun resolveContentUri(entry: FileEntry): Uri? = when {
+        entry.documentUriString != null -> Uri.parse(entry.documentUriString)
+        entry.localPath != null -> runCatching {
+            FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", File(entry.localPath))
+        }.getOrNull()
+        else -> null
+    }
+
+    private fun openInputStream(entry: FileEntry) = when {
+        entry.localPath != null -> File(entry.localPath).inputStream()
+        entry.documentUriString != null -> appContext.contentResolver.openInputStream(Uri.parse(entry.documentUriString))
+        else -> null
+    }
+
+    private fun guessMime(name: String, isDir: Boolean): String {
+        if (isDir) return DocumentsContract.Document.MIME_TYPE_DIR
+        val ext = name.substringAfterLast('.', "").lowercase()
+        return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
+    }
+}

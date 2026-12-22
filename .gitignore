@@ -2,6 +2,7 @@
 .gradle/
 .kotlin/
 /build/
+/apks/
 **/build/
 local.properties
 .idea/
@@ -9,4 +10,5 @@ local.properties
 *.keystore
 .cxx/
 captures/
+tools/krillion-emulator/screenshots/
 .DS_Store

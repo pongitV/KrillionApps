@@ -1,12 +1,17 @@
 package com.krillion.manager
 
+import com.krillion.core.common.KrillionFilterItem
 import com.krillion.manager.data.AppUpdateStatus
 import com.krillion.manager.data.GitHubRelease
 import com.krillion.manager.data.GitHubReleaseAsset
 import com.krillion.manager.data.InstalledAppInfo
+import com.krillion.manager.data.ManagerFilterEngine
+import com.krillion.manager.data.MatchedAppRelease
 import com.krillion.manager.data.ReleaseUpdateMatcher
+import com.krillion.manager.data.defaultManagerFilters
 import com.krillion.manager.model.KrillionAppCatalog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -62,5 +67,34 @@ class ReleaseUpdateMatcherTest {
     fun formatsApkSizesReadably() {
         assertEquals("512 KB", ReleaseUpdateMatcher.formatSize(512L * 1024L))
         assertEquals("4.5 MB", ReleaseUpdateMatcher.formatSize((4.5 * 1024 * 1024).toLong()))
+    }
+
+    @Test
+    fun managerFilterEngineMatchesStatusCategoryAndTextRules() {
+        val apps = KrillionAppCatalog.allApps
+        val sysinfo = apps.first { it.id == "sysinfo" }
+        val notes = apps.first { it.id == "notes" }
+        val installedInfo = InstalledAppInfo(installed = true, versionName = "0.1.0")
+        val updateRelease = MatchedAppRelease(
+            appId = sysinfo.id,
+            releaseTag = "v0.2.0",
+            asset = GitHubReleaseAsset("sysinfo.apk", "https://example.com/sysinfo.apk", 1024L),
+            status = AppUpdateStatus.UPDATE_AVAILABLE,
+        )
+
+        val defaults = defaultManagerFilters()
+        val installedFilter = defaults.first { it.id == "installed" }
+        val updatesFilter = defaults.first { it.id == "updates" }
+        val systemFilter = defaults.first { it.id == "system" }
+        val customNotes = KrillionFilterItem(id = "c", label = "Notes", rule = "notes,tasks")
+
+        assertTrue(ManagerFilterEngine.matches(sysinfo, installedInfo, updateRelease, installedFilter))
+        assertFalse(ManagerFilterEngine.matches(notes, null, null, installedFilter))
+        assertTrue(ManagerFilterEngine.matches(sysinfo, installedInfo, updateRelease, updatesFilter))
+        assertFalse(ManagerFilterEngine.matches(notes, installedInfo, null, updatesFilter))
+        assertTrue(ManagerFilterEngine.matches(sysinfo, null, null, systemFilter))
+        assertFalse(ManagerFilterEngine.matches(notes, null, null, systemFilter))
+        assertTrue(ManagerFilterEngine.matches(notes, null, null, customNotes))
+        assertFalse(ManagerFilterEngine.matches(sysinfo, null, null, customNotes))
     }
 }

@@ -5,7 +5,9 @@ import com.krillion.calendar.model.CalendarDatabase
 import com.krillion.calendar.model.CalendarEvent
 import com.krillion.calendar.model.CalendarJsonCodec
 import com.krillion.calendar.model.IcsCodec
+import com.krillion.calendar.model.defaultCalendarCategories
 import com.krillion.core.common.AtomicFileStore
+import com.krillion.core.common.KrillionFilterMutations
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +61,36 @@ class CalendarRepository(context: Context) {
         }
     }
 
+    suspend fun createFilter(label: String, rule: String) {
+        mutate { db ->
+            db.copy(filters = KrillionFilterMutations.addFilter(db.filters, label, rule))
+        }
+    }
+
+    suspend fun updateFilter(id: String, newLabel: String, newRule: String) {
+        mutate { db ->
+            db.copy(filters = KrillionFilterMutations.updateFilter(db.filters, id, newLabel, newRule))
+        }
+    }
+
+    suspend fun deleteFilter(id: String) {
+        mutate { db ->
+            db.copy(filters = KrillionFilterMutations.deleteFilter(db.filters, id))
+        }
+    }
+
+    suspend fun moveFilter(id: String, delta: Int) {
+        mutate { db ->
+            db.copy(filters = KrillionFilterMutations.moveFilter(db.filters, id, delta))
+        }
+    }
+
+    suspend fun resetDefaultFilters() {
+        mutate { db ->
+            db.copy(filters = defaultCalendarCategories())
+        }
+    }
+
     suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
         mutex.withLock { CalendarJsonCodec.encode(_database.value) }
     }
@@ -67,7 +99,8 @@ class CalendarRepository(context: Context) {
         val decoded = CalendarJsonCodec.decode(rawJson)
         mutate { current ->
             val merged = (current.events + decoded.events).distinctBy { it.id }
-            current.copy(events = merged)
+            val mergedFilters = (current.filters + decoded.filters).distinctBy { it.id }
+            current.copy(events = merged, filters = mergedFilters)
         }
         true
     }.getOrDefault(false)

@@ -63,6 +63,7 @@ class ClockEngineTest {
     @Test
     fun roundTripsDatabaseThroughClockJsonCodec() {
         val db = ClockDatabase(
+            use24HourFormat = false,
             alarms = listOf(
                 AlarmItem(id = "a1", hour = 6, minute = 45, label = "Wake up", repeatDays = setOf(1, 3, 5)),
             ),
@@ -72,9 +73,34 @@ class ClockEngineTest {
         )
         val encoded = ClockJsonCodec.encode(db)
         val decoded = ClockJsonCodec.decode(encoded)
+        assertEquals(false, decoded.use24HourFormat)
         assertEquals(1, decoded.alarms.size)
         assertEquals(setOf(1, 3, 5), decoded.alarms.first().repeatDays)
         assertEquals("America/Sao_Paulo", decoded.worldClocks.first().zoneId)
+        assertTrue(decoded.alarmGroups.isNotEmpty())
+        assertTrue(decoded.intervalPresets.isNotEmpty())
         assertNotNull(ClockEngine.formatWorldClockSummary("America/Sao_Paulo"))
+        assertTrue(ClockEngine.formatWorldClockSummary("UTC", use24HourFormat = false).first.contains("M"))
+
+        val (expr, ans) = ClockEngine.generateMathChallenge(12345L)
+        assertTrue(expr.contains("x") && expr.contains("+"))
+        assertTrue(ans > 0)
+
+        val cycles = ClockEngine.calculateSleepCycles(7, 0)
+        assertEquals(3, cycles.size)
+        assertEquals(Triple(6, 21, 45), cycles[0])
+    }
+
+    @Test
+    fun exportsStopwatchLapsToCsvInChronologicalOrder() {
+        val laps = listOf(
+            StopwatchLap(index = 2, lapMillis = 1500L, totalMillis = 3500L),
+            StopwatchLap(index = 1, lapMillis = 2000L, totalMillis = 2000L),
+        )
+        val csv = ClockEngine.exportLapsToCsv(totalMillis = 3500L, laps = laps)
+        val lines = csv.trim().lines()
+        assertEquals("lap,split_ms,split_formatted,total_ms,total_formatted", lines[0])
+        assertTrue(lines[1].startsWith("1,2000,"))
+        assertTrue(lines[2].startsWith("2,1500,"))
     }
 }

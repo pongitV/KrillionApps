@@ -1,5 +1,6 @@
 package com.krillion.calendar.model
 
+import com.krillion.core.common.KrillionFilterItem
 import java.util.UUID
 
 /**
@@ -14,7 +15,7 @@ enum class EventRecurrence {
 }
 
 /**
- * Evento de calendário 100% local e offline.
+ * Evento de calendário local e offline.
  */
 data class CalendarEvent(
     val id: String = UUID.randomUUID().toString(),
@@ -26,14 +27,28 @@ data class CalendarEvent(
     val endMinute: Int = 10 * 60,
     val allDay: Boolean = false,
     val recurrence: EventRecurrence = EventRecurrence.NONE,
+    val categoryId: String = "personal",
+    val reminderMinutesBefore: Int? = null,
     val colorIndex: Int = 0,
+    val timeZoneId: String = "",
     val createdAt: Long = System.currentTimeMillis(),
 )
 
 /**
- * Banco local de eventos do Krillion Calendar.
+ * Categorias editáveis padrão do Krillion Calendar.
+ */
+fun defaultCalendarCategories(): List<KrillionFilterItem> = listOf(
+    KrillionFilterItem(id = "personal", label = "Personal", rule = "0"),
+    KrillionFilterItem(id = "work", label = "Work", rule = "1"),
+    KrillionFilterItem(id = "health", label = "Health", rule = "2"),
+    KrillionFilterItem(id = "birthdays", label = "Birthdays", rule = "3"),
+)
+
+/**
+ * Banco local de eventos e categorias editáveis do Krillion Calendar.
  */
 data class CalendarDatabase(
-    val schemaVersion: Int = 1,
+    val schemaVersion: Int = 2,
     val events: List<CalendarEvent> = emptyList(),
+    val filters: List<KrillionFilterItem> = defaultCalendarCategories(),
 )

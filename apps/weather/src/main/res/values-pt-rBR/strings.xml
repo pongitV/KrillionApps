@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Clima</string>
+
+    <string name="tab_forecast">Previsão</string>
+    <string name="tab_locations">Locais</string>
+    <string name="tab_layout">Layout</string>
+
+    <string name="cd_refresh">Atualizar previsão</string>
+    <string name="btn_add_city">Buscar cidade</string>
+    <string name="btn_add_coords">Coordenadas</string>
+    <string name="btn_reset_blocks">Restaurar blocos</string>
+    <string name="btn_export_backup">Exportar backup JSON</string>
+    <string name="btn_import_backup">Restaurar backup JSON</string>
+    <string name="btn_toggle_fav">Favorito</string>
+
+    <string name="weather_filter_rule_hint">tag:fav, rain:true, uv:&gt;6, aqi:&gt;80, temp:&gt;30</string>
+    <string name="msg_forecast_updated">Previsão atualizada para %1$s</string>
+    <string name="msg_forecast_failed">Falha ao buscar previsão: %1$s</string>
+    <string name="msg_backup_saved">Backup do Clima salvo</string>
+    <string name="msg_backup_restored">Backup do Clima restaurado</string>
+    <string name="msg_backup_invalid">Arquivo de backup inválido</string>
+
+    <string name="no_forecast_title">Sem previsão em cache</string>
+    <string name="no_forecast_sub">Toque em Atualizar para consultar o Open-Meteo em %1$s.</string>
+    <string name="btn_fetch_now">Buscar previsão</string>
+
+    <string name="label_feels_like">Sensação de %1$s</string>
+    <string name="label_high_low">Máx %1$s • Mín %2$s</string>
+    <string name="label_humidity">Umidade</string>
+    <string name="label_clouds">Nebulosidade</string>
+    <string name="label_rain_chance">Chance de chuva</string>
+
+    <string name="block_hourly">Próximas 24 Horas</string>
+    <string name="block_daily">Previsão 7 Dias</string>
+    <string name="block_air_quality">Qualidade do Ar e Pólen</string>
+    <string name="block_uv_solar">Índice UV e Efemérides Solares</string>
+    <string name="block_wind_pressure">Vento e Pressão Atmosférica</string>
+    <string name="block_comfort_dew">Ponto de Orvalho e Conforto</string>
+    <string name="block_moon_phase">Fase Lunar</string>
+
+    <string name="label_eu_aqi">IQA Europa</string>
+    <string name="label_us_aqi">IQA EUA</string>
+    <string name="label_pollen">Pólen (Gramíneas / Bétula / Ambrósia)</string>
+    <string name="label_uv_now">UV atual</string>
+    <string name="label_sunrise_sunset">Nascer / Pôr do sol</string>
+    <string name="label_golden_hour">Hora dourada</string>
+    <string name="label_blue_hour">Hora azul</string>
+    <string name="label_wind_speed">Vento</string>
+    <string name="label_wind_gusts">Rajadas</string>
+    <string name="label_pressure">Pressão em superfície</string>
+    <string name="label_dew_point">Ponto de orvalho</string>
+    <string name="label_comfort">Conforto</string>
+    <string name="label_moon_illum">Iluminação</string>
+    <string name="label_moon_age">Idade lunar</string>
+    <string name="moon_age_days">%.1f dias</string>
+
+    <string name="wmo_clear">Céu limpo</string>
+    <string name="wmo_partly_cloudy">Parcialmente nublado</string>
+    <string name="wmo_overcast">Encoberto</string>
+    <string name="wmo_fog">Neblina</string>
+    <string name="wmo_drizzle">Garoa</string>
+    <string name="wmo_rain">Chuva</string>
+    <string name="wmo_snow">Neve</string>
+    <string name="wmo_showers">Pancadas de chuva</string>
+    <string name="wmo_snow_showers">Pancadas de neve</string>
+    <string name="wmo_thunderstorm">Tempestade</string>
+    <string name="wmo_cloudy">Nublado</string>
+
+    <string name="aqi_good">Boa</string>
+    <string name="aqi_fair">Razoável</string>
+    <string name="aqi_moderate">Moderada</string>
+    <string name="aqi_poor">Ruim</string>
+    <string name="aqi_very_poor">Muito ruim</string>
+
+    <string name="comfort_dry">Seco</string>
+    <string name="comfort_comfortable">Confortável</string>
+    <string name="comfort_humid">Úmido</string>
+    <string name="comfort_oppressive">Abafado</string>
+
+    <string name="moon_new_moon">Lua Nova</string>
+    <string name="moon_waxing_crescent">Crescente</string>
+    <string name="moon_first_quarter">Quarto Crescente</string>
+    <string name="moon_waxing_gibbous">Gibosa Crescente</string>
+    <string name="moon_full_moon">Lua Cheia</string>
+    <string name="moon_waning_gibbous">Gibosa Minguante</string>
+    <string name="moon_last_quarter">Quarto Minguante</string>
+    <string name="moon_waning_crescent">Minguante</string>
+
+    <string name="dialog_search_city_title">Buscar Cidades no Open-Meteo</string>
+    <string name="hint_city_name">Nome da cidade ou região</string>
+    <string name="btn_search">Buscar</string>
+    <string name="dialog_coords_title">Adicionar Coordenadas</string>
+    <string name="hint_location_label">Nome de exibição</string>
+    <string name="hint_lat">Latitude (ex.: -23.5505)</string>
+    <string name="hint_lon">Longitude (ex.: -46.6333)</string>
+    <string name="hint_tags_csv">Tags (separadas por vírgula, ex.: fav,casa)</string>
+    <string name="dialog_edit_tags_title">Tags do Local</string>
+
+    <string name="section_dashboard_blocks">Blocos Modulares da Tela Inicial</string>
+    <string name="section_units">Unidades de Medida</string>
+    <string name="section_backup">Backup e Restauração</string>
+    <string name="unit_temp">Temperatura</string>
+    <string name="unit_wind">Velocidade do vento</string>
+    <string name="unit_pressure">Pressão</string>
+
+    <string name="pref_privacy_sub">Open-Meteo FOSS • Consultas apenas sob demanda</string>
+    <string name="alert_uv_extreme">UV Alto (%1$s)</string>
+    <string name="alert_wind_high">Vento Forte (%1$s)</string>
+    <string name="alert_rain_heavy">Alerta de Chuva (%1$s)</string>
+    <string name="alert_freeze">Alerta de Geada (%1$s)</string>
+    <string name="alert_heat">Alerta de Calor (%1$s)</string>
+    <string name="alert_aqi_poor">Qualidade do Ar Ruim (%1$s)</string>
+    <string name="widget_weather_desc">Temperatura e condição atual do cache local</string>
+    <string name="widget_weather_no_data">Abra o app para atualizar</string>
+</resources>

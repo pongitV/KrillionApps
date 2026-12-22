@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">App Freezer</string>
+
+    <string name="tab_apps">Apps</string>
+    <string name="tab_groups">Groups</string>
+    <string name="tab_automation">Policy</string>
+
+    <string name="cd_refresh">Refresh app list</string>
+    <string name="hint_search_apps">Filter %1$d installed apps…</string>
+    <string name="freezer_filter_rule_hint">group:social, state:frozen, type:user</string>
+
+    <string name="mode_disable">Disable</string>
+    <string name="mode_suspend">Suspend</string>
+    <string name="mode_hide">Hide</string>
+    <string name="active_mode_label">Mode: %1$s</string>
+
+    <string name="status_frozen">Frozen</string>
+    <string name="status_active">Active</string>
+    <string name="badge_whitelisted">Protected</string>
+    <string name="badge_system">System</string>
+    <string name="badge_user">User</string>
+
+    <string name="btn_freeze">Freeze</string>
+    <string name="btn_unfreeze">Unfreeze</string>
+    <string name="btn_freeze_group">Freeze group</string>
+    <string name="btn_unfreeze_group">Unfreeze group</string>
+    <string name="btn_unfreeze_launch">Unfreeze &amp; Launch</string>
+    <string name="btn_copy_cmd">Copy command</string>
+    <string name="btn_export_script">Export .sh script</string>
+    <string name="btn_toggle_whitelist">Protected whitelist</string>
+    <string name="btn_export_backup">Export JSON backup</string>
+    <string name="btn_import_backup">Restore JSON backup</string>
+    <string name="btn_remove">Remove</string>
+
+    <string name="group_summary">%1$d apps • %2$d frozen</string>
+    <string name="section_groups">Freeze Tag Groups</string>
+    <string name="section_freeze_mode">Restriction Mechanism</string>
+    <string name="section_auto_policy">Auto-Freeze Policy</string>
+    <string name="section_whitelist">Protected Whitelist (%1$d)</string>
+    <string name="section_backup">Backup &amp; Restore</string>
+
+    <string name="policy_screen_off">Auto-freeze tagged apps when screen turns off</string>
+    <string name="policy_skip_charging">Skip auto-freeze while charging</string>
+    <string name="policy_skip_foreground">Skip currently active foreground app</string>
+    <string name="policy_delay">Screen-off delay (minutes)</string>
+
+    <string name="dialog_script_title">Freeze / Unfreeze Script</string>
+    <string name="dialog_script_sub">Root binary was not detected; copy or export this script for Shizuku/ADB shell.</string>
+    <string name="dialog_app_groups">Assign Freeze Groups</string>
+
+    <string name="msg_copied">Copied to clipboard</string>
+    <string name="msg_protected_skip">Package is in protected whitelist</string>
+    <string name="msg_root_ok">Action completed via root shell</string>
+    <string name="msg_root_fail">Shell failed: %1$s</string>
+    <string name="msg_backup_saved">Backup saved</string>
+    <string name="msg_backup_restored">Backup restored</string>
+    <string name="msg_backup_invalid">Invalid backup file</string>
+
+    <string name="pref_privacy_sub">Offline • Local rules and shell commands, zero network permissions</string>
+    <string name="btn_pin_shortcut">Pin shortcut</string>
+    <string name="msg_shortcut_pinned">Shortcut requested</string>
+    <string name="msg_shortcut_unsupported">Launcher does not support pinned shortcuts</string>
+</resources>

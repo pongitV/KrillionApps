@@ -60,6 +60,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.AlertDialog
@@ -125,6 +126,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.krillion.core.common.KrillionShareHelper
+import com.krillion.core.designsystem.R as DesignR
+import com.krillion.core.designsystem.components.KrillionActionInputBar
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.notes.R
@@ -134,8 +138,10 @@ import com.krillion.notes.model.DrawingStroke
 import com.krillion.notes.model.DrawingTool
 import com.krillion.notes.model.NoteFolder
 import com.krillion.notes.model.NoteItem
+import com.krillion.notes.model.NoteLinkEngine
 import com.krillion.notes.model.NoteMarkdownExporter
 import com.krillion.notes.model.NotePinHasher
+import com.krillion.notes.model.NoteTemplateItem
 import com.krillion.notes.model.NoteTint
 import com.krillion.notes.model.PageTemplate
 import kotlinx.coroutines.Dispatchers
@@ -155,10 +161,15 @@ fun NoteEditorScreen(
     initialNote: NoteItem,
     initialMode: EditorMode,
     folders: List<NoteFolder>,
+    allNotes: List<NoteItem>,
+    templates: List<NoteTemplateItem>,
     availableFilters: List<String>,
     onCopyAttachment: suspend (android.net.Uri) -> String?,
     onAutoSave: suspend (NoteItem) -> Unit,
     onDuplicate: (NoteItem) -> Unit,
+    onUpsertTemplate: (NoteTemplateItem) -> Unit,
+    onDeleteTemplate: (String) -> Unit,
+    onOpenLinkedNote: (String) -> Unit,
     onMoveToTrash: (String) -> Unit,
     onBack: (NoteItem) -> Unit,
 ) {
@@ -189,6 +200,8 @@ fun NoteEditorScreen(
     var showFolderDialog by remember { mutableStateOf(false) }
     var showLockDialog by remember { mutableStateOf(false) }
     var showTrashConfirmDialog by remember { mutableStateOf(false) }
+    var showTocDialog by remember { mutableStateOf(false) }
+    var showTemplatesDialog by remember { mutableStateOf(false) }
     var viewingImagePath by remember { mutableStateOf<String?>(null) }
 
     fun showFeedback(msg: String) {
@@ -388,6 +401,22 @@ fun NoteEditorScreen(
                                 onDismissRequest = { showMoreMenu = false },
                             ) {
                                 DropdownMenuItem(
+                                    text = { Text(appString(R.string.menu_templates)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Add, null) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        showTemplatesDialog = true
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(appString(R.string.menu_toc)) },
+                                    leadingIcon = { Icon(Icons.Outlined.FormatListNumbered, null) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        showTocDialog = true
+                                    },
+                                )
+                                DropdownMenuItem(
                                     text = { Text(appString(R.string.menu_page_style)) },
                                     leadingIcon = { Icon(Icons.Outlined.Palette, null) },
                                     onClick = {
@@ -436,6 +465,20 @@ fun NoteEditorScreen(
                                     },
                                 )
                                 HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(appString(R.string.menu_share_note)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Share, null) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        val md = NoteMarkdownExporter.toMarkdown(draft)
+                                        KrillionShareHelper.sharePlainText(
+                                            context = context,
+                                            title = draft.title.ifBlank { appResources.getString(R.string.app_name) },
+                                            body = md,
+                                            chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
+                                        )
+                                    },
+                                )
                                 DropdownMenuItem(
                                     text = { Text(appString(R.string.menu_export_pdf)) },
                                     leadingIcon = { Icon(Icons.Outlined.PictureAsPdf, null) },
@@ -574,8 +617,13 @@ fun NoteEditorScreen(
                 val activeFolderName = remember(draft.folderId, folders) {
                     folders.find { it.id == draft.folderId }?.name
                 }
-                val wordCount = remember(draft.content) {
-                    draft.content.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
+                val stats = remember(draft.content, draft.checklist.size) {
+                    NoteLinkEngine.computeStats(draft.content, draft.checklist.size)
+                }
+                val headings = remember(draft.content) { NoteLinkEngine.extractHeadings(draft.content) }
+                val wikiLinks = remember(draft.content) { NoteLinkEngine.extractWikiLinks(draft.content) }
+                val backlinks = remember(draft.title, draft.id, allNotes) {
+                    NoteLinkEngine.findBacklinks(draft.title, allNotes, excludeNoteId = draft.id)
                 }
 
                 Column(
@@ -645,10 +693,12 @@ fun NoteEditorScreen(
                             )
                         }
                         Text(
-                            text = appString(R.string.editor_words_chars, wordCount, draft.content.length),
+                            text = appString(R.string.editor_stats_full, stats.words, stats.chars, stats.readingMinutes),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.align(Alignment.CenterVertically),
+                            modifier = Modifier
+                                .align(Alignment.CenterVertically)
+                                .clickable { if (headings.isNotEmpty()) showTocDialog = true },
                         )
                     }
 
@@ -800,6 +850,34 @@ fun NoteEditorScreen(
                         }
                     }
 
+                    if (wikiLinks.isNotEmpty() || backlinks.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = appString(R.string.section_links),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                wikiLinks.forEach { target ->
+                                    AssistChip(
+                                        onClick = { onOpenLinkedNote(target) },
+                                        label = { Text(appString(R.string.links_outgoing, target)) },
+                                    )
+                                }
+                                backlinks.forEach { source ->
+                                    val labelTitle = source.title.ifBlank { appString(R.string.note_untitled) }
+                                    AssistChip(
+                                        onClick = { onOpenLinkedNote(labelTitle) },
+                                        label = { Text(appString(R.string.links_backlink, labelTitle)) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(64.dp))
                 }
             }
@@ -863,6 +941,52 @@ fun NoteEditorScreen(
         AttachmentViewerDialog(
             path = viewingImagePath!!,
             onDismiss = { viewingImagePath = null },
+        )
+    }
+
+    if (showTocDialog) {
+        val headings = remember(draft.content) { NoteLinkEngine.extractHeadings(draft.content) }
+        AlertDialog(
+            onDismissRequest = { showTocDialog = false },
+            title = { Text(appString(R.string.dialog_toc_title)) },
+            text = {
+                if (headings.isEmpty()) {
+                    Text(appString(R.string.toc_empty))
+                } else {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        headings.forEach { (level, text) ->
+                            Text(
+                                text = "${"  ".repeat((level - 1).coerceAtLeast(0))}• $text",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showTocDialog = false }) {
+                    Text(appString(DesignR.string.krillion_btn_close))
+                }
+            },
+        )
+    }
+
+    if (showTemplatesDialog) {
+        TemplatesManagerDialog(
+            templates = templates,
+            onInsertTemplate = { tpl ->
+                val separator = if (bodyField.text.isBlank()) "" else "\n\n"
+                val nextText = bodyField.text + separator + tpl.body
+                updateBody(TextFieldValue(nextText, TextRange(nextText.length)))
+                editorMode = EditorMode.TEXT
+                showTemplatesDialog = false
+            },
+            onSaveTemplate = onUpsertTemplate,
+            onDeleteTemplate = onDeleteTemplate,
+            onDismiss = { showTemplatesDialog = false },
         )
     }
 
@@ -1336,26 +1460,16 @@ private fun TagsEditorDialog(
         title = { Text(appString(R.string.dialog_tags_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedTextField(
-                        value = input,
-                        onValueChange = { input = it },
-                        singleLine = true,
-                        placeholder = { Text(appString(R.string.dialog_tags_hint)) },
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(
-                        onClick = {
-                            onAddTag(input)
-                            input = ""
-                        },
-                    ) {
-                        Text(appString(R.string.btn_add))
-                    }
-                }
+                KrillionActionInputBar(
+                    value = input,
+                    onValueChange = { input = it },
+                    placeholder = appString(R.string.dialog_tags_hint),
+                    actionContentDescription = appString(R.string.btn_add),
+                    onSubmit = {
+                        onAddTag(input.trim())
+                        input = ""
+                    },
+                )
                 if (allOptions.isNotEmpty()) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1516,4 +1630,109 @@ private fun toggleLinePrefix(field: TextFieldValue, prefix: String): TextFieldVa
     }
     val delta = if (field.text.startsWith(prefix, lineStart)) -prefix.length else prefix.length
     return TextFieldValue(updated, TextRange((cursor + delta).coerceIn(0, updated.length)))
+}
+
+@Composable
+private fun TemplatesManagerDialog(
+    templates: List<NoteTemplateItem>,
+    onInsertTemplate: (NoteTemplateItem) -> Unit,
+    onSaveTemplate: (NoteTemplateItem) -> Unit,
+    onDeleteTemplate: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var editing by remember { mutableStateOf<NoteTemplateItem?>(null) }
+
+    if (editing != null) {
+        val target = editing!!
+        var name by remember(target) { mutableStateOf(target.name) }
+        var body by remember(target) { mutableStateOf(target.body) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text(appString(R.string.dialog_templates_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(appString(R.string.field_template_name)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = body,
+                        onValueChange = { body = it },
+                        label = { Text(appString(R.string.field_template_body)) },
+                        minLines = 3,
+                        maxLines = 6,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onSaveTemplate(target.copy(name = name.trim(), body = body))
+                        editing = null
+                    },
+                    enabled = name.isNotBlank(),
+                ) {
+                    Text(appString(R.string.btn_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editing = null }) {
+                    Text(appString(R.string.btn_cancel))
+                }
+            },
+        )
+        return
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(appString(R.string.dialog_templates_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (templates.isEmpty()) {
+                    Text(appString(R.string.templates_empty), style = MaterialTheme.typography.bodySmall)
+                } else {
+                    templates.forEach { tpl ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onInsertTemplate(tpl) },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(tpl.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                IconButton(onClick = { editing = tpl }) {
+                                    Icon(Icons.Outlined.Description, contentDescription = null)
+                                }
+                                IconButton(onClick = { onDeleteTemplate(tpl.id) }) {
+                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.btn_delete), tint = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                    }
+                }
+                TextButton(
+                    onClick = { editing = NoteTemplateItem(name = "", body = "## ") },
+                ) {
+                    Text(appString(R.string.btn_save_template))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(appString(DesignR.string.krillion_btn_close))
+            }
+        },
+    )
 }

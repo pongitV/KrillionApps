@@ -10,6 +10,8 @@
 
     <!-- Actions -->
     <string name="cd_refresh">Refresh</string>
+    <string name="cd_live_refresh">Toggle 2s live refresh</string>
+    <string name="metric_copied">Copied %1$s</string>
     <string name="btn_export_md">Export report (.md)</string>
     <string name="report_exported">Report saved</string>
     <string name="report_export_failed">Could not save report</string>
@@ -115,6 +117,7 @@
 
     <!-- Sensors Tab -->
     <string name="hint_search_sensors">Filter sensors (%1$d total)…</string>
+    <string name="sensor_filter_rule_hint">accel,gyro or wakeup:true or vendor:name</string>
     <string name="sensor_meta">%1$s • %2$.2f mA • max %3$.1f • %4$s</string>
     <string name="sensor_wakeup">Wake-up</string>
     <string name="sensor_non_wakeup">Non wake-up</string>
@@ -123,6 +126,31 @@
     <string name="empty_sensors_title">No matching sensors</string>
     <string name="empty_sensors_sub">Try clearing the filter or inspecting another device.</string>
 
+    <!-- Telemetry & Diagnostics -->
+    <string name="section_network_interfaces">Local Network Interfaces</string>
+    <string name="network_no_interfaces">No active local IP interfaces</string>
+    <string name="network_loopback_tag">Loopback</string>
+    <string name="network_up_tag">UP</string>
+    <string name="network_down_tag">DOWN</string>
+    <string name="chart_ram_title">Live RAM Usage</string>
+    <string name="chart_battery_temp_title">Battery Temperature History</string>
+    <string name="chart_cpu_freq_title">Average CPU Clock</string>
+    <string name="chart_samples_range">%1$d samples • min %2$s • max %3$s</string>
+    <string name="btn_display_test">Display &amp; Multi-Touch Test</string>
+    <string name="display_test_mode_colors">Colors</string>
+    <string name="display_test_mode_touch">Multi-Touch</string>
+    <string name="display_test_tap_hint">Tap anywhere to cycle color: %1$s</string>
+    <string name="display_test_touch_hint">Touch with multiple fingers (%1$d active)</string>
+
     <!-- Settings -->
     <string name="pref_privacy_sub">Offline • No network permissions</string>
+    <string name="section_benchmark">Local Benchmark</string>
+    <string name="btn_run_benchmark">Run Benchmark</string>
+    <string name="benchmark_running">Running benchmark...</string>
+    <string name="benchmark_result_fmt">CPU: %1$d pts (%2$d ms) • Write: %3$s MB/s • Read: %4$s MB/s</string>
+    <string name="section_wifi_analyzer">Wi-Fi Analyzer</string>
+    <string name="wifi_band_label">Band</string>
+    <string name="wifi_channel_label">Channel</string>
+    <string name="wifi_signal_label">Signal / Link</string>
+    <string name="wifi_unavailable">Wi-Fi details unavailable</string>
 </resources>

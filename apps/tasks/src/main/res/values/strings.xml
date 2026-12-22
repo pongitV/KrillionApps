@@ -48,6 +48,8 @@
     <string name="due_today">Today</string>
     <string name="due_tomorrow">Tomorrow</string>
     <string name="due_next_week">+7 days</string>
+    <string name="due_pick_date">Pick date…</string>
+    <string name="due_overdue">Overdue</string>
     <string name="btn_save">Save</string>
     <string name="btn_add">Add</string>
     <string name="btn_create">Create</string>
@@ -79,4 +81,29 @@
     <string name="backup_exported">Backup exported</string>
     <string name="backup_imported">Backup restored</string>
     <string name="backup_failed">Could not process backup file</string>
+
+    <!-- Editable Filters, Eisenhower Matrix, Pomodoro & Custom Recurrence -->
+    <string name="filter_rule_hint">due:today, priority:HIGH, #tag</string>
+    <string name="recurrence_custom_days">Every N days</string>
+    <string name="field_custom_days">Interval (days)</string>
+    <string name="cd_view_matrix">Eisenhower matrix view</string>
+    <string name="cd_view_list">List view</string>
+    <string name="matrix_title">Priority Matrix</string>
+    <string name="cd_focus_timer">Pomodoro focus timer</string>
+    <string name="dialog_focus_title">Focus Session</string>
+    <string name="focus_work">Focus (25m)</string>
+    <string name="focus_break">Break (5m)</string>
+    <string name="btn_start">Start</string>
+    <string name="btn_pause">Pause</string>
+    <string name="btn_finish_log">Log &amp; Finish</string>
+    <string name="focus_logged_badge">%1$dm focused</string>
+    <string name="msg_focus_logged">Focus session logged (+%1$d min)</string>
+    <string name="field_nlp_due_hint">Quick date (today, tomorrow, in 3 days, next friday)</string>
+    <string name="btn_apply_nlp_due">Apply</string>
+    <string name="pomodoro_stats_fmt">Focus: %1$d min across %2$d task(s)</string>
+    <string name="view_mode_list">List</string>
+    <string name="view_mode_kanban">Kanban</string>
+    <string name="kanban_backlog">Backlog</string>
+    <string name="kanban_focus">Focus</string>
+    <string name="kanban_done">Done</string>
 </resources>

@@ -26,6 +26,9 @@ import android.view.Display
 import android.view.WindowManager
 import android.webkit.WebView
 import java.io.File
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.NetworkInterface
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.abs
@@ -51,6 +54,7 @@ object SysInfoCollector {
             cameras = collectCameras(appContext),
             codecs = collectCodecs(),
             features = collectFeatures(appContext),
+            networkInterfaces = collectNetworkInterfaces(),
         )
     }
 
@@ -668,4 +672,36 @@ object SysInfoCollector {
             )
         }.sortedBy { it.name.lowercase() }
     }
+
+    private fun collectNetworkInterfaces(): List<NetworkInterfaceEntry> = runCatching {
+        val rawInterfaces = NetworkInterface.getNetworkInterfaces() ?: return emptyList()
+        val entries = mutableListOf<NetworkInterfaceEntry>()
+        while (rawInterfaces.hasMoreElements()) {
+            val iface = rawInterfaces.nextElement()
+            val ipv4 = mutableListOf<String>()
+            val ipv6 = mutableListOf<String>()
+            val addrs = iface.inetAddresses
+            while (addrs.hasMoreElements()) {
+                val addr = addrs.nextElement()
+                val text = addr.hostAddress?.substringBefore('%')?.trim().orEmpty()
+                if (text.isBlank()) continue
+                when (addr) {
+                    is Inet4Address -> ipv4 += text
+                    is Inet6Address -> ipv6 += text
+                }
+            }
+            val isUp = runCatching { iface.isUp }.getOrDefault(false)
+            val isLoopback = runCatching { iface.isLoopback }.getOrDefault(false)
+            if ((isUp || ipv4.isNotEmpty() || ipv6.isNotEmpty()) && (ipv4.isNotEmpty() || ipv6.isNotEmpty())) {
+                entries += NetworkInterfaceEntry(
+                    name = iface.name.orEmpty(),
+                    isUp = isUp,
+                    isLoopback = isLoopback,
+                    ipv4Addresses = ipv4,
+                    ipv6Addresses = ipv6,
+                )
+            }
+        }
+        entries.sortedWith(compareBy<NetworkInterfaceEntry> { it.isLoopback }.thenBy { it.name.lowercase() })
+    }.getOrDefault(emptyList())
 }

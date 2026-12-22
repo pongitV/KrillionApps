@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Krillion Email</string>
+    <string name="settings_subtitle">Cliente de e-mail IMAP/SMTP offline com bloqueio de pixels rastreadores, limpeza de URLs e backup JSON sem senhas</string>
+    <string name="tab_inbox">E-mails</string>
+    <string name="tab_accounts">Contas</string>
+    <string name="tab_privacy">Privacidade</string>
+
+    <string name="search_hint">Buscar remetente, destinatário, assunto ou corpo</string>
+    <string name="filter_all">Todos</string>
+    <string name="filter_rule_hint">Regras: state:unread, state:read, tag:starred, has_attach:true, trackers:true, from: ou palavra</string>
+
+    <string name="folder_inbox">Entrada</string>
+    <string name="folder_sent">Enviados</string>
+    <string name="folder_drafts">Rascunhos</string>
+    <string name="folder_archive">Arquivo</string>
+    <string name="folder_trash">Lixeira</string>
+
+    <string name="trackers_blocked_fmt">%1$d rastreadores bloqueados</string>
+    <string name="clean_badge">Sem rastreadores</string>
+    <string name="empty_mail_title">Nenhuma mensagem nesta pasta</string>
+    <string name="empty_mail_body">Adicione uma conta IMAP/SMTP, mude o filtro ou salve um rascunho.</string>
+
+    <string name="compose_title">Escrever E-mail</string>
+    <string name="from_account_label">Conta: %1$s</string>
+    <string name="no_account_local">Apenas Rascunho Local (sem conta SMTP)</string>
+    <string name="to_label">Para</string>
+    <string name="subject_label">Assunto</string>
+    <string name="body_label">Mensagem</string>
+    <string name="save_draft">Salvar rascunho</string>
+    <string name="send_email">Enviar</string>
+    <string name="draft_saved_msg">Rascunho salvo localmente</string>
+    <string name="mail_sent_msg">E-mail enviado</string>
+    <string name="mail_send_failed_fmt">Falha no envio: %1$s</string>
+
+    <string name="reply_btn">Responder</string>
+    <string name="archive_btn">Arquivar</string>
+    <string name="trash_btn">Lixeira</string>
+    <string name="delete_forever_btn">Apagar</string>
+    <string name="share_notes_btn">Compartilhar</string>
+    <string name="privacy_shield_banner_fmt">Escudo de Privacidade bloqueou %1$d pixels ou imagens remotas</string>
+    <string name="cleaned_links_title">Links Limpos (parâmetros de rastreio removidos)</string>
+
+    <string name="accounts_section">Contas IMAP / SMTP</string>
+    <string name="add_account_title">Adicionar Conta de E-mail</string>
+    <string name="preset_label">Provedor predefinido</string>
+    <string name="display_name_label">Nome de exibição</string>
+    <string name="email_address_label">Endereço de e-mail</string>
+    <string name="imap_host_label">Servidor IMAP</string>
+    <string name="imap_port_label">Porta IMAP</string>
+    <string name="smtp_host_label">Servidor SMTP</string>
+    <string name="smtp_port_label">Porta SMTP</string>
+    <string name="smtp_ssl_label">Usar SSL/TLS implícito (porta 465)</string>
+    <string name="username_label">Usuário</string>
+    <string name="password_label">Senha de aplicativo</string>
+    <string name="save_account">Salvar conta</string>
+    <string name="sync_now">Sincronizar INBOX</string>
+    <string name="sync_all">Sincronizar contas</string>
+    <string name="syncing_msg">Sincronizando...</string>
+    <string name="no_accounts_hint">Nenhuma conta IMAP/SMTP salva. Adicione acima ou use rascunhos localmente offline.</string>
+
+    <string name="privacy_controls_title">Controles do Escudo de Privacidade</string>
+    <string name="block_remote_images">Bloquear pixels rastreadores e imagens remotas</string>
+    <string name="strip_url_trackers">Remover UTM, fbclid e gclid dos links</string>
+    <string name="url_cleaner_title">Limpador de Links ao Vivo</string>
+    <string name="url_cleaner_hint">Cole uma URL com parâmetros de rastreamento</string>
+    <string name="cleaned_url_output">URL limpa: %1$s</string>
+
+    <string name="backup_export">Exportar Backup Seguro (Sem Senhas)</string>
+    <string name="backup_import">Restaurar Backup de E-mail (JSON)</string>
+    <string name="backup_saved_msg">Backup exportado com senhas removidas</string>
+    <string name="backup_restored_msg">Backup restaurado</string>
+    <string name="backup_invalid_msg">Arquivo JSON inválido</string>
+    <string name="btn_compose">Escrever</string>
+    <string name="all_accounts_label">Todas as contas</string>
+    <string name="attachments_section_label">Anexos</string>
+</resources>

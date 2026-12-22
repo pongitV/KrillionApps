@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="128" height="128">
+  <defs>
+    <clipPath id="squircle">
+      <rect x="18" y="18" width="72" height="72" rx="16" ry="16" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect x="18" y="18" width="72" height="72" fill="#000000" />
+    <g transform="translate(54, 54) scale(0.8) translate(-55.25, -55.25)">
+      <path d="M 35,31 L 47,31 Q 51,31 51,35 L 51,47 Q 51,51 47,51 L 35,51 Q 31,51 31,47 L 31,35 Q 31,31 35,31 Z" fill="#FF6D1A" />
+      <path d="M 61,31 L 73,31 Q 77,31 77,35 L 77,47 Q 77,51 73,51 L 61,51 Q 57,51 57,47 L 57,35 Q 57,31 61,31 Z" fill="#FF6D1A" />
+      <path d="M 35,57 L 47,57 Q 51,57 51,61 L 51,73 Q 51,77 47,77 L 35,77 Q 31,77 31,73 L 31,61 Q 31,57 35,57 Z" fill="#FF6D1A" />
+      <path d="M 67,54.5 L 79.5,67 L 67,79.5 L 54.5,67 Z M 67,62 A 5,5 0 1,0 67,72 A 5,5 0 1,0 67,62 Z" fill="#FF6D1A" fill-rule="evenodd" />
+    </g>
+
+    <g transform="translate(23, 85) rotate(45) scale(0.22) translate(-54, -88)">
+      <path d="M 42,53 C 42,44 43,41 37,37 C 32,33 30,30 29,25" fill="none" stroke="#FF6D1A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 66,53 C 66,44 65,41 71,37 C 76,33 78,30 79,25" fill="none" stroke="#FF6D1A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M -6,72 Q 54,32 114,72 L 114,116 L -6,116 Z" fill="#FF6D1A" />
+      <circle cx="39" cy="64.3" r="4.8" fill="#16110F" />
+      <circle cx="69" cy="64.3" r="4.8" fill="#16110F" />
+      <path d="M 47.5,73 L 47.5,82.5" stroke="#B33D04" stroke-width="3.0" stroke-linecap="round" />
+      <path d="M 60.5,73 L 60.5,82.5" stroke="#B33D04" stroke-width="3.0" stroke-linecap="round" />
+    </g>
+  </g>
+</svg>

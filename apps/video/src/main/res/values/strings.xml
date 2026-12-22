@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Video</string>
+
+    <string name="tab_videos">Videos</string>
+    <string name="tab_folders">Folders</string>
+
+    <string name="cd_refresh">Refresh videos</string>
+    <string name="btn_open_saf">Open video via SAF</string>
+    <string name="btn_grant_perm">Grant video access</string>
+    <string name="perm_title">Local video permission optional</string>
+    <string name="perm_sub">Allow scanning device video folders, or open any local file via SAF.</string>
+
+    <string name="hint_search_videos">Filter %1$d videos &amp; folders…</string>
+    <string name="video_filter_rule_hint">res:&gt;=1080, dur_min:&lt;2, dur_min:&gt;15, state:in_progress, tag:fav</string>
+
+    <string name="folder_videos_count">%1$d videos</string>
+    <string name="empty_videos_title">No matching videos</string>
+    <string name="empty_videos_sub">Adjust filters or open a video via SAF.</string>
+
+    <string name="btn_load_sub">Load .srt/.ass</string>
+    <string name="btn_aspect">Aspect: %1$s</string>
+    <string name="btn_lock_screen">Lock</string>
+    <string name="btn_unlock_screen">Unlock</string>
+    <string name="sub_delay_label">Sub delay: %1$+d ms</string>
+    <string name="sub_scale_label">Sub size</string>
+    <string name="gesture_seek_hud">Seek %1$+d s</string>
+    <string name="gesture_vol_hud">Volume %1$d%%</string>
+    <string name="gesture_dim_hud">Brightness %1$d%%</string>
+
+    <string name="pref_privacy_sub">Offline • Local hardware decode &amp; SRT/ASS subtitles, zero network</string>
+</resources>

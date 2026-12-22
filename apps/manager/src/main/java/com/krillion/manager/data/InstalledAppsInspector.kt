@@ -8,12 +8,16 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import com.krillion.manager.model.KrillionAppSpec
+import java.io.File
+import java.io.FileInputStream
+import java.security.MessageDigest
 
 data class InstalledAppInfo(
     val installed: Boolean,
     val versionName: String? = null,
     val versionCode: Long? = null,
     val isLaunchable: Boolean = false,
+    val sourceDir: String? = null,
 )
 
 object InstalledAppsInspector {
@@ -45,13 +49,31 @@ object InstalledAppsInspector {
         }
 
         val launchIntent = pm.getLaunchIntentForPackage(packageName)
+        val apkPath = packageInfo.applicationInfo?.publicSourceDir
+            ?: packageInfo.applicationInfo?.sourceDir
         return InstalledAppInfo(
             installed = true,
             versionName = packageInfo.versionName ?: "?",
             versionCode = versionCode,
             isLaunchable = launchIntent != null,
+            sourceDir = apkPath,
         )
     }
+
+    fun computeSha256(filePath: String): String? = runCatching {
+        val file = File(filePath)
+        if (!file.isFile || !file.canRead()) return@runCatching null
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(8192)
+        FileInputStream(file).use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) }
+    }.getOrNull()
 
     fun openApp(context: Context, packageName: String): Boolean {
         val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false

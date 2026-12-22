@@ -6,25 +6,30 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Offline notepad with Markdown, checklists, vector drawing, folders, and PIN lock.
+Offline note editor with Markdown, checklists, vector drawing, folders, and PIN lock.
 
 </div>
 
 - **Package:** `com.krillion.notes`
 - **Version:** `0.1.0`
-- **Permissions:** None (uses native Photo Picker and SAF)
-- **Backup / Export:** JSON backup via SAF, `.md` export, and **PDF (A4)**
+- **Permissions:** None (uses system Photo Picker and SAF)
+- **Backup / Export:** JSON backup via SAF, `.md`, and **PDF (A4)** export
 
 ## Features
-- **Complete editor:** Markdown with undo/redo, interactive checklists, freehand vector drawing, and page templates.
-- **Organization:** list-style folders with confirmed edit/delete, quick filters (`All`, `Pinned` + dropdown), tags, and Trash.
+- **Full Editor & Templates:** Markdown with preview, undo/redo, checklists, photo attachments, vector drawing canvas, word/reading-time stats, automatic table of contents (TOC), and custom templates.
+- **Organization, Wiki Links & Editable Filters:** editable folders, dropdown tag filters, floating search FAB, `[[Wiki Links]]` with backlinks, and Trash.
 - **Privacy:** salted SHA-256 PIN lock and zero telemetry.
-- **Interoperability:** receives text and lists via `ACTION_SEND` from Calculator, Clock, Tasks, System Info, and Calendar.
+- **Interoperability:** receives text and lists via `ACTION_SEND` from Calculator, Clock, Tasks, SysInfo, and Calendar.
 
-## Test and build
+## Ideal Benchmark & Roadmap
+- **Benchmark:** Obsidian + Saber + Standard Notes
+- **Already matched:** Markdown + preview + TOC, wikilinks and backlinks, vector drawing canvas, checklists, photo attachments, templates, PIN lock, trash, and PDF/MD/JSON export.
+- **Next ideal milestones:** wikilink graph view, full-text regex search with highlight, voice notes, and encrypted local vault sync (WebDAV/Syncthing).
+
+## Build & Test
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat :apps:notes:testDebugUnitTest :apps:notes:assembleDebug
-adb install -r "apps\notes\build\outputs\apk\debug\notes-debug.apk"
+adb install -r "apks\debug\krillion-notes-debug.apk"
 ```

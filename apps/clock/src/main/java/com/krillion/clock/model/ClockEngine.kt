@@ -103,10 +103,12 @@ object ClockEngine {
     fun formatWorldClockSummary(
         zoneId: String,
         now: ZonedDateTime = ZonedDateTime.now(),
+        use24HourFormat: Boolean = true,
     ): Pair<String, String> = runCatching {
         val zone = ZoneId.of(zoneId)
         val zoned = now.withZoneSameInstant(zone)
-        val time = zoned.format(DateTimeFormatter.ofPattern("HH:mm"))
+        val pattern = if (use24HourFormat) "HH:mm" else "hh:mm a"
+        val time = zoned.format(DateTimeFormatter.ofPattern(pattern))
         val offsetHours = zoned.offset.totalSeconds / 3600.0
         val offsetText = if (offsetHours == offsetHours.toInt().toDouble()) {
             val whole = offsetHours.toInt()
@@ -134,5 +136,62 @@ object ClockEngine {
                 "Laps (${laps.size})" to lapsText,
             ),
         )
+    }
+
+    // Exporta as voltas do cronômetro em CSV (RFC 4180) em ordem cronológica
+    fun exportLapsToCsv(
+        totalMillis: Long,
+        laps: List<StopwatchLap>,
+    ): String = buildString {
+        append("lap,split_ms,split_formatted,total_ms,total_formatted\n")
+        laps.sortedBy { it.index }.forEach { lap ->
+            append(lap.index)
+            append(',')
+            append(lap.lapMillis)
+            append(',')
+            append(formatStopwatchMillis(lap.lapMillis))
+            append(',')
+            append(lap.totalMillis)
+            append(',')
+            append(formatStopwatchMillis(lap.totalMillis))
+            append('\n')
+        }
+        if (laps.isEmpty() && totalMillis > 0L) {
+            append("0,")
+            append(totalMillis)
+            append(',')
+            append(formatStopwatchMillis(totalMillis))
+            append(',')
+            append(totalMillis)
+            append(',')
+            append(formatStopwatchMillis(totalMillis))
+            append('\n')
+        }
+    }
+
+    /**
+     * Gera desafio aritmético determinístico para confirmar desligamento de alarme.
+     */
+    fun generateMathChallenge(seed: Long): Pair<String, Int> {
+        val safeSeed = kotlin.math.abs(seed)
+        val a = ((safeSeed % 12L) + 6L).toInt()
+        val b = (((safeSeed / 7L) % 8L) + 3L).toInt()
+        val c = (((safeSeed / 17L) % 15L) + 4L).toInt()
+        val answer = a * b + c
+        return "$a x $b + $c" to answer
+    }
+
+    /**
+     * Calcula horários sugeridos para dormir visando acordar às [wakeHour]:[wakeMinute]
+     * considerando ciclos completos de 90 minutos + 15 minutos para adormecer.
+     */
+    fun calculateSleepCycles(wakeHour: Int, wakeMinute: Int, cyclesList: List<Int> = listOf(6, 5, 4)): List<Triple<Int, Int, Int>> {
+        val totalWakeMin = (wakeHour.coerceIn(0, 23) * 60 + wakeMinute.coerceIn(0, 59))
+        return cyclesList.map { cycles ->
+            val sleepDurationMin = cycles * 90 + 15
+            var bedtimeMin = (totalWakeMin - sleepDurationMin) % (24 * 60)
+            if (bedtimeMin < 0) bedtimeMin += 24 * 60
+            Triple(cycles, bedtimeMin / 60, bedtimeMin % 60)
+        }
     }
 }

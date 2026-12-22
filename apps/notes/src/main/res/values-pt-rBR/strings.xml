@@ -143,6 +143,7 @@
     <string name="msg_note_duplicated">Nota duplicada</string>
     <string name="msg_export_success">Exportado com sucesso</string>
     <string name="msg_export_error">Não foi possível exportar o arquivo</string>
+    <string name="menu_share_note">Compartilhar nota</string>
 
     <!-- Settings -->
     <string name="section_notes_prefs">Editor e Backup</string>
@@ -155,4 +156,26 @@
     <string name="msg_backup_restored">%1$d nota(s) importada(s)</string>
     <string name="msg_backup_invalid">Não foi possível ler o arquivo de backup</string>
     <string name="pref_privacy_sub">Offline • Armazenamento apenas local</string>
+
+    <!-- Wiki-links, Sumário (TOC), Modelos e Leitura -->
+    <string name="editor_stats_full">%1$d palavras • %2$d car. • %3$d min leitura</string>
+    <string name="menu_toc">Sumário (TOC)</string>
+    <string name="dialog_toc_title">Sumário da Nota</string>
+    <string name="toc_empty">Nenhum cabeçalho (#) encontrado nesta nota.</string>
+    <string name="menu_templates">Inserir modelo…</string>
+    <string name="dialog_templates_title">Modelos de Nota</string>
+    <string name="templates_empty">Nenhum modelo salvo.</string>
+    <string name="field_template_name">Nome do modelo</string>
+    <string name="field_template_body">Conteúdo Markdown</string>
+    <string name="btn_save_template">+ Novo modelo</string>
+    <string name="section_links">Links e Backlinks</string>
+    <string name="links_outgoing">Link: [[%1$s]]</string>
+    <string name="links_backlink">Backlink: %1$s</string>
+    <string name="search_regex_mode">Regex</string>
+    <string name="search_regex_invalid">Regex inválida</string>
+    <string name="search_matches_fmt">%1$d ocorrências</string>
+    <string name="cd_graph_view">Grafo de wikilinks</string>
+    <string name="graph_title">Grafo de Notas</string>
+    <string name="graph_summary_fmt">%1$d notas • %2$d links</string>
+    <string name="graph_empty">Nenhuma nota disponível para o grafo.</string>
 </resources>

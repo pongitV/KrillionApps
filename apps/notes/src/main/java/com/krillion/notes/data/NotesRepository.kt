@@ -11,6 +11,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.krillion.notes.model.NoteFolder
 import com.krillion.notes.model.NoteItem
 import com.krillion.notes.model.NoteSortOrder
+import com.krillion.notes.model.NoteTemplateItem
 import com.krillion.notes.model.NotesDatabase
 import com.krillion.notes.model.PageTemplate
 import kotlinx.coroutines.Dispatchers
@@ -270,6 +271,38 @@ class NotesRepository(context: Context) {
         }
     }
 
+    suspend fun moveFilter(name: String, delta: Int) {
+        updateDatabase { current ->
+            val idx = current.filters.indexOfFirst { it.equals(name, ignoreCase = true) }
+            if (idx == -1) return@updateDatabase current
+            val targetIdx = (idx + delta).coerceIn(0, current.filters.lastIndex)
+            if (idx == targetIdx) return@updateDatabase current
+            val mutable = current.filters.toMutableList()
+            val moved = mutable.removeAt(idx)
+            mutable.add(targetIdx, moved)
+            current.copy(filters = mutable)
+        }
+    }
+
+    suspend fun upsertTemplate(template: NoteTemplateItem) {
+        if (template.name.isBlank()) return
+        updateDatabase { current ->
+            val exists = current.templates.any { it.id == template.id }
+            val updated = if (exists) {
+                current.templates.map { if (it.id == template.id) template else it }
+            } else {
+                current.templates + template
+            }
+            current.copy(templates = updated)
+        }
+    }
+
+    suspend fun deleteTemplate(id: String) {
+        updateDatabase { current ->
+            current.copy(templates = current.templates.filterNot { it.id == id })
+        }
+    }
+
     suspend fun deleteFolder(folderId: String) {
         updateDatabase { current ->
             current.copy(
@@ -320,10 +353,12 @@ class NotesRepository(context: Context) {
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
                 .distinctBy { it.lowercase() }
+            val mergedTemplates = (current.templates + incoming.templates).distinctBy { it.id }
             NotesDatabase(
                 folders = mergedFolders.values.toList(),
                 notes = mergedNotes.values.toList(),
                 filters = mergedFilters,
+                templates = mergedTemplates,
             )
         }
         importedCount

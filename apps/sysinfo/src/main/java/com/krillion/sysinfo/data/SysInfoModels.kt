@@ -205,6 +205,26 @@ data class SensorEntry(
 )
 
 /**
+ * Endereços IP locais expostos por uma interface de rede sem gerar tráfego.
+ */
+data class NetworkInterfaceEntry(
+    val name: String,
+    val isUp: Boolean,
+    val isLoopback: Boolean,
+    val ipv4Addresses: List<String>,
+    val ipv6Addresses: List<String>,
+)
+
+/**
+ * Amostra instantânea usada para gráficos sparkline ao vivo no System Info.
+ */
+data class TelemetrySample(
+    val ramUsagePercent: Float,
+    val batteryTempCelsius: Float,
+    val avgCpuMhz: Float,
+)
+
+/**
  * Relatório completo local reunindo todos os snapshots sem qualquer envio externo.
  */
 data class SystemReport(
@@ -218,4 +238,5 @@ data class SystemReport(
     val cameras: List<CameraEntry> = emptyList(),
     val codecs: List<CodecSummary> = emptyList(),
     val features: List<FeatureFlagEntry> = emptyList(),
+    val networkInterfaces: List<NetworkInterfaceEntry> = emptyList(),
 )

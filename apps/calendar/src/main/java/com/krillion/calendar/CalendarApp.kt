@@ -21,10 +21,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -32,12 +35,20 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.FormatListNumbered
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ViewAgenda
+import androidx.compose.material.icons.outlined.ViewWeek
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -46,6 +57,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -54,6 +66,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,13 +86,22 @@ import androidx.compose.ui.unit.dp
 import com.krillion.calendar.model.CalendarDatabase
 import com.krillion.calendar.model.CalendarEngine
 import com.krillion.calendar.model.CalendarEvent
+import com.krillion.calendar.model.CalendarOccurrence
+import com.krillion.calendar.model.CalendarSearchEngine
 import com.krillion.calendar.model.EventRecurrence
+import com.krillion.calendar.model.TimelineGridEngine
+import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionBackupSection
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
+import com.krillion.core.designsystem.components.KrillionDropdownSelector
+import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
+import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTopAppBar
@@ -89,8 +111,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -101,11 +125,12 @@ enum class CalendarTab(
     val unselectedIcon: ImageVector,
 ) {
     MONTH(R.string.tab_month, Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
+    WEEK(R.string.tab_week, Icons.Rounded.ViewWeek, Icons.Outlined.ViewWeek),
     AGENDA(R.string.tab_agenda, Icons.Rounded.ViewAgenda, Icons.Outlined.ViewAgenda),
 }
 
 /**
- * Interface principal do Krillion Calendar com visão mensal, agenda futura, recorrência e .ics.
+ * Interface principal do Krillion Calendar com visão mensal, semanal, agenda, filtros e `.ics`.
  */
 @Composable
 fun CalendarApp(
@@ -119,10 +144,19 @@ fun CalendarApp(
     onChangeMonth: (YearMonth) -> Unit,
     selectedDate: LocalDate,
     onSelectDate: (LocalDate) -> Unit,
+    selectedCategoryId: String?,
+    onSelectCategoryId: (String?) -> Unit,
+    showWeekNumbers: Boolean,
+    onToggleWeekNumbers: () -> Unit,
     agendaQuery: String,
     onAgendaQueryChange: (String) -> Unit,
     onUpsertEvent: (CalendarEvent) -> Unit,
     onDeleteEvent: (String) -> Unit,
+    onCreateFilter: (String, String) -> Unit,
+    onUpdateFilter: (String, String, String) -> Unit,
+    onDeleteFilter: (String) -> Unit,
+    onMoveFilter: (String, Int) -> Unit,
+    onResetDefaultFilters: () -> Unit,
     onExportBackupJson: suspend () -> String,
     onImportBackupJson: suspend (String) -> Boolean,
     onExportIcs: suspend () -> String,
@@ -135,6 +169,11 @@ fun CalendarApp(
 
     var editingEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var pendingDeleteEvent by remember { mutableStateOf<CalendarEvent?>(null) }
+    var threeDayView by remember { mutableStateOf(false) }
+
+    val filteredEvents = remember(database.events, selectedCategoryId) {
+        CalendarEngine.filterByCategory(database.events, selectedCategoryId)
+    }
 
     fun showMessage(msg: String) {
         coroutineScope.launch {
@@ -229,6 +268,21 @@ fun CalendarApp(
                 onOpenSettings = { onShowSettingsScreen(true) },
                 onBackFromSettings = { onShowSettingsScreen(false) },
                 actions = {
+                    if (selectedTab == CalendarTab.MONTH) {
+                        IconButton(onClick = onToggleWeekNumbers) {
+                            Icon(
+                                imageVector = Icons.Outlined.FormatListNumbered,
+                                contentDescription = appString(R.string.cd_toggle_week_numbers),
+                                tint = if (showWeekNumbers) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        IconButton(onClick = { onSelectTab(CalendarTab.AGENDA) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = appString(R.string.search_agenda_hint),
+                            )
+                        }
+                    }
                     TextButton(
                         onClick = {
                             val today = LocalDate.now()
@@ -269,6 +323,7 @@ fun CalendarApp(
                         editingEvent = CalendarEvent(
                             title = "",
                             dateEpochDay = selectedDate.toEpochDay(),
+                            categoryId = selectedCategoryId ?: database.filters.firstOrNull()?.id ?: "personal",
                         )
                     },
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -312,42 +367,178 @@ fun CalendarApp(
                 .fillMaxSize()
                 .padding(innerPadding)
 
-            when (selectedTab) {
-                CalendarTab.MONTH -> MonthTab(
-                    events = database.events,
-                    visibleMonth = visibleMonth,
-                    selectedDate = selectedDate,
-                    onChangeMonth = onChangeMonth,
-                    onSelectDate = onSelectDate,
-                    onEditEvent = { editingEvent = it },
-                    onShareEvent = { event ->
-                        KrillionShareHelper.sharePlainText(
-                            context = context,
-                            title = event.title,
-                            body = CalendarEngine.toMarkdown(event, appResources.getString(R.string.all_day_label)),
-                            chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
-                        )
-                    },
-                    onRequestDelete = { pendingDeleteEvent = it },
-                    modifier = contentModifier,
+            Column(modifier = contentModifier) {
+                KrillionEditableFilterBar(
+                    filters = database.filters,
+                    selectedFilterId = selectedCategoryId,
+                    onSelectFilter = onSelectCategoryId,
+                    onCreateFilter = onCreateFilter,
+                    onUpdateFilter = onUpdateFilter,
+                    onDeleteFilter = onDeleteFilter,
+                    onMoveFilter = onMoveFilter,
+                    onResetDefaults = onResetDefaultFilters,
+                    allLabel = appString(R.string.filter_all_categories),
                 )
 
-                CalendarTab.AGENDA -> AgendaTab(
-                    events = database.events,
-                    query = agendaQuery,
-                    onQueryChange = onAgendaQueryChange,
-                    onEditEvent = { editingEvent = it },
-                    onShareEvent = { event ->
-                        KrillionShareHelper.sharePlainText(
-                            context = context,
-                            title = event.title,
-                            body = CalendarEngine.toMarkdown(event, appResources.getString(R.string.all_day_label)),
-                            chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
-                        )
-                    },
-                    onRequestDelete = { pendingDeleteEvent = it },
-                    modifier = contentModifier,
-                )
+                val tabModifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+
+                when (selectedTab) {
+                    CalendarTab.MONTH -> if (threeDayView) {
+                        Column(modifier = tabModifier) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = appString(R.string.view_three_day),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                TextButton(onClick = { threeDayView = false }) {
+                                    Text(appString(R.string.view_month))
+                                }
+                            }
+                            val blocks = remember(filteredEvents, selectedDate) {
+                                TimelineGridEngine.buildThreeDayBlocks(filteredEvents, selectedDate.toEpochDay())
+                            }
+                            val locale = Locale.getDefault()
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Spacer(modifier = Modifier.width(42.dp))
+                                (0..2).forEach { offset ->
+                                    val d = selectedDate.plusDays(offset.toLong())
+                                    Text(
+                                        text = "${d.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)} ${d.dayOfMonth}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (offset == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(start = 16.dp, end = 16.dp, bottom = 92.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                (6..22).forEach { hour ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.Top,
+                                    ) {
+                                        Text(
+                                            text = "%02d:00".format(hour),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.width(42.dp),
+                                        )
+                                        (0..2).forEach { offset ->
+                                            val matching = blocks.filter {
+                                                it.dayOffset == offset && (it.startMinute / 60) == hour
+                                            }
+                                            Surface(
+                                                modifier = Modifier.weight(1f).height(50.dp),
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = if (matching.isNotEmpty()) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                                                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+                                            ) {
+                                                Column(modifier = Modifier.padding(4.dp)) {
+                                                    matching.take(2).forEach { blk ->
+                                                        Text(
+                                                            text = blk.event.title,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            modifier = Modifier.clickable { editingEvent = blk.event },
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Column(modifier = tabModifier) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.End,
+                            ) {
+                                TextButton(onClick = { threeDayView = true }) {
+                                    Text(appString(R.string.view_three_day))
+                                }
+                            }
+                            MonthTab(
+                                events = filteredEvents,
+                                categories = database.filters,
+                                visibleMonth = visibleMonth,
+                                selectedDate = selectedDate,
+                                showWeekNumbers = showWeekNumbers,
+                                onChangeMonth = onChangeMonth,
+                                onSelectDate = onSelectDate,
+                                onEditEvent = { editingEvent = it },
+                                onShareEvent = { event ->
+                                    KrillionShareHelper.sharePlainText(
+                                        context = context,
+                                        title = event.title,
+                                        body = CalendarEngine.toMarkdown(event, appResources.getString(R.string.all_day_label)),
+                                        chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
+                                    )
+                                },
+                                onRequestDelete = { pendingDeleteEvent = it },
+                                modifier = Modifier.fillMaxWidth().weight(1f),
+                            )
+                        }
+                    }
+
+                    CalendarTab.WEEK -> WeekTab(
+                        events = filteredEvents,
+                        categories = database.filters,
+                        selectedDate = selectedDate,
+                        onSelectDate = onSelectDate,
+                        onEditEvent = { editingEvent = it },
+                        onShareEvent = { event ->
+                            KrillionShareHelper.sharePlainText(
+                                context = context,
+                                title = event.title,
+                                body = CalendarEngine.toMarkdown(event, appResources.getString(R.string.all_day_label)),
+                                chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
+                            )
+                        },
+                        onRequestDelete = { pendingDeleteEvent = it },
+                        modifier = tabModifier,
+                    )
+
+                    CalendarTab.AGENDA -> AgendaTab(
+                        events = filteredEvents,
+                        categories = database.filters,
+                        query = agendaQuery,
+                        onQueryChange = onAgendaQueryChange,
+                        onEditEvent = { editingEvent = it },
+                        onShareEvent = { event ->
+                            KrillionShareHelper.sharePlainText(
+                                context = context,
+                                title = event.title,
+                                body = CalendarEngine.toMarkdown(event, appResources.getString(R.string.all_day_label)),
+                                chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
+                            )
+                        },
+                        onRequestDelete = { pendingDeleteEvent = it },
+                        modifier = tabModifier,
+                    )
+                }
             }
         }
     }
@@ -355,6 +546,7 @@ fun CalendarApp(
     editingEvent?.let { event ->
         EventEditorDialog(
             initialEvent = event,
+            categories = database.filters,
             isNew = database.events.none { it.id == event.id },
             onDismiss = { editingEvent = null },
             onSave = { saved ->
@@ -380,8 +572,10 @@ fun CalendarApp(
 @Composable
 private fun MonthTab(
     events: List<CalendarEvent>,
+    categories: List<KrillionFilterItem>,
     visibleMonth: YearMonth,
     selectedDate: LocalDate,
+    showWeekNumbers: Boolean,
     onChangeMonth: (YearMonth) -> Unit,
     onSelectDate: (LocalDate) -> Unit,
     onEditEvent: (CalendarEvent) -> Unit,
@@ -394,6 +588,7 @@ private fun MonthTab(
     val today = remember { LocalDate.now() }
     val gridDates = remember(visibleMonth) { CalendarEngine.buildMonthGrid(visibleMonth) }
     val dayEvents = remember(events, selectedDate) { CalendarEngine.eventsForDate(events, selectedDate) }
+    val freeSlots = remember(dayEvents) { CalendarEngine.findFreeSlots(dayEvents) }
     val monthHeader = remember(visibleMonth, locale) {
         visibleMonth.month.getDisplayName(TextStyle.FULL, locale)
             .replaceFirstChar { it.uppercase(locale) } + " ${visibleMonth.year}"
@@ -443,6 +638,16 @@ private fun MonthTab(
 
         item {
             Row(modifier = Modifier.fillMaxWidth()) {
+                if (showWeekNumbers) {
+                    Text(
+                        text = appString(R.string.week_col_header),
+                        modifier = Modifier.width(28.dp),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
                 orderedWeekDays.forEach { dow ->
                     Text(
                         text = dow.getDisplayName(TextStyle.NARROW, locale),
@@ -459,7 +664,19 @@ private fun MonthTab(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 gridDates.chunked(7).forEach { week ->
-                    Row(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (showWeekNumbers) {
+                            Text(
+                                text = CalendarEngine.isoWeekNumber(week[3]).toString(),
+                                modifier = Modifier.width(28.dp),
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                         week.forEach { day ->
                             val inCurrentMonth = day.monthValue == visibleMonth.monthValue &&
                                 day.year == visibleMonth.year
@@ -526,7 +743,7 @@ private fun MonthTab(
 
         if (dayEvents.isEmpty()) {
             item {
-                Box(modifier = Modifier.height(180.dp)) {
+                Box(modifier = Modifier.height(150.dp)) {
                     KrillionEmptyState(
                         icon = Icons.Outlined.Event,
                         title = appString(R.string.empty_day_title),
@@ -536,12 +753,158 @@ private fun MonthTab(
             }
         } else {
             items(items = dayEvents, key = { it.id }) { event ->
+                val catLabel = categories.firstOrNull { it.id == event.categoryId }?.label
                 EventCard(
                     event = event,
                     dateBadge = null,
+                    categoryLabel = catLabel,
+                    countdownBadge = null,
                     onClick = { onEditEvent(event) },
                     onShare = { onShareEvent(event) },
                     onDelete = { onRequestDelete(event) },
+                )
+            }
+        }
+
+        item {
+            FreeSlotsCard(slots = freeSlots)
+        }
+    }
+}
+
+@Composable
+private fun WeekTab(
+    events: List<CalendarEvent>,
+    categories: List<KrillionFilterItem>,
+    selectedDate: LocalDate,
+    onSelectDate: (LocalDate) -> Unit,
+    onEditEvent: (CalendarEvent) -> Unit,
+    onShareEvent: (CalendarEvent) -> Unit,
+    onRequestDelete: (CalendarEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val locale = Locale.getDefault()
+    val weekDays = remember(selectedDate) { CalendarEngine.buildWeekDays(selectedDate) }
+    val dayEvents = remember(events, selectedDate) { CalendarEngine.eventsForDate(events, selectedDate) }
+    val freeSlots = remember(dayEvents) { CalendarEngine.findFreeSlots(dayEvents) }
+
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = { onSelectDate(selectedDate.minusWeeks(1)) }) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = appString(R.string.cd_prev_month))
+                }
+                Text(
+                    text = "${appString(R.string.week_col_header)} ${CalendarEngine.isoWeekNumber(selectedDate)} • ${selectedDate.year}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                IconButton(onClick = { onSelectDate(selectedDate.plusWeeks(1)) }) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = appString(R.string.cd_next_month))
+                }
+            }
+        }
+
+        item {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                weekDays.forEach { day ->
+                    val isSel = day == selectedDate
+                    val count = events.count { CalendarEngine.occursOnDate(it, day) }
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onSelectDate(day) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isSel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = day.dayOfMonth.toString(),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            )
+                            if (count > 0) {
+                                Text(
+                                    text = "$count",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isSel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (dayEvents.isEmpty()) {
+            item {
+                Box(modifier = Modifier.height(150.dp)) {
+                    KrillionEmptyState(
+                        icon = Icons.Outlined.Event,
+                        title = appString(R.string.empty_day_title),
+                        subtitle = appString(R.string.empty_day_sub),
+                    )
+                }
+            }
+        } else {
+            items(items = dayEvents, key = { it.id }) { event ->
+                val catLabel = categories.firstOrNull { it.id == event.categoryId }?.label
+                EventCard(
+                    event = event,
+                    dateBadge = null,
+                    categoryLabel = catLabel,
+                    countdownBadge = null,
+                    onClick = { onEditEvent(event) },
+                    onShare = { onShareEvent(event) },
+                    onDelete = { onRequestDelete(event) },
+                )
+            }
+        }
+
+        item {
+            FreeSlotsCard(slots = freeSlots)
+        }
+    }
+}
+
+@Composable
+private fun FreeSlotsCard(slots: List<Pair<Int, Int>>) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Outlined.Schedule, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Text(appString(R.string.section_free_slots), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            }
+            if (slots.isEmpty()) {
+                Text(appString(R.string.free_slots_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Text(
+                    text = slots.joinToString("  |  ") { (s, e) -> "${CalendarEngine.formatMinutes(s)} - ${CalendarEngine.formatMinutes(e)}" },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -551,6 +914,7 @@ private fun MonthTab(
 @Composable
 private fun AgendaTab(
     events: List<CalendarEvent>,
+    categories: List<KrillionFilterItem>,
     query: String,
     onQueryChange: (String) -> Unit,
     onEditEvent: (CalendarEvent) -> Unit,
@@ -559,22 +923,34 @@ private fun AgendaTab(
     modifier: Modifier = Modifier,
 ) {
     val today = remember { LocalDate.now() }
-    val occurrences = remember(events, query, today) {
-        CalendarEngine.upcomingAgenda(events, fromDate = today, daysAhead = 45, query = query)
+    val todayEpoch = remember(today) { today.toEpochDay() }
+    val occurrences = remember(events, query, today, todayEpoch) {
+        if (query.isNotBlank()) {
+            CalendarSearchEngine.searchAcrossRecurrences(
+                events = events,
+                query = query,
+                startEpochDay = todayEpoch,
+                windowDays = 180,
+                maxResults = 50,
+            ).map { hit ->
+                CalendarOccurrence(event = hit.event, date = LocalDate.ofEpochDay(hit.occurrenceEpochDay))
+            }
+        } else {
+            CalendarEngine.upcomingAgenda(events, fromDate = today, daysAhead = 45, query = "")
+        }
     }
 
-    Column(modifier = modifier) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            placeholder = { Text(appString(R.string.search_agenda_hint)) },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        )
+    var showSearchDialog by remember { mutableStateOf(false) }
 
-        if (occurrences.isEmpty()) {
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            KrillionActiveSearchChip(
+                query = query,
+                onOpenSearch = { showSearchDialog = true },
+                onClear = { onQueryChange("") },
+            )
+
+            if (occurrences.isEmpty()) {
             KrillionEmptyState(
                 icon = Icons.Outlined.Event,
                 title = appString(R.string.empty_agenda_title),
@@ -589,9 +965,18 @@ private fun AgendaTab(
                     items = occurrences,
                     key = { "${it.event.id}_${it.date.toEpochDay()}" },
                 ) { occ ->
+                    val delta = CalendarEngine.daysUntil(occ.date.toEpochDay(), todayEpoch).toInt()
+                    val countdown = when (delta) {
+                        0 -> appString(R.string.countdown_today)
+                        1 -> appString(R.string.countdown_tomorrow)
+                        else -> appString(R.string.countdown_in_days, delta)
+                    }
+                    val catLabel = categories.firstOrNull { it.id == occ.event.categoryId }?.label
                     EventCard(
                         event = occ.event,
                         dateBadge = occ.date.format(DateTimeFormatter.ISO_LOCAL_DATE),
+                        categoryLabel = catLabel,
+                        countdownBadge = countdown,
                         onClick = { onEditEvent(occ.event) },
                         onShare = { onShareEvent(occ.event) },
                         onDelete = { onRequestDelete(occ.event) },
@@ -599,6 +984,21 @@ private fun AgendaTab(
                 }
             }
         }
+        }
+        KrillionFloatingSearchFab(
+            hasActiveQuery = query.isNotBlank(),
+            onClick = { showSearchDialog = true },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
+        )
+    }
+
+    if (showSearchDialog) {
+        KrillionSearchDialog(
+            query = query,
+            onQueryChange = onQueryChange,
+            placeholder = appString(R.string.search_agenda_hint),
+            onDismiss = { showSearchDialog = false },
+        )
     }
 }
 
@@ -606,13 +1006,19 @@ private fun AgendaTab(
 private fun EventCard(
     event: CalendarEvent,
     dateBadge: String?,
+    categoryLabel: String?,
+    countdownBadge: String?,
     onClick: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val allDayText = appString(R.string.all_day_label)
-    val timeText = CalendarEngine.formatTimeRange(event, allDayText)
-    val header = if (dateBadge != null) "$dateBadge • $timeText" else timeText
+    val timeText = if (event.allDay || event.timeZoneId.isBlank()) {
+        CalendarEngine.formatTimeRange(event, allDayText)
+    } else {
+        "${TimelineGridEngine.formatTimeInZone(event.dateEpochDay, event.startMinute, event.timeZoneId)} - ${CalendarEngine.formatMinutes(event.endMinute)}"
+    }
+    val header = listOfNotNull(dateBadge, timeText, countdownBadge, categoryLabel).joinToString(" • ")
 
     Surface(
         modifier = Modifier
@@ -670,10 +1076,11 @@ private fun EventCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun EventEditorDialog(
     initialEvent: CalendarEvent,
+    categories: List<KrillionFilterItem>,
     isNew: Boolean,
     onDismiss: () -> Unit,
     onSave: (CalendarEvent) -> Unit,
@@ -681,10 +1088,15 @@ private fun EventEditorDialog(
     var title by remember { mutableStateOf(initialEvent.title) }
     var location by remember { mutableStateOf(initialEvent.location) }
     var description by remember { mutableStateOf(initialEvent.description) }
+    var dateEpochDay by remember { mutableStateOf(initialEvent.dateEpochDay) }
+    var showDatePicker by remember { mutableStateOf(false) }
     var allDay by remember { mutableStateOf(initialEvent.allDay) }
     var startText by remember { mutableStateOf(CalendarEngine.formatMinutes(initialEvent.startMinute)) }
     var endText by remember { mutableStateOf(CalendarEngine.formatMinutes(initialEvent.endMinute)) }
     var recurrence by remember { mutableStateOf(initialEvent.recurrence) }
+    var categoryId by remember { mutableStateOf(initialEvent.categoryId) }
+    var reminderMinutes by remember { mutableStateOf(initialEvent.reminderMinutesBefore) }
+    var timeZoneId by remember { mutableStateOf(initialEvent.timeZoneId) }
 
     fun parseMinutes(text: String, fallback: Int): Int {
         val parts = text.trim().split(":")
@@ -697,7 +1109,12 @@ private fun EventEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(appString(if (isNew) R.string.dialog_new_event else R.string.dialog_edit_event)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -720,6 +1137,16 @@ private fun EventEditorDialog(
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedButton(
+                    onClick = { showDatePicker = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Outlined.Event, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(
+                        text = "${appString(R.string.field_date)}: ${LocalDate.ofEpochDay(dateEpochDay).format(DateTimeFormatter.ISO_LOCAL_DATE)}",
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -751,8 +1178,10 @@ private fun EventEditorDialog(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    EventRecurrence.entries.forEach { rec ->
+                KrillionDropdownSelector(
+                    items = EventRecurrence.entries,
+                    selectedItem = recurrence,
+                    itemLabel = { rec ->
                         val res = when (rec) {
                             EventRecurrence.NONE -> R.string.recurrence_none
                             EventRecurrence.DAILY -> R.string.recurrence_daily
@@ -760,13 +1189,58 @@ private fun EventEditorDialog(
                             EventRecurrence.MONTHLY -> R.string.recurrence_monthly
                             EventRecurrence.YEARLY -> R.string.recurrence_yearly
                         }
-                        FilterChip(
-                            selected = recurrence == rec,
-                            onClick = { recurrence = rec },
-                            label = { Text(appString(res)) },
-                        )
-                    }
+                        appString(res)
+                    },
+                    onSelect = { recurrence = it },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (categories.isNotEmpty()) {
+                    Text(
+                        text = appString(R.string.field_category),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    val selectedCat = categories.firstOrNull { it.id == categoryId } ?: categories.first()
+                    KrillionDropdownSelector(
+                        items = categories,
+                        selectedItem = selectedCat,
+                        itemLabel = { it.label },
+                        onSelect = { categoryId = it.id },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
+                Text(
+                    text = appString(R.string.field_reminder),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                val reminderOptions = listOf<Int?>(null, 0, 10, 30, 60)
+                KrillionDropdownSelector(
+                    items = reminderOptions,
+                    selectedItem = reminderMinutes,
+                    itemLabel = { mins ->
+                        when (mins) {
+                            null -> appString(R.string.reminder_none)
+                            0 -> appString(R.string.reminder_at_time)
+                            else -> appString(R.string.reminder_min_before, mins)
+                        }
+                    },
+                    onSelect = { reminderMinutes = it },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = appString(R.string.field_timezone),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                val localTzLabel = appString(R.string.tz_local)
+                KrillionDropdownSelector(
+                    items = TimelineGridEngine.commonTimeZones,
+                    selectedItem = timeZoneId,
+                    itemLabel = { tz -> if (tz.isBlank()) localTzLabel else tz.replace('_', ' ') },
+                    onSelect = { timeZoneId = it },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         },
         confirmButton = {
@@ -780,10 +1254,14 @@ private fun EventEditorDialog(
                             title = title.trim(),
                             location = location.trim(),
                             description = description.trim(),
+                            dateEpochDay = dateEpochDay,
                             allDay = allDay,
                             startMinute = startMin,
                             endMinute = endMin,
                             recurrence = recurrence,
+                            categoryId = categoryId,
+                            reminderMinutesBefore = reminderMinutes,
+                            timeZoneId = timeZoneId,
                         ),
                     )
                 },
@@ -798,4 +1276,35 @@ private fun EventEditorDialog(
             }
         },
     )
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = LocalDate.ofEpochDay(dateEpochDay)
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            dateEpochDay = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
+                        }
+                        showDatePicker = false
+                    },
+                ) {
+                    Text(appString(R.string.btn_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(appString(DesignR.string.krillion_btn_cancel))
+                }
+            },
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
 }

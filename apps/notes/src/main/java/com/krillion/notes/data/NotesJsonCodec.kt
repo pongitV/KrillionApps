@@ -6,10 +6,12 @@ import com.krillion.notes.model.DrawingStroke
 import com.krillion.notes.model.DrawingTool
 import com.krillion.notes.model.NoteFolder
 import com.krillion.notes.model.NoteItem
+import com.krillion.notes.model.NoteTemplateItem
 import com.krillion.notes.model.NoteTint
 import com.krillion.notes.model.NotesDatabase
 import com.krillion.notes.model.PageTemplate
 import com.krillion.notes.model.StrokePoint
+import com.krillion.notes.model.defaultNoteTemplates
 
 /**
  * Pure-Kotlin JSON codec for [NotesDatabase] with zero Android dependencies so persistence
@@ -30,6 +32,15 @@ object NotesJsonCodec {
         }
         append("],\"filters\":")
         KrillionJson.appendStringList(this, db.filters)
+        append(",\"templates\":[")
+        db.templates.forEachIndexed { idx, tpl ->
+            if (idx > 0) append(',')
+            append("{\"id\":"); appendQuoted(this, tpl.id)
+            append(",\"name\":"); appendQuoted(this, tpl.name)
+            append(",\"body\":"); appendQuoted(this, tpl.body)
+            append('}')
+        }
+        append(']')
         append('}')
     }
 
@@ -60,7 +71,22 @@ object NotesJsonCodec {
 
         val filters = filtersRaw.mapNotNull { it as? String }
 
-        return NotesDatabase(folders = folders, notes = notes, filters = filters)
+        val templates = if (parsed.containsKey("templates")) {
+            (parsed["templates"] as? List<*>)?.mapNotNull { entry ->
+                val obj = entry as? Map<*, *> ?: return@mapNotNull null
+                val id = obj["id"] as? String ?: return@mapNotNull null
+                val name = (obj["name"] as? String)?.trim()?.takeIf(String::isNotEmpty) ?: return@mapNotNull null
+                NoteTemplateItem(
+                    id = id,
+                    name = name,
+                    body = obj["body"] as? String ?: "",
+                )
+            } ?: emptyList()
+        } else {
+            defaultNoteTemplates()
+        }
+
+        return NotesDatabase(folders = folders, notes = notes, filters = filters, templates = templates)
     }
 
     private fun encodeFolder(sb: StringBuilder, folder: NoteFolder) {

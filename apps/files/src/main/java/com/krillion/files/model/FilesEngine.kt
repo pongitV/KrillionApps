@@ -1,0 +1,155 @@
+package com.krillion.files.model
+
+import com.krillion.core.common.KrillionFilterItem
+import java.io.InputStream
+import java.security.MessageDigest
+import java.util.Locale
+
+/**
+ * Motor puro de classificação, ordenação, filtragem customizável, renomeação em lote,
+ * detecção de duplicados e cálculo SHA-256 de arquivos.
+ */
+object FilesEngine {
+    private val textExtensions = setOf(
+        "txt", "md", "markdown", "json", "xml", "kt", "kts", "java", "py", "js", "ts",
+        "html", "css", "csv", "log", "yaml", "yml", "properties", "toml", "ini", "sh",
+    )
+    private val imageExtensions = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "svg")
+    private val audioExtensions = setOf("mp3", "flac", "ogg", "opus", "wav", "m4a", "aac")
+    private val videoExtensions = setOf("mp4", "mkv", "webm", "avi", "mov")
+    private val archiveExtensions = setOf("zip", "jar", "apk")
+
+    fun classifyKind(name: String, isDirectory: Boolean): FileKind {
+        if (isDirectory) return FileKind.DIRECTORY
+        val ext = name.substringAfterLast('.', "").lowercase()
+        return when (ext) {
+            "apk" -> FileKind.APK
+            "pdf" -> FileKind.PDF
+            in textExtensions -> FileKind.TEXT
+            in imageExtensions -> FileKind.IMAGE
+            in audioExtensions -> FileKind.AUDIO
+            in videoExtensions -> FileKind.VIDEO
+            in archiveExtensions -> FileKind.ARCHIVE
+            else -> FileKind.OTHER
+        }
+    }
+
+    fun isTextPreviewable(name: String): Boolean {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        return ext in textExtensions
+    }
+
+    fun isZipArchive(name: String): Boolean = name.lowercase().endsWith(".zip")
+
+    fun isEncryptedKrillionFile(name: String): Boolean = name.lowercase().endsWith(".kenc")
+
+    /**
+     * Avalia regras editáveis de filtro:
+     * - `kind:IMAGE,VIDEO` (por categoria [FileKind])
+     * - `.pdf,.md` (extensões separadas por vírgula)
+     * - texto simples / múltiplos termos separados por vírgula
+     */
+    fun matchesCustomFilter(entry: FileEntry, filter: KrillionFilterItem?): Boolean {
+        if (filter == null) return true
+        val rawRule = filter.rule.trim()
+        val effective = rawRule.ifEmpty { filter.label.trim() }
+        if (effective.isEmpty()) return true
+
+        val lowerName = entry.name.lowercase()
+        val ext = lowerName.substringAfterLast('.', "")
+        val tokens = effective.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+
+        return tokens.any { token ->
+            when {
+                token.startsWith("kind:", ignoreCase = true) -> {
+                    val kinds = token.substringAfter(':').split('|', '+', ' ')
+                        .map { it.trim().uppercase() }
+                        .filter { it.isNotEmpty() }
+                    entry.kind.name in kinds
+                }
+                token.startsWith(".") -> {
+                    !entry.isDirectory && ext == token.removePrefix(".").lowercase()
+                }
+                else -> {
+                    lowerName.contains(token.lowercase())
+                }
+            }
+        }
+    }
+
+    fun sortAndFilter(
+        entries: List<FileEntry>,
+        query: String,
+        sortOrder: FileSortOrder,
+        customFilter: KrillionFilterItem? = null,
+    ): List<FileEntry> {
+        val q = query.trim().lowercase()
+        val filtered = entries.filter { entry ->
+            val matchesQuery = q.isEmpty() || entry.name.lowercase().contains(q)
+            val matchesFilter = matchesCustomFilter(entry, customFilter)
+            matchesQuery && matchesFilter
+        }
+        val comparator = when (sortOrder) {
+            FileSortOrder.NAME_ASC -> compareBy<FileEntry>({ !it.isDirectory }, { it.name.lowercase() })
+            FileSortOrder.SIZE_DESC -> compareBy<FileEntry>({ !it.isDirectory })
+                .thenByDescending { it.sizeBytes }
+                .thenBy { it.name.lowercase() }
+            FileSortOrder.MODIFIED_DESC -> compareBy<FileEntry>({ !it.isDirectory })
+                .thenByDescending { it.lastModifiedMillis }
+                .thenBy { it.name.lowercase() }
+        }
+        return filtered.sortedWith(comparator)
+    }
+
+    /**
+     * Calcula pré-visualização segura de renomeação em lote por expressão regular (Regex).
+     */
+    fun previewBatchRegexRename(
+        entries: List<FileEntry>,
+        pattern: String,
+        replacement: String,
+    ): List<Pair<FileEntry, String>> {
+        if (pattern.isBlank()) return emptyList()
+        val regex = runCatching { Regex(pattern) }.getOrNull() ?: return emptyList()
+        return entries.mapNotNull { entry ->
+            val proposed = runCatching { regex.replace(entry.name, replacement).trim() }.getOrNull()
+                ?.takeIf { it.isNotEmpty() && !it.contains('/') && it != entry.name }
+            if (proposed != null) entry to proposed else null
+        }
+    }
+
+    /**
+     * Agrupa caminhos cuja assinatura SHA-256 é idêntica (mínimo de 2 arquivos por grupo).
+     */
+    fun findDuplicateGroups(pathsAndHashes: List<Pair<String, String>>): List<List<String>> {
+        if (pathsAndHashes.size < 2) return emptyList()
+        return pathsAndHashes
+            .filter { it.second.isNotBlank() }
+            .groupBy({ it.second }, { it.first })
+            .values
+            .filter { it.size >= 2 }
+            .map { it.sorted() }
+    }
+
+    fun formatSize(bytes: Long): String {
+        val safe = bytes.coerceAtLeast(0L)
+        if (safe < 1024L) return "$safe B"
+        val kb = safe / 1024.0
+        if (kb < 1024.0) return String.format(Locale.US, "%.1f KB", kb)
+        val mb = kb / 1024.0
+        if (mb < 1024.0) return String.format(Locale.US, "%.1f MB", mb)
+        val gb = mb / 1024.0
+        return String.format(Locale.US, "%.2f GB", gb)
+    }
+
+    fun sha256Hex(input: InputStream): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(16 * 1024)
+        var read = input.read(buffer)
+        while (read > 0) {
+            digest.update(buffer, 0, read)
+            read = input.read(buffer)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+}

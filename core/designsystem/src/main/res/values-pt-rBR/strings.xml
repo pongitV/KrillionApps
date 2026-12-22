@@ -26,4 +26,21 @@
     <string name="krillion_backup_sub">Exporte ou restaure seus dados offline pelo seletor do sistema (SAF).</string>
     <string name="krillion_btn_export">Exportar</string>
     <string name="krillion_btn_import">Importar</string>
+    <string name="krillion_btn_save">Salvar</string>
+    <string name="krillion_btn_add">Adicionar</string>
+    <string name="krillion_filter_all">Todos</string>
+    <string name="krillion_filter_new">Novo filtro</string>
+    <string name="krillion_filter_manage">Gerenciar filtros</string>
+    <string name="krillion_filter_edit">Editar filtro</string>
+    <string name="krillion_filter_delete">Excluir filtro</string>
+    <string name="krillion_filter_name_label">Nome do filtro</string>
+    <string name="krillion_filter_rule_label">Regra / palavras-chave</string>
+    <string name="krillion_filter_reset_defaults">Restaurar padrão</string>
+    <string name="krillion_filter_empty">Nenhum filtro criado ainda.</string>
+    <string name="krillion_cd_move_up">Mover para cima</string>
+    <string name="krillion_cd_move_down">Mover para baixo</string>
+    <string name="krillion_search_title">Pesquisar</string>
+    <string name="krillion_search_clear">Limpar</string>
+    <string name="krillion_search_done">Concluir</string>
+    <string name="krillion_search_active_fmt">Busca: %1$s</string>
 </resources>

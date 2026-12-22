@@ -36,7 +36,8 @@ class MainActivity : KrillionActivity() {
         // Estados elevados acima do hostContent para manter sincronizadas as duas camadas da transição líquida
         var selectedTab by rememberSaveable { mutableStateOf(TasksTab.TASKS) }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
-        var quickFilter by rememberSaveable { mutableStateOf(TaskQuickFilter.ALL) }
+        var selectedFilterId by rememberSaveable { mutableStateOf<String?>(null) }
+        var matrixView by rememberSaveable { mutableStateOf(false) }
         var selectedListId by rememberSaveable { mutableStateOf<String?>(null) }
         var selectedTag by rememberSaveable { mutableStateOf<String?>(null) }
         var searchActive by rememberSaveable { mutableStateOf(false) }
@@ -65,8 +66,10 @@ class MainActivity : KrillionActivity() {
                 onSelectTab = { selectedTab = it },
                 showSettingsScreen = showSettingsScreen,
                 onShowSettingsScreen = { showSettingsScreen = it },
-                quickFilter = quickFilter,
-                onSelectQuickFilter = { quickFilter = it },
+                selectedFilterId = selectedFilterId,
+                onSelectFilterId = { selectedFilterId = it },
+                matrixView = matrixView,
+                onToggleMatrixView = { matrixView = !matrixView },
                 selectedListId = selectedListId,
                 onSelectListId = { selectedListId = it },
                 selectedTag = selectedTag,
@@ -86,6 +89,12 @@ class MainActivity : KrillionActivity() {
                 onRenameList = { id, name -> coroutineScope.launch { repository.renameList(id, name) } },
                 onDeleteList = { id -> coroutineScope.launch { repository.deleteList(id) } },
                 onSortOrderChange = { order -> coroutineScope.launch { repository.setSortOrder(order) } },
+                onCreateFilter = { label, rule -> coroutineScope.launch { repository.createFilter(label, rule) } },
+                onUpdateFilter = { id, label, rule -> coroutineScope.launch { repository.updateFilter(id, label, rule) } },
+                onDeleteFilter = { id -> coroutineScope.launch { repository.deleteFilter(id) } },
+                onMoveFilter = { id, delta -> coroutineScope.launch { repository.moveFilter(id, delta) } },
+                onResetDefaultFilters = { coroutineScope.launch { repository.resetDefaultFilters() } },
+                onLogFocusMinutes = { taskId, mins -> coroutineScope.launch { repository.addFocusMinutes(taskId, mins) } },
                 onExportBackupJson = { repository.exportBackupJson() },
                 onImportBackupJson = { raw -> repository.importBackupJson(raw) },
             )

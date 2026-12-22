@@ -1,5 +1,8 @@
 package com.krillion.calculator
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -24,13 +27,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Functions
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Functions
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +66,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.krillion.calculator.data.CalculatorToolsDatabase
+import com.krillion.calculator.data.CustomFormulaItem
 import com.krillion.calculator.data.HistoryEntry
+import com.krillion.calculator.engine.AngleMode
 import com.krillion.calculator.engine.MathParser
 import com.krillion.calculator.engine.SolverMode
 import com.krillion.calculator.engine.evaluate
@@ -69,6 +79,7 @@ import com.krillion.calculator.ui.CalculatorKeypad
 import com.krillion.calculator.ui.GraphsScreen
 import com.krillion.calculator.ui.ScientificDropdownBar
 import com.krillion.calculator.ui.SolverScreen
+import com.krillion.calculator.ui.ToolsScreen
 import com.krillion.calculator.ui.labelRes
 import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.designsystem.R as DesignR
@@ -100,6 +111,11 @@ enum class CalculatorTab(
         selectedIcon = Icons.Rounded.Functions,
         unselectedIcon = Icons.Outlined.Functions,
     ),
+    TOOLS(
+        labelRes = R.string.tab_tools,
+        selectedIcon = Icons.Rounded.SwapHoriz,
+        unselectedIcon = Icons.Outlined.SwapHoriz,
+    ),
 }
 
 private enum class HistorySheetMode {
@@ -112,10 +128,15 @@ private enum class HistorySheetMode {
 fun CalculatorApp(
     appState: KrillionAppState,
     history: List<HistoryEntry>,
+    toolsDatabase: CalculatorToolsDatabase,
     selectedTab: CalculatorTab,
     onSelectTab: (CalculatorTab) -> Unit,
     selectedSolverMode: SolverMode,
     onSelectSolverMode: (SolverMode) -> Unit,
+    angleMode: AngleMode,
+    onToggleAngleMode: () -> Unit,
+    selectedToolsFilterId: String?,
+    onSelectToolsFilterId: (String?) -> Unit,
     showSettingsScreen: Boolean,
     onShowSettingsScreen: (Boolean) -> Unit,
     showHistorySheet: Boolean,
@@ -127,6 +148,13 @@ fun CalculatorApp(
     onSaveHistory: (expression: String, result: String, isSymbolic: Boolean) -> Unit,
     onRemoveHistory: (Long) -> Unit,
     onClearHistory: () -> Unit,
+    onCreateToolsFilter: (String, String) -> Unit,
+    onUpdateToolsFilter: (String, String, String) -> Unit,
+    onDeleteToolsFilter: (String) -> Unit,
+    onMoveToolsFilter: (String, Int) -> Unit,
+    onResetDefaultToolsFilters: () -> Unit,
+    onUpsertFormula: (CustomFormulaItem) -> Unit,
+    onDeleteFormula: (String) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -154,6 +182,7 @@ fun CalculatorApp(
                     CalculatorTab.CALCULATE -> appString(R.string.app_name)
                     CalculatorTab.GRAPHS -> appString(R.string.tab_graphs)
                     CalculatorTab.SOLVER -> appString(selectedSolverMode.labelRes())
+                    CalculatorTab.TOOLS -> appString(R.string.tab_tools)
                 },
                 showSettingsScreen = showSettingsScreen,
                 themeTransitionState = appState.themeTransitionState,
@@ -163,7 +192,7 @@ fun CalculatorApp(
                     IconButton(
                         onClick = {
                             historySheetMode = when (selectedTab) {
-                                CalculatorTab.CALCULATE -> HistorySheetMode.VIEW_CALCULATE
+                                CalculatorTab.CALCULATE, CalculatorTab.TOOLS -> HistorySheetMode.VIEW_CALCULATE
                                 CalculatorTab.GRAPHS -> HistorySheetMode.PICK_FOR_GRAPH
                                 CalculatorTab.SOLVER -> HistorySheetMode.PICK_FOR_SOLVER
                             }
@@ -204,6 +233,10 @@ fun CalculatorApp(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
+        val lastNumericResult = remember(history) {
+            history.firstOrNull { !it.isSymbolic && it.result.toDoubleOrNull() != null }?.result
+        }
+
         if (showSettingsScreen) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
@@ -217,6 +250,10 @@ fun CalculatorApp(
             when (selectedTab) {
             CalculatorTab.CALCULATE -> CalculateScreen(
                 expression = expression,
+                angleMode = angleMode,
+                lastAnswer = lastNumericResult,
+                onToggleAngleMode = onToggleAngleMode,
+                onCopyToast = { showMessage(appResources.getString(R.string.calc_copied)) },
                 onExpressionChange = onExpressionChange,
                 onEvaluateAndSave = { exprText ->
                     val parsed = runCatching { MathParser.parse(exprText) }.getOrNull()
@@ -228,7 +265,7 @@ fun CalculatorApp(
                         onSaveHistory(exprText, "f(x) = $exprText", true)
                         showMessage(appResources.getString(R.string.calc_symbolic_saved))
                     } else {
-                        val value = parsed.evaluate()
+                        val value = parsed.evaluate(angleMode = angleMode)
                         if (!value.isFinite()) {
                             showMessage(appResources.getString(R.string.calc_invalid_expr))
                         } else {
@@ -265,6 +302,25 @@ fun CalculatorApp(
                     onExpressionChange(expr)
                     onSelectTab(CalculatorTab.GRAPHS)
                 },
+                modifier = Modifier.padding(innerPadding),
+            )
+
+            CalculatorTab.TOOLS -> ToolsScreen(
+                toolsDatabase = toolsDatabase,
+                selectedFilterId = selectedToolsFilterId,
+                onSelectFilterId = onSelectToolsFilterId,
+                onCreateFilter = onCreateToolsFilter,
+                onUpdateFilter = onUpdateToolsFilter,
+                onDeleteFilter = onDeleteToolsFilter,
+                onMoveFilter = onMoveToolsFilter,
+                onResetDefaultFilters = onResetDefaultToolsFilters,
+                onUpsertFormula = onUpsertFormula,
+                onDeleteFormula = onDeleteFormula,
+                onSendToCalculator = { expr ->
+                    onExpressionChange(expr)
+                    onSelectTab(CalculatorTab.CALCULATE)
+                },
+                onShowMessage = ::showMessage,
                 modifier = Modifier.padding(innerPadding),
             )
             }
@@ -304,11 +360,15 @@ fun CalculatorApp(
 @Composable
 private fun CalculateScreen(
     expression: String,
+    angleMode: AngleMode,
+    lastAnswer: String?,
+    onToggleAngleMode: () -> Unit,
+    onCopyToast: () -> Unit,
     onExpressionChange: (String) -> Unit,
     onEvaluateAndSave: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val livePreview = remember(expression) {
+    val livePreview = remember(expression, angleMode) {
         if (expression.isBlank()) {
             ""
         } else {
@@ -317,7 +377,7 @@ private fun CalculateScreen(
                 parsed == null -> ""
                 parsed.hasAnyVariable() -> "f(x)"
                 else -> {
-                    val v = parsed.evaluate()
+                    val v = parsed.evaluate(angleMode = angleMode)
                     if (v.isFinite()) formatNumber(v) else ""
                 }
             }
@@ -342,30 +402,69 @@ private fun CalculateScreen(
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                if (expression.isNotBlank()) {
-                    IconButton(
-                        onClick = {
-                            val shareBody = if (livePreview.isNotBlank()) {
-                                "$expression = $livePreview"
-                            } else {
-                                expression
-                            }
-                            KrillionShareHelper.sharePlainText(
-                                context = context,
-                                title = appResources.getString(R.string.app_name),
-                                body = shareBody,
-                                chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    FilterChip(
+                        selected = true,
+                        onClick = onToggleAngleMode,
+                        label = {
+                            Text(
+                                text = if (angleMode == AngleMode.DEG) {
+                                    appString(R.string.angle_deg)
+                                } else {
+                                    appString(R.string.angle_rad)
+                                },
                             )
                         },
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Share,
-                            contentDescription = appString(DesignR.string.krillion_cd_share),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (lastAnswer != null) {
+                        FilterChip(
+                            selected = false,
+                            onClick = { onExpressionChange(expression + lastAnswer) },
+                            label = { Text(appString(R.string.btn_ans)) },
                         )
+                    }
+                    if (expression.isNotBlank()) {
+                        IconButton(
+                            onClick = {
+                                val textToCopy = livePreview.ifBlank { expression }
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                cm?.setPrimaryClip(ClipData.newPlainText(appResources.getString(R.string.app_name), textToCopy))
+                                onCopyToast()
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.ContentCopy,
+                                contentDescription = appString(R.string.cd_copy),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                val shareBody = if (livePreview.isNotBlank()) {
+                                    "$expression = $livePreview"
+                                } else {
+                                    expression
+                                }
+                                KrillionShareHelper.sharePlainText(
+                                    context = context,
+                                    title = appResources.getString(R.string.app_name),
+                                    body = shareBody,
+                                    chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
+                                )
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Share,
+                                contentDescription = appString(DesignR.string.krillion_cd_share),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
                 Column(

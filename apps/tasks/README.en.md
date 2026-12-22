@@ -6,7 +6,7 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Offline task and subtask manager with recurrence, custom lists, and a home screen widget.
+Offline task and subtask manager with recurrence, custom lists, dropdown editors, and a home screen widget.
 
 </div>
 
@@ -16,15 +16,21 @@ Offline task and subtask manager with recurrence, custom lists, and a home scree
 - **Backup / Export:** JSON backup via SAF and Markdown export
 
 ## Features
-- **Organization:** custom lists, priorities (Low to Urgent), subtasks, and quick filters (`All`, `Today`, `Pending` + tags).
-- **Recurrence:** Daily, Weekly, and Monthly repeat with automatic next-task creation upon completion.
-- **Native widget (`TasksWidgetProvider`):** shows upcoming pending tasks right on the home screen.
-- **Interoperability:** accepts lists via `ACTION_SEND` and exports tasks as Markdown to **Notes**.
+- **Editable Filters & Dropdown Editor:** custom lists, priorities (Low to Urgent), due date with DatePicker, recurrence, and list selection via compact dropdowns, subtasks, and editable rule filters.
+- **Eisenhower Matrix & Pomodoro:** 2x2 priority grid and integrated Pomodoro focus timer tracking focused minutes per task.
+- **Recurrence:** Daily, Weekly, Monthly, or custom day intervals with automatic next-task creation upon completion.
+- **Native Widget (`TasksWidgetProvider`):** displays upcoming pending tasks directly on the home screen.
+- **Interoperability:** accepts lists via `ACTION_SEND` and exports tasks in Markdown to **Notes**.
 
-## Test and build
+## Ideal Benchmark & Roadmap
+- **Benchmark:** Tasks.org + Todoist + TickTick
+- **Already matched:** subtasks, custom lists, Eisenhower matrix, priorities, recurrence (including custom days), focus mode, editable dropdown filters, and home screen widget.
+- **Next ideal milestones:** CalDAV/Taskwarrior sync, Kanban board view, natural-language due-date parsing, and persistent notification reminders with Pomodoro stats.
+
+## Build & Test
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat :apps:tasks:testDebugUnitTest :apps:tasks:assembleDebug
-adb install -r "apps\tasks\build\outputs\apk\debug\tasks-debug.apk"
+adb install -r "apks\debug\krillion-tasks-debug.apk"
 ```

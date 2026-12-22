@@ -1,13 +1,15 @@
 package com.krillion.clock.model
 
+import com.krillion.core.common.KrillionFilterJson
 import com.krillion.core.common.KrillionJson
 
 /**
- * Serializador JSON em Kotlin puro usando [KrillionJson] para alarmes e relógios mundiais.
+ * Serializador JSON em Kotlin puro usando [KrillionJson] para alarmes, grupos, intervalos e relógios mundiais.
  */
 object ClockJsonCodec {
     fun encode(db: ClockDatabase): String = buildString {
         append("{\"schemaVersion\":").append(db.schemaVersion)
+        append(",\"use24HourFormat\":").append(db.use24HourFormat)
         append(",\"alarms\":[")
         db.alarms.forEachIndexed { idx, alarm ->
             if (idx > 0) append(',')
@@ -23,6 +25,8 @@ object ClockJsonCodec {
             }
             append("],\"snoozeMinutes\":").append(alarm.snoozeMinutes)
             append(",\"vibrate\":").append(alarm.vibrate)
+            append(",\"groupId\":"); KrillionJson.appendNullableString(this, alarm.groupId)
+            append(",\"requireMathChallenge\":").append(alarm.requireMathChallenge)
             append('}')
         }
         append("],\"worldClocks\":[")
@@ -33,12 +37,25 @@ object ClockJsonCodec {
             append(",\"cityLabel\":"); KrillionJson.appendQuoted(this, clock.cityLabel)
             append('}')
         }
+        append("],\"alarmGroups\":")
+        KrillionFilterJson.appendFilterList(this, db.alarmGroups)
+        append(",\"intervalPresets\":[")
+        db.intervalPresets.forEachIndexed { idx, preset ->
+            if (idx > 0) append(',')
+            append("{\"id\":"); KrillionJson.appendQuoted(this, preset.id)
+            append(",\"name\":"); KrillionJson.appendQuoted(this, preset.name)
+            append(",\"workSeconds\":").append(preset.workSeconds)
+            append(",\"restSeconds\":").append(preset.restSeconds)
+            append(",\"rounds\":").append(preset.rounds)
+            append('}')
+        }
         append("]}")
     }
 
     fun decode(rawJson: String): ClockDatabase {
         val root = KrillionJson.parseObject(rawJson) ?: return ClockDatabase()
         val schemaVersion = (root["schemaVersion"] as? Number)?.toInt() ?: 1
+        val use24HourFormat = root["use24HourFormat"] as? Boolean ?: true
 
         val alarms = (root["alarms"] as? List<*>)?.mapNotNull { entry ->
             val obj = entry as? Map<*, *> ?: return@mapNotNull null
@@ -54,8 +71,10 @@ object ClockJsonCodec {
                 label = obj["label"] as? String ?: "",
                 enabled = obj["enabled"] as? Boolean ?: true,
                 repeatDays = days,
-                snoozeMinutes = ((obj["snoozeMinutes"] as? Number)?.toInt() ?: 5).coerceIn(1, 30),
+                snoozeMinutes = ((obj["snoozeMinutes"] as? Number)?.toInt() ?: 10).coerceIn(1, 30),
                 vibrate = obj["vibrate"] as? Boolean ?: true,
+                groupId = (obj["groupId"] as? String)?.takeIf { it.isNotBlank() },
+                requireMathChallenge = obj["requireMathChallenge"] as? Boolean ?: false,
             )
         } ?: emptyList()
 
@@ -73,10 +92,36 @@ object ClockJsonCodec {
             ClockDatabase.defaultWorldClocks()
         }
 
+        val alarmGroups = if (root.containsKey("alarmGroups")) {
+            KrillionFilterJson.parseFilterList(root["alarmGroups"])
+        } else {
+            defaultAlarmGroups()
+        }
+
+        val intervalPresets = if (root.containsKey("intervalPresets")) {
+            (root["intervalPresets"] as? List<*>)?.mapNotNull { entry ->
+                val obj = entry as? Map<*, *> ?: return@mapNotNull null
+                val id = obj["id"] as? String ?: return@mapNotNull null
+                val name = (obj["name"] as? String)?.trim()?.takeIf(String::isNotEmpty) ?: return@mapNotNull null
+                IntervalPreset(
+                    id = id,
+                    name = name,
+                    workSeconds = ((obj["workSeconds"] as? Number)?.toInt() ?: 60).coerceIn(5, 7200),
+                    restSeconds = ((obj["restSeconds"] as? Number)?.toInt() ?: 15).coerceIn(0, 3600),
+                    rounds = ((obj["rounds"] as? Number)?.toInt() ?: 4).coerceIn(1, 30),
+                )
+            } ?: emptyList()
+        } else {
+            defaultIntervalPresets()
+        }
+
         return ClockDatabase(
             schemaVersion = schemaVersion,
             alarms = alarms,
             worldClocks = worldClocks,
+            use24HourFormat = use24HourFormat,
+            alarmGroups = alarmGroups,
+            intervalPresets = intervalPresets,
         )
     }
 }

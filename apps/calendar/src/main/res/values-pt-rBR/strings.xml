@@ -4,6 +4,7 @@
 
     <!-- Abas -->
     <string name="tab_month">Mês</string>
+    <string name="tab_week">Semana</string>
     <string name="tab_agenda">Agenda</string>
 
     <!-- Ações & Controles -->
@@ -23,6 +24,7 @@
     <string name="dialog_new_event">Novo Evento</string>
     <string name="dialog_edit_event">Editar Evento</string>
     <string name="field_title">Título</string>
+    <string name="field_date">Data</string>
     <string name="field_location">Local</string>
     <string name="field_description">Descrição</string>
     <string name="field_all_day">Dia inteiro</string>
@@ -51,4 +53,23 @@
     <string name="backup_exported">Backup exportado</string>
     <string name="backup_imported">Backup restaurado</string>
     <string name="backup_failed">Não foi possível processar o arquivo de backup</string>
+
+    <!-- Categorias, Visão Semanal, Semana ISO, Horários Livres e Lembrete -->
+    <string name="filter_all_categories">Todos</string>
+    <string name="cd_toggle_week_numbers">Exibir número da semana ISO</string>
+    <string name="week_col_header">Sm</string>
+    <string name="section_free_slots">Horários Livres (08:00 - 22:00)</string>
+    <string name="free_slots_none">Nenhum bloco livre de 30+ min.</string>
+    <string name="countdown_today">Hoje</string>
+    <string name="countdown_tomorrow">Amanhã</string>
+    <string name="countdown_in_days">Em %1$dd</string>
+    <string name="field_category">Categoria</string>
+    <string name="field_reminder">Lembrete</string>
+    <string name="reminder_none">Nenhum</string>
+    <string name="reminder_at_time">Na hora</string>
+    <string name="reminder_min_before">%1$dm antes</string>
+    <string name="view_month">Mês</string>
+    <string name="view_three_day">Grade 3 Dias</string>
+    <string name="field_timezone">Fuso horário</string>
+    <string name="tz_local">Local do aparelho</string>
 </resources>

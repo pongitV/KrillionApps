@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Galeria</string>
+
+    <string name="tab_timeline">Linha</string>
+    <string name="tab_albums">Álbuns</string>
+    <string name="tab_vault">Cofre</string>
+
+    <string name="cd_refresh">Atualizar mídia</string>
+    <string name="btn_open_saf">Abrir via SAF</string>
+    <string name="btn_grant_perm">Permitir acesso</string>
+    <string name="perm_title">Permissão de mídia opcional</string>
+    <string name="perm_sub">Permita listar pastas do aparelho automaticamente ou abra arquivos avulsos via SAF.</string>
+
+    <string name="hint_search_media">Filtrar %1$d fotos e vídeos…</string>
+    <string name="gallery_filter_rule_hint">type:image, tag:fav, rating:&gt;=4, folder:camera, orient:portrait</string>
+
+    <string name="album_count">%1$d itens</string>
+    <string name="empty_media_title">Nenhuma mídia encontrada</string>
+    <string name="empty_media_sub">Limpe os filtros ou abra arquivos via SAF.</string>
+
+    <string name="vault_setup_title">Criar PIN do Cofre Privado</string>
+    <string name="vault_unlock_title">Cofre Privado Bloqueado</string>
+    <string name="vault_pin_hint">Digite um PIN (4+ dígitos)</string>
+    <string name="btn_unlock">Desbloquear</string>
+    <string name="btn_set_pin">Definir PIN</string>
+    <string name="btn_lock_vault">Bloquear</string>
+    <string name="btn_import_vault">Importar para Cofre</string>
+    <string name="vault_wrong_pin">PIN incorreto</string>
+    <string name="vault_empty">Nenhum arquivo salvo no cofre privado ainda.</string>
+
+    <string name="btn_rotate">Girar</string>
+    <string name="btn_exif">EXIF</string>
+    <string name="btn_share_clean">Enviar Limpo</string>
+    <string name="btn_export_clean">Salvar Sem EXIF</string>
+    <string name="btn_edit_tags">Tags</string>
+    <string name="dialog_exif_title">Inspetor de Metadados EXIF</string>
+    <string name="exif_camera">Câmera</string>
+    <string name="exif_date">Captura</string>
+    <string name="exif_exposure">Exposição / Abertura</string>
+    <string name="exif_iso_focal">ISO / Focal</string>
+    <string name="exif_dims">Dimensões</string>
+    <string name="exif_gps">Localização GPS</string>
+    <string name="exif_gps_none">Sem tag GPS</string>
+    <string name="dialog_tags_title">Tags e Nota</string>
+    <string name="hint_tags_csv">Tags (separadas por vírgula, ex.: fav,viagem)</string>
+
+    <string name="msg_clean_exported">Cópia salva sem metadados EXIF ou GPS</string>
+    <string name="msg_action_failed">Falha na operação</string>
+    <string name="msg_vault_imported">Importado para o cofre privado</string>
+
+    <string name="pref_privacy_sub">Offline • Remoção de EXIF/GPS e cofre com PIN, sem rede</string>
+    <string name="duplicates_found_fmt">%1$d grupo(s) de possíveis duplicadas</string>
+    <string name="btn_edit_photo">Editar</string>
+    <string name="editor_title">Editar Foto</string>
+    <string name="editor_brightness">Brilho</string>
+    <string name="editor_contrast">Contraste</string>
+    <string name="editor_saturation">Saturação</string>
+    <string name="btn_save_copy">Salvar Cópia</string>
+    <string name="msg_edited_saved">Cópia editada salva em Pictures/KrillionGallery</string>
+    <string name="section_gps_map">Locais GPS</string>
+</resources>

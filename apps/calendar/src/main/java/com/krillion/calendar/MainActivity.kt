@@ -33,6 +33,8 @@ class MainActivity : KrillionActivity() {
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
         var currentMonthEpoch by rememberSaveable { mutableStateOf(initialDate.withDayOfMonth(1).toEpochDay()) }
         var selectedDateEpoch by rememberSaveable { mutableStateOf(initialDate.toEpochDay()) }
+        var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
+        var showWeekNumbers by rememberSaveable { mutableStateOf(false) }
         var agendaQuery by rememberSaveable { mutableStateOf("") }
 
         val visibleMonth = remember(currentMonthEpoch) {
@@ -53,10 +55,19 @@ class MainActivity : KrillionActivity() {
                 onChangeMonth = { ym -> currentMonthEpoch = ym.atDay(1).toEpochDay() },
                 selectedDate = selectedDate,
                 onSelectDate = { d -> selectedDateEpoch = d.toEpochDay() },
+                selectedCategoryId = selectedCategoryId,
+                onSelectCategoryId = { selectedCategoryId = it },
+                showWeekNumbers = showWeekNumbers,
+                onToggleWeekNumbers = { showWeekNumbers = !showWeekNumbers },
                 agendaQuery = agendaQuery,
                 onAgendaQueryChange = { agendaQuery = it },
                 onUpsertEvent = { event -> coroutineScope.launch { repository.upsertEvent(event) } },
                 onDeleteEvent = { id -> coroutineScope.launch { repository.deleteEvent(id) } },
+                onCreateFilter = { label, rule -> coroutineScope.launch { repository.createFilter(label, rule) } },
+                onUpdateFilter = { id, label, rule -> coroutineScope.launch { repository.updateFilter(id, label, rule) } },
+                onDeleteFilter = { id -> coroutineScope.launch { repository.deleteFilter(id) } },
+                onMoveFilter = { id, delta -> coroutineScope.launch { repository.moveFilter(id, delta) } },
+                onResetDefaultFilters = { coroutineScope.launch { repository.resetDefaultFilters() } },
                 onExportBackupJson = { repository.exportBackupJson() },
                 onImportBackupJson = { raw -> repository.importBackupJson(raw) },
                 onExportIcs = { repository.exportAllIcs() },

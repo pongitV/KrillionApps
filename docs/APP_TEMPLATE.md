@@ -127,3 +127,10 @@ dependencies {
 - Elevar estados `rememberSaveable` acima de `hostContent { ... }` para manter sincronizadas as duas camadas da transição líquida Lua/Sol.
 - Usar `KrillionTopAppBar`, `KrillionSettingsScreen`, `KrillionEmptyState`, `KrillionConfirmDialog` e `KrillionBackupSection`.
 - Usar `AtomicFileStore` para persistência JSON local segura e `KrillionShareHelper` para compartilhar conteúdo em Markdown com outros apps Krillion (ex.: Notes e Tasks).
+
+---
+
+## 6. Build Centralizado de APKs
+
+- O `build.gradle.kts` da raiz registra `copyDebugApkToRoot` para todo módulo `com.android.application`: após `:apps:<nome>:assembleDebug`, o APK é copiado para `apks/debug/krillion-<nome>-debug.apk`.
+- Use `.\gradlew.bat assembleAllDebug` para gerar todos os APKs Debug na raiz e `.\gradlew.bat testAllDebug` para rodar todos os testes unitários (`:core:common` + todos os apps).

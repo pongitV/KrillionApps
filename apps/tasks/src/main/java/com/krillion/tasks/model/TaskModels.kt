@@ -1,5 +1,6 @@
 package com.krillion.tasks.model
 
+import com.krillion.core.common.KrillionFilterItem
 import java.util.UUID
 
 /**
@@ -20,6 +21,7 @@ enum class TaskRecurrence {
     DAILY,
     WEEKLY,
     MONTHLY,
+    CUSTOM_DAYS,
 }
 
 /**
@@ -32,7 +34,7 @@ enum class TaskSortOrder {
 }
 
 /**
- * Filtros rápidos exibidos no topo da tela de tarefas.
+ * Filtros rápidos legados mantidos para compatibilidade com chamadas existentes.
  */
 enum class TaskQuickFilter {
     ALL,
@@ -70,19 +72,32 @@ data class TaskItem(
     val tags: List<String> = emptyList(),
     val priority: TaskPriority = TaskPriority.MEDIUM,
     val recurrence: TaskRecurrence = TaskRecurrence.NONE,
+    val customRecurrenceDays: Int = 3,
     val dueDateEpochDay: Long? = null,
     val subtasks: List<TaskSubItem> = emptyList(),
     val completed: Boolean = false,
     val completedAt: Long? = null,
+    val focusedMinutes: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
+)
+
+/**
+ * Filtros editáveis padrão da tela de tarefas.
+ */
+fun defaultTaskFilters(): List<KrillionFilterItem> = listOf(
+    KrillionFilterItem(id = "today", label = "Today", rule = "due:today"),
+    KrillionFilterItem(id = "pending", label = "Pending", rule = "status:pending"),
+    KrillionFilterItem(id = "overdue", label = "Overdue", rule = "due:overdue"),
+    KrillionFilterItem(id = "urgent", label = "Urgent", rule = "priority:URGENT,HIGH"),
 )
 
 /**
  * Banco local completo serializado atomicamente em JSON.
  */
 data class TasksDatabase(
-    val schemaVersion: Int = 1,
+    val schemaVersion: Int = 2,
     val lists: List<TaskList> = emptyList(),
     val tasks: List<TaskItem> = emptyList(),
+    val filters: List<KrillionFilterItem> = defaultTaskFilters(),
 )

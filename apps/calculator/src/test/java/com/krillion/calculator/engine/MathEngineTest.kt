@@ -15,6 +15,9 @@ class MathEngineTest {
 
         val trig = MathParser.parse("2sin(pi / 2) + e^0")
         assertEquals(3.0, trig.evaluate(), 1e-9)
+
+        assertEquals(1.0, MathParser.parse("sin(90)").evaluate(angleMode = AngleMode.DEG), 1e-9)
+        assertEquals(90.0, MathParser.parse("asin(1)").evaluate(angleMode = AngleMode.DEG), 1e-9)
     }
 
     @Test

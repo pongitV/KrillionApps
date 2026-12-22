@@ -30,6 +30,18 @@
     <string name="alarm_disabled">Off</string>
     <string name="confirm_delete_alarm_title">Delete alarm?</string>
     <string name="confirm_delete_alarm_msg">This alarm will be removed from your local list.</string>
+    <string name="alarm_channel_name">Alarms</string>
+    <string name="alarm_notification_title">Alarm</string>
+    <string name="alarm_notification_body">Scheduled alarm</string>
+    <string name="btn_dismiss_alarm">Dismiss</string>
+    <string name="btn_snooze_10m">Snooze 10m</string>
+    <string name="btn_stop_alert">Stop</string>
+
+    <!-- Clock Preferences -->
+    <string name="section_clock_prefs">Clock Display</string>
+    <string name="pref_24h_title">24-hour format</string>
+    <string name="pref_24h_sub_on">Showing 24-hour time (HH:mm)</string>
+    <string name="pref_24h_sub_off">Showing 12-hour time (AM/PM)</string>
 
     <!-- Timer -->
     <string name="timer_presets_title">Quick Presets</string>
@@ -59,4 +71,34 @@
     <string name="backup_exported">Backup exported</string>
     <string name="backup_imported">Backup restored</string>
     <string name="backup_failed">Could not process backup file</string>
+
+    <!-- Groups, Math Challenge, Meeting Slider, Sleep & Interval Presets -->
+    <string name="filter_all_alarms">All</string>
+    <string name="btn_enable_group">Enable group</string>
+    <string name="btn_disable_group">Disable group</string>
+    <string name="field_alarm_group">Group</string>
+    <string name="group_none">None</string>
+    <string name="field_math_challenge">Math challenge to dismiss</string>
+    <string name="btn_test_challenge">Test challenge</string>
+    <string name="dialog_math_challenge_title">Dismiss Challenge</string>
+    <string name="field_answer">Answer</string>
+    <string name="msg_challenge_solved">Alarm dismissed!</string>
+    <string name="msg_challenge_wrong">Incorrect answer, try again.</string>
+    <string name="section_meeting_slider">Timezone Meeting Slider</string>
+    <string name="btn_reset_now">Reset to now</string>
+    <string name="section_sleep_cycles">Sleep Cycle Calculator</string>
+    <string name="sleep_wake_target">Target wake-up: %1$s</string>
+    <string name="sleep_cycle_row">%1$d cycles • Bedtime %2$s</string>
+    <string name="section_interval_presets">Interval / Pomodoro / HIIT</string>
+    <string name="btn_new_interval">+ New</string>
+    <string name="dialog_interval_title">Interval Preset</string>
+    <string name="field_interval_name">Preset name</string>
+    <string name="field_work_sec">Work (sec)</string>
+    <string name="field_rest_sec">Rest (sec)</string>
+    <string name="field_rounds">Rounds</string>
+    <string name="interval_phase_work">WORK • Round %1$d/%2$d</string>
+    <string name="interval_phase_rest">REST • Round %1$d/%2$d</string>
+    <string name="interval_done">Session complete!</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="msg_csv_exported">Laps exported to CSV</string>
 </resources>

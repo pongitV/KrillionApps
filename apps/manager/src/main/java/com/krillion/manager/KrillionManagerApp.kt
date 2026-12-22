@@ -1,5 +1,8 @@
 package com.krillion.manager
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -9,7 +12,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.InstallMobile
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Upload
@@ -48,6 +50,8 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -66,9 +70,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,14 +87,20 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
+import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
+import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
 import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionPreferenceRow
+import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTopAppBar
@@ -98,18 +110,22 @@ import com.krillion.core.designsystem.theme.LocalKrillionIsDark
 import com.krillion.manager.data.ApkBackupEntry
 import com.krillion.manager.data.AppBackupManager
 import com.krillion.manager.data.AppUpdateStatus
+import com.krillion.manager.model.BackupRetentionEngine
 import com.krillion.manager.data.GitHubRelease
 import com.krillion.manager.data.InstalledAppInfo
 import com.krillion.manager.data.InstalledAppsInspector
 import com.krillion.manager.data.InternalApkInstaller
+import com.krillion.manager.data.ManagerFilterEngine
 import com.krillion.manager.data.MatchedAppRelease
 import com.krillion.manager.data.ReleaseUpdateMatcher
+import com.krillion.manager.data.UpdateScheduler
 import com.krillion.manager.data.UpdateCheckResult
 import com.krillion.manager.data.UpdateError
-import com.krillion.manager.model.AppCategory
 import com.krillion.manager.model.KrillionAppCatalog
 import com.krillion.manager.model.KrillionAppSpec
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -145,8 +161,14 @@ fun KrillionManagerApp(
     githubRepo: String,
     selectedTab: ManagerTab,
     onSelectTab: (ManagerTab) -> Unit,
-    selectedCategory: AppCategory,
-    onSelectCategory: (AppCategory) -> Unit,
+    catalogFilters: List<KrillionFilterItem>,
+    selectedFilterId: String?,
+    onSelectFilter: (String?) -> Unit,
+    onCreateFilter: (String, String) -> Unit,
+    onUpdateFilter: (String, String, String) -> Unit,
+    onDeleteFilter: (String) -> Unit,
+    onMoveFilter: (String, Int) -> Unit,
+    onResetFilters: () -> Unit,
     selectedAppId: String?,
     onSelectAppId: (String?) -> Unit,
     showSettingsScreen: Boolean,
@@ -178,6 +200,9 @@ fun KrillionManagerApp(
 
     var pendingDeleteBackup by remember { mutableStateOf<ApkBackupEntry?>(null) }
     var pendingExportBackup by remember { mutableStateOf<ApkBackupEntry?>(null) }
+    val availableUpdateCount = remember(matchedUpdates) {
+        matchedUpdates.values.count { it.status == AppUpdateStatus.UPDATE_AVAILABLE }
+    }
 
     fun showMessage(message: String) {
         coroutineScope.launch {
@@ -280,10 +305,25 @@ fun KrillionManagerApp(
                             selected = selected,
                             onClick = { onSelectTab(tab) },
                             icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = tabLabel,
-                                )
+                                if (tab == ManagerTab.UPDATES && availableUpdateCount > 0) {
+                                    BadgedBox(
+                                        badge = {
+                                            Badge {
+                                                Text(availableUpdateCount.toString())
+                                            }
+                                        },
+                                    ) {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = tabLabel,
+                                        )
+                                    }
+                                } else {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = tabLabel,
+                                    )
+                                }
                             },
                             label = { Text(tabLabel) },
                         )
@@ -309,6 +349,50 @@ fun KrillionManagerApp(
                         icon = Icons.Outlined.SystemUpdate,
                         onClick = { onShowRepoDialog(true) },
                     )
+                    var bgUpdatesEnabled by remember { mutableStateOf(UpdateScheduler.isScheduled(context)) }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(appString(R.string.pref_bg_updates_title), style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                appString(R.string.pref_bg_updates_sub),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = bgUpdatesEnabled,
+                            onCheckedChange = { enable ->
+                                if (enable) {
+                                    bgUpdatesEnabled = UpdateScheduler.schedulePeriodicCheck(context, intervalHours = 24)
+                                } else {
+                                    UpdateScheduler.cancelPeriodicCheck(context)
+                                    bgUpdatesEnabled = false
+                                }
+                            },
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                val backups = AppBackupManager.listBackups(context)
+                                val toPrune = BackupRetentionEngine.selectBackupsToPrune(backups, keepPerApp = 2)
+                                var removed = 0
+                                toPrune.forEach { if (AppBackupManager.deleteBackup(it.file)) removed++ }
+                                showMessage(appResources.getString(R.string.msg_backups_pruned_fmt, removed))
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                    ) {
+                        Text(appString(R.string.btn_prune_backups))
+                    }
                 },
             )
         } else {
@@ -316,8 +400,14 @@ fun KrillionManagerApp(
                 ManagerTab.APPS -> AppsCatalogScreen(
                     installedMap = installedMap,
                     matchedUpdates = matchedUpdates,
-                    selectedCategory = selectedCategory,
-                    onSelectCategory = onSelectCategory,
+                    filters = catalogFilters,
+                    selectedFilterId = selectedFilterId,
+                    onSelectFilter = onSelectFilter,
+                    onCreateFilter = onCreateFilter,
+                    onUpdateFilter = onUpdateFilter,
+                    onDeleteFilter = onDeleteFilter,
+                    onMoveFilter = onMoveFilter,
+                    onResetFilters = onResetFilters,
                     onAppClick = { onSelectAppId(it.id) },
                     modifier = Modifier.padding(innerPadding),
                 )
@@ -423,6 +513,11 @@ fun KrillionManagerApp(
                     )
                 }
             },
+            onCopySha256 = { digest ->
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.setPrimaryClip(ClipData.newPlainText("APK SHA-256", digest))
+                showMessage(appResources.getString(R.string.msg_sha256_copied))
+            },
         )
     }
 
@@ -461,49 +556,80 @@ fun KrillionManagerApp(
 private fun AppsCatalogScreen(
     installedMap: Map<String, InstalledAppInfo>,
     matchedUpdates: Map<String, MatchedAppRelease>,
-    selectedCategory: AppCategory,
-    onSelectCategory: (AppCategory) -> Unit,
+    filters: List<KrillionFilterItem>,
+    selectedFilterId: String?,
+    onSelectFilter: (String?) -> Unit,
+    onCreateFilter: (String, String) -> Unit,
+    onUpdateFilter: (String, String, String) -> Unit,
+    onDeleteFilter: (String) -> Unit,
+    onMoveFilter: (String, Int) -> Unit,
+    onResetFilters: () -> Unit,
     onAppClick: (KrillionAppSpec) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val appResources = LocalAppResources.current
+    var searchQuery by remember { mutableStateOf("") }
+    var showSearchDialog by remember { mutableStateOf(false) }
     val allApps = KrillionAppCatalog.allApps
     val installedCount = installedMap.values.count { it.installed }
-    val filteredApps = remember(selectedCategory) {
-        if (selectedCategory == AppCategory.ALL) {
-            allApps
-        } else {
-            allApps.filter { it.category == selectedCategory }
+    val activeFilter = remember(filters, selectedFilterId) {
+        filters.firstOrNull { it.id == selectedFilterId }
+    }
+    val filteredApps = remember(activeFilter, searchQuery, installedMap, matchedUpdates, appResources) {
+        val q = searchQuery.trim().lowercase()
+        allApps.filter { app ->
+            val info = installedMap[app.packageName]
+            val matched = matchedUpdates[app.id]
+            val matchesFilter = activeFilter == null ||
+                ManagerFilterEngine.matches(app, info, matched, activeFilter)
+            if (!matchesFilter) {
+                false
+            } else if (q.isEmpty()) {
+                true
+            } else {
+                val name = appResources.getString(app.nameRes).lowercase()
+                val desc = appResources.getString(app.descriptionRes).lowercase()
+                name.contains(q) || desc.contains(q) || app.packageName.lowercase().contains(q)
+            }
         }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item(key = "summary_card") {
-            ManagerSummaryCard(
-                installedCount = installedCount,
-                totalCount = allApps.size,
-            )
-        }
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 84.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item(key = "summary_card") {
+                ManagerSummaryCard(
+                    installedCount = installedCount,
+                    totalCount = allApps.size,
+                )
+            }
 
-        item(key = "category_filters") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                AppCategory.entries.forEach { category ->
-                    FilterChip(
-                        selected = category == selectedCategory,
-                        onClick = { onSelectCategory(category) },
-                        label = { Text(appString(category.labelRes)) },
+            if (searchQuery.isNotBlank()) {
+                item(key = "active_search") {
+                    KrillionActiveSearchChip(
+                        query = searchQuery,
+                        onOpenSearch = { showSearchDialog = true },
+                        onClear = { searchQuery = "" },
                     )
                 }
             }
+
+        item(key = "category_filters") {
+            KrillionEditableFilterBar(
+                filters = filters,
+                selectedFilterId = selectedFilterId,
+                onSelectFilter = onSelectFilter,
+                onCreateFilter = onCreateFilter,
+                onUpdateFilter = onUpdateFilter,
+                onDeleteFilter = onDeleteFilter,
+                onMoveFilter = onMoveFilter,
+                onResetDefaults = onResetFilters,
+                showRuleField = true,
+                ruleHint = appString(R.string.manager_filter_rule_hint),
+            )
         }
 
         items(items = filteredApps, key = { it.id }) { app ->
@@ -515,6 +641,21 @@ private fun AppsCatalogScreen(
                 onClick = { onAppClick(app) },
             )
         }
+        }
+        KrillionFloatingSearchFab(
+            hasActiveQuery = searchQuery.isNotBlank(),
+            onClick = { showSearchDialog = true },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
+    }
+
+    if (showSearchDialog) {
+        KrillionSearchDialog(
+            query = searchQuery,
+            onQueryChange = { searchQuery = it },
+            placeholder = appString(R.string.hint_search_apps),
+            onDismiss = { showSearchDialog = false },
+        )
     }
 }
 
@@ -696,7 +837,17 @@ private fun AppDetailsSheet(
     onOpenSystemSettings: () -> Unit,
     onInstallMatched: (MatchedAppRelease) -> Unit,
     onBackupApk: () -> Unit,
+    onCopySha256: (String) -> Unit,
 ) {
+    var apkSha256 by remember(info.sourceDir) { mutableStateOf<String?>(null) }
+    LaunchedEffect(info.sourceDir) {
+        val path = info.sourceDir
+        apkSha256 = if (info.installed && !path.isNullOrBlank()) {
+            withContext(Dispatchers.IO) { InstalledAppsInspector.computeSha256(path) }
+        } else {
+            null
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -767,6 +918,32 @@ private fun AppDetailsSheet(
                         },
                     ),
                 )
+            }
+
+            apkSha256?.let { digest ->
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onCopySha256(digest) },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text(
+                            text = appString(R.string.label_apk_sha256),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = digest,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
 
             if (isDownloading) {

@@ -4,6 +4,7 @@
 
     <!-- Navigation Tabs -->
     <string name="tab_month">Month</string>
+    <string name="tab_week">Week</string>
     <string name="tab_agenda">Agenda</string>
 
     <!-- Actions & Controls -->
@@ -23,6 +24,7 @@
     <string name="dialog_new_event">New Event</string>
     <string name="dialog_edit_event">Edit Event</string>
     <string name="field_title">Title</string>
+    <string name="field_date">Date</string>
     <string name="field_location">Location</string>
     <string name="field_description">Description</string>
     <string name="field_all_day">All day</string>
@@ -51,4 +53,23 @@
     <string name="backup_exported">Backup exported</string>
     <string name="backup_imported">Backup restored</string>
     <string name="backup_failed">Could not process backup file</string>
+
+    <!-- Categories, Week View, ISO Week, Free Slots & Reminders -->
+    <string name="filter_all_categories">All</string>
+    <string name="cd_toggle_week_numbers">Toggle ISO week numbers</string>
+    <string name="week_col_header">Wk</string>
+    <string name="section_free_slots">Free Slots (08:00 - 22:00)</string>
+    <string name="free_slots_none">No free 30+ min blocks left today.</string>
+    <string name="countdown_today">Today</string>
+    <string name="countdown_tomorrow">Tomorrow</string>
+    <string name="countdown_in_days">In %1$dd</string>
+    <string name="field_category">Category</string>
+    <string name="field_reminder">Reminder</string>
+    <string name="reminder_none">None</string>
+    <string name="reminder_at_time">At time</string>
+    <string name="reminder_min_before">%1$dm before</string>
+    <string name="view_month">Month</string>
+    <string name="view_three_day">3-Day Timeline</string>
+    <string name="field_timezone">Time zone</string>
+    <string name="tz_local">Device local</string>
 </resources>

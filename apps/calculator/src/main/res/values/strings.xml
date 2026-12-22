@@ -6,6 +6,7 @@
     <string name="tab_calculate">Calculate</string>
     <string name="tab_graphs">Graphs</string>
     <string name="tab_solver">Solver</string>
+    <string name="tab_tools">Tools</string>
     <string name="cd_history">History</string>
     <string name="cd_backspace">Backspace</string>
     <string name="cd_delete">Delete</string>
@@ -25,6 +26,11 @@
     <string name="calc_expression_placeholder">0</string>
     <string name="calc_symbolic_saved">Function saved to history for Graphs &amp; Solver</string>
     <string name="calc_invalid_expr">Invalid expression</string>
+    <string name="angle_deg">DEG</string>
+    <string name="angle_rad">RAD</string>
+    <string name="btn_ans">ANS</string>
+    <string name="cd_copy">Copy result</string>
+    <string name="calc_copied">Copied to clipboard</string>
 
     <!-- History Sheet / Picker -->
     <string name="history_title">Calculation History</string>
@@ -94,4 +100,39 @@
 
     <!-- Settings Screen -->
     <string name="pref_privacy_sub">Offline • No permissions required</string>
+
+    <!-- Tools Tab -->
+    <string name="tools_units">Units</string>
+    <string name="tools_programmer">Programmer</string>
+    <string name="tools_datetime">Date/Time</string>
+    <string name="tools_formulas">Formulas</string>
+    <string name="tools_input_value">Value</string>
+    <string name="tools_from_unit">From</string>
+    <string name="tools_to_unit">To</string>
+    <string name="tools_swap">Swap</string>
+    <string name="tools_use_in_calc">Use in Calculate</string>
+    <string name="tools_date_diff_title">Date Difference &amp; Offset</string>
+    <string name="tools_start_date">Start (YYYY-MM-DD)</string>
+    <string name="tools_end_date">End (YYYY-MM-DD)</string>
+    <string name="tools_days_between_res">Difference: %1$d day(s)</string>
+    <string name="tools_add_days_label">Add/Subtract days (+/-)</string>
+    <string name="tools_target_date_res">Target date: %1$s</string>
+    <string name="tools_time_scale_title">Duration Multiplier (ChronoCalc)</string>
+    <string name="tools_new_formula">New formula</string>
+    <string name="tools_formula_name">Formula name</string>
+    <string name="tools_formula_expr">Expression (e.g. 70 / (1.75 ^ 2))</string>
+    <string name="tools_formula_desc">Notes (optional)</string>
+    <string name="tools_matrix">Matrix</string>
+    <string name="matrix_size_2">2x2</string>
+    <string name="matrix_size_3">3x3</string>
+    <string name="matrix_op_add">A + B</string>
+    <string name="matrix_op_sub">A - B</string>
+    <string name="matrix_op_mul">A x B</string>
+    <string name="matrix_op_det">det(A)</string>
+    <string name="matrix_op_trace">tr(A)</string>
+    <string name="matrix_op_transpose">Transpose(A)</string>
+    <string name="matrix_op_inverse">Inverse(A)</string>
+    <string name="matrix_a">Matrix A</string>
+    <string name="matrix_b">Matrix B</string>
+    <string name="matrix_singular">Singular matrix (det = 0, no inverse)</string>
 </resources>

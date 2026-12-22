@@ -1,0 +1,85 @@
+package com.krillion.messages
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import com.krillion.core.designsystem.app.KrillionActivity
+import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.messages.data.MessagesRepository
+import com.krillion.messages.data.SmsStoreBridge
+import com.krillion.messages.model.SmsItem
+import com.krillion.messages.model.SmsThreadSummary
+
+/**
+ * Activity principal do Krillion Messages com caixa SMS offline, extração de OTP, anti-spam e agendamentos.
+ */
+class MainActivity : KrillionActivity() {
+    @Composable
+    override fun KrillionContent(
+        appState: KrillionAppState,
+        hostContent: @Composable (@Composable () -> Unit) -> Unit,
+    ) {
+        val repository = remember { MessagesRepository(applicationContext) }
+        val db by repository.database.collectAsState()
+
+        var selectedTab by rememberSaveable { mutableStateOf(MessagesTab.INBOX) }
+        var selectedFilterId by rememberSaveable { mutableStateOf<String?>(null) }
+        var searchQuery by rememberSaveable { mutableStateOf("") }
+        var openThreadAddress by rememberSaveable { mutableStateOf<String?>(null) }
+        var showComposeDialog by rememberSaveable { mutableStateOf(false) }
+        var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
+        var refreshNonce by remember { mutableIntStateOf(0) }
+
+        var allMessages by remember { mutableStateOf<List<SmsItem>>(emptyList()) }
+        var threads by remember { mutableStateOf<List<SmsThreadSummary>>(emptyList()) }
+
+        val hasReadSmsPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
+        val hasSendSmsPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+        val hasContactsPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+
+        LaunchedEffect(refreshNonce, hasReadSmsPerm, hasContactsPerm) {
+            if (hasReadSmsPerm) {
+                val (msgs, threadList) = SmsStoreBridge.queryAllMessages(applicationContext, hasContactsPerm)
+                allMessages = msgs
+                threads = threadList
+            } else {
+                allMessages = emptyList()
+                threads = emptyList()
+            }
+        }
+
+        hostContent {
+            MessagesApp(
+                appState = appState,
+                repository = repository,
+                database = db,
+                allMessages = allMessages,
+                threads = threads,
+                hasReadSmsPerm = hasReadSmsPerm,
+                hasSendSmsPerm = hasSendSmsPerm,
+                selectedTab = selectedTab,
+                onSelectTab = { selectedTab = it },
+                selectedFilterId = selectedFilterId,
+                onSelectFilter = { selectedFilterId = it },
+                searchQuery = searchQuery,
+                onSearchChange = { searchQuery = it },
+                openThreadAddress = openThreadAddress,
+                onOpenThread = { openThreadAddress = it },
+                showComposeDialog = showComposeDialog,
+                onToggleComposeDialog = { showComposeDialog = it },
+                showSettingsScreen = showSettingsScreen,
+                onToggleSettings = { showSettingsScreen = it },
+                onRefresh = { refreshNonce++ },
+            )
+        }
+    }
+}

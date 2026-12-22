@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Music</string>
+
+    <string name="tab_library">Biblioteca</string>
+    <string name="tab_now_playing">Player</string>
+    <string name="tab_queues">Filas</string>
+    <string name="tab_dsp">DSP / EQ</string>
+
+    <string name="cd_refresh">Atualizar biblioteca</string>
+    <string name="btn_open_saf">Abrir áudio</string>
+    <string name="btn_grant_perm">Permitir áudio</string>
+    <string name="perm_title">Permissão de áudio opcional</string>
+    <string name="perm_sub">Permita listar músicas do aparelho ou abra faixas individuais via SAF.</string>
+
+    <string name="hint_search_tracks">Filtrar %1$d faixas, artistas, pastas…</string>
+    <string name="music_filter_rule_hint">tag:fav, dur_min:&gt;5, ext:flac, folder:rock, state:resumable</string>
+
+    <string name="no_track_title">Nenhuma faixa em reprodução</string>
+    <string name="no_track_sub">Selecione uma música na Biblioteca ou abra um arquivo via SAF.</string>
+
+    <string name="btn_set_a">Marcar A</string>
+    <string name="btn_set_b">Marcar B</string>
+    <string name="btn_clear_ab">Limpar A-B</string>
+    <string name="btn_bookmark">Salvar ponto</string>
+    <string name="btn_import_lrc">Abrir .lrc</string>
+    <string name="btn_edit_lrc">Editar Letra</string>
+    <string name="label_speed">Velocidade %1$.2fx</string>
+    <string name="label_sleep">Sleep timer</string>
+    <string name="sleep_off">Desligado</string>
+    <string name="sleep_remaining">Restam %1$d min</string>
+    <string name="section_lyrics">Letras Sincronizadas (.lrc)</string>
+    <string name="lyrics_empty">Sem letra carregada. Importe um arquivo .lrc ou cole as estrofes.</string>
+
+    <string name="btn_new_queue">Nova Fila</string>
+    <string name="hint_queue_name">Nome da fila</string>
+    <string name="queue_tracks_count">%1$d faixas</string>
+    <string name="btn_export_backup">Exportar backup JSON</string>
+    <string name="btn_import_backup">Restaurar backup JSON</string>
+
+    <string name="eq_enable_label">Ativar Equalizador Paramétrico de 10 bandas</string>
+    <string name="eq_bass_label">Reforço de Graves Legado (%1$d%%)</string>
+    <string name="signal_path_title">Caminho de Sinal Ativo</string>
+    <string name="signal_path_idle">Reproduza uma faixa para inspecionar codec, taxa de amostragem, bits e ReplayGain.</string>
+    <string name="section_hires_engine">Motor Hi-Res Float32</string>
+    <string name="hires_enable_label">Pipeline Hi-Res Float32</string>
+    <string name="hires_enable_sub">MediaCodec para AudioTrack PCM Float32 na taxa nativa (velocidade 1.0x)</string>
+    <string name="bit_perfect_label">USB DAC Bit-Perfect (Android 14+)</string>
+    <string name="bit_perfect_sub">Ignora mixer e DSP quando um DAC USB compatível estiver conectado</string>
+    <string name="replaygain_label">Normalização ReplayGain</string>
+    <string name="replaygain_sub">Lê tags Vorbis e ID3v2 TXXX de ganho diretamente do cabeçalho do áudio</string>
+    <string name="limiter_label">Limiter Suave Anti-Clipping</string>
+    <string name="limiter_sub">Evita distorção digital acima de -0.7 dBFS com ganhos altos no EQ</string>
+    <string name="crossfeed_label">Crossfeed para Fones</string>
+    <string name="crossfeed_sub">Mistura estéreo passa-baixa sutil para palco sonoro mais natural</string>
+    <string name="preamp_label">Ganho de Pré-Amp</string>
+    <string name="balance_label">Balanço Estéreo</string>
+    <string name="balance_center">Centro</string>
+    <string name="preset_flat">Flat</string>
+    <string name="preset_bass">Graves</string>
+    <string name="preset_vocal">Vocal</string>
+    <string name="preset_rock">Rock</string>
+    <string name="preset_acoustic">Acústico</string>
+    <string name="preset_harman">Harman</string>
+    <string name="preset_custom">Custom</string>
+
+    <string name="msg_added_queue">Adicionada à fila: %1$s</string>
+    <string name="msg_bookmark_saved">Posição salva para retomar</string>
+    <string name="msg_backup_saved">Backup do Music salvo</string>
+    <string name="msg_backup_restored">Backup do Music restaurado</string>
+    <string name="msg_backup_invalid">Arquivo de backup inválido</string>
+
+    <string name="pref_privacy_sub">Áudio local e DSP Hi-Res; rede usada apenas sob toque para LRCLIB / MusicBrainz</string>
+
+    <string name="notif_channel_playback">Reprodução de Áudio</string>
+    <string name="cd_play">Reproduzir</string>
+    <string name="cd_pause">Pausar</string>
+    <string name="cd_next">Próxima faixa</string>
+    <string name="cd_prev">Faixa anterior</string>
+    <string name="cd_shuffle">Aleatório</string>
+    <string name="cd_repeat">Repetir</string>
+    <string name="cd_move_up">Mover para cima</string>
+    <string name="cd_move_down">Mover para baixo</string>
+
+    <string name="browse_tracks">Faixas</string>
+    <string name="browse_albums">Álbuns</string>
+    <string name="browse_artists">Artistas</string>
+    <string name="browse_folders">Pastas</string>
+    <string name="browse_playlists">Playlists</string>
+    <string name="btn_play_all">Tocar Tudo</string>
+    <string name="btn_back">Voltar</string>
+    <string name="btn_play_next">Tocar a Seguir</string>
+    <string name="btn_add_to_playlist">Adicionar à Playlist</string>
+    <string name="btn_edit_tags">Editar Tags</string>
+    <string name="btn_reset_tags">Restaurar Tags</string>
+    <string name="btn_save">Salvar</string>
+    <string name="btn_cancel">Cancelar</string>
+
+    <string name="tag_title_label">Título</string>
+    <string name="tag_artist_label">Artista</string>
+    <string name="tag_album_label">Álbum</string>
+    <string name="tag_genre_label">Gênero</string>
+    <string name="tag_year_label">Ano</string>
+    <string name="tag_number_label">Número da Faixa</string>
+    <string name="msg_tags_saved">Tags salvas localmente</string>
+    <string name="msg_play_next">Definida para tocar a seguir: %1$s</string>
+
+    <string name="hint_playlist_name">Nome da playlist</string>
+    <string name="btn_new_playlist">Nova Playlist</string>
+    <string name="btn_export_m3u8">Exportar .m3u8</string>
+    <string name="btn_import_m3u8">Importar .m3u8</string>
+    <string name="btn_import_spotify">Importar CSV Spotify</string>
+    <string name="msg_added_playlist">Adicionada à playlist: %1$s</string>
+    <string name="msg_playlist_exported">Playlist exportada (.m3u8)</string>
+    <string name="msg_playlist_imported">%1$d faixas importadas na playlist</string>
+    <string name="msg_spotify_imported">CSV Spotify: %1$d de %2$d faixas locais encontradas</string>
+    <string name="empty_playlists">Nenhuma playlist ainda. Crie uma ou importe .m3u8 / CSV do Spotify.</string>
+    <string name="dialog_pick_playlist">Escolher Playlist</string>
+
+    <string name="btn_fetch_lrc">Buscar (LRCLIB)</string>
+    <string name="msg_lyrics_searching">Buscando letra no LRCLIB...</string>
+    <string name="msg_lyrics_synced_saved">Letra sincronizada baixada do LRCLIB</string>
+    <string name="msg_lyrics_plain_saved">Letra em texto baixada do LRCLIB</string>
+    <string name="msg_lyrics_not_found">Nenhuma letra encontrada no LRCLIB</string>
+
+    <string name="btn_autotag">Auto-Tag (MusicBrainz)</string>
+    <string name="msg_autotag_searching">Buscando no MusicBrainz...</string>
+    <string name="msg_autotag_found">Metadados preenchidos via MusicBrainz</string>
+    <string name="msg_autotag_found_with_cover">Metadados e capa baixados</string>
+    <string name="msg_autotag_not_found">Nenhum resultado no MusicBrainz</string>
+
+    <string name="btn_import_autoeq">Importar AutoEQ (.txt)</string>
+    <string name="btn_clear_autoeq">Limpar</string>
+    <string name="autoeq_active_fmt">AutoEQ: %1$s (%2$d filtros)</string>
+    <string name="msg_autoeq_loaded">Perfil AutoEQ carregado (%1$d filtros)</string>
+    <string name="msg_autoeq_invalid">Arquivo AutoEQ / EqualizerAPO inválido</string>
+
+    <string name="tab_tagging">Tags</string>
+    <string name="tagging_search_hint">Buscar faixa para editar tags</string>
+    <string name="tagging_no_track">Nenhuma faixa disponível para editar tags</string>
+    <string name="tagging_candidates_title">Resultados do MusicBrainz</string>
+    <string name="tagging_apply_btn">Aplicar alterações</string>
+    <string name="tag_edited_badge">Editada</string>
+    <string name="confirm_replace_title">Confirmar substituição</string>
+    <string name="confirm_replace_body">Os campos abaixo vão substituir os metadados atuais desta faixa:</string>
+    <string name="confirm_replace_btn">Confirmar e substituir</string>
+    <string name="confirm_download_cover">Baixar também a capa do Cover Art Archive</string>
+    <string name="confirm_reset_title">Restaurar tags da faixa?</string>
+    <string name="confirm_reset_body">Isso vai remover as tags personalizadas e a capa baixada desta faixa.</string>
+    <string name="section_smart_playlists">Playlists Inteligentes</string>
+    <string name="smart_pl_favorites">Favoritas</string>
+    <string name="smart_pl_lossless">Lossless / Hi-Res</string>
+    <string name="smart_pl_long">Faixas longas (6m+)</string>
+    <string name="smart_pl_edited">Tags editadas</string>
+    <string name="dither_label">Dithering TPDF + Noise Shaping</string>
+    <string name="dither_sub">Preserva microdetalhes ao quantizar Float32</string>
+    <string name="ir_label">Convolução FIR (Impulse Response)</string>
+    <string name="ir_sub_empty">Importe um .wav de resposta ao impulso em Configurações</string>
+    <string name="ir_active_fmt">IR ativo: %1$s (%2$d taps)</string>
+    <string name="btn_import_ir">Importar Impulse Response (.wav)</string>
+    <string name="btn_clear_ir">Limpar IR</string>
+    <string name="msg_ir_loaded">Impulse response carregado (%1$d taps)</string>
+    <string name="msg_ir_invalid">Não foi possível ler o arquivo WAV</string>
+    <string name="btn_scan_rg">Escanear ReplayGain</string>
+    <string name="msg_rg_scanned">ReplayGain medido: %1$+.1f dB (pico %2$.2f)</string>
+    <string name="msg_rg_failed">Falha ao medir ReplayGain da faixa</string>
+    <string name="msg_tags_written_file">Tags gravadas diretamente no arquivo</string>
+    <string name="section_subsonic">Subsonic / Navidrome (LAN)</string>
+    <string name="hint_subsonic_url">URL do servidor (ex.: http://192.168.1.10:4533)</string>
+    <string name="hint_subsonic_user">Usuário</string>
+    <string name="hint_subsonic_pass">Senha</string>
+    <string name="btn_sync_subsonic">Sincronizar biblioteca LAN</string>
+    <string name="msg_subsonic_synced">%1$d faixa(s) sincronizada(s) da LAN</string>
+    <string name="msg_subsonic_failed">Falha ao conectar no servidor Subsonic</string>
+    <string name="dop_label">DoP (DSD over PCM 24-bit)</string>
+    <string name="dop_sub">Empacota .dsf/.dff com marcadores 0x05/0xFA para DACs</string>
+    <string name="native_audio_status_fmt">Motor Nativo: %1$s</string>
+    <string name="usb_dac_none">Nenhum DAC USB Audio Class direto detectado</string>
+</resources>

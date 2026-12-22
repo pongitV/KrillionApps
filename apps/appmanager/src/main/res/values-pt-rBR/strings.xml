@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">App Manager</string>
+
+    <string name="tab_packages">Pacotes</string>
+    <string name="tab_debloat">Debloat</string>
+    <string name="tab_scripts">Scripts</string>
+
+    <string name="cd_refresh">Atualizar pacotes</string>
+    <string name="hint_search_packages">Filtrar %1$d pacotes instalados…</string>
+    <string name="appmanager_filter_rule_hint">type:user, debloat:recommended, trackers:true, size_mb:&gt;50</string>
+
+    <string name="sort_name">Nome</string>
+    <string name="sort_size">Tamanho</string>
+    <string name="sort_updated">Atualizado</string>
+    <string name="sort_trackers">Rastreadores</string>
+
+    <string name="badge_system">Sistema</string>
+    <string name="badge_user">Usuário</string>
+    <string name="badge_disabled">Desativado</string>
+    <string name="badge_trackers_count">%1$d rastreadores</string>
+
+    <string name="tier_recommended">Recomendado</string>
+    <string name="tier_advanced">Avançado</string>
+    <string name="tier_expert">Avançado+</string>
+    <string name="tier_unsafe">Crítico</string>
+    <string name="tier_unknown">Sem classificação</string>
+
+    <string name="selected_count">%1$d selecionados</string>
+    <string name="btn_clear_selection">Limpar</string>
+    <string name="btn_copy_adb">Copiar ADB</string>
+    <string name="btn_export_sh">Exportar .sh</string>
+    <string name="btn_run_root">Executar Root</string>
+    <string name="btn_queue_toggle">Fila</string>
+    <string name="btn_export_apk">Exportar APK</string>
+    <string name="btn_open_app">Abrir</string>
+    <string name="btn_android_info">Detalhes Android</string>
+
+    <string name="inspector_overview">Resumo</string>
+    <string name="inspector_permissions">Permissões (%1$d)</string>
+    <string name="inspector_components">Componentes (%1$d)</string>
+    <string name="inspector_trackers">Auditoria (%1$d)</string>
+
+    <string name="label_version">Versão</string>
+    <string name="label_sdk">Target / Min SDK</string>
+    <string name="label_apk_size">Tamanho do APK</string>
+    <string name="label_installer">Instalador</string>
+    <string name="label_sha256">SHA-256 do APK (toque para copiar)</string>
+    <string name="label_exported">Exportado</string>
+    <string name="label_granted">Concedida</string>
+    <string name="label_denied">Negada</string>
+    <string name="no_trackers_title">Sem assinaturas conhecidas</string>
+    <string name="no_trackers_sub">Nenhum componente de análise ou anúncio conhecido detectado offline.</string>
+
+    <string name="scripts_root_status">Status do shell Root: %1$s</string>
+    <string name="root_ready">Disponível (su detectado)</string>
+    <string name="root_missing">Não detectado (modo script ADB / Shizuku)</string>
+    <string name="scripts_action_uninstall">Desinstalar (--user 0)</string>
+    <string name="scripts_action_restore">Restaurar app do sistema</string>
+    <string name="scripts_action_disable">Desativar (--user 0)</string>
+    <string name="scripts_action_enable">Ativar</string>
+    <string name="scripts_empty">Selecione apps nas abas Pacotes ou Debloat para gerar scripts.</string>
+    <string name="session_restorable_title">Histórico da Sessão para Restauração</string>
+
+    <string name="msg_copied">Copiado para a área de transferência</string>
+    <string name="msg_exported_ok">Exportado com sucesso</string>
+    <string name="msg_exported_fail">Falha ao exportar</string>
+    <string name="msg_root_ok">Comando executado</string>
+    <string name="msg_root_fail">Falha no shell: %1$s</string>
+
+    <string name="pref_privacy_sub">Offline • Apenas PackageManager, sem permissões de rede</string>
+    <string name="diff_changes_fmt">Mudanças desde o snapshot: %1$d</string>
+    <string name="btn_save_snapshot">Salvar snapshot dos pacotes</string>
+    <string name="msg_snapshot_saved">Snapshot salvo (%1$d apps)</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.krillion.tasks
 
+import com.krillion.core.common.KrillionFilterItem
 import com.krillion.tasks.model.TaskItem
 import com.krillion.tasks.model.TaskList
 import com.krillion.tasks.model.TaskPriority
@@ -86,6 +87,19 @@ class TasksEngineTest {
         assertEquals(baseDay + 7L, next!!.dueDateEpochDay)
         assertFalse(next.completed)
         assertFalse(next.subtasks.first().completed)
+
+        val customTask = original.copy(
+            recurrence = TaskRecurrence.CUSTOM_DAYS,
+            customRecurrenceDays = 5,
+            focusedMinutes = 25,
+        )
+        val nextCustom = TasksEngine.spawnNextOccurrence(customTask, nowMillis = 1000L, todayEpochDay = baseDay)
+        assertEquals(baseDay + 5L, nextCustom!!.dueDateEpochDay)
+        assertEquals(0, nextCustom.focusedMinutes)
+
+        val prioFilter = KrillionFilterItem(id = "hi", label = "High+", rule = "priority:URGENT,HIGH")
+        assertTrue(TasksEngine.matchesCustomFilter(TaskItem(title = "T", priority = TaskPriority.HIGH), prioFilter, baseDay))
+        assertFalse(TasksEngine.matchesCustomFilter(TaskItem(title = "T", priority = TaskPriority.LOW), prioFilter, baseDay))
     }
 
     @Test

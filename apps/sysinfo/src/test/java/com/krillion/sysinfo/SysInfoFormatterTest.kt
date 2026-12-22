@@ -1,16 +1,24 @@
 package com.krillion.sysinfo
 
+import com.krillion.core.common.KrillionFilterItem
 import com.krillion.sysinfo.data.BatterySnapshot
 import com.krillion.sysinfo.data.CameraEntry
 import com.krillion.sysinfo.data.CodecSummary
+import com.krillion.sysinfo.data.CpuCoreInfo
 import com.krillion.sysinfo.data.CpuSnapshot
 import com.krillion.sysinfo.data.DeviceOverview
 import com.krillion.sysinfo.data.DisplaySnapshot
 import com.krillion.sysinfo.data.FeatureFlagEntry
 import com.krillion.sysinfo.data.MemorySnapshot
+import com.krillion.sysinfo.data.NetworkInterfaceEntry
+import com.krillion.sysinfo.data.SensorEntry
 import com.krillion.sysinfo.data.StorageSnapshot
 import com.krillion.sysinfo.data.SysInfoFormatter
+import com.krillion.sysinfo.data.SysInfoSensorFilterEngine
+import com.krillion.sysinfo.data.SysInfoTelemetryHistory
 import com.krillion.sysinfo.data.SystemReport
+import com.krillion.sysinfo.data.TelemetrySample
+import com.krillion.sysinfo.data.defaultSensorFilters
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -132,5 +140,73 @@ class SysInfoFormatterTest {
         assertTrue(md.contains("AV1"))
         assertTrue(md.contains("NFC: Yes"))
         assertTrue(md.contains("120 Hz"))
+    }
+
+    @Test
+    fun `sensor filter engine supports keywords wakeup and vendor rules`() {
+        val accel = SensorEntry("LSM6DSO Accelerometer", "STMicro", 1, "accelerometer", 0.25f, 78f, 0.01f, isWakeUp = false)
+        val sigMotion = SensorEntry("Significant Motion Wake", "QTI", 17, "significant_motion", 0.30f, 1f, 1f, isWakeUp = true)
+        val prox = SensorEntry("Proximity Sensor", "AMS", 8, "proximity", 0.15f, 5f, 1f, isWakeUp = true)
+
+        val defaults = defaultSensorFilters()
+        val motion = defaults.first { it.id == "motion" }
+        val wakeup = defaults.first { it.id == "wakeup" }
+        val vendorFilter = KrillionFilterItem(id = "v", label = "ST", rule = "vendor:stmicro")
+
+        assertTrue(SysInfoSensorFilterEngine.matches(accel, motion))
+        assertTrue(SysInfoSensorFilterEngine.matches(sigMotion, wakeup))
+        assertEquals(false, SysInfoSensorFilterEngine.matches(accel, wakeup))
+        assertTrue(SysInfoSensorFilterEngine.matches(prox, wakeup))
+        assertTrue(SysInfoSensorFilterEngine.matches(accel, vendorFilter))
+        assertEquals(false, SysInfoSensorFilterEngine.matches(prox, vendorFilter))
+    }
+
+    @Test
+    fun `telemetry history caps rolling samples at limit`() {
+        val baseReport = SystemReport(
+            overview = DeviceOverview(
+                manufacturer = "M",
+                model = "B",
+                brand = "D",
+                device = "P",
+                androidVersion = "15",
+                sdkInt = 35,
+                securityPatch = "2026-12-01",
+                kernelVersion = "6.6",
+                uptimeMillis = 100L,
+            ),
+            memory = MemorySnapshot(totalBytes = 1000L, availableBytes = 500L, lowMemory = false),
+            storage = StorageSnapshot(totalBytes = 2000L, availableBytes = 1000L),
+            battery = BatterySnapshot(
+                levelPercent = 80,
+                isCharging = true,
+                statusLabel = "Charging",
+                temperatureCelsius = 32.5f,
+                voltageMv = 4100,
+                technology = "Li-ion",
+                healthLabel = "Good",
+                plugSource = "USB",
+            ),
+            cpu = CpuSnapshot(
+                coreCount = 8,
+                supportedAbis = listOf("arm64"),
+                hardware = "soc",
+                features = "",
+                maxFreqKhz = 2_000_000L,
+                minFreqKhz = 300_000L,
+                cores = listOf(CpuCoreInfo(0, 1_800_000L, null, 2_000_000L, "schedutil")),
+            ),
+            display = DisplaySnapshot(1080, 2400, 420, 60f, false),
+            sensors = emptyList(),
+            networkInterfaces = listOf(NetworkInterfaceEntry("wlan0", isUp = true, isLoopback = false, listOf("192.168.1.25"), emptyList())),
+        )
+        var history = emptyList<TelemetrySample>()
+        repeat(40) {
+            history = SysInfoTelemetryHistory.append(history, baseReport, maxSamples = 30)
+        }
+        assertEquals(30, history.size)
+        assertEquals(50f, history.last().ramUsagePercent, 0.1f)
+        assertEquals(32.5f, history.last().batteryTempCelsius, 0.01f)
+        assertEquals(1800f, history.last().avgCpuMhz, 0.1f)
     }
 }

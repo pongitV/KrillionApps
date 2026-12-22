@@ -1,5 +1,6 @@
 package com.krillion.tasks.model
 
+import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionShareHelper
 import java.time.LocalDate
 import java.util.UUID
@@ -15,6 +16,7 @@ object TasksEngine {
         tasks: List<TaskItem>,
         showCompleted: Boolean,
         quickFilter: TaskQuickFilter = TaskQuickFilter.ALL,
+        customFilter: KrillionFilterItem? = null,
         selectedListId: String? = null,
         selectedTag: String? = null,
         query: String = "",
@@ -31,6 +33,8 @@ object TasksEngine {
             if (selectedTag != null && task.tags.none { it.equals(selectedTag, ignoreCase = true) }) {
                 return@filter false
             }
+
+            if (!matchesCustomFilter(task, customFilter, todayEpochDay)) return@filter false
 
             val quickMatches = when (quickFilter) {
                 TaskQuickFilter.ALL -> true
@@ -80,12 +84,50 @@ object TasksEngine {
             .toList()
 
     /**
+     * Avalia regras editáveis de filtro (`due:today`, `due:overdue`, `status:pending`, `priority:URGENT,HIGH`, `#tag` ou palavra-chave).
+     */
+    fun matchesCustomFilter(
+        task: TaskItem,
+        filter: KrillionFilterItem?,
+        todayEpochDay: Long = LocalDate.now().toEpochDay(),
+    ): Boolean {
+        if (filter == null) return true
+        val effective = filter.rule.trim().ifEmpty { filter.label.trim() }
+        if (effective.isEmpty()) return true
+
+        val lower = effective.lowercase()
+        return when {
+            lower.startsWith("priority:") -> {
+                val allowed = lower.substringAfter(':').split(',', '|', ' ')
+                    .map { it.trim().uppercase() }
+                    .filter { it.isNotEmpty() }
+                task.priority.name in allowed
+            }
+            lower == "due:today" -> task.dueDateEpochDay != null && task.dueDateEpochDay <= todayEpochDay
+            lower == "due:overdue" -> !task.completed && task.dueDateEpochDay != null && task.dueDateEpochDay < todayEpochDay
+            lower == "due:upcoming" -> !task.completed && task.dueDateEpochDay != null && task.dueDateEpochDay > todayEpochDay
+            lower == "status:pending" -> !task.completed
+            lower == "status:completed" -> task.completed
+            else -> {
+                val terms = effective.split(',', '|').map { it.trim() }.filter { it.isNotEmpty() }
+                terms.any { term ->
+                    val tagTarget = term.removePrefix("#").lowercase()
+                    task.tags.any { it.equals(tagTarget, ignoreCase = true) } ||
+                        task.title.lowercase().contains(term.lowercase()) ||
+                        task.notes.lowercase().contains(term.lowercase())
+                }
+            }
+        }
+    }
+
+    /**
      * Calcula o próximo dia (epochDay) quando uma tarefa recorrente é concluída.
      */
     fun computeNextDueEpochDay(
         currentDueEpochDay: Long?,
         recurrence: TaskRecurrence,
         todayEpochDay: Long = LocalDate.now().toEpochDay(),
+        customDays: Int = 3,
     ): Long? {
         if (recurrence == TaskRecurrence.NONE) return null
         val baseDate = LocalDate.ofEpochDay(currentDueEpochDay ?: todayEpochDay)
@@ -94,6 +136,7 @@ object TasksEngine {
             TaskRecurrence.DAILY -> baseDate.plusDays(1).toEpochDay()
             TaskRecurrence.WEEKLY -> baseDate.plusWeeks(1).toEpochDay()
             TaskRecurrence.MONTHLY -> baseDate.plusMonths(1).toEpochDay()
+            TaskRecurrence.CUSTOM_DAYS -> baseDate.plusDays(customDays.coerceAtLeast(1).toLong()).toEpochDay()
         }
     }
 
@@ -109,6 +152,7 @@ object TasksEngine {
             currentDueEpochDay = completedTask.dueDateEpochDay,
             recurrence = completedTask.recurrence,
             todayEpochDay = todayEpochDay,
+            customDays = completedTask.customRecurrenceDays,
         ) ?: return null
 
         return completedTask.copy(
@@ -116,6 +160,7 @@ object TasksEngine {
             dueDateEpochDay = nextDue,
             completed = false,
             completedAt = null,
+            focusedMinutes = 0,
             subtasks = completedTask.subtasks.map { it.copy(id = UUID.randomUUID().toString(), completed = false) },
             createdAt = nowMillis,
             updatedAt = nowMillis,

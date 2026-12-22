@@ -1,8 +1,15 @@
 package com.krillion.clock
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.RingtoneManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material.icons.outlined.AccessTime
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -25,7 +32,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Pause
@@ -52,6 +62,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -59,7 +70,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,20 +88,25 @@ import com.krillion.clock.model.AlarmItem
 import com.krillion.clock.model.ClockDatabase
 import com.krillion.clock.model.ClockEngine
 import com.krillion.clock.model.CountdownTimerItem
+import com.krillion.clock.model.IntervalPreset
 import com.krillion.clock.model.StopwatchLap
 import com.krillion.clock.ui.AnalogClockCanvas
+import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionBackupSection
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
+import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
+import com.krillion.core.designsystem.components.KrillionPreferenceRow
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
@@ -122,15 +140,28 @@ fun ClockApp(
     onSelectTab: (ClockTab) -> Unit,
     showSettingsScreen: Boolean,
     onShowSettingsScreen: (Boolean) -> Unit,
+    selectedAlarmGroupId: String?,
+    onSelectAlarmGroupId: (String?) -> Unit,
     timers: List<CountdownTimerItem>,
+    finishedTimerAlert: CountdownTimerItem?,
+    onDismissTimerAlert: () -> Unit,
     stopwatchRunning: Boolean,
     stopwatchElapsedMs: Long,
     stopwatchLaps: List<StopwatchLap>,
     onUpsertAlarm: (AlarmItem) -> Unit,
     onToggleAlarm: (String) -> Unit,
     onDeleteAlarm: (String) -> Unit,
+    onSetUse24HourFormat: (Boolean) -> Unit,
     onAddWorldClock: (String, String) -> Unit,
     onRemoveWorldClock: (String) -> Unit,
+    onCreateAlarmGroup: (String, String) -> Unit,
+    onUpdateAlarmGroup: (String, String, String) -> Unit,
+    onDeleteAlarmGroup: (String) -> Unit,
+    onMoveAlarmGroup: (String, Int) -> Unit,
+    onResetDefaultAlarmGroups: () -> Unit,
+    onToggleGroupAlarms: (String, Boolean) -> Unit,
+    onUpsertIntervalPreset: (IntervalPreset) -> Unit,
+    onDeleteIntervalPreset: (String) -> Unit,
     onAddTimer: (Long, String) -> Unit,
     onToggleTimer: (String) -> Unit,
     onResetTimer: (String) -> Unit,
@@ -151,6 +182,18 @@ fun ClockApp(
     var editingAlarm by remember { mutableStateOf<AlarmItem?>(null) }
     var pendingDeleteAlarm by remember { mutableStateOf<AlarmItem?>(null) }
     var showCustomTimerDialog by remember { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { _ -> }
+
+    fun ensureAlarmNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     fun showMessage(msg: String) {
         coroutineScope.launch {
@@ -190,6 +233,23 @@ fun ClockApp(
             }
             val ok = if (raw != null) onImportBackupJson(raw) else false
             showMessage(appResources.getString(if (ok) R.string.backup_imported else R.string.backup_failed))
+        }
+    }
+
+    val exportLapsCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val csv = ClockEngine.exportLapsToCsv(stopwatchElapsedMs, stopwatchLaps)
+                    context.contentResolver.openOutputStream(uri)?.use {
+                        it.write(csv.toByteArray(Charsets.UTF_8))
+                    } ?: error("Output stream unavailable")
+                }.isSuccess
+            }
+            showMessage(appResources.getString(if (ok) R.string.msg_csv_exported else R.string.backup_failed))
         }
     }
 
@@ -233,7 +293,7 @@ fun ClockApp(
                     onClick = {
                         when (selectedTab) {
                             ClockTab.CLOCK -> showTimezoneDialog = true
-                            ClockTab.ALARMS -> editingAlarm = AlarmItem(hour = 7, minute = 0)
+                            ClockTab.ALARMS -> editingAlarm = AlarmItem(hour = 7, minute = 0, groupId = selectedAlarmGroupId)
                             ClockTab.TIMER -> showCustomTimerDialog = true
                             ClockTab.STOPWATCH -> Unit
                         }
@@ -259,10 +319,33 @@ fun ClockApp(
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
+                    KrillionSectionHeader(title = appString(R.string.section_clock_prefs))
+                    KrillionPreferenceRow(
+                        title = appString(R.string.pref_24h_title),
+                        subtitle = appString(
+                            if (database.use24HourFormat) R.string.pref_24h_sub_on else R.string.pref_24h_sub_off,
+                        ),
+                        icon = Icons.Outlined.AccessTime,
+                        onClick = { onSetUse24HourFormat(!database.use24HourFormat) },
+                        trailingContent = {
+                            Switch(
+                                checked = database.use24HourFormat,
+                                onCheckedChange = onSetUse24HourFormat,
+                            )
+                        },
+                    )
                     KrillionBackupSection(
                         onExportClick = { exportBackupLauncher.launch("krillion-clock-backup.json") },
                         onImportClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain")) },
                     )
+                    OutlinedButton(
+                        onClick = { exportLapsCsvLauncher.launch("krillion-stopwatch-laps.csv") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                    ) {
+                        Text(appString(R.string.btn_export_csv))
+                    }
                 },
             )
         } else {
@@ -274,6 +357,7 @@ fun ClockApp(
                 ClockTab.CLOCK -> ClockHomeTab(
                     currentTime = currentTime,
                     worldClocks = database.worldClocks,
+                    use24HourFormat = database.use24HourFormat,
                     onAddTimezoneClick = { showTimezoneDialog = true },
                     onRemoveWorldClock = onRemoveWorldClock,
                     modifier = modifier,
@@ -281,21 +365,40 @@ fun ClockApp(
 
                 ClockTab.ALARMS -> AlarmsTab(
                     alarms = database.alarms,
+                    alarmGroups = database.alarmGroups,
+                    selectedGroupId = selectedAlarmGroupId,
+                    onSelectGroupId = onSelectAlarmGroupId,
+                    onCreateGroup = onCreateAlarmGroup,
+                    onUpdateGroup = onUpdateAlarmGroup,
+                    onDeleteGroup = onDeleteAlarmGroup,
+                    onMoveGroup = onMoveAlarmGroup,
+                    onResetDefaultGroups = onResetDefaultAlarmGroups,
+                    onToggleGroupAlarms = onToggleGroupAlarms,
                     currentTime = currentTime,
+                    use24HourFormat = database.use24HourFormat,
                     onEditAlarm = { editingAlarm = it },
-                    onToggleAlarm = onToggleAlarm,
+                    onToggleAlarm = { alarmId ->
+                        val target = database.alarms.find { it.id == alarmId }
+                        if (target != null && !target.enabled) {
+                            ensureAlarmNotificationPermission()
+                        }
+                        onToggleAlarm(alarmId)
+                    },
                     onRequestDelete = { pendingDeleteAlarm = it },
                     modifier = modifier,
                 )
 
                 ClockTab.TIMER -> TimerTab(
                     timers = timers,
+                    intervalPresets = database.intervalPresets,
                     onQuickStart = onAddTimer,
                     onOpenCustom = { showCustomTimerDialog = true },
                     onToggle = onToggleTimer,
                     onReset = onResetTimer,
                     onPlusMinute = onPlusOneMinuteTimer,
                     onDelete = onDeleteTimer,
+                    onUpsertIntervalPreset = onUpsertIntervalPreset,
+                    onDeleteIntervalPreset = onDeleteIntervalPreset,
                     modifier = modifier,
                 )
 
@@ -334,9 +437,13 @@ fun ClockApp(
     editingAlarm?.let { alarm ->
         AlarmEditorDialog(
             initialAlarm = alarm,
+            alarmGroups = database.alarmGroups,
             isNew = database.alarms.none { it.id == alarm.id },
             onDismiss = { editingAlarm = null },
             onSave = { updated ->
+                if (updated.enabled) {
+                    ensureAlarmNotificationPermission()
+                }
                 onUpsertAlarm(updated)
                 editingAlarm = null
             },
@@ -364,21 +471,71 @@ fun ClockApp(
             },
         )
     }
+
+    finishedTimerAlert?.let { alertTimer ->
+        DisposableEffect(alertTimer.id) {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val ringtone = runCatching { RingtoneManager.getRingtone(context, uri) }.getOrNull()
+            runCatching { ringtone?.play() }
+            onDispose {
+                runCatching { if (ringtone?.isPlaying == true) ringtone.stop() }
+            }
+        }
+        AlertDialog(
+            onDismissRequest = onDismissTimerAlert,
+            title = { Text(appString(R.string.timer_finished)) },
+            text = {
+                Text(
+                    text = alertTimer.label.ifBlank { ClockEngine.formatTimerMillis(alertTimer.totalMillis) },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            },
+            confirmButton = {
+                Button(onClick = onDismissTimerAlert) {
+                    Text(appString(R.string.btn_stop_alert))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        onPlusOneMinuteTimer(alertTimer.id)
+                        onDismissTimerAlert()
+                    },
+                ) {
+                    Text(appString(R.string.btn_plus_minute))
+                }
+            },
+        )
+    }
 }
 
 @Composable
 private fun ClockHomeTab(
     currentTime: ZonedDateTime,
     worldClocks: List<com.krillion.clock.model.WorldClockEntry>,
+    use24HourFormat: Boolean,
     onAddTimezoneClick: () -> Unit,
     onRemoveWorldClock: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val timeText = remember(currentTime) {
-        currentTime.format(DateTimeFormatter.ofPattern("HH:mm:ss"))
+    var sliderMinuteOverride by remember { mutableStateOf<Int?>(null) }
+    var targetWakeMinute by remember { mutableIntStateOf(7 * 60) }
+
+    val displayZonedTime = remember(currentTime, sliderMinuteOverride) {
+        val m = sliderMinuteOverride ?: return@remember currentTime
+        currentTime.withHour(m / 60).withMinute(m % 60).withSecond(0)
+    }
+    val pattern = if (use24HourFormat) "HH:mm:ss" else "hh:mm:ss a"
+    val timeText = remember(currentTime, use24HourFormat) {
+        currentTime.format(DateTimeFormatter.ofPattern(pattern))
     }
     val dateText = remember(currentTime) {
         currentTime.format(DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", Locale.getDefault()))
+    }
+    val sleepCycles = remember(targetWakeMinute) {
+        ClockEngine.calculateSleepCycles(targetWakeMinute / 60, targetWakeMinute % 60)
     }
 
     LazyColumn(
@@ -425,8 +582,52 @@ private fun ClockHomeTab(
             }
         }
 
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = appString(R.string.section_meeting_slider),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        if (sliderMinuteOverride != null) {
+                            TextButton(onClick = { sliderMinuteOverride = null }) {
+                                Text(appString(R.string.btn_reset_now))
+                            }
+                        }
+                    }
+                    val sliderMin = sliderMinuteOverride ?: (currentTime.hour * 60 + currentTime.minute)
+                    Slider(
+                        value = sliderMin.toFloat(),
+                        onValueChange = { sliderMinuteOverride = it.toInt().coerceIn(0, 1439) },
+                        valueRange = 0f..1439f,
+                    )
+                    Text(
+                        text = "%02d:%02d".format(sliderMin / 60, sliderMin % 60),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+
         items(items = worldClocks, key = { it.id }) { entry ->
-            val (cityTime, offset) = ClockEngine.formatWorldClockSummary(entry.zoneId, currentTime)
+            val (cityTime, offset) = ClockEngine.formatWorldClockSummary(
+                zoneId = entry.zoneId,
+                now = displayZonedTime,
+                use24HourFormat = use24HourFormat,
+            )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -466,87 +667,54 @@ private fun ClockHomeTab(
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun AlarmsTab(
-    alarms: List<AlarmItem>,
-    currentTime: ZonedDateTime,
-    onEditAlarm: (AlarmItem) -> Unit,
-    onToggleAlarm: (String) -> Unit,
-    onRequestDelete: (AlarmItem) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val appResources = LocalAppResources.current
-    if (alarms.isEmpty()) {
-        KrillionEmptyState(
-            icon = Icons.Outlined.Alarm,
-            title = appString(R.string.empty_alarms_title),
-            subtitle = appString(R.string.empty_alarms_sub),
-            modifier = modifier,
-        )
-        return
-    }
-
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        items(items = alarms, key = { it.id }) { alarm ->
-            val nextTrigger = remember(alarm, currentTime.minute) {
-                ClockEngine.computeNextAlarmTrigger(alarm, currentTime)
-            }
-            val subtitle = when {
-                !alarm.enabled -> appString(R.string.alarm_disabled)
-                nextTrigger != null -> appResources.getString(
-                    R.string.alarm_next_in,
-                    ClockEngine.formatCountdownToAlarm(currentTime, nextTrigger),
-                )
-                else -> appString(R.string.alarm_once)
-            }
-
+        item {
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onEditAlarm(alarm) },
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(Icons.Outlined.Bedtime, null, tint = MaterialTheme.colorScheme.primary)
                         Text(
-                            text = "%02d:%02d".format(alarm.hour, alarm.minute),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace),
-                            fontWeight = FontWeight.Bold,
-                            color = if (alarm.enabled) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                        val desc = if (alarm.label.isNotBlank()) "${alarm.label} • $subtitle" else subtitle
-                        Text(
-                            text = desc,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = appString(R.string.section_sleep_cycles),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
                         )
                     }
-                    Switch(
-                        checked = alarm.enabled,
-                        onCheckedChange = { onToggleAlarm(alarm.id) },
-                    )
-                    IconButton(onClick = { onRequestDelete(alarm) }) {
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = appString(R.string.cd_remove),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val wakeStr = "%02d:%02d".format(targetWakeMinute / 60, targetWakeMinute % 60)
+                        Text(
+                            text = appString(R.string.sleep_wake_target, wakeStr),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontFamily = FontFamily.Monospace,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(onClick = {
+                                targetWakeMinute = (targetWakeMinute - 15 + 1440) % 1440
+                            }) { Text("-15m") }
+                            OutlinedButton(onClick = {
+                                targetWakeMinute = (targetWakeMinute + 15) % 1440
+                            }) { Text("+15m") }
+                        }
+                    }
+                    sleepCycles.forEach { (cycles, h, m) ->
+                        Text(
+                            text = appString(R.string.sleep_cycle_row, cycles, "%02d:%02d".format(h, m)),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -555,18 +723,254 @@ private fun AlarmsTab(
     }
 }
 
+@Composable
+private fun AlarmsTab(
+    alarms: List<AlarmItem>,
+    alarmGroups: List<KrillionFilterItem>,
+    selectedGroupId: String?,
+    onSelectGroupId: (String?) -> Unit,
+    onCreateGroup: (String, String) -> Unit,
+    onUpdateGroup: (String, String, String) -> Unit,
+    onDeleteGroup: (String) -> Unit,
+    onMoveGroup: (String, Int) -> Unit,
+    onResetDefaultGroups: () -> Unit,
+    onToggleGroupAlarms: (String, Boolean) -> Unit,
+    currentTime: ZonedDateTime,
+    use24HourFormat: Boolean,
+    onEditAlarm: (AlarmItem) -> Unit,
+    onToggleAlarm: (String) -> Unit,
+    onRequestDelete: (AlarmItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val appResources = LocalAppResources.current
+    val context = LocalContext.current
+    var challengeAlarm by remember { mutableStateOf<AlarmItem?>(null) }
+
+    val filteredAlarms = remember(alarms, selectedGroupId) {
+        if (selectedGroupId == null) alarms else alarms.filter { it.groupId == selectedGroupId }
+    }
+
+    Column(modifier = modifier) {
+        KrillionEditableFilterBar(
+            filters = alarmGroups,
+            selectedFilterId = selectedGroupId,
+            onSelectFilter = onSelectGroupId,
+            onCreateFilter = onCreateGroup,
+            onUpdateFilter = onUpdateGroup,
+            onDeleteFilter = onDeleteGroup,
+            onMoveFilter = onMoveGroup,
+            onResetDefaults = onResetDefaultGroups,
+            allLabel = appString(R.string.filter_all_alarms),
+        )
+
+        if (selectedGroupId != null && filteredAlarms.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = { onToggleGroupAlarms(selectedGroupId, true) },
+                    modifier = Modifier.weight(1f),
+                ) { Text(appString(R.string.btn_enable_group)) }
+                OutlinedButton(
+                    onClick = { onToggleGroupAlarms(selectedGroupId, false) },
+                    modifier = Modifier.weight(1f),
+                ) { Text(appString(R.string.btn_disable_group)) }
+            }
+        }
+
+        if (filteredAlarms.isEmpty()) {
+            KrillionEmptyState(
+                icon = Icons.Outlined.Alarm,
+                title = appString(R.string.empty_alarms_title),
+                subtitle = appString(R.string.empty_alarms_sub),
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(items = filteredAlarms, key = { it.id }) { alarm ->
+                    val nextTrigger = remember(alarm, currentTime.minute) {
+                        ClockEngine.computeNextAlarmTrigger(alarm, currentTime)
+                    }
+                    val subtitle = when {
+                        !alarm.enabled -> appString(R.string.alarm_disabled)
+                        nextTrigger != null -> appResources.getString(
+                            R.string.alarm_next_in,
+                            ClockEngine.formatCountdownToAlarm(currentTime, nextTrigger),
+                        )
+                        else -> appString(R.string.alarm_once)
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onEditAlarm(alarm) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                val alarmTimeText = if (use24HourFormat) {
+                                    "%02d:%02d".format(alarm.hour, alarm.minute)
+                                } else {
+                                    val h12 = when {
+                                        alarm.hour == 0 -> 12
+                                        alarm.hour > 12 -> alarm.hour - 12
+                                        else -> alarm.hour
+                                    }
+                                    val amPm = if (alarm.hour < 12) "AM" else "PM"
+                                    "%02d:%02d %s".format(h12, alarm.minute, amPm)
+                                }
+                                Text(
+                                    text = alarmTimeText,
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace),
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (alarm.enabled) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                                val groupName = alarmGroups.firstOrNull { it.id == alarm.groupId }?.label
+                                val desc = listOfNotNull(
+                                    alarm.label.takeIf { it.isNotBlank() },
+                                    groupName,
+                                    subtitle,
+                                ).joinToString(" • ")
+                                Text(
+                                    text = desc,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (alarm.requireMathChallenge) {
+                                IconButton(onClick = { challengeAlarm = alarm }) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Calculate,
+                                        contentDescription = appString(R.string.btn_test_challenge),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = alarm.enabled,
+                                onCheckedChange = {
+                                    if (alarm.enabled && alarm.requireMathChallenge) {
+                                        challengeAlarm = alarm
+                                    } else {
+                                        onToggleAlarm(alarm.id)
+                                    }
+                                },
+                            )
+                            IconButton(onClick = { onRequestDelete(alarm) }) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteOutline,
+                                    contentDescription = appString(R.string.cd_remove),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    challengeAlarm?.let { target ->
+        val (expr, expected) = remember(target.id) {
+            ClockEngine.generateMathChallenge(System.currentTimeMillis() + target.hour * 31L + target.minute)
+        }
+        var answerInput by remember { mutableStateOf("") }
+        var errorFlag by remember { mutableStateOf(false) }
+
+        AlertDialog(
+            onDismissRequest = { challengeAlarm = null },
+            title = { Text(appString(R.string.dialog_math_challenge_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "$expr = ?",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    OutlinedTextField(
+                        value = answerInput,
+                        onValueChange = {
+                            answerInput = it.filter { ch -> ch.isDigit() || ch == '-' }
+                            errorFlag = false
+                        },
+                        singleLine = true,
+                        isError = errorFlag,
+                        label = { Text(appString(R.string.field_answer)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (errorFlag) {
+                        Text(
+                            text = appString(R.string.msg_challenge_wrong),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (answerInput.toIntOrNull() == expected) {
+                            if (target.enabled) onToggleAlarm(target.id)
+                            challengeAlarm = null
+                            android.widget.Toast.makeText(
+                                context,
+                                appResources.getString(R.string.msg_challenge_solved),
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        } else {
+                            errorFlag = true
+                        }
+                    },
+                ) {
+                    Text(appString(R.string.btn_dismiss_alarm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { challengeAlarm = null }) {
+                    Text(appString(DesignR.string.krillion_btn_cancel))
+                }
+            },
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TimerTab(
     timers: List<CountdownTimerItem>,
+    intervalPresets: List<IntervalPreset>,
     onQuickStart: (Long, String) -> Unit,
     onOpenCustom: () -> Unit,
     onToggle: (String) -> Unit,
     onReset: (String) -> Unit,
     onPlusMinute: (String) -> Unit,
     onDelete: (String) -> Unit,
+    onUpsertIntervalPreset: (IntervalPreset) -> Unit,
+    onDeleteIntervalPreset: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var runningInterval by remember { mutableStateOf<IntervalPreset?>(null) }
+    var editingPreset by remember { mutableStateOf<IntervalPreset?>(null) }
+
     Column(
         modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -590,6 +994,57 @@ private fun TimerTab(
                 onClick = onOpenCustom,
                 label = { Text(appString(R.string.timer_custom)) },
             )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = appString(R.string.section_interval_presets),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+            )
+            TextButton(
+                onClick = {
+                    editingPreset = IntervalPreset(name = "", workSeconds = 45, restSeconds = 15, rounds = 6)
+                },
+            ) {
+                Text(appString(R.string.btn_new_interval))
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            intervalPresets.forEach { preset ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .clickable { runningInterval = preset }
+                            .padding(start = 10.dp, top = 4.dp, bottom = 4.dp, end = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column {
+                            Text(preset.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = "${preset.workSeconds}s / ${preset.restSeconds}s x${preset.rounds}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = { editingPreset = preset }, modifier = Modifier.size(30.dp)) {
+                            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+                        IconButton(onClick = { onDeleteIntervalPreset(preset.id) }, modifier = Modifier.size(30.dp)) {
+                            Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.cd_remove), modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
         }
 
         if (timers.isEmpty()) {
@@ -683,6 +1138,188 @@ private fun TimerTab(
             }
         }
     }
+
+    runningInterval?.let { preset ->
+        IntervalRunnerDialog(
+            preset = preset,
+            onDismiss = { runningInterval = null },
+        )
+    }
+
+    editingPreset?.let { preset ->
+        IntervalPresetEditorDialog(
+            initialPreset = preset,
+            onSave = { saved ->
+                onUpsertIntervalPreset(saved)
+                editingPreset = null
+            },
+            onDismiss = { editingPreset = null },
+        )
+    }
+}
+
+@Composable
+private fun IntervalRunnerDialog(
+    preset: IntervalPreset,
+    onDismiss: () -> Unit,
+) {
+    var currentRound by remember(preset.id) { mutableIntStateOf(1) }
+    var isWork by remember(preset.id) { mutableStateOf(true) }
+    var secondsLeft by remember(preset.id) { mutableIntStateOf(preset.workSeconds) }
+    var running by remember(preset.id) { mutableStateOf(true) }
+    var finished by remember(preset.id) { mutableStateOf(false) }
+
+    LaunchedEffect(running, isWork, currentRound, finished) {
+        if (!running || finished) return@LaunchedEffect
+        while (running && !finished) {
+            delay(1000L)
+            if (secondsLeft > 1) {
+                secondsLeft--
+            } else if (isWork) {
+                if (preset.restSeconds > 0 && currentRound < preset.rounds) {
+                    isWork = false
+                    secondsLeft = preset.restSeconds
+                } else if (currentRound < preset.rounds) {
+                    currentRound++
+                    secondsLeft = preset.workSeconds
+                } else {
+                    finished = true
+                    running = false
+                    secondsLeft = 0
+                }
+            } else {
+                if (currentRound < preset.rounds) {
+                    currentRound++
+                    isWork = true
+                    secondsLeft = preset.workSeconds
+                } else {
+                    finished = true
+                    running = false
+                    secondsLeft = 0
+                }
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(preset.name) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = when {
+                        finished -> appString(R.string.interval_done)
+                        isWork -> appString(R.string.interval_phase_work, currentRound, preset.rounds)
+                        else -> appString(R.string.interval_phase_rest, currentRound, preset.rounds)
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (isWork) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = ClockEngine.formatTimerMillis(secondsLeft * 1000L),
+                    style = MaterialTheme.typography.displayMedium,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        },
+        confirmButton = {
+            if (!finished) {
+                Button(onClick = { running = !running }) {
+                    Text(appString(if (running) R.string.btn_pause else R.string.btn_resume))
+                }
+            } else {
+                Button(onClick = onDismiss) {
+                    Text(appString(DesignR.string.krillion_btn_close))
+                }
+            }
+        },
+        dismissButton = {
+            if (!finished) {
+                TextButton(onClick = onDismiss) {
+                    Text(appString(DesignR.string.krillion_btn_close))
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun IntervalPresetEditorDialog(
+    initialPreset: IntervalPreset,
+    onSave: (IntervalPreset) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf(initialPreset.name) }
+    var workText by remember { mutableStateOf(initialPreset.workSeconds.toString()) }
+    var restText by remember { mutableStateOf(initialPreset.restSeconds.toString()) }
+    var roundsText by remember { mutableStateOf(initialPreset.rounds.toString()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(appString(R.string.dialog_interval_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(appString(R.string.field_interval_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = workText,
+                        onValueChange = { workText = it.filter(Char::isDigit) },
+                        label = { Text(appString(R.string.field_work_sec)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = restText,
+                        onValueChange = { restText = it.filter(Char::isDigit) },
+                        label = { Text(appString(R.string.field_rest_sec)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                OutlinedTextField(
+                    value = roundsText,
+                    onValueChange = { roundsText = it.filter(Char::isDigit) },
+                    label = { Text(appString(R.string.field_rounds)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(
+                        initialPreset.copy(
+                            name = name.trim(),
+                            workSeconds = (workText.toIntOrNull() ?: 45).coerceIn(5, 7200),
+                            restSeconds = (restText.toIntOrNull() ?: 15).coerceIn(0, 3600),
+                            rounds = (roundsText.toIntOrNull() ?: 4).coerceIn(1, 30),
+                        ),
+                    )
+                },
+                enabled = name.isNotBlank(),
+            ) {
+                Text(appString(R.string.btn_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(appString(DesignR.string.krillion_btn_cancel))
+            }
+        },
+    )
 }
 
 @Composable
@@ -860,6 +1497,7 @@ private fun TimezonePickerDialog(
 @Composable
 private fun AlarmEditorDialog(
     initialAlarm: AlarmItem,
+    alarmGroups: List<KrillionFilterItem>,
     isNew: Boolean,
     onDismiss: () -> Unit,
     onSave: (AlarmItem) -> Unit,
@@ -868,6 +1506,8 @@ private fun AlarmEditorDialog(
     var minuteText by remember { mutableStateOf("%02d".format(initialAlarm.minute)) }
     var label by remember { mutableStateOf(initialAlarm.label) }
     var repeatDays by remember { mutableStateOf(initialAlarm.repeatDays) }
+    var groupId by remember { mutableStateOf(initialAlarm.groupId) }
+    var requireMathChallenge by remember { mutableStateOf(initialAlarm.requireMathChallenge) }
 
     val locale = Locale.getDefault()
 
@@ -918,6 +1558,35 @@ private fun AlarmEditorDialog(
                         )
                     }
                 }
+                if (alarmGroups.isNotEmpty()) {
+                    Text(
+                        text = appString(R.string.field_alarm_group),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(
+                            selected = groupId == null,
+                            onClick = { groupId = null },
+                            label = { Text(appString(R.string.group_none)) },
+                        )
+                        alarmGroups.forEach { grp ->
+                            FilterChip(
+                                selected = groupId == grp.id,
+                                onClick = { groupId = grp.id },
+                                label = { Text(grp.label) },
+                            )
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(appString(R.string.field_math_challenge), modifier = Modifier.weight(1f))
+                    Switch(checked = requireMathChallenge, onCheckedChange = { requireMathChallenge = it })
+                }
             }
         },
         confirmButton = {
@@ -931,6 +1600,8 @@ private fun AlarmEditorDialog(
                             minute = m,
                             label = label.trim(),
                             repeatDays = repeatDays,
+                            groupId = groupId,
+                            requireMathChallenge = requireMathChallenge,
                             enabled = true,
                         ),
                     )

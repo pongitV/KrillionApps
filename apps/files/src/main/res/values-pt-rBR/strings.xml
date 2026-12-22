@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Arquivos</string>
+
+    <!-- Abas -->
+    <string name="tab_browse">Explorar</string>
+    <string name="tab_storage">Armazenamento</string>
+    <string name="tab_bookmarks">Favoritos</string>
+    <string name="tab_lan">Rede LAN</string>
+
+    <!-- Ações & Busca -->
+    <string name="cd_up">Pasta anterior</string>
+    <string name="cd_new_folder">Nova pasta</string>
+    <string name="cd_link_folder">Vincular pasta externa (SAF)</string>
+    <string name="cd_import_file">Importar arquivo para o espaço</string>
+    <string name="cd_bookmark">Favoritar pasta</string>
+    <string name="cd_compress_zip">Compactar selecionados (.zip)</string>
+    <string name="sort_label">Ordenar</string>
+    <string name="sort_name">Nome (A-Z)</string>
+    <string name="sort_size">Tamanho (maior primeiro)</string>
+    <string name="sort_date">Modificação (mais recente)</string>
+    <string name="hint_search_files">Filtrar arquivos e pastas…</string>
+    <string name="workspace_root_label">Espaço do App</string>
+    <string name="kind_folder">Pasta</string>
+
+    <!-- Estados Vazios -->
+    <string name="empty_folder_title">Pasta vazia</string>
+    <string name="empty_folder_sub">Crie uma pasta, importe um arquivo ou vincule um diretório do sistema via SAF.</string>
+    <string name="empty_bookmarks_title">Nenhum favorito ainda</string>
+    <string name="empty_bookmarks_sub">Fixe pastas locais ou SAF aqui para acesso rápido.</string>
+
+    <!-- Menus & Diálogos -->
+    <string name="dialog_new_folder">Nova Pasta</string>
+    <string name="field_folder_name">Nome da pasta</string>
+    <string name="dialog_rename">Renomear</string>
+    <string name="field_new_name">Novo nome</string>
+    <string name="dialog_compress_zip">Criar Arquivo ZIP</string>
+    <string name="field_archive_name">Nome do arquivo (.zip)</string>
+    <string name="menu_sha256">Propriedades e SHA-256</string>
+    <string name="menu_open_with">Abrir com…</string>
+    <string name="menu_delete">Excluir</string>
+    <string name="confirm_delete_title">Excluir item?</string>
+    <string name="confirm_delete_msg">Remover \"%1$s\" permanentemente?</string>
+    <string name="prop_type">Tipo</string>
+    <string name="prop_size">Tamanho</string>
+    <string name="prop_modified">Modificado</string>
+    <string name="btn_copy_sha">Copiar SHA-256</string>
+    <string name="btn_extract_zip">Extrair para o espaço</string>
+    <string name="btn_ok">OK</string>
+    <string name="zip_empty">O arquivo ZIP está vazio.</string>
+
+    <!-- Armazenamento -->
+    <string name="storage_internal">Armazenamento Interno (/data)</string>
+    <string name="storage_free">%1$s disponíveis</string>
+    <string name="section_quick_tools">Ferramentas</string>
+    <string name="tool_workspace_title">Abrir Espaço do App</string>
+    <string name="tool_workspace_sub">Explorar arquivos extraídos e documentos locais</string>
+    <string name="tool_link_saf_title">Vincular Pasta do Sistema (SAF)</string>
+    <string name="tool_link_saf_sub">Acessar Downloads ou cartão SD pelo seletor do Android</string>
+    <string name="tool_inspect_zip_title">Inspecionar e Extrair .zip</string>
+    <string name="tool_inspect_zip_sub">Visualizar conteúdo e extrair com proteção de caminho</string>
+    <string name="tool_sha256_title">Calcular SHA-256 do Arquivo</string>
+    <string name="tool_sha256_sub">Verificar integridade de qualquer APK ou documento via SAF</string>
+    <string name="section_linked_folders">Pastas SAF Vinculadas</string>
+
+    <!-- Feedback & Configurações -->
+    <string name="msg_folder_created">Pasta criada</string>
+    <string name="msg_folder_linked">Pasta externa vinculada</string>
+    <string name="msg_file_imported">Arquivo copiado para a pasta</string>
+    <string name="msg_bookmark_added">Favorito salvo</string>
+    <string name="msg_renamed">Renomeado</string>
+    <string name="msg_deleted">Excluído</string>
+    <string name="msg_sha_copied">SHA-256 copiado</string>
+    <string name="msg_zip_extracted">%1$d arquivo(s) extraído(s)</string>
+    <string name="msg_zip_created">ZIP criado com %1$d arquivo(s)</string>
+    <string name="msg_no_viewer">Nenhum visualizador compatível encontrado</string>
+    <string name="msg_action_failed">Não foi possível concluir a operação</string>
+    <string name="pref_privacy_sub">Offline • SAF • LAN apenas sob demanda</string>
+
+    <!-- Filtros, Rede LAN, Criptografia e Ferramentas -->
+    <string name="filter_rule_hint">.pdf,.md ou kind:IMAGE</string>
+    <string name="cd_batch_rename">Renomear em lote (Regex)</string>
+    <string name="cd_send_lan">Preparar para Rede LAN / Web Share</string>
+    <string name="dialog_batch_rename">Renomear em Lote (Regex)</string>
+    <string name="field_regex_pattern">Padrão Regex (ex.: ^IMG_)</string>
+    <string name="field_regex_replacement">Substituição</string>
+    <string name="batch_rename_preview">%1$d item(ns) alterado(s)</string>
+    <string name="msg_batch_renamed">%1$d arquivo(s) renomeado(s)</string>
+    <string name="menu_encrypt">Criptografar (.kenc)</string>
+    <string name="menu_decrypt">Descriptografar (.kenc)</string>
+    <string name="dialog_encrypt_title">Criptografia AES-256-GCM</string>
+    <string name="dialog_decrypt_title">Descriptografar Arquivo</string>
+    <string name="field_password">Senha</string>
+    <string name="msg_encrypted">Arquivo criptografado criado</string>
+    <string name="msg_decrypted">Arquivo descriptografado</string>
+    <string name="section_analyzer">Uso do Espaço Local</string>
+    <string name="btn_scan_duplicates">Buscar Arquivos Duplicados (SHA-256)</string>
+    <string name="duplicates_none">Nenhum arquivo duplicado no espaço local.</string>
+    <string name="duplicates_group_title">Grupo duplicado (%1$d cópias)</string>
+    <string name="btn_delete_copy">Excluir</string>
+
+    <!-- LocalSend / Web Share -->
+    <string name="lan_server_title">LocalSend v2 e Web Share</string>
+    <string name="lan_server_sub">Transfira offline via Wi-Fi com LocalSend ou qualquer navegador.</string>
+    <string name="lan_server_toggle">Servidor LAN</string>
+    <string name="lan_alias_label">Nome do dispositivo</string>
+    <string name="lan_pin_label">PIN opcional</string>
+    <string name="lan_quick_save">Salvamento Rápido (aceitar automático)</string>
+    <string name="lan_web_url">URL do Web Share</string>
+    <string name="lan_qr_hint">Escaneie no navegador de outro aparelho para baixar ou enviar</string>
+    <string name="lan_staged_title">Arquivos preparados (%1$d)</string>
+    <string name="lan_stage_empty">Segure em arquivos locais no Explorar ou adicione abaixo.</string>
+    <string name="lan_btn_pick_stage">Adicionar do sistema</string>
+    <string name="lan_btn_clear_stage">Limpar</string>
+    <string name="lan_peers_title">Dispositivos na Rede</string>
+    <string name="lan_btn_refresh">Buscar</string>
+    <string name="lan_btn_add_ip">Add IP</string>
+    <string name="lan_peers_empty">Nenhum par LocalSend detectado. Ative o servidor ou informe um IP.</string>
+    <string name="lan_btn_send">Enviar</string>
+    <string name="lan_msg_staged">%1$d arquivo(s) preparado(s) na LAN</string>
+    <string name="lan_msg_sent">%1$d arquivo(s) enviado(s) para %2$s</string>
+    <string name="lan_incoming_title">Recebimento LAN</string>
+    <string name="lan_incoming_from">De %1$s (%2$s)</string>
+    <string name="lan_btn_accept">Aceitar</string>
+    <string name="lan_btn_decline">Recusar</string>
+    <string name="lan_dialog_add_ip">Adicionar Par por IP</string>
+    <string name="lan_field_ip">Endereço IP (ex.: 192.168.1.50)</string>
+    <string name="lan_open_received">Abrir pasta Received</string>
+    <string name="btn_inspect_file">Inspecionar (Texto / Hex)</string>
+    <string name="inspect_mode_text">Texto</string>
+    <string name="inspect_mode_hex">Hex</string>
+    <string name="storage_treemap_title">Mapa de Espaço</string>
+    <string name="storage_treemap_other">Outros</string>
+</resources>

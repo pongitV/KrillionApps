@@ -1,0 +1,918 @@
+package com.krillion.email
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.ManageAccounts
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.ManageAccounts
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.krillion.core.common.KrillionShareHelper
+import com.krillion.core.designsystem.R as DesignR
+import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionActiveSearchChip
+import com.krillion.core.designsystem.components.KrillionBackupSection
+import com.krillion.core.designsystem.components.KrillionBadge
+import com.krillion.core.designsystem.components.KrillionDropdownSelector
+import com.krillion.core.designsystem.components.KrillionEditableFilterBar
+import com.krillion.core.designsystem.components.KrillionEmptyState
+import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionSearchDialog
+import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionTokens
+import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.locale.LocalAppResources
+import com.krillion.core.designsystem.locale.appString
+import com.krillion.email.data.DirectMailClient
+import com.krillion.email.data.EmailRepository
+import com.krillion.email.model.EmailAttachmentEngine
+import com.krillion.email.model.EmailDatabase
+import com.krillion.email.model.EmailFilterEngine
+import com.krillion.email.model.EmailMessage
+import com.krillion.email.model.EmailPrivacyEngine
+import com.krillion.email.model.MailAccount
+import com.krillion.email.model.MailFolder
+import com.krillion.email.model.mailProviderPresets
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+enum class EmailTab(
+    @param:StringRes val labelRes: Int,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+) {
+    INBOX(R.string.tab_inbox, Icons.Rounded.Email, Icons.Outlined.Email),
+    ACCOUNTS(R.string.tab_accounts, Icons.Rounded.ManageAccounts, Icons.Outlined.ManageAccounts),
+    PRIVACY(R.string.tab_privacy, Icons.Rounded.Shield, Icons.Outlined.Shield),
+}
+
+/**
+ * Interface principal do Krillion Email (Caixa Unificada, Contas IMAP/SMTP, Privacidade e Backup JSON).
+ */
+@Composable
+fun EmailApp(
+    appState: KrillionAppState,
+    repository: EmailRepository,
+    database: EmailDatabase,
+    selectedTab: EmailTab,
+    onSelectTab: (EmailTab) -> Unit,
+    selectedFolder: MailFolder,
+    onSelectFolder: (MailFolder) -> Unit,
+    selectedFilterId: String?,
+    onSelectFilter: (String?) -> Unit,
+    searchQuery: String,
+    onSearchChange: (String) -> Unit,
+    openMessageId: String?,
+    onOpenMessage: (String?) -> Unit,
+    showComposeDialog: Boolean,
+    replyDraftTo: String,
+    replyDraftSubject: String,
+    onStartCompose: (String, String) -> Unit,
+    onCloseCompose: () -> Unit,
+    showSettingsScreen: Boolean,
+    onToggleSettings: (Boolean) -> Unit,
+) {
+    val context = LocalContext.current
+    val appRes = LocalAppResources.current
+    val scope = rememberCoroutineScope()
+    var syncing by remember { mutableStateOf(false) }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.openOutputStream(uri)?.use {
+                it.write(repository.exportSafeBackupJson().toByteArray(Charsets.UTF_8))
+            }
+            Toast.makeText(context, appRes.getString(R.string.backup_saved_msg), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val text = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.bufferedReader().readText() }
+        }.getOrNull().orEmpty()
+        val ok = repository.importJson(text)
+        Toast.makeText(
+            context,
+            appRes.getString(if (ok) R.string.backup_restored_msg else R.string.backup_invalid_msg),
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+
+    fun syncAccount(account: MailAccount) {
+        if (syncing) return
+        syncing = true
+        scope.launch {
+            val res = DirectMailClient.syncInbox(account)
+            if (res.ok && res.messages.isNotEmpty()) {
+                repository.addOrMergeMessages(res.messages)
+            }
+            Toast.makeText(context, res.statusMessage, Toast.LENGTH_SHORT).show()
+            syncing = false
+        }
+    }
+
+    BackHandler(enabled = showSettingsScreen) { onToggleSettings(false) }
+
+    Scaffold(
+        topBar = {
+            KrillionTopAppBar(
+                title = appString(R.string.app_name),
+                showSettingsScreen = showSettingsScreen,
+                themeTransitionState = appState.themeTransitionState,
+                onOpenSettings = { onToggleSettings(true) },
+                onBackFromSettings = { onToggleSettings(false) },
+                actions = {
+                    if (!showSettingsScreen && database.accounts.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                database.accounts.firstOrNull()?.let { syncAccount(it) }
+                            },
+                            enabled = !syncing,
+                        ) {
+                            Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.sync_all))
+                        }
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            if (!showSettingsScreen) {
+                FloatingActionButton(onClick = { onStartCompose("", "") }) {
+                    Icon(Icons.Outlined.Edit, contentDescription = appString(R.string.btn_compose))
+                }
+            }
+        },
+    ) { innerPadding ->
+        if (showSettingsScreen) {
+            KrillionSettingsScreen(
+                themePreferences = appState.themePreferences,
+                versionName = BuildConfig.VERSION_NAME,
+                privacySummary = appString(R.string.settings_subtitle),
+                onDynamicColorChange = appState.onDynamicColorChange,
+                onLanguageChange = appState.onLanguageChange,
+                modifier = Modifier.padding(innerPadding),
+                extraSections = {
+                    KrillionBackupSection(
+                        onExportClick = { exportBackupLauncher.launch("krillion-email-safe-backup.json") },
+                        onImportClick = { importBackupLauncher.launch(arrayOf("application/json", "text/*")) },
+                    )
+                },
+            )
+            return@Scaffold
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            PrimaryTabRow(selectedTabIndex = selectedTab.ordinal) {
+                EmailTab.entries.forEach { tab ->
+                    val selected = tab == selectedTab
+                    Tab(
+                        selected = selected,
+                        onClick = { onSelectTab(tab) },
+                        text = { Text(appString(tab.labelRes)) },
+                        icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = null) },
+                    )
+                }
+            }
+
+            when (selectedTab) {
+                EmailTab.INBOX -> MailInboxTab(
+                    database = database,
+                    selectedFolder = selectedFolder,
+                    onSelectFolder = onSelectFolder,
+                    selectedFilterId = selectedFilterId,
+                    onSelectFilter = onSelectFilter,
+                    searchQuery = searchQuery,
+                    onSearchChange = onSearchChange,
+                    onAddFilter = repository::addFilter,
+                    onUpdateFilter = repository::updateFilter,
+                    onDeleteFilter = { id ->
+                        repository.deleteFilter(id)
+                        if (selectedFilterId == id) onSelectFilter(null)
+                    },
+                    onMoveFilter = repository::moveFilter,
+                    onResetFilters = {
+                        repository.resetFilters()
+                        onSelectFilter(null)
+                    },
+                    onOpenMessage = { msg ->
+                        repository.markRead(msg.id, true)
+                        onOpenMessage(msg.id)
+                    },
+                    onToggleStar = repository::toggleStar,
+                )
+
+                EmailTab.ACCOUNTS -> AccountsTab(
+                    accounts = database.accounts,
+                    syncing = syncing,
+                    onSaveAccount = repository::saveAccount,
+                    onDeleteAccount = repository::deleteAccount,
+                    onSyncAccount = ::syncAccount,
+                )
+
+                EmailTab.PRIVACY -> PrivacyAndBackupTab(
+                    database = database,
+                    onToggleBlockRemote = repository::setBlockRemoteImages,
+                    onToggleStripTrackers = repository::setAutoStripUrlTrackers,
+                )
+            }
+        }
+    }
+
+    if (showComposeDialog) {
+        ComposeMailDialog(
+            accounts = database.accounts,
+            initialTo = replyDraftTo,
+            initialSubject = replyDraftSubject,
+            onDismiss = onCloseCompose,
+            onSaveDraft = { account, to, subject, body ->
+                val fromAddr = account?.emailAddress?.ifBlank { account.username } ?: "local@krillion.local"
+                repository.saveLocalMessage(
+                    accountId = account?.id ?: "local",
+                    folder = MailFolder.DRAFTS,
+                    fromAddress = fromAddr,
+                    toAddress = to,
+                    subject = subject,
+                    rawBody = body,
+                )
+                Toast.makeText(context, appRes.getString(R.string.draft_saved_msg), Toast.LENGTH_SHORT).show()
+                onCloseCompose()
+            },
+            onSendMail = { account, to, subject, body ->
+                if (account == null) {
+                    repository.saveLocalMessage(
+                        accountId = "local",
+                        folder = MailFolder.DRAFTS,
+                        fromAddress = "local@krillion.local",
+                        toAddress = to,
+                        subject = subject,
+                        rawBody = body,
+                    )
+                    Toast.makeText(context, appRes.getString(R.string.draft_saved_msg), Toast.LENGTH_SHORT).show()
+                    onCloseCompose()
+                    return@ComposeMailDialog
+                }
+                scope.launch {
+                    val res = DirectMailClient.sendEmail(account, to, subject, body)
+                    if (res.ok) {
+                        repository.saveLocalMessage(
+                            accountId = account.id,
+                            folder = MailFolder.SENT,
+                            fromAddress = account.emailAddress.ifBlank { account.username },
+                            toAddress = to,
+                            subject = subject,
+                            rawBody = body,
+                        )
+                        Toast.makeText(context, appRes.getString(R.string.mail_sent_msg), Toast.LENGTH_SHORT).show()
+                        onCloseCompose()
+                    } else {
+                        Toast.makeText(
+                            context,
+                            appRes.getString(R.string.mail_send_failed_fmt, res.statusMessage),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            },
+        )
+    }
+
+    val openMessage = database.messages.firstOrNull { it.id == openMessageId }
+    if (openMessage != null) {
+        MailReaderDialog(
+            message = openMessage,
+            stripTrackers = database.autoStripUrlTrackers,
+            onDismiss = { onOpenMessage(null) },
+            onReply = {
+                onOpenMessage(null)
+                val reSub = if (openMessage.subject.startsWith("Re:", ignoreCase = true)) {
+                    openMessage.subject
+                } else {
+                    "Re: ${openMessage.subject}"
+                }
+                onStartCompose(openMessage.fromAddress, reSub)
+            },
+            onArchive = {
+                repository.moveToFolder(openMessage.id, MailFolder.ARCHIVE)
+                onOpenMessage(null)
+            },
+            onTrashOrDelete = {
+                if (openMessage.folder == MailFolder.TRASH) {
+                    repository.deletePermanently(openMessage.id)
+                } else {
+                    repository.moveToFolder(openMessage.id, MailFolder.TRASH)
+                }
+                onOpenMessage(null)
+            },
+            onShare = {
+                val cleanBody = EmailPrivacyEngine.htmlToReadableText(openMessage.rawBody)
+                KrillionShareHelper.sharePlainText(
+                    context = context,
+                    title = openMessage.subject,
+                    body = "From: ${openMessage.fromAddress}\nSubject: ${openMessage.subject}\n\n$cleanBody",
+                    chooserTitle = appRes.getString(R.string.share_notes_btn),
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun MailInboxTab(
+    database: EmailDatabase,
+    selectedFolder: MailFolder,
+    onSelectFolder: (MailFolder) -> Unit,
+    selectedFilterId: String?,
+    onSelectFilter: (String?) -> Unit,
+    searchQuery: String,
+    onSearchChange: (String) -> Unit,
+    onAddFilter: (String, String) -> Unit,
+    onUpdateFilter: (String, String, String) -> Unit,
+    onDeleteFilter: (String) -> Unit,
+    onMoveFilter: (String, Int) -> Unit,
+    onResetFilters: () -> Unit,
+    onOpenMessage: (EmailMessage) -> Unit,
+    onToggleStar: (String) -> Unit,
+) {
+    val activeFilter = database.filters.firstOrNull { it.id == selectedFilterId }
+    var selectedAccountId by remember { mutableStateOf<String?>(null) }
+    val filteredMessages = remember(database.messages, selectedFolder, selectedAccountId, activeFilter, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        database.messages.filter { msg ->
+            msg.folder == selectedFolder &&
+                (selectedAccountId == null || msg.accountId == selectedAccountId) &&
+                (activeFilter == null || EmailFilterEngine.matches(msg, activeFilter)) &&
+                (
+                    q.isEmpty() ||
+                        msg.subject.lowercase().contains(q) ||
+                        msg.fromAddress.lowercase().contains(q) ||
+                        msg.rawBody.lowercase().contains(q)
+                    )
+        }.sortedByDescending { it.timestampMillis }
+    }
+
+    var showSearchDialog by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            KrillionActiveSearchChip(
+                query = searchQuery,
+                onOpenSearch = { showSearchDialog = true },
+                onClear = { onSearchChange("") },
+            )
+
+            if (database.accounts.size > 1) {
+                val allLabel = appString(R.string.all_accounts_label)
+                val acctOptions = listOf<Pair<String?, String>>(null to allLabel) +
+                    database.accounts.map { it.id to it.displayName.ifBlank { it.emailAddress } }
+                val selectedAcct = acctOptions.firstOrNull { it.first == selectedAccountId } ?: acctOptions.first()
+                KrillionDropdownSelector(
+                    items = acctOptions,
+                    selectedItem = selectedAcct,
+                    itemLabel = { it.second },
+                    onSelect = { selectedAccountId = it.first },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+
+            KrillionEditableFilterBar(
+                filters = database.filters,
+                selectedFilterId = selectedFilterId,
+                onSelectFilter = onSelectFilter,
+                onCreateFilter = onAddFilter,
+                onUpdateFilter = onUpdateFilter,
+                onDeleteFilter = onDeleteFilter,
+                onMoveFilter = onMoveFilter,
+                onResetDefaults = onResetFilters,
+                showRuleField = true,
+                ruleHint = appString(R.string.filter_rule_hint),
+                allLabel = appString(R.string.filter_all),
+                leadingContent = {
+                    KrillionDropdownSelector(
+                        items = MailFolder.entries,
+                        selectedItem = selectedFolder,
+                        itemLabel = { folder ->
+                            when (folder) {
+                                MailFolder.INBOX -> appString(R.string.folder_inbox)
+                                MailFolder.SENT -> appString(R.string.folder_sent)
+                                MailFolder.DRAFTS -> appString(R.string.folder_drafts)
+                                MailFolder.ARCHIVE -> appString(R.string.folder_archive)
+                                MailFolder.TRASH -> appString(R.string.folder_trash)
+                            }
+                        },
+                        onSelect = onSelectFolder,
+                        leadingIcon = Icons.Outlined.Email,
+                    )
+                },
+            )
+
+            if (filteredMessages.isEmpty()) {
+                KrillionEmptyState(
+                    icon = Icons.Outlined.Email,
+                    title = appString(R.string.empty_mail_title),
+                    subtitle = appString(R.string.empty_mail_body),
+                )
+            } else {
+                LazyColumn(
+                    contentPadding = KrillionTokens.ListPaddingWithDualFab,
+                    verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
+                ) {
+                items(filteredMessages, key = { it.id }) { msg ->
+                    val trackerCount = remember(msg.rawBody) { EmailPrivacyEngine.detectTrackingPixels(msg.rawBody).size }
+                    val snippet = remember(msg.rawBody) { EmailPrivacyEngine.htmlToReadableText(msg.rawBody) }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { onOpenMessage(msg) },
+                        shape = RoundedCornerShape(16.dp),
+                        border = if (!msg.isRead) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = msg.fromAddress,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (!msg.isRead) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IconButton(onClick = { onToggleStar(msg.id) }) {
+                                    Icon(
+                                        if (msg.isStarred) Icons.Rounded.Star else Icons.Outlined.StarOutline,
+                                        contentDescription = null,
+                                        tint = if (msg.isStarred) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Text(
+                                text = msg.subject,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = if (!msg.isRead) FontWeight.Bold else FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = snippet,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (trackerCount > 0) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                ) {
+                                    Text(
+                                        text = if (trackerCount > 0) {
+                                            appString(R.string.trackers_blocked_fmt, trackerCount)
+                                        } else {
+                                            appString(R.string.clean_badge)
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                }
+                                Text(
+                                    text = formatMailDate(msg.timestampMillis),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        }
+        KrillionFloatingSearchFab(
+            hasActiveQuery = searchQuery.isNotBlank(),
+            onClick = { showSearchDialog = true },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
+        )
+    }
+
+    if (showSearchDialog) {
+        KrillionSearchDialog(
+            query = searchQuery,
+            onQueryChange = onSearchChange,
+            placeholder = appString(R.string.search_hint),
+            onDismiss = { showSearchDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun AccountsTab(
+    accounts: List<MailAccount>,
+    syncing: Boolean,
+    onSaveAccount: (MailAccount) -> Unit,
+    onDeleteAccount: (String) -> Unit,
+    onSyncAccount: (MailAccount) -> Unit,
+) {
+    val presets = remember { mailProviderPresets() }
+    var selectedPresetId by remember { mutableStateOf("fastmail") }
+    var displayName by remember { mutableStateOf("") }
+    var emailAddress by remember { mutableStateOf("") }
+    var imapHost by remember { mutableStateOf(presets.first().imapHost) }
+    var imapPort by remember { mutableStateOf(presets.first().imapPort.toString()) }
+    var smtpHost by remember { mutableStateOf(presets.first().smtpHost) }
+    var smtpPort by remember { mutableStateOf(presets.first().smtpPort.toString()) }
+    var smtpUseSsl by remember { mutableStateOf(presets.first().smtpUseSsl) }
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { KrillionSectionHeader(title = appString(R.string.add_account_title)) }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(appString(R.string.preset_label), style = MaterialTheme.typography.labelLarge)
+                    if (presets.isNotEmpty()) {
+                        val selectedPreset = presets.firstOrNull { it.id == selectedPresetId } ?: presets.first()
+                        KrillionDropdownSelector(
+                            items = presets,
+                            selectedItem = selectedPreset,
+                            itemLabel = { it.name },
+                            onSelect = { preset ->
+                                selectedPresetId = preset.id
+                                if (preset.imapHost.isNotEmpty()) imapHost = preset.imapHost
+                                imapPort = preset.imapPort.toString()
+                                if (preset.smtpHost.isNotEmpty()) smtpHost = preset.smtpHost
+                                smtpPort = preset.smtpPort.toString()
+                                smtpUseSsl = preset.smtpUseSsl
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
+                    OutlinedTextField(value = displayName, onValueChange = { displayName = it }, label = { Text(appString(R.string.display_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = emailAddress, onValueChange = { emailAddress = it; if (username.isEmpty()) username = it }, label = { Text(appString(R.string.email_address_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value = imapHost, onValueChange = { imapHost = it }, label = { Text(appString(R.string.imap_host_label)) }, singleLine = true, modifier = Modifier.weight(2f))
+                        OutlinedTextField(value = imapPort, onValueChange = { imapPort = it.filter(Char::isDigit) }, label = { Text(appString(R.string.imap_port_label)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value = smtpHost, onValueChange = { smtpHost = it }, label = { Text(appString(R.string.smtp_host_label)) }, singleLine = true, modifier = Modifier.weight(2f))
+                        OutlinedTextField(value = smtpPort, onValueChange = { smtpPort = it.filter(Char::isDigit) }, label = { Text(appString(R.string.smtp_port_label)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(appString(R.string.smtp_ssl_label))
+                        Switch(checked = smtpUseSsl, onCheckedChange = { smtpUseSsl = it })
+                    }
+                    OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(appString(R.string.username_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(appString(R.string.password_label)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+
+                    Button(
+                        onClick = {
+                            onSaveAccount(
+                                MailAccount(
+                                    id = "",
+                                    displayName = displayName.trim().ifBlank { emailAddress.trim() },
+                                    emailAddress = emailAddress.trim(),
+                                    imapHost = imapHost.trim(),
+                                    imapPort = imapPort.toIntOrNull() ?: 993,
+                                    smtpHost = smtpHost.trim(),
+                                    smtpPort = smtpPort.toIntOrNull() ?: 465,
+                                    smtpUseSsl = smtpUseSsl,
+                                    username = username.trim().ifBlank { emailAddress.trim() },
+                                    password = password,
+                                ),
+                            )
+                            displayName = ""
+                            emailAddress = ""
+                            username = ""
+                            password = ""
+                        },
+                        enabled = emailAddress.isNotBlank() && imapHost.isNotBlank() && smtpHost.isNotBlank(),
+                    ) {
+                        Text(appString(R.string.save_account))
+                    }
+                }
+            }
+        }
+
+        item { KrillionSectionHeader(title = appString(R.string.accounts_section)) }
+
+        if (accounts.isEmpty()) {
+            item {
+                Text(
+                    text = appString(R.string.no_accounts_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            items(accounts, key = { it.id }) { acc ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(acc.displayName.ifBlank { acc.emailAddress }, fontWeight = FontWeight.Bold)
+                        Text(acc.emailAddress, style = MaterialTheme.typography.bodySmall)
+                        Text("IMAP ${acc.imapHost}:${acc.imapPort} / SMTP ${acc.smtpHost}:${acc.smtpPort}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { onSyncAccount(acc) }, enabled = !syncing) {
+                                Text(if (syncing) appString(R.string.syncing_msg) else appString(R.string.sync_now))
+                            }
+                            IconButton(onClick = { onDeleteAccount(acc.id) }) {
+                                Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.delete_forever_btn))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrivacyAndBackupTab(
+    database: EmailDatabase,
+    onToggleBlockRemote: (Boolean) -> Unit,
+    onToggleStripTrackers: (Boolean) -> Unit,
+) {
+    var rawUrlInput by remember { mutableStateOf("https://example.org/item?id=9&utm_source=email&fbclid=xyz") }
+    val cleanedUrl = remember(rawUrlInput) { EmailPrivacyEngine.cleanTrackingUrl(rawUrlInput) }
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { KrillionSectionHeader(title = appString(R.string.privacy_controls_title)) }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(appString(R.string.block_remote_images), modifier = Modifier.weight(1f))
+                        Switch(checked = database.blockRemoteImages, onCheckedChange = onToggleBlockRemote)
+                    }
+                    HorizontalDivider()
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(appString(R.string.strip_url_trackers), modifier = Modifier.weight(1f))
+                        Switch(checked = database.autoStripUrlTrackers, onCheckedChange = onToggleStripTrackers)
+                    }
+                }
+            }
+        }
+
+        item { KrillionSectionHeader(title = appString(R.string.url_cleaner_title)) }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = rawUrlInput,
+                        onValueChange = { rawUrlInput = it },
+                        label = { Text(appString(R.string.url_cleaner_hint)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = appString(R.string.cleaned_url_output, cleanedUrl),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ComposeMailDialog(
+    accounts: List<MailAccount>,
+    initialTo: String,
+    initialSubject: String,
+    onDismiss: () -> Unit,
+    onSaveDraft: (MailAccount?, String, String, String) -> Unit,
+    onSendMail: (MailAccount?, String, String, String) -> Unit,
+) {
+    val account = accounts.firstOrNull()
+    var to by remember { mutableStateOf(initialTo) }
+    var subject by remember { mutableStateOf(initialSubject) }
+    var body by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(appString(R.string.compose_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = if (account != null) {
+                        appString(R.string.from_account_label, account.emailAddress)
+                    } else {
+                        appString(R.string.no_account_local)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                OutlinedTextField(value = to, onValueChange = { to = it }, label = { Text(appString(R.string.to_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text(appString(R.string.subject_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = body, onValueChange = { body = it }, label = { Text(appString(R.string.body_label)) }, minLines = 4, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { onSaveDraft(account, to, subject, body) }) {
+                    Text(appString(R.string.save_draft))
+                }
+                Button(
+                    onClick = { onSendMail(account, to, subject, body) },
+                    enabled = to.isNotBlank() && subject.isNotBlank(),
+                ) {
+                    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null)
+                    Spacer(Modifier.width(4.dp))
+                    Text(appString(R.string.send_email))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(appString(DesignR.string.krillion_btn_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun MailReaderDialog(
+    message: EmailMessage,
+    stripTrackers: Boolean,
+    onDismiss: () -> Unit,
+    onReply: () -> Unit,
+    onArchive: () -> Unit,
+    onTrashOrDelete: () -> Unit,
+    onShare: () -> Unit,
+) {
+    val trackers = remember(message.rawBody) { EmailPrivacyEngine.detectTrackingPixels(message.rawBody) }
+    val extractedAttachments = remember(message.rawBody, message.attachments) {
+        (message.attachments + EmailAttachmentEngine.extractAttachmentNames(message.rawBody)).distinct()
+    }
+    val readableBody = remember(message.rawBody) { EmailPrivacyEngine.htmlToReadableText(message.rawBody) }
+    val cleanLinks = remember(message.rawBody, stripTrackers) {
+        EmailPrivacyEngine.extractCleanLinks(message.rawBody, stripTrackers)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(message.subject, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(message.fromAddress, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = onShare) {
+                    Icon(Icons.Outlined.Share, contentDescription = appString(DesignR.string.krillion_cd_share))
+                }
+            }
+        },
+        text = {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().height(280.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (trackers.isNotEmpty()) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = appString(R.string.privacy_shield_banner_fmt, trackers.size),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.padding(10.dp),
+                            )
+                        }
+                    }
+                }
+                item {
+                    Text(readableBody, style = MaterialTheme.typography.bodyMedium)
+                }
+                if (extractedAttachments.isNotEmpty()) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = appString(R.string.attachments_section_label),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            extractedAttachments.forEach { fileName ->
+                                KrillionBadge(text = fileName, highlighted = true)
+                            }
+                        }
+                    }
+                }
+                if (cleanLinks.isNotEmpty()) {
+                    item {
+                        HorizontalDivider()
+                        Text(appString(R.string.cleaned_links_title), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                    items(cleanLinks) { link ->
+                        Text(link, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                IconButton(onClick = onArchive) {
+                    Icon(Icons.Outlined.Archive, contentDescription = appString(R.string.archive_btn))
+                }
+                IconButton(onClick = onTrashOrDelete) {
+                    Icon(
+                        Icons.Outlined.DeleteOutline,
+                        contentDescription = appString(if (message.folder == MailFolder.TRASH) R.string.delete_forever_btn else R.string.trash_btn),
+                    )
+                }
+                Button(onClick = onReply) {
+                    Text(appString(R.string.reply_btn))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(appString(DesignR.string.krillion_btn_close)) }
+        },
+    )
+}
+
+private fun formatMailDate(millis: Long): String {
+    if (millis <= 0L) return ""
+    return SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(millis))
+}

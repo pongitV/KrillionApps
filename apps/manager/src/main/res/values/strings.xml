@@ -23,6 +23,10 @@
     <string name="status_not_installed">Not installed</string>
     <string name="status_update_available">Update %1$s</string>
     <string name="msg_apps_refreshed">App list refreshed</string>
+    <string name="hint_search_apps">Search apps, features, or package…</string>
+    <string name="manager_filter_rule_hint">status:installed, status:updates, cat:SYSTEM, or app ids</string>
+    <string name="label_apk_sha256">Installed APK SHA-256 (tap to copy)</string>
+    <string name="msg_sha256_copied">SHA-256 checksum copied</string>
 
     <!-- App Details Sheet -->
     <string name="badge_category">Category: %1$s</string>
@@ -139,13 +143,13 @@
     <string name="app_calculator_desc">Scientific calculator, interactive plots, local history, and symbolic/numeric solver.</string>
 
     <string name="app_contacts_name">Contacts</string>
-    <string name="app_contacts_desc">Contacts manager integrated with ContactsContract and vCard export.</string>
+    <string name="app_contacts_desc">Offline contacts with favorites, groups, duplicate merge, and vCard (.vcf) support.</string>
 
     <string name="app_email_name">Email</string>
     <string name="app_email_desc">Direct IMAP/SMTP client with no intermediary servers.</string>
 
     <string name="app_files_name">Files</string>
-    <string name="app_files_desc">Local file explorer with SAF, archives, and optional Shizuku access.</string>
+    <string name="app_files_desc">Local and SAF file explorer with built-in text viewer, ZIP tools, and SHA-256 checksums.</string>
 
     <string name="app_freezer_name">App Freezer</string>
     <string name="app_freezer_desc">Freeze background apps cleanly via Shizuku or Root.</string>
@@ -161,4 +165,11 @@
 
     <string name="app_weather_name">Weather</string>
     <string name="app_weather_desc">FOSS weather forecast via Open-Meteo with no API key or tracking.</string>
+    <string name="btn_prune_backups">Prune old backups (keep 2/app)</string>
+    <string name="msg_backups_pruned_fmt">Removed %1$d old backup(s)</string>
+    <string name="pref_bg_updates_title">Background update checks</string>
+    <string name="pref_bg_updates_sub">Check GitHub releases daily using Android JobScheduler</string>
+    <string name="notif_updates_channel">Krillion Updates</string>
+    <string name="notif_updates_title">Updates available</string>
+    <string name="notif_updates_body_fmt">%1$d Krillion app(s) have newer releases available</string>
 </resources>

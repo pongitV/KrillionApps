@@ -101,5 +101,15 @@ class CalendarEngineTest {
         val parsedJson = CalendarJsonCodec.decode(json)
         assertEquals(2, parsedJson.events.size)
         assertEquals(18 * 60 + 30, parsedJson.events[0].startMinute)
+        assertTrue(parsedJson.filters.isNotEmpty())
+
+        val slots = CalendarEngine.findFreeSlots(
+            eventsOnDay = listOf(events[0].copy(dateEpochDay = baseDay, startMinute = 9 * 60, endMinute = 11 * 60)),
+            dayStartMinute = 8 * 60,
+            dayEndMinute = 14 * 60,
+        )
+        assertEquals(listOf(8 * 60 to 9 * 60, 11 * 60 to 14 * 60), slots)
+        assertEquals(7, CalendarEngine.buildWeekDays(LocalDate.of(2026, 12, 10)).size)
+        assertEquals(3L, CalendarEngine.daysUntil(baseDay + 3, baseDay))
     }
 }

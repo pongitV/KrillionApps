@@ -1,0 +1,118 @@
+package com.krillion.freezer
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.krillion.core.designsystem.app.KrillionActivity
+import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.freezer.data.FreezerController
+import com.krillion.freezer.data.FreezerRepository
+import com.krillion.freezer.data.FreezerShortcutHelper
+import com.krillion.freezer.model.FreezerAppEntry
+import kotlinx.coroutines.launch
+
+/**
+ * Activity principal do Krillion App Freezer com grupos editáveis, whitelist e modos Disable/Suspend/Hide.
+ */
+class MainActivity : KrillionActivity() {
+    @Composable
+    override fun KrillionContent(
+        appState: KrillionAppState,
+        hostContent: @Composable (@Composable () -> Unit) -> Unit,
+    ) {
+        val repository = remember { FreezerRepository(applicationContext) }
+        val db by repository.database.collectAsState()
+        val scope = rememberCoroutineScope()
+
+        var selectedTab by rememberSaveable { mutableStateOf(FreezerTab.APPS) }
+        var selectedFilterId by rememberSaveable { mutableStateOf<String?>(null) }
+        var searchQuery by rememberSaveable { mutableStateOf("") }
+        var selectedAppPkg by rememberSaveable { mutableStateOf<String?>(null) }
+        var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
+
+        var apps by remember { mutableStateOf<List<FreezerAppEntry>?>(null) }
+        var refreshNonce by remember { mutableIntStateOf(0) }
+        val rootAvailable = remember { FreezerController.isRootAvailable() }
+
+        LaunchedEffect(refreshNonce) {
+            apps = FreezerController.scanPackages(applicationContext)
+        }
+
+        val shortcutPkg = remember { intent?.getStringExtra(FreezerShortcutHelper.EXTRA_LAUNCH_PACKAGE) }
+        LaunchedEffect(shortcutPkg) {
+            if (!shortcutPkg.isNullOrBlank()) {
+                intent?.removeExtra(FreezerShortcutHelper.EXTRA_LAUNCH_PACKAGE)
+                if (rootAvailable) {
+                    FreezerController.runSingleWithRoot(shortcutPkg, db.freezeMode, freeze = false)
+                }
+                FreezerController.launchApp(applicationContext, shortcutPkg)
+            }
+        }
+
+        hostContent {
+            FreezerApp(
+                appState = appState,
+                database = db,
+                apps = apps,
+                rootAvailable = rootAvailable,
+                selectedTab = selectedTab,
+                onSelectTab = { selectedTab = it },
+                selectedFilterId = selectedFilterId,
+                onSelectFilter = { selectedFilterId = it },
+                searchQuery = searchQuery,
+                onSearchQueryChange = { searchQuery = it },
+                selectedAppPkg = selectedAppPkg,
+                onSelectAppPkg = { selectedAppPkg = it },
+                showSettingsScreen = showSettingsScreen,
+                onShowSettingsScreen = { showSettingsScreen = it },
+                onRefresh = { refreshNonce++ },
+                onCreateGroup = repository::addGroup,
+                onUpdateGroup = repository::updateGroup,
+                onDeleteGroup = { id ->
+                    if (selectedFilterId == id) selectedFilterId = null
+                    repository.deleteGroup(id)
+                },
+                onMoveGroup = repository::moveGroup,
+                onResetGroups = {
+                    selectedFilterId = null
+                    repository.resetGroups()
+                },
+                onToggleAppInGroup = repository::toggleAppInGroup,
+                onToggleWhitelist = repository::toggleWhitelist,
+                onSetFreezeMode = repository::setFreezeMode,
+                onUpdatePolicy = repository::updatePolicy,
+                onExportJson = repository::exportJson,
+                onImportJson = repository::importJson,
+                onExecuteRootScript = { script, onDone ->
+                    scope.launch {
+                        val res = FreezerController.runScriptWithRoot(script)
+                        if (res.isSuccess) {
+                            refreshNonce++
+                            onDone(true, null)
+                        } else {
+                            onDone(false, res.exceptionOrNull()?.localizedMessage)
+                        }
+                    }
+                },
+                onExecuteRootSingle = { pkg, freeze, onDone ->
+                    scope.launch {
+                        val res = FreezerController.runSingleWithRoot(pkg, db.freezeMode, freeze)
+                        if (res.isSuccess) {
+                            refreshNonce++
+                            onDone(true, null)
+                        } else {
+                            onDone(false, res.exceptionOrNull()?.localizedMessage)
+                        }
+                    }
+                },
+            )
+        }
+    }
+}

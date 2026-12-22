@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gallery</string>
+
+    <string name="tab_timeline">Timeline</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_vault">Vault</string>
+
+    <string name="cd_refresh">Refresh media</string>
+    <string name="btn_open_saf">Open via SAF</string>
+    <string name="btn_grant_perm">Grant storage access</string>
+    <string name="perm_title">Local media permission optional</string>
+    <string name="perm_sub">Grant gallery access to browse device albums automatically, or pick individual files via SAF.</string>
+
+    <string name="hint_search_media">Filter %1$d photos &amp; videos…</string>
+    <string name="gallery_filter_rule_hint">type:image, tag:fav, rating:&gt;=4, folder:camera, orient:portrait</string>
+
+    <string name="album_count">%1$d items</string>
+    <string name="empty_media_title">No matching media</string>
+    <string name="empty_media_sub">Clear filters or open media via SAF.</string>
+
+    <string name="vault_setup_title">Create Private Vault PIN</string>
+    <string name="vault_unlock_title">Private Vault Locked</string>
+    <string name="vault_pin_hint">Enter 4+ digit PIN</string>
+    <string name="btn_unlock">Unlock</string>
+    <string name="btn_set_pin">Set PIN</string>
+    <string name="btn_lock_vault">Lock</string>
+    <string name="btn_import_vault">Import into Vault</string>
+    <string name="vault_wrong_pin">Incorrect PIN</string>
+    <string name="vault_empty">No items stored in your private vault yet.</string>
+
+    <string name="btn_rotate">Rotate</string>
+    <string name="btn_exif">EXIF</string>
+    <string name="btn_share_clean">Share Clean</string>
+    <string name="btn_export_clean">Save Clean Copy</string>
+    <string name="btn_edit_tags">Tags</string>
+    <string name="dialog_exif_title">EXIF Metadata Inspector</string>
+    <string name="exif_camera">Camera</string>
+    <string name="exif_date">Captured</string>
+    <string name="exif_exposure">Exposure / Aperture</string>
+    <string name="exif_iso_focal">ISO / Focal</string>
+    <string name="exif_dims">Dimensions</string>
+    <string name="exif_gps">GPS Location</string>
+    <string name="exif_gps_none">No GPS tag</string>
+    <string name="dialog_tags_title">Tags &amp; Rating</string>
+    <string name="hint_tags_csv">Tags (comma separated, e.g. fav,trip)</string>
+
+    <string name="msg_clean_exported">Clean copy saved without EXIF or GPS</string>
+    <string name="msg_action_failed">Operation failed</string>
+    <string name="msg_vault_imported">Imported into private vault</string>
+
+    <string name="pref_privacy_sub">Offline • EXIF/GPS stripping &amp; salted PIN vault, zero network</string>
+    <string name="duplicates_found_fmt">%1$d potential duplicate group(s) detected</string>
+    <string name="btn_edit_photo">Edit</string>
+    <string name="editor_title">Edit Photo</string>
+    <string name="editor_brightness">Brightness</string>
+    <string name="editor_contrast">Contrast</string>
+    <string name="editor_saturation">Saturation</string>
+    <string name="btn_save_copy">Save Copy</string>
+    <string name="msg_edited_saved">Edited copy saved to Pictures/KrillionGallery</string>
+    <string name="section_gps_map">GPS Locations</string>
+</resources>

@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.krillion.clock.alarm.AlarmScheduler
 import com.krillion.clock.data.ClockRepository
 import com.krillion.clock.model.CountdownTimerItem
 import com.krillion.clock.model.StopwatchLap
@@ -22,7 +23,7 @@ import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 
 /**
- * Activity principal do Krillion Clock com relógios mundiais, alarmes, múltiplos timers e cronômetro.
+ * Activity principal do Krillion Clock com relógios mundiais, alarmes reais, múltiplos timers e cronômetro.
  */
 class MainActivity : KrillionActivity() {
     @Composable
@@ -37,15 +38,22 @@ class MainActivity : KrillionActivity() {
         // Estados elevados acima do hostContent para sincronizar as camadas da transição líquida
         var selectedTab by rememberSaveable { mutableStateOf(ClockTab.CLOCK) }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
+        var selectedAlarmGroupId by rememberSaveable { mutableStateOf<String?>(null) }
 
         var currentTime by remember { mutableStateOf(ZonedDateTime.now()) }
         val timers = remember { mutableStateListOf<CountdownTimerItem>() }
+        var finishedTimerAlert by remember { mutableStateOf<CountdownTimerItem?>(null) }
 
         var stopwatchRunning by rememberSaveable { mutableStateOf(false) }
         var stopwatchAccumulatedMs by rememberSaveable { mutableLongStateOf(0L) }
         var stopwatchStartElapsedMs by rememberSaveable { mutableLongStateOf(0L) }
         var stopwatchDisplayMs by rememberSaveable { mutableLongStateOf(0L) }
         val stopwatchLaps = remember { mutableStateListOf<StopwatchLap>() }
+
+        // Sincroniza alarmes agendados ao abrir o aplicativo
+        LaunchedEffect(Unit) {
+            AlarmScheduler.rescheduleAll(applicationContext, database.alarms)
+        }
 
         // Relógio principal atualizado uma vez por segundo para digital, analógico e fuso mundial
         LaunchedEffect(Unit) {
@@ -55,7 +63,7 @@ class MainActivity : KrillionActivity() {
             }
         }
 
-        // Tick de múltiplos temporizadores ativos em memória
+        // Tick de múltiplos temporizadores ativos em memória com alerta sonoro ao concluir
         val anyTimerRunning = timers.any { it.isRunning && it.remainingMillis > 0L }
         LaunchedEffect(anyTimerRunning) {
             if (!anyTimerRunning) return@LaunchedEffect
@@ -69,10 +77,14 @@ class MainActivity : KrillionActivity() {
                     val item = timers[index]
                     if (item.isRunning && item.remainingMillis > 0L) {
                         val next = (item.remainingMillis - delta).coerceAtLeast(0L)
-                        timers[index] = item.copy(
+                        val updated = item.copy(
                             remainingMillis = next,
                             isRunning = next > 0L,
                         )
+                        timers[index] = updated
+                        if (next == 0L) {
+                            finishedTimerAlert = updated
+                        }
                     }
                 }
                 if (timers.none { it.isRunning }) break
@@ -101,18 +113,50 @@ class MainActivity : KrillionActivity() {
                 onSelectTab = { selectedTab = it },
                 showSettingsScreen = showSettingsScreen,
                 onShowSettingsScreen = { showSettingsScreen = it },
+                selectedAlarmGroupId = selectedAlarmGroupId,
+                onSelectAlarmGroupId = { selectedAlarmGroupId = it },
                 timers = timers,
+                finishedTimerAlert = finishedTimerAlert,
+                onDismissTimerAlert = { finishedTimerAlert = null },
                 stopwatchRunning = stopwatchRunning,
                 stopwatchElapsedMs = stopwatchDisplayMs,
                 stopwatchLaps = stopwatchLaps,
                 onUpsertAlarm = { alarm -> coroutineScope.launch { repository.upsertAlarm(alarm) } },
                 onToggleAlarm = { id -> coroutineScope.launch { repository.toggleAlarm(id) } },
                 onDeleteAlarm = { id -> coroutineScope.launch { repository.deleteAlarm(id) } },
+                onSetUse24HourFormat = { use24h ->
+                    coroutineScope.launch { repository.setUse24HourFormat(use24h) }
+                },
                 onAddWorldClock = { zoneId, label ->
                     coroutineScope.launch { repository.addWorldClock(zoneId, label) }
                 },
                 onRemoveWorldClock = { id ->
                     coroutineScope.launch { repository.removeWorldClock(id) }
+                },
+                onCreateAlarmGroup = { label, rule ->
+                    coroutineScope.launch { repository.createAlarmGroup(label, rule) }
+                },
+                onUpdateAlarmGroup = { id, label, rule ->
+                    coroutineScope.launch { repository.updateAlarmGroup(id, label, rule) }
+                },
+                onDeleteAlarmGroup = { id ->
+                    if (selectedAlarmGroupId == id) selectedAlarmGroupId = null
+                    coroutineScope.launch { repository.deleteAlarmGroup(id) }
+                },
+                onMoveAlarmGroup = { id, delta ->
+                    coroutineScope.launch { repository.moveAlarmGroup(id, delta) }
+                },
+                onResetDefaultAlarmGroups = {
+                    coroutineScope.launch { repository.resetDefaultAlarmGroups() }
+                },
+                onToggleGroupAlarms = { groupId, enabled ->
+                    coroutineScope.launch { repository.toggleGroupAlarms(groupId, enabled) }
+                },
+                onUpsertIntervalPreset = { preset ->
+                    coroutineScope.launch { repository.upsertIntervalPreset(preset) }
+                },
+                onDeleteIntervalPreset = { id ->
+                    coroutineScope.launch { repository.deleteIntervalPreset(id) }
                 },
                 onAddTimer = { totalMs, label ->
                     timers.add(
@@ -145,9 +189,11 @@ class MainActivity : KrillionActivity() {
                     val idx = timers.indexOfFirst { it.id == id }
                     if (idx >= 0) {
                         val item = timers[idx]
+                        val wasFinished = item.remainingMillis <= 0L
                         timers[idx] = item.copy(
                             totalMillis = item.totalMillis + 60_000L,
                             remainingMillis = item.remainingMillis + 60_000L,
+                            isRunning = item.isRunning || wasFinished,
                         )
                     }
                 },
