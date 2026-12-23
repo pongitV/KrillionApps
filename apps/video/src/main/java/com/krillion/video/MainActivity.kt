@@ -1,8 +1,10 @@
 package com.krillion.video
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -23,6 +25,25 @@ import com.krillion.video.model.VideoLibraryItem
  * Activity principal do Krillion Video com gestos, loop A-B, velocidade e legendas `.srt`/`.ass`/`.vtt`.
  */
 class MainActivity : KrillionActivity() {
+    private var externalVideoUri by mutableStateOf<String?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        handleIncomingVideoIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingVideoIntent(intent)
+    }
+
+    private fun handleIncomingVideoIntent(intent: Intent?) {
+        val uri = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data?.toString()
+        if (!uri.isNullOrBlank()) {
+            externalVideoUri = uri
+        }
+    }
+
     @Composable
     override fun KrillionContent(
         appState: KrillionAppState,
@@ -46,6 +67,12 @@ class MainActivity : KrillionActivity() {
             if (hasPermission) {
                 videos = VideoLibraryLoader.queryVideos(applicationContext)
             }
+        }
+
+        LaunchedEffect(externalVideoUri) {
+            val incoming = externalVideoUri ?: return@LaunchedEffect
+            playingUri = incoming
+            externalVideoUri = null
         }
 
         hostContent {

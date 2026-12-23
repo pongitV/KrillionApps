@@ -2,21 +2,19 @@ package com.krillion.video
 
 import android.Manifest
 import android.content.Context
-import android.graphics.SurfaceTexture
+import android.content.ContextWrapper
 import android.graphics.Bitmap
-import android.media.AudioManager
-import android.media.MediaPlayer
-import android.media.PlaybackParams
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.util.Size
-import android.view.Surface
-import android.view.TextureView
+import androidx.annotation.OptIn
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -32,10 +30,11 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,8 +43,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -101,14 +102,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
@@ -604,6 +617,13 @@ private fun FoldersScreen(
     }
 }
 
+private tailrec fun Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+@OptIn(UnstableApi::class)
 @Composable
 private fun FullscreenVideoPlayerDialog(
     item: VideoLibraryItem,
@@ -616,50 +636,49 @@ private fun FullscreenVideoPlayerDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
     val appResources = LocalAppResources.current
     val scope = rememberCoroutineScope()
-    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
-    var mediaPlayerRef by remember { mutableStateOf<MediaPlayer?>(null) }
-    var activeSurface by remember { mutableStateOf<Surface?>(null) }
-    var isPrepared by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var isPlaying by remember { mutableStateOf(false) }
+    var errorMessage by remember(item.uriString) { mutableStateOf<String?>(null) }
+    var isPlaying by remember(item.uriString) { mutableStateOf(false) }
     var isLocked by remember { mutableStateOf(false) }
     var showControls by remember { mutableStateOf(true) }
-    var speed by remember { mutableFloatStateOf(initialSpeed) }
+    var speed by remember { mutableFloatStateOf(initialSpeed.coerceIn(0.25f, 2.5f)) }
     var aspectMode by remember { mutableStateOf(VideoAspectMode.FIT) }
-    var videoWidth by remember { mutableIntStateOf(item.width) }
-    var videoHeight by remember { mutableIntStateOf(item.height) }
-    var brightnessDim by remember { mutableFloatStateOf(0f) }
+    var videoWidth by remember(item.uriString) { mutableIntStateOf(item.width) }
+    var videoHeight by remember(item.uriString) { mutableIntStateOf(item.height) }
     var hudText by remember { mutableStateOf<String?>(null) }
 
-    var posMs by remember { mutableLongStateOf(initialResumeMs) }
-    var durMs by remember { mutableLongStateOf(item.durationMs.coerceAtLeast(1L)) }
-    var abPointA by remember { mutableStateOf<Long?>(null) }
-    var abPointB by remember { mutableStateOf<Long?>(null) }
+    var posMs by remember(item.uriString) { mutableLongStateOf(initialResumeMs.coerceAtLeast(0L)) }
+    var durMs by remember(item.uriString) { mutableLongStateOf(item.durationMs.coerceAtLeast(1L)) }
+    var abPointA by remember(item.uriString) { mutableStateOf<Long?>(null) }
+    var abPointB by remember(item.uriString) { mutableStateOf<Long?>(null) }
 
-    var subtitles by remember { mutableStateOf<List<SubtitleCue>>(emptyList()) }
-    var subDelayMs by remember { mutableLongStateOf(0L) }
+    var subtitles by remember(item.uriString) { mutableStateOf<List<SubtitleCue>>(emptyList()) }
+    var subDelayMs by remember(item.uriString) { mutableLongStateOf(0L) }
     var subScale by remember { mutableFloatStateOf(initialSubScale) }
     var subMenuOpen by remember { mutableStateOf(false) }
 
-    fun safeSeekTo(targetMs: Long) {
-        val mp = mediaPlayerRef ?: return
-        if (!isPrepared) return
-        val clamped = targetMs.coerceIn(0L, durMs)
-        runCatching { mp.seekTo(clamped.toInt()) }
-        posMs = clamped
+    val exoPlayer = remember(item.uriString) {
+        ExoPlayer.Builder(context.applicationContext)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                true,
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .build()
     }
 
-    fun releasePlayer() {
-        runCatching { mediaPlayerRef?.stop() }
-        runCatching { mediaPlayerRef?.release() }
-        mediaPlayerRef = null
-        runCatching { activeSurface?.release() }
-        activeSurface = null
-        isPrepared = false
-        isPlaying = false
+    fun safeSeekTo(targetMs: Long) {
+        val total = runCatching { exoPlayer.duration }.getOrDefault(C.TIME_UNSET)
+        val upper = if (total > 0L && total != C.TIME_UNSET) total else durMs
+        val clamped = targetMs.coerceIn(0L, upper.coerceAtLeast(1L))
+        runCatching { exoPlayer.seekTo(clamped) }
+        posMs = clamped
     }
 
     val loadSubLauncher = rememberLauncherForActivityResult(
@@ -667,25 +686,93 @@ private fun FullscreenVideoPlayerDialog(
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val raw = withContext(Dispatchers.IO) {
+            val parsed = withContext(Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    context.contentResolver.openInputStream(uri)
+                        ?.bufferedReader(Charsets.UTF_8)
+                        ?.use { it.readText() }
                 }.getOrNull()
+            }?.takeIf { it.isNotBlank() }?.let { raw ->
+                withContext(Dispatchers.Default) {
+                    runCatching { SubtitleParser.parse(raw) }.getOrDefault(emptyList())
+                }
             }
-            if (!raw.isNullOrBlank()) {
-                subtitles = SubtitleParser.parse(raw)
+            if (!parsed.isNullOrEmpty()) {
+                subtitles = parsed
             }
         }
     }
 
-    LaunchedEffect(isPrepared, abPointA, abPointB) {
-        while (isPrepared) {
-            delay(300L)
-            val mp = mediaPlayerRef ?: continue
-            val current = runCatching { mp.currentPosition.toLong() }.getOrDefault(posMs)
+    DisposableEffect(exoPlayer, item.uriString) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) {
+                    val total = runCatching { exoPlayer.duration }.getOrDefault(C.TIME_UNSET)
+                    if (total > 0L && total != C.TIME_UNSET) {
+                        durMs = total
+                    }
+                } else if (playbackState == Player.STATE_ENDED) {
+                    isPlaying = false
+                }
+            }
+
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+            }
+
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    videoWidth = videoSize.width
+                    videoHeight = videoSize.height
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                isPlaying = false
+                errorMessage = error.errorCodeName + (error.cause?.localizedMessage?.let { ": $it" } ?: "")
+            }
+        }
+        exoPlayer.addListener(listener)
+        runCatching {
+            exoPlayer.setMediaItem(MediaItem.fromUri(Uri.parse(item.uriString)))
+            if (initialResumeMs > 1000L) {
+                exoPlayer.seekTo(initialResumeMs)
+            }
+            val safeSpeed = initialSpeed.coerceIn(0.25f, 2.5f)
+            if (safeSpeed != 1.0f) {
+                exoPlayer.playbackParameters = PlaybackParameters(safeSpeed)
+            }
+            exoPlayer.playWhenReady = true
+            exoPlayer.prepare()
+        }.onFailure { err ->
+            errorMessage = err.localizedMessage ?: "Unable to open video"
+        }
+
+        onDispose {
+            val savedPos = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
+            onSaveResume(savedPos)
+            exoPlayer.removeListener(listener)
+            runCatching { exoPlayer.release() }
+        }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        val savedPos = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
+        onSaveResume(savedPos)
+        if (context.findActivity()?.isInPictureInPictureMode != true) {
+            runCatching { exoPlayer.pause() }
+        }
+    }
+
+    LaunchedEffect(exoPlayer, abPointA, abPointB) {
+        while (true) {
+            delay(250L)
+            val current = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
             posMs = current
-            val total = runCatching { mp.duration.toLong() }.getOrDefault(0L)
-            if (total > 0L) durMs = total
+            val total = runCatching { exoPlayer.duration }.getOrDefault(C.TIME_UNSET)
+            if (total > 0L && total != C.TIME_UNSET) {
+                durMs = total
+            }
             val a = abPointA
             val b = abPointB
             if (a != null && b != null && b > a && current >= b) {
@@ -694,16 +781,10 @@ private fun FullscreenVideoPlayerDialog(
         }
     }
 
-    DisposableEffect(item.uriString) {
-        onDispose {
-            onSaveResume(posMs)
-            releasePlayer()
-        }
-    }
-
     BackHandler {
-        onSaveResume(posMs)
-        releasePlayer()
+        val savedPos = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
+        onSaveResume(savedPos)
+        runCatching { exoPlayer.pause() }
         onDismiss()
     }
 
@@ -711,81 +792,46 @@ private fun FullscreenVideoPlayerDialog(
         SubtitleParser.findActiveCue(subtitles, posMs, subDelayMs)
     }
 
-    val computedRatio = if (videoWidth > 0 && videoHeight > 0) {
-        (videoWidth.toFloat() / videoHeight.toFloat()).coerceIn(0.4f, 3.0f)
-    } else {
-        16f / 9f
-    }
-
-    // Sobreposição em janela cheia (evita crash de Surface/Dialog do VideoView em diversos aparelhos)
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        val aspectModifier = when (aspectMode) {
-            VideoAspectMode.FIT -> Modifier.fillMaxWidth().aspectRatio(computedRatio).align(Alignment.Center)
-            VideoAspectMode.FILL -> Modifier.fillMaxSize()
-            VideoAspectMode.RATIO_16_9 -> Modifier.fillMaxWidth().aspectRatio(16f / 9f).align(Alignment.Center)
-            VideoAspectMode.RATIO_4_3 -> Modifier.fillMaxWidth().aspectRatio(4f / 3f).align(Alignment.Center)
+    // Sobreposição em janela cheia usando Media3 ExoPlayer + PlayerView (evita crashes do MediaPlayer/TextureView)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        val maxWpx = with(density) { maxWidth.toPx() }
+        val maxHpx = with(density) { maxHeight.toPx() }
+        val videoContainerModifier = when (aspectMode) {
+            VideoAspectMode.FIT, VideoAspectMode.FILL -> Modifier.fillMaxSize()
+            VideoAspectMode.RATIO_16_9 -> {
+                val (fitW, fitH) = PipAspectHelper.fitAspectInBounds(maxWpx, maxHpx, 16f / 9f)
+                Modifier
+                    .size(with(density) { fitW.toDp() }, with(density) { fitH.toDp() })
+                    .align(Alignment.Center)
+            }
+            VideoAspectMode.RATIO_4_3 -> {
+                val (fitW, fitH) = PipAspectHelper.fitAspectInBounds(maxWpx, maxHpx, 4f / 3f)
+                Modifier
+                    .size(with(density) { fitW.toDp() }, with(density) { fitH.toDp() })
+                    .align(Alignment.Center)
+            }
         }
 
         AndroidView(
-            modifier = aspectModifier,
+            modifier = videoContainerModifier,
             factory = { ctx ->
-                TextureView(ctx).apply {
-                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                        override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
-                            releasePlayer()
-                            errorMessage = null
-                            val surf = Surface(st)
-                            activeSurface = surf
-                            val mp = MediaPlayer()
-                            mediaPlayerRef = mp
-                            runCatching {
-                                mp.setSurface(surf)
-                                mp.setDataSource(ctx, Uri.parse(item.uriString))
-                                mp.setOnVideoSizeChangedListener { _, w, h ->
-                                    if (w > 0 && h > 0) {
-                                        videoWidth = w
-                                        videoHeight = h
-                                    }
-                                }
-                                mp.setOnErrorListener { _, what, extra ->
-                                    isPrepared = false
-                                    isPlaying = false
-                                    errorMessage = "Playback error ($what/$extra)"
-                                    true
-                                }
-                                mp.setOnPreparedListener { prepared ->
-                                    isPrepared = true
-                                    val total = runCatching { prepared.duration.toLong() }.getOrDefault(0L)
-                                    if (total > 0L) durMs = total
-                                    if (initialResumeMs > 1000L && initialResumeMs < total) {
-                                        runCatching { prepared.seekTo(initialResumeMs.toInt()) }
-                                    }
-                                    runCatching { prepared.start() }
-                                    isPlaying = runCatching { prepared.isPlaying }.getOrDefault(true)
-                                    if (speed != 1.0f) {
-                                        runCatching { prepared.playbackParams = PlaybackParams().setSpeed(speed) }
-                                    }
-                                }
-                                mp.setOnCompletionListener { isPlaying = false }
-                                mp.prepareAsync()
-                            }.onFailure { err ->
-                                isPrepared = false
-                                isPlaying = false
-                                errorMessage = err.localizedMessage ?: "Unable to open video"
-                                releasePlayer()
-                            }
-                        }
-
-                        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) = Unit
-
-                        override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-                            releasePlayer()
-                            return true
-                        }
-
-                        override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
-                    }
+                PlayerView(ctx).apply {
+                    useController = false
+                    keepScreenOn = true
+                    setShutterBackgroundColor(android.graphics.Color.BLACK)
+                    player = exoPlayer
                 }
+            },
+            update = { view ->
+                view.player = exoPlayer
+                view.resizeMode = when (aspectMode) {
+                    VideoAspectMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    VideoAspectMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    VideoAspectMode.RATIO_16_9, VideoAspectMode.RATIO_4_3 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                }
+            },
+            onRelease = { view ->
+                view.player = null
             },
         )
 
@@ -801,60 +847,57 @@ private fun FullscreenVideoPlayerDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(err, color = Color.White, textAlign = TextAlign.Center)
-                    OutlinedButton(onClick = { releasePlayer(); onDismiss() }) {
+                    OutlinedButton(onClick = { onDismiss() }) {
                         Text(appString(DesignR.string.krillion_btn_close), color = Color.White)
                     }
                 }
             }
         }
 
-        // Sobreposição de brilho por software (gesto esquerdo) e camada de gestos
+        // Camada de gestos: toque (controles), toque duplo (-10s/+10s) e arrasto horizontal (seek)
         var dragSeekAccumulatorMs by remember { mutableLongStateOf(0L) }
+        LaunchedEffect(hudText, dragSeekAccumulatorMs) {
+            if (hudText != null && dragSeekAccumulatorMs == 0L) {
+                delay(900L)
+                hudText = null
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = brightnessDim))
                 .pointerInput(isLocked) {
                     detectTapGestures(
                         onTap = { showControls = !showControls },
                         onDoubleTap = { offset ->
                             if (isLocked) return@detectTapGestures
                             val deltaMs = if (offset.x < size.width / 2f) -10_000L else 10_000L
-                            safeSeekTo(posMs + deltaMs)
+                            val current = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
+                            safeSeekTo(current + deltaMs)
                             hudText = appResources.getString(R.string.gesture_seek_hud, (deltaMs / 1000L).toInt())
                         },
                     )
                 }
                 .pointerInput(isLocked, durMs) {
-                    detectDragGestures(
+                    detectHorizontalDragGestures(
                         onDragStart = { dragSeekAccumulatorMs = 0L },
                         onDragEnd = {
                             if (!isLocked && abs(dragSeekAccumulatorMs) >= 1000L) {
-                                safeSeekTo(posMs + dragSeekAccumulatorMs)
+                                val current = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
+                                safeSeekTo(current + dragSeekAccumulatorMs)
                             }
                             dragSeekAccumulatorMs = 0L
                             hudText = null
                         },
-                        onDragCancel = { hudText = null },
+                        onDragCancel = {
+                            dragSeekAccumulatorMs = 0L
+                            hudText = null
+                        },
                     ) { change, dragAmount ->
-                        if (isLocked) return@detectDragGestures
+                        if (isLocked) return@detectHorizontalDragGestures
                         change.consume()
                         val w = size.width.toFloat().coerceAtLeast(1f)
-                        val h = size.height.toFloat().coerceAtLeast(1f)
-                        if (abs(dragAmount.x) > abs(dragAmount.y)) {
-                            dragSeekAccumulatorMs += ((dragAmount.x / w) * 60_000f).toLong()
-                            hudText = appResources.getString(R.string.gesture_seek_hud, (dragSeekAccumulatorMs / 1000L).toInt())
-                        } else if (change.position.x < w * 0.5f) {
-                            brightnessDim = (brightnessDim + (dragAmount.y / h)).coerceIn(0f, 0.8f)
-                            val pct = ((1f - (brightnessDim / 0.8f)) * 100f).toInt()
-                            hudText = appResources.getString(R.string.gesture_dim_hud, pct)
-                        } else if (abs(dragAmount.y) > 14f) {
-                            val dir = if (dragAmount.y < 0f) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
-                            audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0)
-                            val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-                            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                            hudText = appResources.getString(R.string.gesture_vol_hud, (cur * 100) / max)
-                        }
+                        dragSeekAccumulatorMs += ((dragAmount / w) * 60_000f).toLong()
+                        hudText = appResources.getString(R.string.gesture_seek_hud, (dragSeekAccumulatorMs / 1000L).toInt())
                     }
                 },
         )
@@ -873,7 +916,10 @@ private fun FullscreenVideoPlayerDialog(
         // Sobreposição de legendas sincronizadas
         activeCue?.let { cue ->
             Surface(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = if (showControls) 168.dp else 32.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = if (showControls) 168.dp else 32.dp),
                 shape = RoundedCornerShape(8.dp),
                 color = Color.Black.copy(alpha = 0.68f),
             ) {
@@ -889,7 +935,12 @@ private fun FullscreenVideoPlayerDialog(
 
         if (showControls) {
             Row(
-                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.55f)).padding(12.dp),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .statusBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(item.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -904,7 +955,14 @@ private fun FullscreenVideoPlayerDialog(
                     IconButton(onClick = { loadSubLauncher.launch(arrayOf("text/*", "application/x-subrip", "*/*")) }) {
                         Icon(Icons.Outlined.Subtitles, contentDescription = appString(R.string.btn_load_sub), tint = Color.White)
                     }
-                    TextButton(onClick = { onSaveResume(posMs); releasePlayer(); onDismiss() }) {
+                    TextButton(
+                        onClick = {
+                            val savedPos = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
+                            onSaveResume(savedPos)
+                            runCatching { exoPlayer.pause() }
+                            onDismiss()
+                        },
+                    ) {
                         Text(appString(DesignR.string.krillion_btn_close), color = Color.White)
                     }
                 }
@@ -912,98 +970,109 @@ private fun FullscreenVideoPlayerDialog(
 
             if (!isLocked) {
                 Column(
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.68f)).padding(12.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.68f))
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Slider(
                         value = (posMs.toFloat() / durMs.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f),
                         onValueChange = { frac -> safeSeekTo((frac * durMs).toLong()) },
                     )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text("${formatDuration(posMs)} / ${formatDuration(durMs)}", color = Color.White, style = MaterialTheme.typography.labelSmall)
                         IconButton(
                             onClick = {
-                                val mp = mediaPlayerRef ?: return@IconButton
-                                if (!isPrepared) return@IconButton
                                 runCatching {
-                                    if (mp.isPlaying) {
-                                        mp.pause()
-                                        isPlaying = false
+                                    if (exoPlayer.isPlaying) {
+                                        exoPlayer.pause()
                                     } else {
-                                        mp.start()
-                                        isPlaying = true
+                                        if (exoPlayer.playbackState == Player.STATE_ENDED) {
+                                            exoPlayer.seekTo(0L)
+                                        }
+                                        exoPlayer.play()
                                     }
                                 }
                             },
                         ) {
                             Icon(if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = null, tint = Color.White)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            FilterChip(
-                                selected = false,
-                                onClick = {
-                                    val nextSp = when {
-                                        speed < 1.0f -> 1.0f
-                                        speed < 1.25f -> 1.25f
-                                        speed < 1.5f -> 1.5f
-                                        speed < 2.0f -> 2.0f
-                                        else -> 0.5f
-                                    }
-                                    speed = nextSp
-                                    onUpdateDefaultSpeed(nextSp)
-                                    if (isPrepared) {
-                                        runCatching { mediaPlayerRef?.playbackParams = PlaybackParams().setSpeed(nextSp) }
-                                    }
-                                },
-                                label = { Text("${speed}x") },
-                            )
-                            FilterChip(
-                                selected = abPointA != null && abPointB != null,
-                                onClick = {
-                                    when {
-                                        abPointA == null -> abPointA = posMs
-                                        abPointB == null -> abPointB = posMs.coerceAtLeast((abPointA ?: 0L) + 1000L)
-                                        else -> { abPointA = null; abPointB = null }
-                                    }
-                                },
-                                label = { Text(if (abPointA == null) "A" else if (abPointB == null) "B" else "A-B") },
-                            )
-                            FilterChip(
-                                selected = false,
-                                onClick = {
-                                    val vals = VideoAspectMode.entries
-                                    aspectMode = vals[(vals.indexOf(aspectMode) + 1) % vals.size]
-                                },
-                                label = { Text(aspectMode.name.take(4)) },
-                            )
-                            FilterChip(
-                                selected = subMenuOpen,
-                                onClick = { subMenuOpen = !subMenuOpen },
-                                label = { Text("Sub") },
-                            )
-                            FilterChip(
-                                selected = false,
-                                onClick = {
-                                    val act = context as? android.app.Activity ?: return@FilterChip
-                                    val (w, h) = PipAspectHelper.clampPipAspectRatio(videoWidth, videoHeight)
-                                    val params = android.app.PictureInPictureParams.Builder()
-                                        .setAspectRatio(android.util.Rational(w, h))
-                                        .build()
-                                    runCatching { act.enterPictureInPictureMode(params) }
-                                },
-                                label = { Text("PiP") },
-                            )
-                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FilterChip(
+                            selected = false,
+                            onClick = {
+                                val nextSp = when {
+                                    speed < 1.0f -> 1.0f
+                                    speed < 1.25f -> 1.25f
+                                    speed < 1.5f -> 1.5f
+                                    speed < 2.0f -> 2.0f
+                                    else -> 0.5f
+                                }
+                                speed = nextSp
+                                onUpdateDefaultSpeed(nextSp)
+                                runCatching { exoPlayer.playbackParameters = PlaybackParameters(nextSp) }
+                            },
+                            label = { Text("${speed}x") },
+                        )
+                        FilterChip(
+                            selected = abPointA != null && abPointB != null,
+                            onClick = {
+                                when {
+                                    abPointA == null -> abPointA = posMs
+                                    abPointB == null -> abPointB = posMs.coerceAtLeast((abPointA ?: 0L) + 1000L)
+                                    else -> { abPointA = null; abPointB = null }
+                                }
+                            },
+                            label = { Text(if (abPointA == null) "A" else if (abPointB == null) "B" else "A-B") },
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = {
+                                val vals = VideoAspectMode.entries
+                                aspectMode = vals[(vals.indexOf(aspectMode) + 1) % vals.size]
+                            },
+                            label = { Text(aspectMode.name.take(4)) },
+                        )
+                        FilterChip(
+                            selected = subMenuOpen,
+                            onClick = { subMenuOpen = !subMenuOpen },
+                            label = { Text("Sub") },
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = {
+                                val act = context.findActivity() ?: return@FilterChip
+                                val (w, h) = PipAspectHelper.clampPipAspectRatio(videoWidth, videoHeight)
+                                val params = android.app.PictureInPictureParams.Builder()
+                                    .setAspectRatio(android.util.Rational(w, h))
+                                    .build()
+                                runCatching { act.enterPictureInPictureMode(params) }
+                            },
+                            label = { Text("PiP") },
+                        )
                     }
                     if (subMenuOpen) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(appResources.getString(R.string.sub_delay_label, subDelayMs.toInt()), color = Color.White, style = MaterialTheme.typography.labelSmall)
-                            TextButton(onClick = { subDelayMs = (subDelayMs - 100L) }) { Text("-100", color = Color.White) }
+                            TextButton(onClick = { subDelayMs -= 100L }) { Text("-100", color = Color.White) }
                             TextButton(onClick = { subDelayMs = 0L }) { Text("0", color = Color.White) }
-                            TextButton(onClick = { subDelayMs = (subDelayMs + 100L) }) { Text("+100", color = Color.White) }
+                            TextButton(onClick = { subDelayMs += 100L }) { Text("+100", color = Color.White) }
                             TextButton(onClick = { subScale = (subScale + 0.15f).let { if (it > 1.6f) 0.85f else it }; onUpdateScale(subScale) }) {
                                 Text(String.format(Locale.US, "%.1fx", subScale), color = Color.White)
                             }

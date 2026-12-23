@@ -14,4 +14,21 @@ object PipAspectHelper {
             else -> width to height
         }
     }
+
+    /**
+     * Ajusta dimensões de exibição para caber integralmente em [maxWidth] x [maxHeight] mantendo [aspectRatio].
+     */
+    fun fitAspectInBounds(maxWidth: Float, maxHeight: Float, aspectRatio: Float): Pair<Float, Float> {
+        if (maxWidth <= 0f || maxHeight <= 0f) return 0f to 0f
+        val safeRatio = if (aspectRatio.isFinite() && aspectRatio > 0f) {
+            aspectRatio.coerceIn(0.25f, 4.0f)
+        } else {
+            16f / 9f
+        }
+        return if (maxWidth / maxHeight > safeRatio) {
+            (maxHeight * safeRatio) to maxHeight
+        } else {
+            maxWidth to (maxWidth / safeRatio)
+        }
+    }
 }

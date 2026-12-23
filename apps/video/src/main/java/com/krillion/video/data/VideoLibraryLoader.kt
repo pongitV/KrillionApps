@@ -2,6 +2,7 @@ package com.krillion.video.data
 
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
@@ -66,14 +67,22 @@ object VideoLibraryLoader {
     }
 
     suspend fun inspectSafVideo(context: Context, uri: Uri): VideoLibraryItem = withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        }
         var name = "Video"
         var size = 0L
-        context.contentResolver.query(uri, null, null, null, null)?.use { c ->
-            val nIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            val sIdx = c.getColumnIndex(OpenableColumns.SIZE)
-            if (c.moveToFirst()) {
-                if (nIdx >= 0) name = c.getString(nIdx).orEmpty().ifBlank { "Video" }
-                if (sIdx >= 0) size = c.getLong(sIdx)
+        runCatching {
+            context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                val nIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sIdx = c.getColumnIndex(OpenableColumns.SIZE)
+                if (c.moveToFirst()) {
+                    if (nIdx >= 0 && !c.isNull(nIdx)) name = c.getString(nIdx).orEmpty().ifBlank { "Video" }
+                    if (sIdx >= 0 && !c.isNull(sIdx)) size = c.getLong(sIdx)
+                }
             }
         }
         val mmr = MediaMetadataRetriever()
@@ -87,7 +96,7 @@ object VideoLibraryLoader {
         } catch (_: Exception) {
             Triple(0L, 0, 0)
         } finally {
-            mmr.release()
+            runCatching { mmr.release() }
         }
         VideoLibraryItem(
             uriString = uri.toString(),
@@ -97,7 +106,7 @@ object VideoLibraryLoader {
             sizeBytes = size,
             width = w,
             height = h,
-            mimeType = context.contentResolver.getType(uri).orEmpty(),
+            mimeType = runCatching { context.contentResolver.getType(uri) }.getOrNull().orEmpty(),
             dateAddedSec = System.currentTimeMillis() / 1000L,
         )
     }
