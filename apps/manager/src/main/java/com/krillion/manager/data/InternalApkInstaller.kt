@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.krillion.manager.model.KrillionAppSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -14,6 +15,7 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.Locale
 
 /**
  * Resultado de um APK baixado localmente com resumo criptográfico SHA-256 calculado em streaming.
@@ -219,6 +221,61 @@ object InternalApkInstaller {
         dir.listFiles()?.forEach { file ->
             val len = file.length()
             if (file.delete()) removedBytes += len
+        }
+        return removedBytes
+    }
+
+    /**
+     * Garante que o arquivo está estritamente dentro de `cacheDir/apks/`, nunca em `filesDir/backups/`.
+     */
+    fun isInsideDownloadCache(context: Context, file: File): Boolean = runCatching {
+        val cacheRoot = File(context.cacheDir, APK_CACHE_DIR).canonicalPath + File.separator
+        file.canonicalPath.startsWith(cacheRoot)
+    }.getOrDefault(false)
+
+    /**
+     * Remove um arquivo temporário apenas se ele estiver dentro do cache de downloads.
+     */
+    fun deleteCachedFile(context: Context, file: File): Long {
+        if (!isInsideDownloadCache(context, file) || !file.isFile) return 0L
+        val len = file.length()
+        return if (runCatching { file.delete() }.getOrDefault(false)) len else 0L
+    }
+
+    /**
+     * Remove APKs baixados (e parciais `.part`) em `cacheDir/apks/` correspondentes ao pacote instalado.
+     */
+    fun deleteCachedApksForPackage(
+        context: Context,
+        packageName: String,
+        apps: List<KrillionAppSpec>,
+    ): Long {
+        val dir = File(context.cacheDir, APK_CACHE_DIR)
+        return deleteCachedApksInDir(dir, packageName, apps)
+    }
+
+    internal fun deleteCachedApksInDir(
+        dir: File,
+        packageName: String,
+        apps: List<KrillionAppSpec>,
+    ): Long {
+        if (!dir.exists() || packageName.isBlank()) return 0L
+        val pkgLower = packageName.lowercase(Locale.US)
+        val matchedApp = apps.firstOrNull { it.packageName.equals(packageName, ignoreCase = true) }
+        var removedBytes = 0L
+        dir.listFiles().orEmpty().forEach { file ->
+            if (!file.isFile) return@forEach
+            val lower = file.name.lowercase(Locale.US)
+            val normalizedApk = lower.removeSuffix(".part")
+            if (!normalizedApk.endsWith(".apk")) return@forEach
+            val matches = (matchedApp != null && ReleaseUpdateMatcher.matchAssetToApp(normalizedApk, apps)?.id == matchedApp.id) ||
+                normalizedApk.contains(pkgLower)
+            if (matches) {
+                val len = file.length()
+                if (runCatching { file.delete() }.getOrDefault(false)) {
+                    removedBytes += len
+                }
+            }
         }
         return removedBytes
     }

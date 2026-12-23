@@ -187,6 +187,7 @@ fun KrillionManagerApp(
     updateResult: UpdateCheckResult,
     backups: List<ApkBackupEntry>,
     cacheSizeBytes: Long,
+    autoDeleteApkAfterInstall: Boolean,
     canInstallPackages: Boolean,
     downloadingUrl: String?,
     downloadProgress: Float,
@@ -197,6 +198,7 @@ fun KrillionManagerApp(
     onBackupApp: (KrillionAppSpec, (success: Boolean, fileName: String?) -> Unit) -> Unit,
     onBackupAllInstalled: ((count: Int) -> Unit) -> Unit,
     onInstallLocalApkFile: (File, (Boolean) -> Unit) -> Unit,
+    onSetAutoDeleteApk: (Boolean) -> Unit,
     onDeleteBackup: (ApkBackupEntry) -> Unit,
     onClearCache: ((Long) -> Unit) -> Unit,
 ) {
@@ -402,6 +404,55 @@ fun KrillionManagerApp(
                             },
                         )
                     }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(appString(R.string.pref_auto_delete_apk_title), style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                appString(R.string.pref_auto_delete_apk_sub),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = autoDeleteApkAfterInstall,
+                            onCheckedChange = onSetAutoDeleteApk,
+                        )
+                    }
+                    if (cacheSizeBytes > 0L) {
+                        OutlinedButton(
+                            onClick = {
+                                onClearCache { cleared ->
+                                    showMessage(
+                                        appResources.getString(
+                                            R.string.msg_cache_cleared,
+                                            ReleaseUpdateMatcher.formatSize(cleared),
+                                        ),
+                                    )
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            Icon(Icons.Outlined.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = appString(
+                                    R.string.btn_clear_downloaded_apks_fmt,
+                                    ReleaseUpdateMatcher.formatSize(cacheSizeBytes),
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                     OutlinedButton(
                         onClick = {
                             coroutineScope.launch {
@@ -445,12 +496,23 @@ fun KrillionManagerApp(
                     updateResult = updateResult,
                     installedMap = installedMap,
                     matchedUpdates = matchedUpdates,
+                    cacheSizeBytes = cacheSizeBytes,
                     canInstallPackages = canInstallPackages,
                     downloadingUrl = downloadingUrl,
                     downloadProgress = downloadProgress,
                     onAllowInstall = { InternalApkInstaller.openInstallPermissionSettings(context) },
                     onCheckUpdates = onCheckUpdates,
                     onConfigureRepo = { onShowRepoDialog(true) },
+                    onClearCache = {
+                        onClearCache { cleared ->
+                            showMessage(
+                                appResources.getString(
+                                    R.string.msg_cache_cleared,
+                                    ReleaseUpdateMatcher.formatSize(cleared),
+                                ),
+                            )
+                        }
+                    },
                     onDownloadAsset = { asset -> triggerReleaseInstall(asset.downloadUrl, asset.name) },
                     onOpenUrl = { url ->
                         runCatching {
@@ -1266,12 +1328,14 @@ private fun UpdatesScreen(
     updateResult: UpdateCheckResult,
     installedMap: Map<String, InstalledAppInfo>,
     matchedUpdates: Map<String, MatchedAppRelease>,
+    cacheSizeBytes: Long,
     canInstallPackages: Boolean,
     downloadingUrl: String?,
     downloadProgress: Float,
     onAllowInstall: () -> Unit,
     onCheckUpdates: () -> Unit,
     onConfigureRepo: () -> Unit,
+    onClearCache: () -> Unit,
     onDownloadAsset: (com.krillion.manager.data.GitHubReleaseAsset) -> Unit,
     onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -1344,6 +1408,25 @@ private fun UpdatesScreen(
                         )
                     }
                 }
+            }
+        }
+
+        if (cacheSizeBytes > 0L) {
+            OutlinedButton(
+                onClick = onClearCache,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Icon(Icons.Outlined.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = appString(
+                        R.string.btn_clear_downloaded_apks_fmt,
+                        ReleaseUpdateMatcher.formatSize(cacheSizeBytes),
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
 

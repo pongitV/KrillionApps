@@ -3,6 +3,7 @@ package com.krillion.manager.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -25,15 +26,26 @@ class ManagerPreferencesRepository(
 ) {
     private object Keys {
         val GITHUB_REPO = stringPreferencesKey("github_repo")
+        val AUTO_DELETE_APK = booleanPreferencesKey("auto_delete_apk")
     }
 
     val githubRepo: Flow<String> = context.managerDataStore.data.map { prefs ->
         prefs[Keys.GITHUB_REPO] ?: DEFAULT_GITHUB_REPO
     }
 
+    val autoDeleteApkAfterInstall: Flow<Boolean> = context.managerDataStore.data.map { prefs ->
+        prefs[Keys.AUTO_DELETE_APK] ?: true
+    }
+
     suspend fun setGithubRepo(repoSlug: String) {
         context.managerDataStore.edit { prefs ->
             prefs[Keys.GITHUB_REPO] = repoSlug.trim()
+        }
+    }
+
+    suspend fun setAutoDeleteApkAfterInstall(enabled: Boolean) {
+        context.managerDataStore.edit { prefs ->
+            prefs[Keys.AUTO_DELETE_APK] = enabled
         }
     }
 }

@@ -185,4 +185,40 @@ class ReleaseUpdateMatcherTest {
             tooShort.delete()
         }
     }
+
+    @Test
+    fun deletesOnlyMatchingCachedApksForInstalledPackage() {
+        val dir = kotlin.io.path.createTempDirectory("krillion_apk_cache_test").toFile()
+        try {
+            val musicApk = File(dir, "krillion-music-debug.apk").apply { writeBytes(ByteArray(64)) }
+            val musicPart = File(dir, "krillion-music-debug.apk.part").apply { writeBytes(ByteArray(32)) }
+            val notesApk = File(dir, "krillion-notes-debug.apk").apply { writeBytes(ByteArray(64)) }
+            val appManagerApk = File(dir, "krillion-appmanager-debug.apk").apply { writeBytes(ByteArray(64)) }
+            val managerApk = File(dir, "krillion-manager-debug.apk").apply { writeBytes(ByteArray(64)) }
+
+            val freedMusic = InternalApkInstaller.deleteCachedApksInDir(
+                dir = dir,
+                packageName = "com.krillion.music",
+                apps = KrillionAppCatalog.allApps,
+            )
+            assertEquals(96L, freedMusic)
+            assertFalse(musicApk.exists())
+            assertFalse(musicPart.exists())
+            assertTrue(notesApk.exists())
+            assertTrue(appManagerApk.exists())
+            assertTrue(managerApk.exists())
+
+            val freedManager = InternalApkInstaller.deleteCachedApksInDir(
+                dir = dir,
+                packageName = "com.krillion.manager",
+                apps = KrillionAppCatalog.allApps,
+            )
+            assertEquals(64L, freedManager)
+            assertFalse(managerApk.exists())
+            assertTrue(appManagerApk.exists())
+            assertTrue(notesApk.exists())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

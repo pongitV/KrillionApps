@@ -82,7 +82,7 @@ data class MusicDatabase(
     val customEqBandsMb: List<Int> = listOf(0, 0, 0, 0, 0),
     val bassBoostStrength: Int = 0,
     val hiResEngineEnabled: Boolean = true,
-    val bitPerfectUsbDac: Boolean = false,
+    val bitPerfectUsbDac: Boolean = true,
     val replayGainEnabled: Boolean = true,
     val replayGainMode: ReplayGainMode = ReplayGainMode.TRACK,
     val universalReplayGainDb: Float = 0f,
@@ -98,7 +98,7 @@ data class MusicDatabase(
     val autoEqName: String = "",
     val parametricBands: List<ParametricBand> = emptyList(),
     val customCoverPaths: Map<String, String> = emptyMap(),
-    val ditherEnabled: Boolean = false,
+    val ditherEnabled: Boolean = true,
     val irEnabled: Boolean = false,
     val irName: String = "",
     val irTaps: List<Float> = emptyList(),
@@ -106,8 +106,9 @@ data class MusicDatabase(
     val subsonicUrl: String = "",
     val subsonicUser: String = "",
     val subsonicPass: String = "",
-    val dopOutputEnabled: Boolean = false,
+    val dopOutputEnabled: Boolean = true,
     val autoFetchLyricsOnline: Boolean = true,
+    val audioDefaultsVersion: Int = 1,
 )
 
 /**

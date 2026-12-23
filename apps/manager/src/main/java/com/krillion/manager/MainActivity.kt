@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
@@ -34,6 +35,7 @@ import com.krillion.manager.data.ReleaseUpdateMatcher
 import com.krillion.manager.data.UpdateCheckResult
 import com.krillion.manager.model.KrillionAppCatalog
 import kotlinx.coroutines.launch
+import java.io.File
 
 /**
  * Activity principal do Krillion Manager gerenciando catálogo, instalador interno e backups locais.
@@ -49,6 +51,9 @@ class MainActivity : KrillionActivity() {
         val catalogFilters by filtersRepository.filters.collectAsStateWithLifecycle()
         val githubRepo by managerRepository.githubRepo
             .collectAsStateWithLifecycle(initialValue = DEFAULT_GITHUB_REPO)
+        val autoDeleteApkAfterInstall by managerRepository.autoDeleteApkAfterInstall
+            .collectAsStateWithLifecycle(initialValue = true)
+        val latestAutoDelete by rememberUpdatedState(autoDeleteApkAfterInstall)
         val coroutineScope = rememberCoroutineScope()
 
         // Estados elevados acima do hostContent para sincronizar as camadas da transição líquida
@@ -78,6 +83,8 @@ class MainActivity : KrillionActivity() {
         var downloadingUrl by remember { mutableStateOf<String?>(null) }
         var downloadProgress by remember { mutableFloatStateOf(0f) }
         var pendingDownload by remember { mutableStateOf<Pair<String, String>?>(null) }
+        var pendingLocalCachedApk by remember { mutableStateOf<File?>(null) }
+        val latestDownloadingUrl by rememberUpdatedState(downloadingUrl)
 
         fun startDownload(
             url: String,
@@ -156,10 +163,40 @@ class MainActivity : KrillionActivity() {
             }
         }
 
+        LaunchedEffect(autoDeleteApkAfterInstall) {
+            if (autoDeleteApkAfterInstall && downloadingUrl == null) {
+                val freed = InternalApkInstaller.deleteCachedApksForPackage(
+                    applicationContext,
+                    applicationContext.packageName,
+                    KrillionAppCatalog.allApps,
+                )
+                if (freed > 0L) {
+                    cacheSizeBytes = InternalApkInstaller.getDownloadCacheSizeBytes(applicationContext)
+                }
+            }
+        }
+
         // Atualiza imediatamente a detecção de apps quando qualquer pacote é instalado/atualizado/removido
         DisposableEffect(Unit) {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
+                    val action = intent?.action
+                    if (latestAutoDelete && latestDownloadingUrl == null &&
+                        (action == Intent.ACTION_PACKAGE_ADDED || action == Intent.ACTION_PACKAGE_REPLACED)
+                    ) {
+                        val installedPkg = intent.data?.schemeSpecificPart.orEmpty()
+                        if (installedPkg.isNotBlank()) {
+                            InternalApkInstaller.deleteCachedApksForPackage(
+                                applicationContext,
+                                installedPkg,
+                                KrillionAppCatalog.allApps,
+                            )
+                        }
+                        pendingLocalCachedApk?.let { cachedFile ->
+                            InternalApkInstaller.deleteCachedFile(applicationContext, cachedFile)
+                            pendingLocalCachedApk = null
+                        }
+                    }
                     refreshState()
                 }
             }
@@ -222,6 +259,7 @@ class MainActivity : KrillionActivity() {
                 updateResult = updateResult,
                 backups = backups,
                 cacheSizeBytes = cacheSizeBytes,
+                autoDeleteApkAfterInstall = autoDeleteApkAfterInstall,
                 canInstallPackages = canInstallPackages,
                 downloadingUrl = downloadingUrl,
                 downloadProgress = downloadProgress,
@@ -286,8 +324,19 @@ class MainActivity : KrillionActivity() {
                         InternalApkInstaller.openInstallPermissionSettings(applicationContext)
                         onLaunched(false)
                     } else {
+                        pendingLocalCachedApk = if (InternalApkInstaller.isInsideDownloadCache(applicationContext, file)) {
+                            file
+                        } else {
+                            null
+                        }
                         val ok = InternalApkInstaller.launchInstaller(applicationContext, file)
+                        if (!ok) pendingLocalCachedApk = null
                         onLaunched(ok)
+                    }
+                },
+                onSetAutoDeleteApk = { enabled ->
+                    coroutineScope.launch {
+                        managerRepository.setAutoDeleteApkAfterInstall(enabled)
                     }
                 },
                 onDeleteBackup = { entry ->

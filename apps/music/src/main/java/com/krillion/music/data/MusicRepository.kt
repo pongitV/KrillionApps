@@ -407,6 +407,21 @@ class MusicRepository(context: Context) {
 
     private fun loadInitial(): MusicDatabase {
         val raw = AtomicFileStore.readTextOrNull(file).orEmpty()
-        return MusicJsonCodec.decode(raw) ?: MusicDatabase()
+        val loaded = MusicJsonCodec.decode(raw) ?: return MusicDatabase()
+        // Migração única: ativa opções de máxima qualidade de áudio sem sobrescrever escolhas futuras do usuário
+        if (loaded.audioDefaultsVersion < 1) {
+            val upgraded = loaded.copy(
+                hiResEngineEnabled = true,
+                bitPerfectUsbDac = true,
+                replayGainEnabled = true,
+                limiterEnabled = true,
+                ditherEnabled = true,
+                dopOutputEnabled = true,
+                audioDefaultsVersion = 1,
+            )
+            AtomicFileStore.writeTextAtomic(file, MusicJsonCodec.encode(upgraded))
+            return upgraded
+        }
+        return loaded
     }
 }

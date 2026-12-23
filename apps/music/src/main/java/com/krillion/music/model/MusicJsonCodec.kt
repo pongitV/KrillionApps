@@ -25,6 +25,7 @@ object MusicJsonCodec {
         sb.append(",\n  \"crossfeedEnabled\": ").append(db.crossfeedEnabled)
         sb.append(",\n  \"dopOutputEnabled\": ").append(db.dopOutputEnabled)
         sb.append(",\n  \"autoFetchLyricsOnline\": ").append(db.autoFetchLyricsOnline)
+        sb.append(",\n  \"audioDefaultsVersion\": ").append(db.audioDefaultsVersion)
         sb.append(",\n  \"ditherEnabled\": ").append(db.ditherEnabled)
         sb.append(",\n  \"irEnabled\": ").append(db.irEnabled)
         sb.append(",\n  \"irName\": "); KrillionJson.appendQuoted(sb, db.irName)
@@ -228,7 +229,7 @@ object MusicJsonCodec {
                 customEqBandsMb = customEq,
                 bassBoostStrength = (root["bassBoostStrength"] as? Number)?.toInt() ?: 0,
                 hiResEngineEnabled = (root["hiResEngineEnabled"] as? Boolean) ?: true,
-                bitPerfectUsbDac = (root["bitPerfectUsbDac"] as? Boolean) ?: false,
+                bitPerfectUsbDac = (root["bitPerfectUsbDac"] as? Boolean) ?: true,
                 replayGainEnabled = (root["replayGainEnabled"] as? Boolean) ?: true,
                 replayGainMode = runCatching { ReplayGainMode.valueOf((root["replayGainMode"] as? String).orEmpty()) }
                     .getOrDefault(ReplayGainMode.TRACK),
@@ -245,7 +246,7 @@ object MusicJsonCodec {
                 autoEqName = (root["autoEqName"] as? String).orEmpty(),
                 parametricBands = parametricBands,
                 customCoverPaths = coverPathsMap,
-                ditherEnabled = (root["ditherEnabled"] as? Boolean) ?: false,
+                ditherEnabled = (root["ditherEnabled"] as? Boolean) ?: true,
                 irEnabled = (root["irEnabled"] as? Boolean) ?: false,
                 irName = (root["irName"] as? String).orEmpty(),
                 irTaps = (root["irTaps"] as? List<*>)?.mapNotNull { (it as? Number)?.toFloat() }.orEmpty(),
@@ -259,8 +260,9 @@ object MusicJsonCodec {
                 subsonicUrl = (root["subsonicUrl"] as? String).orEmpty(),
                 subsonicUser = (root["subsonicUser"] as? String).orEmpty(),
                 subsonicPass = (root["subsonicPass"] as? String).orEmpty(),
-                dopOutputEnabled = (root["dopOutputEnabled"] as? Boolean) ?: false,
+                dopOutputEnabled = (root["dopOutputEnabled"] as? Boolean) ?: true,
                 autoFetchLyricsOnline = (root["autoFetchLyricsOnline"] as? Boolean) ?: true,
+                audioDefaultsVersion = (root["audioDefaultsVersion"] as? Number)?.toInt() ?: 0,
             )
         }.getOrNull()
     }
