@@ -11,8 +11,8 @@ android {
         applicationId = "com.krillion.video"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.1.E"
+        versionCode = 5
+        versionName = "0.1.1.F"
     }
 
     buildTypes {
@@ -52,6 +52,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    implementation(libs.androidx.media3.transformer)
+    implementation(libs.androidx.media3.effect)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)

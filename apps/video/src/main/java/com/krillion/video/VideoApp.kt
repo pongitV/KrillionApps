@@ -32,6 +32,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.Edit
+import com.krillion.video.editor.VideoEditorScreen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -202,6 +207,7 @@ fun VideoApp(
         )
     }
     var showGridSortDialog by remember { mutableStateOf(false) }
+    var editingItem by remember { mutableStateOf<VideoLibraryItem?>(null) }
 
     val permLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -336,17 +342,31 @@ fun VideoApp(
         )
     }
 
-    playingUri?.let { uriStr ->
+    editingItem?.let { editTarget ->
+        VideoEditorScreen(
+            initialItem = editTarget,
+            onDismiss = { editingItem = null },
+            onExportedVideo = { uri ->
+                editingItem = null
+                scope.launch {
+                    val item = VideoLibraryLoader.inspectSafVideo(context, uri)
+                    onAddSafVideo(item)
+                }
+            },
+        )
+    } ?: playingUri?.let { uriStr ->
         val item = videos.firstOrNull { it.uriString == uriStr }
             ?: VideoLibraryItem(uriStr, Uri.parse(uriStr).lastPathSegment ?: "Video", "SAF", 0L, 0L, 0, 0, "video/*", 0L)
         FullscreenVideoPlayerDialog(
             item = item,
             initialResumeMs = database.resumePositionsMs[uriStr] ?: 0L,
             initialSpeed = database.defaultSpeed,
-            initialSubScale = database.subtitleFontScale,
             onSaveResume = { posMs -> repository.saveResumePosition(uriStr, posMs) },
-            onUpdateScale = repository::setSubtitleScale,
             onUpdateDefaultSpeed = repository::setDefaultSpeed,
+            onOpenEditor = { target ->
+                onPlayUri(null)
+                editingItem = target
+            },
             onDismiss = { onPlayUri(null) },
         )
     }
@@ -629,23 +649,20 @@ private fun FullscreenVideoPlayerDialog(
     item: VideoLibraryItem,
     initialResumeMs: Long,
     initialSpeed: Float,
-    initialSubScale: Float,
     onSaveResume: (Long) -> Unit,
-    onUpdateScale: (Float) -> Unit,
     onUpdateDefaultSpeed: (Float) -> Unit,
+    onOpenEditor: (VideoLibraryItem) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
     val appResources = LocalAppResources.current
-    val scope = rememberCoroutineScope()
 
     var errorMessage by remember(item.uriString) { mutableStateOf<String?>(null) }
     var isPlaying by remember(item.uriString) { mutableStateOf(false) }
     var isLocked by remember { mutableStateOf(false) }
     var showControls by remember { mutableStateOf(true) }
-    var speed by remember { mutableFloatStateOf(initialSpeed.coerceIn(0.25f, 2.5f)) }
-    var aspectMode by remember { mutableStateOf(VideoAspectMode.FIT) }
+    var showSpeedDialog by remember { mutableStateOf(false) }
+    var speed by remember { mutableFloatStateOf(initialSpeed.coerceIn(0.25f, 4.0f)) }
     var videoWidth by remember(item.uriString) { mutableIntStateOf(item.width) }
     var videoHeight by remember(item.uriString) { mutableIntStateOf(item.height) }
     var hudText by remember { mutableStateOf<String?>(null) }
@@ -654,11 +671,6 @@ private fun FullscreenVideoPlayerDialog(
     var durMs by remember(item.uriString) { mutableLongStateOf(item.durationMs.coerceAtLeast(1L)) }
     var abPointA by remember(item.uriString) { mutableStateOf<Long?>(null) }
     var abPointB by remember(item.uriString) { mutableStateOf<Long?>(null) }
-
-    var subtitles by remember(item.uriString) { mutableStateOf<List<SubtitleCue>>(emptyList()) }
-    var subDelayMs by remember(item.uriString) { mutableLongStateOf(0L) }
-    var subScale by remember { mutableFloatStateOf(initialSubScale) }
-    var subMenuOpen by remember { mutableStateOf(false) }
 
     val exoPlayer = remember(item.uriString) {
         ExoPlayer.Builder(context.applicationContext)
@@ -679,28 +691,6 @@ private fun FullscreenVideoPlayerDialog(
         val clamped = targetMs.coerceIn(0L, upper.coerceAtLeast(1L))
         runCatching { exoPlayer.seekTo(clamped) }
         posMs = clamped
-    }
-
-    val loadSubLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val parsed = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)
-                        ?.bufferedReader(Charsets.UTF_8)
-                        ?.use { it.readText() }
-                }.getOrNull()
-            }?.takeIf { it.isNotBlank() }?.let { raw ->
-                withContext(Dispatchers.Default) {
-                    runCatching { SubtitleParser.parse(raw) }.getOrDefault(emptyList())
-                }
-            }
-            if (!parsed.isNullOrEmpty()) {
-                subtitles = parsed
-            }
-        }
     }
 
     DisposableEffect(exoPlayer, item.uriString) {
@@ -738,7 +728,7 @@ private fun FullscreenVideoPlayerDialog(
             if (initialResumeMs > 1000L) {
                 exoPlayer.seekTo(initialResumeMs)
             }
-            val safeSpeed = initialSpeed.coerceIn(0.25f, 2.5f)
+            val safeSpeed = initialSpeed.coerceIn(0.25f, 4.0f)
             if (safeSpeed != 1.0f) {
                 exoPlayer.playbackParameters = PlaybackParameters(safeSpeed)
             }
@@ -788,47 +778,21 @@ private fun FullscreenVideoPlayerDialog(
         onDismiss()
     }
 
-    val activeCue = remember(subtitles, posMs, subDelayMs) {
-        SubtitleParser.findActiveCue(subtitles, posMs, subDelayMs)
-    }
-
-    // Sobreposição em janela cheia usando Media3 ExoPlayer + PlayerView (evita crashes do MediaPlayer/TextureView)
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        val maxWpx = with(density) { maxWidth.toPx() }
-        val maxHpx = with(density) { maxHeight.toPx() }
-        val videoContainerModifier = when (aspectMode) {
-            VideoAspectMode.FIT, VideoAspectMode.FILL -> Modifier.fillMaxSize()
-            VideoAspectMode.RATIO_16_9 -> {
-                val (fitW, fitH) = PipAspectHelper.fitAspectInBounds(maxWpx, maxHpx, 16f / 9f)
-                Modifier
-                    .size(with(density) { fitW.toDp() }, with(density) { fitH.toDp() })
-                    .align(Alignment.Center)
-            }
-            VideoAspectMode.RATIO_4_3 -> {
-                val (fitW, fitH) = PipAspectHelper.fitAspectInBounds(maxWpx, maxHpx, 4f / 3f)
-                Modifier
-                    .size(with(density) { fitW.toDp() }, with(density) { fitH.toDp() })
-                    .align(Alignment.Center)
-            }
-        }
-
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
-            modifier = videoContainerModifier,
+            modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     useController = false
                     keepScreenOn = true
                     setShutterBackgroundColor(android.graphics.Color.BLACK)
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     player = exoPlayer
                 }
             },
             update = { view ->
                 view.player = exoPlayer
-                view.resizeMode = when (aspectMode) {
-                    VideoAspectMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    VideoAspectMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                    VideoAspectMode.RATIO_16_9, VideoAspectMode.RATIO_4_3 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
-                }
+                view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
             },
             onRelease = { view ->
                 view.player = null
@@ -902,7 +866,6 @@ private fun FullscreenVideoPlayerDialog(
                 },
         )
 
-        // HUD central dos gestos
         hudText?.let { hud ->
             Surface(
                 modifier = Modifier.align(Alignment.Center),
@@ -910,26 +873,6 @@ private fun FullscreenVideoPlayerDialog(
                 color = Color.Black.copy(alpha = 0.72f),
             ) {
                 Text(hud, color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
-            }
-        }
-
-        // Sobreposição de legendas sincronizadas
-        activeCue?.let { cue ->
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = if (showControls) 168.dp else 32.dp),
-                shape = RoundedCornerShape(8.dp),
-                color = Color.Black.copy(alpha = 0.68f),
-            ) {
-                Text(
-                    text = cue.text,
-                    color = Color.White,
-                    fontSize = (16f * subScale).sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                )
             }
         }
 
@@ -952,9 +895,6 @@ private fun FullscreenVideoPlayerDialog(
                     )
                 }
                 if (!isLocked) {
-                    IconButton(onClick = { loadSubLauncher.launch(arrayOf("text/*", "application/x-subrip", "*/*")) }) {
-                        Icon(Icons.Outlined.Subtitles, contentDescription = appString(R.string.btn_load_sub), tint = Color.White)
-                    }
                     TextButton(
                         onClick = {
                             val savedPos = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
@@ -973,10 +913,10 @@ private fun FullscreenVideoPlayerDialog(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .background(Color.Black.copy(alpha = 0.68f))
+                        .background(Color.Black.copy(alpha = 0.76f))
                         .navigationBarsPadding()
                         .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Slider(
                         value = (posMs.toFloat() / durMs.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f),
@@ -1005,82 +945,222 @@ private fun FullscreenVideoPlayerDialog(
                             Icon(if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = null, tint = Color.White)
                         }
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+
+                    // Painel horizontal ampliado e detalhado do Loop A-B
+                    val abStatus = when {
+                        abPointA != null && abPointB != null -> appString(
+                            R.string.ab_loop_active_fmt,
+                            formatDuration(abPointA!!),
+                            formatDuration(abPointB!!),
+                            formatDuration((abPointB!! - abPointA!!).coerceAtLeast(0L)),
+                        )
+                        abPointA != null -> appString(R.string.ab_loop_waiting_b, formatDuration(abPointA!!))
+                        else -> appString(R.string.ab_loop_off)
+                    }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White.copy(alpha = 0.08f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (abPointA != null && abPointB != null) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.18f),
+                        ),
                     ) {
-                        FilterChip(
-                            selected = false,
-                            onClick = {
-                                val nextSp = when {
-                                    speed < 1.0f -> 1.0f
-                                    speed < 1.25f -> 1.25f
-                                    speed < 1.5f -> 1.5f
-                                    speed < 2.0f -> 2.0f
-                                    else -> 0.5f
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = appString(R.string.ab_loop_title),
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = abStatus,
+                                    color = if (abPointA != null && abPointB != null) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.78f),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            // Barra visual representando o trecho [A..B] dentro da duração total
+                            val safeDur = durMs.coerceAtLeast(1L).toFloat()
+                            val startFrac = ((abPointA ?: 0L).toFloat() / safeDur).coerceIn(0f, 1f)
+                            val endFrac = ((abPointB ?: abPointA ?: 0L).toFloat() / safeDur).coerceIn(startFrac, 1f)
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(Color.White.copy(alpha = 0.18f)),
+                            ) {
+                                if (abPointA != null) {
+                                    val barW = maxWidth * (endFrac - startFrac).coerceAtLeast(0.02f)
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(start = maxWidth * startFrac)
+                                            .width(barW)
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(MaterialTheme.colorScheme.primary),
+                                    )
                                 }
-                                speed = nextSp
-                                onUpdateDefaultSpeed(nextSp)
-                                runCatching { exoPlayer.playbackParameters = PlaybackParameters(nextSp) }
-                            },
-                            label = { Text("${speed}x") },
-                        )
-                        FilterChip(
-                            selected = abPointA != null && abPointB != null,
-                            onClick = {
-                                when {
-                                    abPointA == null -> abPointA = posMs
-                                    abPointB == null -> abPointB = posMs.coerceAtLeast((abPointA ?: 0L) + 1000L)
-                                    else -> { abPointA = null; abPointB = null }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val nextA = posMs
+                                        abPointA = nextA
+                                        if (abPointB != null && abPointB!! <= nextA) abPointB = null
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                ) {
+                                    Text(
+                                        text = abPointA?.let { "A: ${formatDuration(it)}" } ?: appString(R.string.ab_loop_set_a),
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
-                            },
-                            label = { Text(if (abPointA == null) "A" else if (abPointB == null) "B" else "A-B") },
-                        )
-                        FilterChip(
-                            selected = false,
+                                OutlinedButton(
+                                    onClick = {
+                                        if (abPointA == null) {
+                                            abPointA = 0L
+                                        }
+                                        val aVal = abPointA ?: 0L
+                                        abPointB = posMs.coerceAtLeast(aVal + 500L).coerceAtMost(durMs)
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                ) {
+                                    Text(
+                                        text = abPointB?.let { "B: ${formatDuration(it)}" } ?: appString(R.string.ab_loop_set_b),
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = { abPointA = null; abPointB = null },
+                                    enabled = abPointA != null || abPointB != null,
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                ) {
+                                    Text(
+                                        text = appString(R.string.ab_loop_clear),
+                                        color = if (abPointA != null || abPointB != null) Color.White else Color.White.copy(alpha = 0.4f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Linha equilibrada de ações principais: Velocidade, Editar e PiP
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { showSpeedDialog = true },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                text = "${String.format(Locale.US, "%.2g", speed)}x",
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Button(
                             onClick = {
-                                val vals = VideoAspectMode.entries
-                                aspectMode = vals[(vals.indexOf(aspectMode) + 1) % vals.size]
+                                val savedPos = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
+                                onSaveResume(savedPos)
+                                runCatching { exoPlayer.pause() }
+                                onOpenEditor(item.copy(durationMs = durMs, width = videoWidth, height = videoHeight))
                             },
-                            label = { Text(aspectMode.name.take(4)) },
-                        )
-                        FilterChip(
-                            selected = subMenuOpen,
-                            onClick = { subMenuOpen = !subMenuOpen },
-                            label = { Text("Sub") },
-                        )
-                        FilterChip(
-                            selected = false,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                        ) {
+                            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = appString(R.string.btn_edit_video),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        OutlinedButton(
                             onClick = {
-                                val act = context.findActivity() ?: return@FilterChip
+                                val act = context.findActivity() ?: return@OutlinedButton
                                 val (w, h) = PipAspectHelper.clampPipAspectRatio(videoWidth, videoHeight)
                                 val params = android.app.PictureInPictureParams.Builder()
                                     .setAspectRatio(android.util.Rational(w, h))
                                     .build()
                                 runCatching { act.enterPictureInPictureMode(params) }
                             },
-                            label = { Text("PiP") },
-                        )
-                    }
-                    if (subMenuOpen) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                         ) {
-                            Text(appResources.getString(R.string.sub_delay_label, subDelayMs.toInt()), color = Color.White, style = MaterialTheme.typography.labelSmall)
-                            TextButton(onClick = { subDelayMs -= 100L }) { Text("-100", color = Color.White) }
-                            TextButton(onClick = { subDelayMs = 0L }) { Text("0", color = Color.White) }
-                            TextButton(onClick = { subDelayMs += 100L }) { Text("+100", color = Color.White) }
-                            TextButton(onClick = { subScale = (subScale + 0.15f).let { if (it > 1.6f) 0.85f else it }; onUpdateScale(subScale) }) {
-                                Text(String.format(Locale.US, "%.1fx", subScale), color = Color.White)
-                            }
+                            Text(
+                                text = appString(R.string.btn_pip),
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
             }
         }
+    }
+
+    if (showSpeedDialog) {
+        var speedInput by remember { mutableStateOf(String.format(Locale.US, "%.2f", speed)) }
+        AlertDialog(
+            onDismissRequest = { showSpeedDialog = false },
+            title = { Text(appString(R.string.dialog_speed_title)) },
+            text = {
+                OutlinedTextField(
+                    value = speedInput,
+                    onValueChange = { speedInput = it },
+                    label = { Text(appString(R.string.dialog_speed_label)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val parsed = (speedInput.replace(',', '.').toFloatOrNull() ?: speed).coerceIn(0.25f, 4.0f)
+                        speed = parsed
+                        onUpdateDefaultSpeed(parsed)
+                        runCatching { exoPlayer.playbackParameters = PlaybackParameters(parsed) }
+                        showSpeedDialog = false
+                    },
+                ) {
+                    Text(appString(R.string.btn_apply))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSpeedDialog = false }) {
+                    Text(appString(DesignR.string.krillion_btn_cancel))
+                }
+            },
+        )
     }
 }
 
