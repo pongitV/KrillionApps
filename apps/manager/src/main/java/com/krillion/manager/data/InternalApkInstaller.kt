@@ -1,5 +1,6 @@
 package com.krillion.manager.data
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -8,6 +9,7 @@ import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -23,11 +25,14 @@ data class DownloadedApk(
 )
 
 /**
- * Instalador interno do Krillion Manager: baixa APKs via HTTPS com progresso e aciona o
- * instalador nativo do Android usando [FileProvider] seguro (zero root / zero telemetria).
+ * Instalador interno do Krillion Manager: baixa APKs via HTTPS com redirecionamentos manuais
+ * entre domínios (GitHub Releases -> S3/CDN), tentativas automáticas, validação de cabeçalho APK
+ * e instalação nativa via [FileProvider] seguro (zero root / zero telemetria).
  */
 object InternalApkInstaller {
     private const val APK_CACHE_DIR = "apks"
+    private const val MAX_REDIRECTS = 8
+    private const val MAX_RETRIES = 3
 
     fun canRequestPackageInstalls(context: Context): Boolean =
         context.packageManager.canRequestPackageInstalls()
@@ -37,7 +42,70 @@ object InternalApkInstaller {
             data = Uri.parse("package:${context.packageName}")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(intent)
+        runCatching { context.startActivity(intent) }.onFailure {
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.parse("package:${context.packageName}")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    },
+                )
+            }
+        }
+    }
+
+    /**
+     * Abre a conexão seguindo redirecionamentos HTTP/HTTPS manualmente (necessário em alguns
+     * aparelhos Android onde [HttpURLConnection] não redireciona entre subdomínios distintos).
+     */
+    private fun openFollowingRedirects(initialUrl: String): HttpURLConnection {
+        var currentUrl = initialUrl
+        var redirects = 0
+        while (redirects < MAX_REDIRECTS) {
+            val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = 20_000
+                readTimeout = 60_000
+                setRequestProperty("User-Agent", "KrillionManager/${com.krillion.manager.BuildConfig.VERSION_NAME}")
+                setRequestProperty("Accept", "application/octet-stream, application/vnd.android.package-archive, */*")
+            }
+            val code = connection.responseCode
+            if (code in listOf(301, 302, 303, 307, 308)) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                if (location.isNullOrBlank()) {
+                    error("Redirect without Location (HTTP $code)")
+                }
+                currentUrl = URL(URL(currentUrl), location).toString()
+                redirects++
+                continue
+            }
+            if (code !in 200..299) {
+                connection.disconnect()
+                error("HTTP $code")
+            }
+            return connection
+        }
+        error("Too many redirects")
+    }
+
+    internal fun sanitizeApkFileName(fileName: String): String =
+        fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .let { if (it.endsWith(".apk", ignoreCase = true)) it else "$it.apk" }
+
+    internal fun isValidApkHeader(file: File): Boolean {
+        if (!file.exists() || file.length() < 4L) return false
+        return runCatching {
+            FileInputStream(file).use { input ->
+                val header = ByteArray(4)
+                val read = input.read(header)
+                read == 4 &&
+                    header[0] == 0x50.toByte() && // 'P'
+                    header[1] == 0x4B.toByte() && // 'K'
+                    header[2] == 0x03.toByte() &&
+                    header[3] == 0x04.toByte()
+            }
+        }.getOrDefault(false)
     }
 
     /**
@@ -49,68 +117,81 @@ object InternalApkInstaller {
         fileName: String,
         onProgress: (Float) -> Unit,
     ): Result<DownloadedApk> = withContext(Dispatchers.IO) {
-        runCatching {
-            val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                .let { if (it.endsWith(".apk", ignoreCase = true)) it else "$it.apk" }
-            val targetDir = File(context.cacheDir, APK_CACHE_DIR).apply { mkdirs() }
-            val tempFile = File(targetDir, "$safeName.part")
-            val finalFile = File(targetDir, safeName)
+        val safeName = sanitizeApkFileName(fileName)
+        val targetDir = File(context.cacheDir, APK_CACHE_DIR).apply { mkdirs() }
+        val tempFile = File(targetDir, "$safeName.part")
+        val finalFile = File(targetDir, safeName)
 
-            val connection = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = true
-                connectTimeout = 15_000
-                readTimeout = 30_000
-                setRequestProperty("User-Agent", "KrillionManager/0.1.0")
-            }
+        var lastError: Throwable? = null
+        repeat(MAX_RETRIES) { attempt ->
+            val attemptResult = runCatching {
+                val connection = openFollowingRedirects(downloadUrl)
+                try {
+                    val totalLength = connection.contentLengthLong
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    var downloaded = 0L
+                    var lastReportedBytes = 0L
+                    if (totalLength <= 0L) {
+                        withContext(Dispatchers.Main) { onProgress(-1f) }
+                    } else {
+                        withContext(Dispatchers.Main) { onProgress(0f) }
+                    }
 
-            try {
-                val code = connection.responseCode
-                if (code !in 200..299) {
-                    error("HTTP $code")
-                }
-                val totalLength = connection.contentLengthLong
-                val digest = MessageDigest.getInstance("SHA-256")
-                var downloaded = 0L
-
-                connection.inputStream.use { input ->
-                    FileOutputStream(tempFile).use { output ->
-                        val buffer = ByteArray(16 * 1024)
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read <= 0) break
-                            output.write(buffer, 0, read)
-                            digest.update(buffer, 0, read)
-                            downloaded += read
-                            if (totalLength > 0L) {
-                                onProgress((downloaded.toFloat() / totalLength.toFloat()).coerceIn(0f, 1f))
+                    connection.inputStream.use { input ->
+                        FileOutputStream(tempFile).use { output ->
+                            val buffer = ByteArray(16 * 1024)
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                output.write(buffer, 0, read)
+                                digest.update(buffer, 0, read)
+                                downloaded += read
+                                if (totalLength > 0L && (downloaded - lastReportedBytes >= 64 * 1024L || downloaded == totalLength)) {
+                                    lastReportedBytes = downloaded
+                                    val progress = (downloaded.toFloat() / totalLength.toFloat()).coerceIn(0f, 1f)
+                                    withContext(Dispatchers.Main) { onProgress(progress) }
+                                }
                             }
                         }
                     }
-                }
 
-                if (finalFile.exists()) finalFile.delete()
-                if (!tempFile.renameTo(finalFile)) {
-                    tempFile.copyTo(finalFile, overwrite = true)
-                    tempFile.delete()
-                }
-                onProgress(1f)
+                    if (!isValidApkHeader(tempFile)) {
+                        tempFile.delete()
+                        error("Downloaded file is not a valid APK")
+                    }
 
-                val shaHex = digest.digest().joinToString("") { "%02x".format(it) }
-                DownloadedApk(
-                    file = finalFile,
-                    sha256 = shaHex,
-                    sizeBytes = finalFile.length(),
-                )
-            } finally {
-                connection.disconnect()
+                    if (finalFile.exists()) finalFile.delete()
+                    if (!tempFile.renameTo(finalFile)) {
+                        tempFile.copyTo(finalFile, overwrite = true)
+                        tempFile.delete()
+                    }
+                    withContext(Dispatchers.Main) { onProgress(1f) }
+
+                    val shaHex = digest.digest().joinToString("") { "%02x".format(it) }
+                    DownloadedApk(
+                        file = finalFile,
+                        sha256 = shaHex,
+                        sizeBytes = finalFile.length(),
+                    )
+                } finally {
+                    connection.disconnect()
+                }
+            }
+            if (attemptResult.isSuccess) return@withContext attemptResult
+            lastError = attemptResult.exceptionOrNull()
+            tempFile.delete()
+            if (attempt < MAX_RETRIES - 1) {
+                runCatching { Thread.sleep(600L * (attempt + 1)) }
             }
         }
+        Result.failure(lastError ?: IllegalStateException("Download failed"))
     }
 
     /**
      * Abre a tela nativa de confirmação do instalador de pacotes do Android para [apkFile].
      */
     fun launchInstaller(context: Context, apkFile: File): Boolean = runCatching {
+        if (!apkFile.exists() || !isValidApkHeader(apkFile)) return@runCatching false
         val uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
@@ -118,6 +199,7 @@ object InternalApkInstaller {
         )
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")
+            clipData = ClipData.newRawUri("", uri)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(intent)

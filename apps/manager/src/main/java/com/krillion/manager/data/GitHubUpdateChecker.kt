@@ -86,10 +86,11 @@ object GitHubUpdateChecker {
         val url = URL("https://api.github.com/repos/$cleanSlug/releases?per_page=10")
         val connection = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            connectTimeout = 10_000
-            readTimeout = 10_000
+            instanceFollowRedirects = true
+            connectTimeout = 15_000
+            readTimeout = 15_000
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "KrillionManager/0.1.0")
+            setRequestProperty("User-Agent", "KrillionManager/${com.krillion.manager.BuildConfig.VERSION_NAME}")
         }
 
         try {
@@ -106,6 +107,7 @@ object GitHubUpdateChecker {
             val releases = buildList {
                 for (i in 0 until jsonArray.length()) {
                     val obj = jsonArray.getJSONObject(i)
+                    if (obj.optBoolean("draft", false)) continue
                     val assetsJson = obj.optJSONArray("assets") ?: JSONArray()
                     val apkAssets = buildList {
                         for (j in 0 until assetsJson.length()) {

@@ -302,6 +302,14 @@ class MusicRepository(context: Context) {
         update { it.copy(replayGainEnabled = enabled) }
     }
 
+    fun setReplayGainMode(mode: com.krillion.music.model.ReplayGainMode) {
+        update { it.copy(replayGainMode = mode) }
+    }
+
+    fun setUniversalReplayGainDb(gainDb: Float) {
+        update { it.copy(universalReplayGainDb = gainDb.coerceIn(-18f, 18f)) }
+    }
+
     fun setLimiterEnabled(enabled: Boolean) {
         update { it.copy(limiterEnabled = enabled) }
     }

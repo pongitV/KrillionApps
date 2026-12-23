@@ -18,7 +18,7 @@
         <package android:name="com.krillion.calendar" />
         <package android:name="com.krillion.clock" />
         <package android:name="com.krillion.calculator" />
-        <package android:name="com.krillion.contacts" />
+        <package android:name="com.krillion.cleaner" />
         <package android:name="com.krillion.email" />
         <package android:name="com.krillion.files" />
         <package android:name="com.krillion.freezer" />

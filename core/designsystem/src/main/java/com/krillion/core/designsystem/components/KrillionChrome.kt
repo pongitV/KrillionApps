@@ -1,6 +1,12 @@
 package com.krillion.core.designsystem.components
 
+import android.app.role.RoleManager
+import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -12,17 +18,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -42,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,9 +64,51 @@ import com.krillion.core.designsystem.theme.ThemeToggleIconButton
 import com.krillion.core.designsystem.theme.ThemeWaterTransitionState
 
 /**
+ * Configuração para oferecer a opção "Definir como app padrão" dentro das Configurações.
+ */
+data class KrillionDefaultAppConfig(
+    val title: String,
+    val subtitle: String,
+    val roleName: String? = null,
+    val fallbackSettingsAction: String = Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
+)
+
+/**
+ * Abre a solicitação de papel padrão do Android (RoleManager na API 29+) ou configurações do sistema.
+ */
+fun openDefaultAppRequest(context: Context, config: KrillionDefaultAppConfig, onRoleIntent: ((Intent) -> Unit)? = null) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && config.roleName != null) {
+        val rm = context.getSystemService(RoleManager::class.java)
+        if (rm != null && rm.isRoleAvailable(config.roleName)) {
+            if (!rm.isRoleHeld(config.roleName)) {
+                val roleIntent = rm.createRequestRoleIntent(config.roleName)
+                if (onRoleIntent != null) {
+                    onRoleIntent(roleIntent)
+                    return
+                }
+            }
+        }
+    }
+    runCatching {
+        val intent = Intent(config.fallbackSettingsAction).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }.onFailure {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+            )
+        }
+    }
+}
+
+/**
  * Shared flash-free TopAppBar enforcing Krillion chrome ordering:
- * `[app-specific actions] -> [Theme toggle] -> [Settings]`, and switching to Back + Settings
- * title when the full-screen settings view is active.
+ * `[app-specific actions] -> [Theme toggle] -> [Grid/Sort (when provided)] -> [Settings]`,
+ * all inside a uniform 44dp/22dp icon mold.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +119,7 @@ fun KrillionTopAppBar(
     onOpenSettings: () -> Unit,
     onBackFromSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenGridSort: (() -> Unit)? = null,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -90,10 +143,14 @@ fun KrillionTopAppBar(
             },
             navigationIcon = {
                 if (showSettingsScreen) {
-                    IconButton(onClick = onBackFromSettings) {
+                    IconButton(
+                        onClick = onBackFromSettings,
+                        modifier = Modifier.size(44.dp),
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = appString(R.string.krillion_cd_back),
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 } else {
@@ -112,12 +169,29 @@ fun KrillionTopAppBar(
                     state = themeTransitionState,
                     switchToLightDescription = appString(R.string.krillion_cd_switch_to_light),
                     switchToDarkDescription = appString(R.string.krillion_cd_switch_to_dark),
+                    modifier = Modifier.size(44.dp),
                 )
+                if (!showSettingsScreen && onOpenGridSort != null) {
+                    IconButton(
+                        onClick = onOpenGridSort,
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.GridView,
+                            contentDescription = appString(R.string.krillion_cd_grid_sort),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
                 if (!showSettingsScreen) {
-                    IconButton(onClick = onOpenSettings) {
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier.size(44.dp),
+                    ) {
                         Icon(
                             imageVector = Icons.Outlined.Settings,
                             contentDescription = appString(R.string.krillion_cd_settings),
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
@@ -128,7 +202,7 @@ fun KrillionTopAppBar(
 
 /**
  * Shared full-screen Settings template used across Krillion apps, with Appearance, optional
- * app-specific [extraSections], About metadata, and a built-in language selector dialog.
+ * default-app selector, optional app-specific [extraSections], About metadata, and language picker.
  */
 @Composable
 fun KrillionSettingsScreen(
@@ -138,10 +212,16 @@ fun KrillionSettingsScreen(
     onDynamicColorChange: (Boolean) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     modifier: Modifier = Modifier,
+    defaultAppConfig: KrillionDefaultAppConfig? = null,
     extraSections: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
+    val context = LocalContext.current
     val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     var showLanguagePicker by rememberSaveable { mutableStateOf(false) }
+
+    val roleLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { }
 
     Column(
         modifier = modifier
@@ -172,6 +252,25 @@ fun KrillionSettingsScreen(
             icon = Icons.Outlined.Language,
             onClick = { showLanguagePicker = true },
         )
+
+        if (defaultAppConfig != null) {
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            KrillionSectionHeader(title = appString(R.string.krillion_section_default_app))
+            KrillionPreferenceRow(
+                title = defaultAppConfig.title,
+                subtitle = defaultAppConfig.subtitle,
+                icon = Icons.Outlined.StarOutline,
+                onClick = {
+                    openDefaultAppRequest(
+                        context = context,
+                        config = defaultAppConfig,
+                        onRoleIntent = { roleIntent ->
+                            runCatching { roleLauncher.launch(roleIntent) }
+                        },
+                    )
+                },
+            )
+        }
 
         if (extraSections != null) {
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))

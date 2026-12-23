@@ -6,6 +6,7 @@
     <string name="perm_camera_title">Camera permission required</string>
     <string name="perm_camera_sub">Grant camera access to use the private viewfinder. No network or location permissions exist.</string>
     <string name="btn_grant_camera">Enable Camera</string>
+    <string name="btn_open_settings">Open App Settings</string>
 
     <string name="camera_preset_hint">mode:photo,grid:thirds,strip_exif:true,timer:3,iso:400</string>
     <string name="mode_photo">Photo</string>

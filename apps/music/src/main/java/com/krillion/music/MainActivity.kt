@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.music.data.MusicLibraryLoader
@@ -22,7 +23,10 @@ import com.krillion.music.dsp.DspConfig
 import com.krillion.music.model.AbRepeatEngine
 import com.krillion.music.model.AudioTrackItem
 import com.krillion.music.model.PlaybackOrderEngine
+import com.krillion.music.model.RepeatMode
+import com.krillion.music.model.ReplayGainMode
 import com.krillion.music.model.TrackMetadataResolver
+import com.krillion.music.model.TrueShuffleDeck
 import com.krillion.music.service.MusicPlaybackController
 import kotlinx.coroutines.delay
 
@@ -36,6 +40,9 @@ class MainActivity : KrillionActivity() {
         hostContent: @Composable (@Composable () -> Unit) -> Unit,
     ) {
         val repository = remember { MusicRepository(applicationContext) }
+        val viewPrefsRepo = remember { KrillionViewPrefsRepository(applicationContext, "music") }
+        val initialViewPrefs = remember { viewPrefsRepo.load() }
+        val shuffleDeck = remember { TrueShuffleDeck() }
         val db by repository.database.collectAsState()
         val pipelineInfo by MusicPlaybackController.pipelineInfo.collectAsState()
         val currentTrack by MusicPlaybackController.currentTrack.collectAsState()
@@ -43,8 +50,13 @@ class MainActivity : KrillionActivity() {
         val positionMs by MusicPlaybackController.positionMs.collectAsState()
         val durationMs by MusicPlaybackController.durationMs.collectAsState()
 
-        var selectedTab by rememberSaveable { mutableStateOf(MusicTab.LIBRARY) }
-        var selectedFilterId by rememberSaveable { mutableStateOf<String?>(null) }
+        var selectedTab by rememberSaveable {
+            mutableStateOf(
+                runCatching { MusicTab.valueOf(initialViewPrefs.selectedTabName.orEmpty()) }
+                    .getOrDefault(MusicTab.LIBRARY),
+            )
+        }
+        var selectedFilterId by rememberSaveable { mutableStateOf(initialViewPrefs.selectedFilterId) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
 
@@ -78,14 +90,29 @@ class MainActivity : KrillionActivity() {
             }
         }
 
+        fun computeEffectiveReplayGain(track: AudioTrackItem?): Float {
+            if (track == null) return 0f
+            return when (db.replayGainMode) {
+                ReplayGainMode.UNIVERSAL -> db.universalReplayGainDb
+                ReplayGainMode.TRACK -> db.scannedReplayGainDb[track.uriString] ?: 0f
+                ReplayGainMode.ALBUM -> {
+                    val albumKey = track.album.trim().lowercase()
+                    val albumTracks = tracks.filter { it.album.trim().lowercase() == albumKey }
+                    val albumGains = albumTracks.mapNotNull { db.scannedReplayGainDb[it.uriString] }
+                    if (albumGains.isNotEmpty()) albumGains.average().toFloat() else (db.scannedReplayGainDb[track.uriString] ?: 0f)
+                }
+            }
+        }
+
         LaunchedEffect(
             db.eqEnabled,
             db.customEqBandsMb,
-            db.bassBoostStrength,
             db.customEq10BandsDb,
             db.parametricBands,
             db.preampDb,
             db.replayGainEnabled,
+            db.replayGainMode,
+            db.universalReplayGainDb,
             db.balance,
             db.crossfeedEnabled,
             db.limiterEnabled,
@@ -97,8 +124,8 @@ class MainActivity : KrillionActivity() {
             db.bitPerfectUsbDac,
             pipelineInfo?.bitPerfectActive,
         ) {
-            MusicPlaybackController.player.updateEffects(db.eqEnabled, db.customEqBandsMb, db.bassBoostStrength)
-            val scannedRg = currentTrack?.uriString?.let { db.scannedReplayGainDb[it] } ?: 0f
+            MusicPlaybackController.player.updateEffects(db.eqEnabled, db.customEqBandsMb, 0)
+            val effectiveRg = computeEffectiveReplayGain(currentTrack)
             MusicPlaybackController.player.updateDspConfig(
                 DspConfig(
                     enabled = true,
@@ -106,7 +133,7 @@ class MainActivity : KrillionActivity() {
                     bands10Db = db.customEq10BandsDb,
                     parametricBands = db.parametricBands,
                     preampDb = db.preampDb,
-                    replayGainDb = scannedRg,
+                    replayGainDb = effectiveRg,
                     replayGainEnabled = db.replayGainEnabled,
                     balance = db.balance,
                     crossfeedEnabled = db.crossfeedEnabled,
@@ -136,7 +163,7 @@ class MainActivity : KrillionActivity() {
                     bands10Db = db.customEq10BandsDb,
                     parametricBands = db.parametricBands,
                     preampDb = db.preampDb,
-                    replayGainDb = db.scannedReplayGainDb[item.uriString] ?: 0f,
+                    replayGainDb = computeEffectiveReplayGain(item),
                     replayGainEnabled = db.replayGainEnabled,
                     balance = db.balance,
                     crossfeedEnabled = db.crossfeedEnabled,
@@ -147,20 +174,25 @@ class MainActivity : KrillionActivity() {
                 ),
                 eqEnabled = db.eqEnabled,
                 bandsMb = db.customEqBandsMb,
-                bassStrength = db.bassBoostStrength,
+                bassStrength = 0,
                 nextUriProvider = {
                     val curDb = repository.database.value
                     val activeQueue = curDb.queues.firstOrNull { it.id == curDb.activeQueueId }
-                    val uris = activeQueue?.trackUris.orEmpty()
+                    val uris = activeQueue?.trackUris.orEmpty().ifEmpty { tracks.map { it.uriString } }
                     val curUri = MusicPlaybackController.currentTrack.value?.uriString ?: item.uriString
-                    val idx = uris.indexOf(curUri)
-                    val nextIdx = PlaybackOrderEngine.resolveNextIndex(
-                        currentIndex = idx,
-                        size = uris.size,
-                        repeatMode = curDb.repeatMode,
-                        shuffleEnabled = curDb.shuffleEnabled,
-                    )
-                    nextIdx?.let { uris.getOrNull(it) }
+                    if (curDb.repeatMode == RepeatMode.ONE) {
+                        curUri
+                    } else if (curDb.shuffleEnabled) {
+                        shuffleDeck.nextUri(uris, curUri, repeatAll = curDb.repeatMode == RepeatMode.ALL)
+                    } else {
+                        val idx = uris.indexOf(curUri)
+                        PlaybackOrderEngine.resolveNextIndex(
+                            currentIndex = idx,
+                            size = uris.size,
+                            repeatMode = curDb.repeatMode,
+                            shuffleEnabled = false,
+                        )?.let { uris.getOrNull(it) }
+                    }
                 },
                 onGaplessAdvance = { nextUri ->
                     abPointAMs = null
@@ -168,18 +200,23 @@ class MainActivity : KrillionActivity() {
                     tracks.firstOrNull { it.uriString == nextUri }
                 },
                 onCompletion = {
-                    val activeQueue = repository.database.value.queues.firstOrNull { it.id == repository.database.value.activeQueueId }
-                    val uris = activeQueue?.trackUris.orEmpty()
-                    val idx = uris.indexOf(item.uriString)
-                    val nextIdx = PlaybackOrderEngine.resolveNextIndex(
-                        currentIndex = idx,
-                        size = uris.size,
-                        repeatMode = repository.database.value.repeatMode,
-                        shuffleEnabled = repository.database.value.shuffleEnabled,
-                    )
-                    val nextItem = nextIdx?.let { uris.getOrNull(it) }?.let { u ->
-                        tracks.firstOrNull { it.uriString == u }
+                    val curDb = repository.database.value
+                    val activeQueue = curDb.queues.firstOrNull { it.id == curDb.activeQueueId }
+                    val uris = activeQueue?.trackUris.orEmpty().ifEmpty { tracks.map { it.uriString } }
+                    val nextUri = if (curDb.repeatMode == RepeatMode.ONE) {
+                        item.uriString
+                    } else if (curDb.shuffleEnabled) {
+                        shuffleDeck.nextUri(uris, item.uriString, repeatAll = curDb.repeatMode == RepeatMode.ALL)
+                    } else {
+                        val idx = uris.indexOf(item.uriString)
+                        PlaybackOrderEngine.resolveNextIndex(
+                            currentIndex = idx,
+                            size = uris.size,
+                            repeatMode = curDb.repeatMode,
+                            shuffleEnabled = false,
+                        )?.let { uris.getOrNull(it) }
                     }
+                    val nextItem = nextUri?.let { u -> tracks.firstOrNull { it.uriString == u } }
                     if (nextItem != null) {
                         playTrack(nextItem)
                     } else {
@@ -192,16 +229,22 @@ class MainActivity : KrillionActivity() {
         fun stepQueue(delta: Int) {
             val curDb = repository.database.value
             val queue = curDb.queues.firstOrNull { it.id == curDb.activeQueueId }
-            val uris = queue?.trackUris.orEmpty()
+            val uris = queue?.trackUris.orEmpty().ifEmpty { tracks.map { it.uriString } }
             val curUri = MusicPlaybackController.currentTrack.value?.uriString
-            val idx = uris.indexOf(curUri)
-            val targetIdx = if (delta >= 0) {
-                PlaybackOrderEngine.resolveNextIndex(idx, uris.size, curDb.repeatMode, curDb.shuffleEnabled)
+            val targetUri = if (curDb.shuffleEnabled) {
+                if (delta >= 0) shuffleDeck.nextUri(uris, curUri, repeatAll = curDb.repeatMode == RepeatMode.ALL)
+                else shuffleDeck.previousUri(uris, curUri)
             } else {
-                PlaybackOrderEngine.resolvePreviousIndex(idx, uris.size, curDb.repeatMode)
+                val idx = uris.indexOf(curUri)
+                val targetIdx = if (delta >= 0) {
+                    PlaybackOrderEngine.resolveNextIndex(idx, uris.size, curDb.repeatMode, false)
+                } else {
+                    PlaybackOrderEngine.resolvePreviousIndex(idx, uris.size, curDb.repeatMode)
+                }
+                targetIdx?.let { uris.getOrNull(it) }
             }
-            if (targetIdx != null) {
-                tracks.firstOrNull { it.uriString == uris[targetIdx] }?.let(::playTrack)
+            if (targetUri != null) {
+                tracks.firstOrNull { it.uriString == targetUri }?.let(::playTrack)
             }
         }
 
@@ -252,9 +295,16 @@ class MainActivity : KrillionActivity() {
                     }
                 },
                 selectedTab = selectedTab,
-                onSelectTab = { selectedTab = it },
+                onSelectTab = {
+                    selectedTab = it
+                    viewPrefsRepo.saveTab(it.name)
+                },
                 selectedFilterId = selectedFilterId,
-                onSelectFilter = { selectedFilterId = it },
+                onSelectFilter = {
+                    selectedFilterId = it
+                    viewPrefsRepo.saveFilterId(it)
+                },
+                viewPrefsRepo = viewPrefsRepo,
                 searchQuery = searchQuery,
                 onSearchQueryChange = { searchQuery = it },
                 showSettingsScreen = showSettingsScreen,

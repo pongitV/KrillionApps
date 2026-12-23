@@ -1,9 +1,18 @@
 package com.krillion.calendar
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.core.content.ContextCompat
+import com.krillion.calendar.data.DeviceCalendarReader
+import com.krillion.calendar.model.WorldHolidayEngine
+import com.krillion.core.common.KrillionViewPrefsRepository
+import com.krillion.core.designsystem.components.KrillionPermissionCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -171,8 +180,47 @@ fun CalendarApp(
     var pendingDeleteEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var threeDayView by remember { mutableStateOf(false) }
 
-    val filteredEvents = remember(database.events, selectedCategoryId) {
-        CalendarEngine.filterByCategory(database.events, selectedCategoryId)
+    val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "calendar") }
+    var holidayCountry by remember { mutableStateOf(viewPrefsRepo.getString("holiday_country", "BR").ifBlank { "BR" }) }
+    var holidayBrState by remember { mutableStateOf(viewPrefsRepo.getString("holiday_br_state", "ALL").ifBlank { "ALL" }) }
+
+    var hasCalendarPerm by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val calendarPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted -> hasCalendarPerm = granted }
+
+    var googleEvents by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
+    LaunchedEffect(hasCalendarPerm, visibleMonth) {
+        if (hasCalendarPerm) {
+            val start = visibleMonth.minusMonths(1).atDay(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            val end = visibleMonth.plusMonths(2).atEndOfMonth().atTime(23, 59).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            googleEvents = DeviceCalendarReader.readInstances(context, start, end)
+        }
+    }
+
+    val holidayEvents = remember(visibleMonth.year, holidayCountry, holidayBrState) {
+        WorldHolidayEngine.holidaysForYear(visibleMonth.year, holidayCountry, holidayBrState).map { h ->
+            CalendarEvent(
+                id = "holiday_${h.scope}_${h.date}",
+                title = h.title,
+                description = "${h.scope} holiday",
+                dateEpochDay = h.date.toEpochDay(),
+                allDay = true,
+                categoryId = "holiday",
+            )
+        }
+    }
+
+    val allEvents = remember(database.events, googleEvents, holidayEvents) {
+        database.events + googleEvents + holidayEvents
+    }
+
+    val filteredEvents = remember(allEvents, selectedCategoryId) {
+        CalendarEngine.filterByCategory(allEvents, selectedCategoryId)
     }
 
     fun showMessage(msg: String) {
@@ -347,6 +395,39 @@ fun CalendarApp(
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
+                    KrillionSectionHeader(title = "Holidays")
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        KrillionDropdownSelector(
+                            items = WorldHolidayEngine.SUPPORTED_COUNTRIES,
+                            selectedItem = WorldHolidayEngine.SUPPORTED_COUNTRIES.firstOrNull { it.first == holidayCountry }
+                                ?: WorldHolidayEngine.SUPPORTED_COUNTRIES.first(),
+                            itemLabel = { "${it.second} (${it.first})" },
+                            onSelect = {
+                                holidayCountry = it.first
+                                viewPrefsRepo.putString("holiday_country", it.first)
+                            },
+                            prefixLabel = "Country",
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (holidayCountry == "BR") {
+                            KrillionDropdownSelector(
+                                items = WorldHolidayEngine.BRAZIL_STATES,
+                                selectedItem = WorldHolidayEngine.BRAZIL_STATES.firstOrNull { it.first == holidayBrState }
+                                    ?: WorldHolidayEngine.BRAZIL_STATES.first(),
+                                itemLabel = { "${it.second} (${it.first})" },
+                                onSelect = {
+                                    holidayBrState = it.first
+                                    viewPrefsRepo.putString("holiday_br_state", it.first)
+                                },
+                                prefixLabel = "State (UF)",
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     KrillionBackupSection(
                         sectionTitle = appString(R.string.section_ics),
                         subtitle = appString(R.string.ics_sub),
@@ -368,6 +449,15 @@ fun CalendarApp(
                 .padding(innerPadding)
 
             Column(modifier = contentModifier) {
+                if (!hasCalendarPerm) {
+                    KrillionPermissionCard(
+                        title = "Sync Google Calendar & Birthdays",
+                        subtitle = "Allow calendar access to display your Google events and birthdays alongside local events.",
+                        buttonLabel = "Allow Calendar Access",
+                        onRequestPermission = { calendarPermLauncher.launch(Manifest.permission.READ_CALENDAR) },
+                    )
+                }
+
                 KrillionEditableFilterBar(
                     filters = database.filters,
                     selectedFilterId = selectedCategoryId,
@@ -588,7 +678,6 @@ private fun MonthTab(
     val today = remember { LocalDate.now() }
     val gridDates = remember(visibleMonth) { CalendarEngine.buildMonthGrid(visibleMonth) }
     val dayEvents = remember(events, selectedDate) { CalendarEngine.eventsForDate(events, selectedDate) }
-    val freeSlots = remember(dayEvents) { CalendarEngine.findFreeSlots(dayEvents) }
     val monthHeader = remember(visibleMonth, locale) {
         visibleMonth.month.getDisplayName(TextStyle.FULL, locale)
             .replaceFirstChar { it.uppercase(locale) } + " ${visibleMonth.year}"
@@ -743,7 +832,12 @@ private fun MonthTab(
 
         if (dayEvents.isEmpty()) {
             item {
-                Box(modifier = Modifier.height(150.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .padding(vertical = 18.dp),
+                ) {
                     KrillionEmptyState(
                         icon = Icons.Outlined.Event,
                         title = appString(R.string.empty_day_title),
@@ -765,10 +859,6 @@ private fun MonthTab(
                 )
             }
         }
-
-        item {
-            FreeSlotsCard(slots = freeSlots)
-        }
     }
 }
 
@@ -786,7 +876,6 @@ private fun WeekTab(
     val locale = Locale.getDefault()
     val weekDays = remember(selectedDate) { CalendarEngine.buildWeekDays(selectedDate) }
     val dayEvents = remember(events, selectedDate) { CalendarEngine.eventsForDate(events, selectedDate) }
-    val freeSlots = remember(dayEvents) { CalendarEngine.findFreeSlots(dayEvents) }
 
     LazyColumn(
         modifier = modifier,
@@ -856,7 +945,12 @@ private fun WeekTab(
 
         if (dayEvents.isEmpty()) {
             item {
-                Box(modifier = Modifier.height(150.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .padding(vertical = 18.dp),
+                ) {
                     KrillionEmptyState(
                         icon = Icons.Outlined.Event,
                         title = appString(R.string.empty_day_title),
@@ -877,10 +971,6 @@ private fun WeekTab(
                     onDelete = { onRequestDelete(event) },
                 )
             }
-        }
-
-        item {
-            FreeSlotsCard(slots = freeSlots)
         }
     }
 }

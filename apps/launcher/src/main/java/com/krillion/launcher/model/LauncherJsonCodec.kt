@@ -14,12 +14,31 @@ object LauncherJsonCodec {
         append(",\"gridColumns\":").append(db.gridColumns)
         append(",\"iconSizeDp\":").append(db.iconSizeDp)
         append(",\"dockSlots\":").append(db.dockSlots)
+        append(",\"pageCount\":").append(db.pageCount)
+        append(",\"showClockWidget\":").append(db.showClockWidget)
+        append(",\"showDock\":").append(db.showDock)
+        append(",\"showDockBackground\":").append(db.showDockBackground)
         append(",\"showHomeLabels\":").append(db.showHomeLabels)
         append(",\"showDrawerLabels\":").append(db.showDrawerLabels)
         append(",\"lockDesktop\":").append(db.lockDesktop)
         append(",\"homePackages\":"); KrillionJson.appendStringList(this, db.homePackages)
         append(",\"dockPackages\":"); KrillionJson.appendStringList(this, db.dockPackages)
-        append(",\"hiddenPackages\":"); KrillionJson.appendStringList(this, db.hiddenPackages)
+        append(",\"freeformPlacements\":[")
+        db.freeformPlacements.forEachIndexed { idx, p ->
+            if (idx > 0) append(',')
+            append("{\"id\":"); KrillionJson.appendQuoted(this, p.id)
+            append(",\"kind\":"); KrillionJson.appendQuoted(this, p.kind.name)
+            append(",\"page\":").append(p.page)
+            append(",\"packageName\":"); KrillionJson.appendQuoted(this, p.packageName)
+            append(",\"folderId\":"); KrillionJson.appendQuoted(this, p.folderId)
+            append(",\"appWidgetId\":").append(p.appWidgetId)
+            append(",\"xFraction\":").append(p.xFraction)
+            append(",\"yFraction\":").append(p.yFraction)
+            append(",\"widthFraction\":").append(p.widthFraction)
+            append(",\"heightFraction\":").append(p.heightFraction)
+            append('}')
+        }
+        append("],\"hiddenPackages\":"); KrillionJson.appendStringList(this, db.hiddenPackages)
         append(",\"folders\":[")
         db.folders.forEachIndexed { idx, f ->
             if (idx > 0) append(',')
@@ -69,18 +88,39 @@ object LauncherJsonCodec {
             } else {
                 defaultLauncherCategories()
             }
+            val placements = (root["freeformPlacements"] as? List<*>)?.mapNotNull { entry ->
+                val o = entry as? Map<*, *> ?: return@mapNotNull null
+                val id = (o["id"] as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                LauncherHomePlacement(
+                    id = id,
+                    kind = enumOrDefault(o["kind"], HomeItemKind.APP),
+                    page = ((o["page"] as? Number)?.toInt() ?: 0).coerceAtLeast(0),
+                    packageName = (o["packageName"] as? String).orEmpty(),
+                    folderId = (o["folderId"] as? String).orEmpty(),
+                    appWidgetId = (o["appWidgetId"] as? Number)?.toInt() ?: -1,
+                    xFraction = ((o["xFraction"] as? Number)?.toFloat() ?: 0.08f).coerceIn(0f, 0.94f),
+                    yFraction = ((o["yFraction"] as? Number)?.toFloat() ?: 0.12f).coerceIn(0f, 0.94f),
+                    widthFraction = ((o["widthFraction"] as? Number)?.toFloat() ?: 0.22f).coerceIn(0.10f, 1f),
+                    heightFraction = ((o["heightFraction"] as? Number)?.toFloat() ?: 0.12f).coerceIn(0.06f, 0.9f),
+                )
+            }.orEmpty()
             LauncherDatabase(
-                homeLayout = enumOrDefault(root["homeLayout"], HomeLayoutMode.SMART_ERGONOMIC),
+                homeLayout = enumOrDefault(root["homeLayout"], HomeLayoutMode.FREEFORM_MILLIMETRIC),
                 iconShape = enumOrDefault(root["iconShape"], IconShapeMode.SQUIRCLE),
                 drawerSort = enumOrDefault(root["drawerSort"], DrawerSortMode.ALPHA_ASC),
                 gridColumns = ((root["gridColumns"] as? Number)?.toInt() ?: 4).coerceIn(3, 7),
                 iconSizeDp = ((root["iconSizeDp"] as? Number)?.toInt() ?: 52).coerceIn(36, 72),
-                dockSlots = ((root["dockSlots"] as? Number)?.toInt() ?: 5).coerceIn(0, 6),
+                dockSlots = ((root["dockSlots"] as? Number)?.toInt() ?: 5).coerceIn(0, 7),
+                pageCount = ((root["pageCount"] as? Number)?.toInt() ?: 2).coerceIn(1, 8),
+                showClockWidget = (root["showClockWidget"] as? Boolean) ?: true,
+                showDock = (root["showDock"] as? Boolean) ?: true,
+                showDockBackground = (root["showDockBackground"] as? Boolean) ?: true,
                 showHomeLabels = (root["showHomeLabels"] as? Boolean) ?: true,
                 showDrawerLabels = (root["showDrawerLabels"] as? Boolean) ?: true,
                 lockDesktop = (root["lockDesktop"] as? Boolean) ?: false,
                 homePackages = (root["homePackages"] as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
                 dockPackages = (root["dockPackages"] as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
+                freeformPlacements = placements,
                 folders = folders,
                 hiddenPackages = (root["hiddenPackages"] as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
                 customLabels = parseStringMap(root["customLabels"]),

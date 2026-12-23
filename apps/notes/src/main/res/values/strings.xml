@@ -4,7 +4,7 @@
 
     <!-- TopBar, Tabs & Actions -->
     <string name="tab_notes">Notes</string>
-    <string name="tab_folders">Folders</string>
+    <string name="tab_folders">Books</string>
     <string name="tab_trash">Trash</string>
     <string name="cd_search">Search</string>
     <string name="cd_view_grid">Grid view</string>
@@ -29,11 +29,11 @@
     <string name="filter_all">All</string>
     <string name="filter_pinned">Pinned</string>
     <string name="filter_trash">Trash</string>
-    <string name="filter_new_folder">New folder</string>
-    <string name="folders_my_folders">My folders</string>
-    <string name="folders_note_count">%1$d note(s)</string>
-    <string name="folders_empty_title">No folders yet</string>
-    <string name="folders_empty_sub">Tap + New folder to group your notes.</string>
+    <string name="filter_new_folder">New book</string>
+    <string name="folders_my_folders">My books</string>
+    <string name="folders_note_count">%1$d chapter(s)</string>
+    <string name="folders_empty_title">No books yet</string>
+    <string name="folders_empty_sub">Tap + New book to organize chapters as real Markdown folders.</string>
     <string name="cd_edit_folder">Edit folder</string>
     <string name="cd_delete_folder">Delete folder</string>
     <string name="cd_folder_filters">Assign filters</string>

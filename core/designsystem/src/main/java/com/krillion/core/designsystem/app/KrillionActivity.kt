@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -72,21 +73,31 @@ abstract class KrillionActivity : ComponentActivity() {
     // Payload recebido via ACTION_SEND de outros apps da suíte (ex.: Calculadora/Relógio -> Notas)
     private var pendingSharedPayload by mutableStateOf<SharedTextPayload?>(null)
 
+    /** Permite janelas transparentes sobre o wallpaper do sistema (ex.: Krillion Launcher). */
+    protected open val useTransparentWallpaperWindow: Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val initialIsDark = ThemePreferencesRepository.isDarkThemeSync(applicationContext)
         val initialDynamicColor = ThemePreferencesRepository.isDynamicColorSync(applicationContext)
         desiredIconIsDark = initialIsDark
         pendingSharedPayload = KrillionShareHelper.extractSharedText(intent)
-        setTheme(if (initialIsDark) R.style.Theme_Krillion_Dark else R.style.Theme_Krillion_Light)
+        if (!useTransparentWallpaperWindow) {
+            setTheme(if (initialIsDark) R.style.Theme_Krillion_Dark else R.style.Theme_Krillion_Light)
+        }
 
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !useTransparentWallpaperWindow) {
             splashScreen.setOnExitAnimationListener { splashScreenView ->
                 splashScreenView.remove()
             }
         }
         enableEdgeToEdge()
-        window.setBackgroundDrawable(ColorDrawable(if (initialIsDark) Color.BLACK else Color.WHITE))
+        if (useTransparentWallpaperWindow) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+            window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        } else {
+            window.setBackgroundDrawable(ColorDrawable(if (initialIsDark) Color.BLACK else Color.WHITE))
+        }
         LauncherIconSwitcher.applyTaskDescription(this, initialIsDark)
         themeRepository = ThemePreferencesRepository(applicationContext)
 
@@ -112,16 +123,23 @@ abstract class KrillionActivity : ComponentActivity() {
                     applicationContext,
                     themePreferences.dynamicColor,
                 )
-                window.setBackgroundDrawable(
-                    ColorDrawable(if (isDarkTheme) Color.BLACK else Color.WHITE),
-                )
+                if (useTransparentWallpaperWindow) {
+                    window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                } else {
+                    window.setBackgroundDrawable(
+                        ColorDrawable(if (isDarkTheme) Color.BLACK else Color.WHITE),
+                    )
+                }
                 LauncherIconSwitcher.applyTaskDescription(this@KrillionActivity, isDarkTheme)
             }
 
-            var showLaunchSplash by remember { mutableStateOf(savedInstanceState == null) }
+            var showLaunchSplash by remember {
+                mutableStateOf(!useTransparentWallpaperWindow && savedInstanceState == null)
+            }
             LaunchedEffect(Unit) {
                 if (showLaunchSplash) {
-                    delay(700L)
+                    // Transição rápida mantendo a arte de camarão apenas no instante inicial de carga
+                    delay(45L)
                     showLaunchSplash = false
                 }
             }
@@ -171,7 +189,7 @@ abstract class KrillionActivity : ComponentActivity() {
 
                             AnimatedVisibility(
                                 visible = showLaunchSplash,
-                                exit = fadeOut(animationSpec = tween(durationMillis = 260)),
+                                exit = fadeOut(animationSpec = tween(durationMillis = 80)),
                             ) {
                                 Box(
                                     modifier = Modifier

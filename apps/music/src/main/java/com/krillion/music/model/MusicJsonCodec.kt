@@ -19,6 +19,8 @@ object MusicJsonCodec {
         sb.append(",\n  \"hiResEngineEnabled\": ").append(db.hiResEngineEnabled)
         sb.append(",\n  \"bitPerfectUsbDac\": ").append(db.bitPerfectUsbDac)
         sb.append(",\n  \"replayGainEnabled\": ").append(db.replayGainEnabled)
+        sb.append(",\n  \"replayGainMode\": "); KrillionJson.appendQuoted(sb, db.replayGainMode.name)
+        sb.append(",\n  \"universalReplayGainDb\": ").append(db.universalReplayGainDb)
         sb.append(",\n  \"limiterEnabled\": ").append(db.limiterEnabled)
         sb.append(",\n  \"crossfeedEnabled\": ").append(db.crossfeedEnabled)
         sb.append(",\n  \"dopOutputEnabled\": ").append(db.dopOutputEnabled)
@@ -227,6 +229,9 @@ object MusicJsonCodec {
                 hiResEngineEnabled = (root["hiResEngineEnabled"] as? Boolean) ?: true,
                 bitPerfectUsbDac = (root["bitPerfectUsbDac"] as? Boolean) ?: false,
                 replayGainEnabled = (root["replayGainEnabled"] as? Boolean) ?: true,
+                replayGainMode = runCatching { ReplayGainMode.valueOf((root["replayGainMode"] as? String).orEmpty()) }
+                    .getOrDefault(ReplayGainMode.TRACK),
+                universalReplayGainDb = ((root["universalReplayGainDb"] as? Number)?.toFloat() ?: 0f).coerceIn(-18f, 18f),
                 limiterEnabled = (root["limiterEnabled"] as? Boolean) ?: true,
                 crossfeedEnabled = (root["crossfeedEnabled"] as? Boolean) ?: false,
                 preampDb = ((root["preampDb"] as? Number)?.toFloat() ?: 0f).coerceIn(-12f, 12f),

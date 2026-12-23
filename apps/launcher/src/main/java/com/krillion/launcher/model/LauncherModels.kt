@@ -4,10 +4,34 @@ import com.krillion.core.common.KrillionFilterItem
 import java.util.UUID
 
 enum class HomeLayoutMode {
+    FREEFORM_MILLIMETRIC,
     GRID,
     SMART_ERGONOMIC,
     MINIMAL_LIST,
 }
+
+enum class HomeItemKind {
+    APP,
+    FOLDER,
+    CLOCK,
+    WIDGET,
+}
+
+/**
+ * Posição milimétrica normalizada (0..1) de ícones, pastas, relógio ou widgets reais do Android.
+ */
+data class LauncherHomePlacement(
+    val id: String = UUID.randomUUID().toString(),
+    val kind: HomeItemKind,
+    val page: Int = 0,
+    val packageName: String = "",
+    val folderId: String = "",
+    val appWidgetId: Int = -1,
+    val xFraction: Float = 0.08f,
+    val yFraction: Float = 0.12f,
+    val widthFraction: Float = 0.22f,
+    val heightFraction: Float = 0.12f,
+)
 
 enum class IconShapeMode {
     CIRCLE,
@@ -51,17 +75,22 @@ data class LauncherGestureConfig(
 )
 
 data class LauncherDatabase(
-    val homeLayout: HomeLayoutMode = HomeLayoutMode.SMART_ERGONOMIC,
+    val homeLayout: HomeLayoutMode = HomeLayoutMode.FREEFORM_MILLIMETRIC,
     val iconShape: IconShapeMode = IconShapeMode.SQUIRCLE,
     val drawerSort: DrawerSortMode = DrawerSortMode.ALPHA_ASC,
     val gridColumns: Int = 4,
     val iconSizeDp: Int = 52,
     val dockSlots: Int = 5,
+    val pageCount: Int = 2,
+    val showClockWidget: Boolean = true,
+    val showDock: Boolean = true,
+    val showDockBackground: Boolean = true,
     val showHomeLabels: Boolean = true,
     val showDrawerLabels: Boolean = true,
     val lockDesktop: Boolean = false,
     val homePackages: List<String> = emptyList(),
     val dockPackages: List<String> = emptyList(),
+    val freeformPlacements: List<LauncherHomePlacement> = emptyList(),
     val folders: List<LauncherFolder> = emptyList(),
     val hiddenPackages: List<String> = emptyList(),
     val customLabels: Map<String, String> = emptyMap(),

@@ -18,12 +18,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.input.pointer.pointerInput
+import com.krillion.core.common.KrillionViewPrefsRepository
+import com.krillion.core.designsystem.components.KrillionGridSortConfig
+import com.krillion.core.designsystem.components.KrillionGridSortDialog
+import com.krillion.core.designsystem.components.KrillionSortOption
+import com.krillion.notes.data.NotesMarkdownVaultSync
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -160,6 +171,11 @@ enum class NotesTab(
         selectedIcon = Icons.Rounded.Folder,
         unselectedIcon = Icons.Outlined.Folder,
     ),
+    GRAPH(
+        labelRes = R.string.graph_title,
+        selectedIcon = Icons.Outlined.AccountTree,
+        unselectedIcon = Icons.Outlined.AccountTree,
+    ),
     TRASH(
         labelRes = R.string.tab_trash,
         selectedIcon = Icons.Rounded.Delete,
@@ -259,6 +275,39 @@ fun NotesApp(
     val context = LocalContext.current
     val appResources = LocalAppResources.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "notes") }
+    val initialPrefs = remember { viewPrefsRepo.load() }
+    var gridSort by remember {
+        mutableStateOf(
+            KrillionGridSortConfig(
+                isGrid = userPrefs.isGridView,
+                columns = initialPrefs.gridColumns.coerceIn(1, 6),
+                sortFieldId = userPrefs.sortOrder.name,
+                sortAscending = initialPrefs.sortAscending,
+            ),
+        )
+    }
+    var showGridSortDialog by remember { mutableStateOf(false) }
+
+    // Sincroniza notas de contatos salvas pelo Krillion Phone em Documents/KrillionNotes/Contacts/
+    var diskContactNotes by remember { mutableStateOf<Pair<NoteFolder?, List<NoteItem>>>(null to emptyList()) }
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == NotesTab.NOTES || selectedTab == NotesTab.FOLDERS) {
+            diskContactNotes = NotesMarkdownVaultSync.readContactNotesFromDisk(context, database.folders)
+        }
+    }
+    val mergedFolders = remember(database.folders, diskContactNotes) {
+        val cBook = diskContactNotes.first
+        if (cBook != null && database.folders.none { it.name.equals("Contacts", ignoreCase = true) }) {
+            database.folders + cBook
+        } else {
+            database.folders
+        }
+    }
+    val mergedNotes = remember(database.notes, diskContactNotes) {
+        val existingIds = database.notes.mapTo(HashSet()) { it.id }
+        database.notes + diskContactNotes.second.filter { it.id !in existingIds }
+    }
 
     var showSortMenu by remember { mutableStateOf(false) }
     var fabExpanded by remember { mutableStateOf(false) }
@@ -335,8 +384,8 @@ fun NotesApp(
 
     val isTrashTab = selectedTab == NotesTab.TRASH
     val filteredNotes = remember(
-        database.notes,
-        database.folders,
+        mergedNotes,
+        mergedFolders,
         searchQuery,
         useRegexSearch,
         selectedFolderId,
@@ -346,14 +395,14 @@ fun NotesApp(
         userPrefs.sortOrder,
     ) {
         NoteFilterEngine.filterAndSort(
-            notes = database.notes,
+            notes = mergedNotes,
             query = searchQuery,
             folderId = selectedFolderId,
             tag = selectedTag,
             pinnedOnly = pinnedOnly,
             showTrash = isTrashTab,
             sortOrder = userPrefs.sortOrder,
-            folders = database.folders,
+            folders = mergedFolders,
             useRegex = useRegexSearch,
         )
     }
@@ -366,12 +415,12 @@ fun NotesApp(
         else filteredNotes.sumOf { NoteFilterEngine.countMatches(it, searchQuery, useRegexSearch) }
     }
 
-    val filteredFolders = remember(database.folders, selectedTag) {
-        NoteFilterEngine.filterFolders(database.folders, selectedTag)
+    val filteredFolders = remember(mergedFolders, selectedTag) {
+        NoteFilterEngine.filterFolders(mergedFolders, selectedTag)
     }
 
-    val activeFolder = remember(database.folders, selectedFolderId) {
-        database.folders.find { it.id == selectedFolderId }
+    val activeFolder = remember(mergedFolders, selectedFolderId) {
+        mergedFolders.find { it.id == selectedFolderId }
     }
 
     Scaffold(
@@ -382,60 +431,17 @@ fun NotesApp(
                 title = when (selectedTab) {
                     NotesTab.NOTES -> appString(R.string.app_name)
                     NotesTab.FOLDERS -> appString(R.string.tab_folders)
+                    NotesTab.GRAPH -> appString(R.string.graph_title)
                     NotesTab.TRASH -> appString(R.string.tab_trash)
                 },
                 showSettingsScreen = showSettingsScreen,
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { onShowSettingsScreen(true) },
                 onBackFromSettings = { onShowSettingsScreen(false) },
-                actions = {
-                    if (selectedTab != NotesTab.FOLDERS) {
-                        if (selectedTab == NotesTab.NOTES) {
-                            IconButton(onClick = { showGraphDialog = true }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.AccountTree,
-                                    contentDescription = appString(R.string.cd_graph_view),
-                                )
-                            }
-                        }
-                        IconButton(onClick = { onGridViewChange(!userPrefs.isGridView) }) {
-                            Icon(
-                                imageVector = if (userPrefs.isGridView) {
-                                    Icons.AutoMirrored.Outlined.ViewList
-                                } else {
-                                    Icons.Outlined.GridView
-                                },
-                                contentDescription = appString(
-                                    if (userPrefs.isGridView) R.string.cd_view_list else R.string.cd_view_grid,
-                                ),
-                            )
-                        }
-                        Box {
-                            IconButton(onClick = { showSortMenu = true }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.Sort,
-                                    contentDescription = appString(R.string.cd_sort),
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = showSortMenu,
-                                onDismissRequest = { showSortMenu = false },
-                            ) {
-                                NoteSortOrder.entries.forEach { order ->
-                                    DropdownMenuItem(
-                                        text = { Text(appString(order.labelRes())) },
-                                        trailingIcon = {
-                                            RadioButton(selected = userPrefs.sortOrder == order, onClick = null)
-                                        },
-                                        onClick = {
-                                            showSortMenu = false
-                                            onSortOrderChange(order)
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    }
+                onOpenGridSort = if (selectedTab == NotesTab.NOTES || selectedTab == NotesTab.TRASH) {
+                    { showGridSortDialog = true }
+                } else {
+                    null
                 },
             )
         },
@@ -581,10 +587,18 @@ fun NotesApp(
                     )
                 },
             )
+        } else if (selectedTab == NotesTab.GRAPH) {
+            ObsidianGraphTab(
+                notes = mergedNotes.filterNot { it.isTrashed },
+                onOpenNote = { note -> onOpenNote(note, EditorMode.TEXT) },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            )
         } else if (selectedTab == NotesTab.FOLDERS) {
             FoldersListScreen(
                 folders = filteredFolders,
-                notes = database.notes,
+                notes = mergedNotes,
                 allFilters = allFilters,
                 selectedFolderId = selectedFolderId,
                 selectedTag = selectedTag,
@@ -725,9 +739,9 @@ fun NotesApp(
                         subtitle = appString(subRes),
                         modifier = Modifier.weight(1f),
                     )
-                } else if (userPrefs.isGridView) {
+                } else if (gridSort.isGrid) {
                     LazyVerticalStaggeredGrid(
-                        columns = StaggeredGridCells.Fixed(2),
+                        columns = StaggeredGridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
                         contentPadding = KrillionTokens.ListPaddingWithDualFab,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalItemSpacing = 10.dp,
@@ -788,6 +802,22 @@ fun NotesApp(
                 )
             }
         }
+    }
+
+    if (showGridSortDialog) {
+        KrillionGridSortDialog(
+            config = gridSort,
+            sortOptions = NoteSortOrder.entries.map { order ->
+                KrillionSortOption(order.name, appString(order.labelRes()))
+            },
+            onApply = { next ->
+                gridSort = next
+                viewPrefsRepo.saveGridSort(next.isGrid, next.columns, next.sortFieldId, next.sortAscending)
+                onGridViewChange(next.isGrid)
+                runCatching { NoteSortOrder.valueOf(next.sortFieldId) }.getOrNull()?.let(onSortOrderChange)
+            },
+            onDismiss = { showGridSortDialog = false },
+        )
     }
 
     if (searchActive) {
@@ -1171,28 +1201,10 @@ private fun FoldersListScreen(
     val activeNotes = remember(notes) { notes.filterNot { it.isTrashed } }
 
     Column(modifier = modifier) {
-        FiltersTopBar(
-            isAllSelected = selectedTag == null && selectedFolderId == null,
-            pinnedOnly = false,
-            showPinnedChip = false,
-            selectedTag = selectedTag,
-            allFilters = allFilters,
-            activeFolder = null,
-            onSelectAll = { onSelectTag(null) },
-            onTogglePinned = {},
-            onSelectTag = onSelectTag,
-            onClearFolder = {},
-            onCreateFilter = onCreateFilter,
-            onCreateFilterDirect = onCreateFilterDirect,
-            onRenameFilterDirect = onRenameFilterDirect,
-            onDeleteFilterDirect = onDeleteFilterDirect,
-            onMoveFilterDirect = onMoveFilterDirect,
-            onManageFilters = onManageFilters,
-        )
-
+        // Removido filtro não padrão e padding excessivo na aba Books
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "shortcut_all") {
@@ -1931,4 +1943,183 @@ private fun NoteSortOrder.labelRes(): Int = when (this) {
     NoteSortOrder.UPDATED_DESC -> R.string.sort_updated
     NoteSortOrder.CREATED_DESC -> R.string.sort_created
     NoteSortOrder.TITLE_ASC -> R.string.sort_title
+}
+
+/**
+ * Aba dedicada de Knowledge Graph estilo Obsidian:
+ * - Pinch zoom in/out e pan no canvas
+ * - Nós arrastáveis mantendo todas as conexões atualizadas em tempo real
+ * - Toque em um nó abre popup com título, trecho e botão para abrir a nota
+ */
+@Composable
+private fun ObsidianGraphTab(
+    notes: List<NoteItem>,
+    onOpenNote: (NoteItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val graph = remember(notes) { NoteGraphEngine.buildGraph(notes) }
+    val nodePositions = remember(graph) {
+        mutableStateMapOf<String, Offset>().apply {
+            graph.nodes.forEach { n -> put(n.noteId, Offset(n.xNorm, n.yNorm)) }
+        }
+    }
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var panOffset by remember { mutableStateOf(Offset.Zero) }
+    var draggingNodeId by remember { mutableStateOf<String?>(null) }
+    var previewNote by remember { mutableStateOf<NoteItem?>(null) }
+
+    val edgeColor = MaterialTheme.colorScheme.outlineVariant
+    val nodeColor = MaterialTheme.colorScheme.primary
+    val hubColor = MaterialTheme.colorScheme.tertiary
+    val labelColor = MaterialTheme.colorScheme.onSurface
+
+    Box(modifier = modifier.fillMaxSize()) {
+        if (graph.nodes.isEmpty()) {
+            KrillionEmptyState(
+                icon = Icons.Outlined.AccountTree,
+                title = appString(R.string.graph_title),
+                subtitle = appString(R.string.graph_empty),
+                modifier = Modifier.align(Alignment.Center),
+            )
+        } else {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(graph) {
+                        detectTransformGestures { _, pan, z, _ ->
+                            if (draggingNodeId == null) {
+                                zoom = (zoom * z).coerceIn(0.4f, 3.0f)
+                                panOffset += pan
+                            }
+                        }
+                    }
+                    .pointerInput(graph, zoom, panOffset) {
+                        detectDragGestures(
+                            onDragStart = { start ->
+                                val w = size.width.toFloat().coerceAtLeast(1f)
+                                val h = size.height.toFloat().coerceAtLeast(1f)
+                                val hit = graph.nodes.minByOrNull { n ->
+                                    val p = nodePositions[n.noteId] ?: Offset(n.xNorm, n.yNorm)
+                                    val sx = (p.x * w - w / 2f) * zoom + w / 2f + panOffset.x
+                                    val sy = (p.y * h - h / 2f) * zoom + h / 2f + panOffset.y
+                                    (start.x - sx) * (start.x - sx) + (start.y - sy) * (start.y - sy)
+                                }
+                                if (hit != null) {
+                                    val p = nodePositions[hit.noteId] ?: Offset(hit.xNorm, hit.yNorm)
+                                    val sx = (p.x * w - w / 2f) * zoom + w / 2f + panOffset.x
+                                    val sy = (p.y * h - h / 2f) * zoom + h / 2f + panOffset.y
+                                    val dSq = (start.x - sx) * (start.x - sx) + (start.y - sy) * (start.y - sy)
+                                    if (dSq <= 54f * 54f) draggingNodeId = hit.noteId
+                                }
+                            },
+                            onDragEnd = { draggingNodeId = null },
+                            onDragCancel = { draggingNodeId = null },
+                        ) { change, drag ->
+                            val activeId = draggingNodeId ?: return@detectDragGestures
+                            change.consume()
+                            val w = size.width.toFloat().coerceAtLeast(1f)
+                            val h = size.height.toFloat().coerceAtLeast(1f)
+                            val cur = nodePositions[activeId] ?: Offset(0.5f, 0.5f)
+                            nodePositions[activeId] = Offset(
+                                x = (cur.x + drag.x / (w * zoom)).coerceIn(0.05f, 0.95f),
+                                y = (cur.y + drag.y / (h * zoom)).coerceIn(0.05f, 0.95f),
+                            )
+                        }
+                    }
+                    .pointerInput(graph, zoom, panOffset) {
+                        detectTapGestures { tap ->
+                            val w = size.width.toFloat().coerceAtLeast(1f)
+                            val h = size.height.toFloat().coerceAtLeast(1f)
+                            val hit = graph.nodes.minByOrNull { n ->
+                                val p = nodePositions[n.noteId] ?: Offset(n.xNorm, n.yNorm)
+                                val sx = (p.x * w - w / 2f) * zoom + w / 2f + panOffset.x
+                                val sy = (p.y * h - h / 2f) * zoom + h / 2f + panOffset.y
+                                (tap.x - sx) * (tap.x - sx) + (tap.y - sy) * (tap.y - sy)
+                            }
+                            if (hit != null) {
+                                val p = nodePositions[hit.noteId] ?: Offset(hit.xNorm, hit.yNorm)
+                                val sx = (p.x * w - w / 2f) * zoom + w / 2f + panOffset.x
+                                val sy = (p.y * h - h / 2f) * zoom + h / 2f + panOffset.y
+                                val dSq = (tap.x - sx) * (tap.x - sx) + (tap.y - sy) * (tap.y - sy)
+                                if (dSq <= 54f * 54f) {
+                                    previewNote = notes.firstOrNull { it.id == hit.noteId }
+                                }
+                            }
+                        }
+                    },
+            ) {
+                val w = size.width
+                val h = size.height
+                fun toScreen(n: com.krillion.notes.model.GraphNode): Offset {
+                    val p = nodePositions[n.noteId] ?: Offset(n.xNorm, n.yNorm)
+                    return Offset(
+                        x = (p.x * w - w / 2f) * zoom + w / 2f + panOffset.x,
+                        y = (p.y * h - h / 2f) * zoom + h / 2f + panOffset.y,
+                    )
+                }
+                graph.edges.forEach { edge ->
+                    val a = toScreen(graph.nodes[edge.fromIndex])
+                    val b = toScreen(graph.nodes[edge.toIndex])
+                    drawLine(color = edgeColor, start = a, end = b, strokeWidth = 2.5f)
+                }
+                graph.nodes.forEach { node ->
+                    val center = toScreen(node)
+                    val r = ((12f + node.degree * 4f).coerceAtMost(28f)) * zoom.coerceIn(0.6f, 1.5f)
+                    drawCircle(
+                        color = if (node.degree > 0) hubColor else nodeColor,
+                        radius = r,
+                        center = center,
+                    )
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.9f),
+                modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+            ) {
+                Text(
+                    text = "${graph.nodes.size} notes • ${graph.edges.size} links • ${String.format(java.util.Locale.US, "%.1fx", zoom)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = labelColor,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+
+            TextButton(
+                onClick = {
+                    zoom = 1f
+                    panOffset = Offset.Zero
+                    graph.nodes.forEach { n -> nodePositions[n.noteId] = Offset(n.xNorm, n.yNorm) }
+                },
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+            ) {
+                Text("Reset")
+            }
+        }
+    }
+
+    previewNote?.let { note ->
+        AlertDialog(
+            onDismissRequest = { previewNote = null },
+            title = { Text(note.title.ifBlank { appString(R.string.note_untitled) }, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    text = note.content.trim().take(180).ifBlank { "(Empty note)" },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            confirmButton = {
+                Button(onClick = { previewNote = null; onOpenNote(note) }) {
+                    Text("Open Note")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { previewNote = null }) {
+                    Text(appString(R.string.cd_close))
+                }
+            },
+        )
+    }
 }

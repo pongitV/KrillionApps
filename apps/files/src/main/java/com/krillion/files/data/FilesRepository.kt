@@ -42,8 +42,14 @@ data class StorageOverview(
  */
 class FilesRepository(context: Context) {
     private val appContext = context.applicationContext
-    val workspaceDir: File = File(appContext.filesDir, "workspace").apply { mkdirs() }
-    val receivedDir: File = File(workspaceDir, "Received").apply { mkdirs() }
+    // Abre diretamente na raiz do armazenamento interno do aparelho (/storage/emulated/0)
+    val workspaceDir: File = Environment.getExternalStorageDirectory()
+        .takeIf { it.exists() }
+        ?: File(appContext.filesDir, "workspace").apply { mkdirs() }
+    val receivedDir: File = File(
+        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+        "KrillionFiles",
+    ).apply { runCatching { mkdirs() } }
     private val bookmarksFile = File(appContext.filesDir, "krillion_files_db.json")
     private val mutex = Mutex()
 

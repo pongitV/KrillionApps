@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">App Freezer</string>
 
-    <string name="tab_apps">Apps</string>
-    <string name="tab_groups">Groups</string>
+    <string name="tab_apps">Unfrozen</string>
+    <string name="tab_groups">Frozen</string>
     <string name="tab_automation">Policy</string>
 
     <string name="cd_refresh">Refresh app list</string>

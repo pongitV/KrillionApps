@@ -4,7 +4,7 @@
 
     <!-- TopBar, Tabs & Actions -->
     <string name="tab_notes">Notas</string>
-    <string name="tab_folders">Pastas</string>
+    <string name="tab_folders">Livros</string>
     <string name="tab_trash">Lixeira</string>
     <string name="cd_search">Pesquisar</string>
     <string name="cd_view_grid">Visualização em grade</string>
@@ -29,11 +29,11 @@
     <string name="filter_all">Todas</string>
     <string name="filter_pinned">Fixadas</string>
     <string name="filter_trash">Lixeira</string>
-    <string name="filter_new_folder">Nova pasta</string>
-    <string name="folders_my_folders">Minhas pastas</string>
-    <string name="folders_note_count">%1$d nota(s)</string>
-    <string name="folders_empty_title">Nenhuma pasta ainda</string>
-    <string name="folders_empty_sub">Toque em + Nova pasta para organizar suas notas.</string>
+    <string name="filter_new_folder">Novo livro</string>
+    <string name="folders_my_folders">Meus livros</string>
+    <string name="folders_note_count">%1$d capítulo(s)</string>
+    <string name="folders_empty_title">Nenhum livro ainda</string>
+    <string name="folders_empty_sub">Toque em + Novo livro para organizar capítulos em pastas Markdown reais.</string>
     <string name="cd_edit_folder">Editar pasta</string>
     <string name="cd_delete_folder">Excluir pasta</string>
     <string name="cd_folder_filters">Atribuir filtros</string>

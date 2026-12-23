@@ -2,6 +2,7 @@ package com.krillion.launcher
 
 import com.krillion.launcher.model.DrawerSortMode
 import com.krillion.launcher.model.GestureAction
+import com.krillion.launcher.model.HomeItemKind
 import com.krillion.launcher.model.HomeLayoutMode
 import com.krillion.launcher.model.IconShapeMode
 import com.krillion.launcher.model.LauncherAppItem
@@ -9,6 +10,7 @@ import com.krillion.launcher.model.LauncherCategoryEngine
 import com.krillion.launcher.model.LauncherDatabase
 import com.krillion.launcher.model.LauncherFolder
 import com.krillion.launcher.model.LauncherGestureConfig
+import com.krillion.launcher.model.LauncherHomePlacement
 import com.krillion.launcher.model.LauncherJsonCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -68,11 +70,27 @@ class LauncherEngineTest {
             gridColumns = 5,
             iconSizeDp = 48,
             dockSlots = 4,
+            pageCount = 3,
+            showClockWidget = false,
+            showDock = true,
+            showDockBackground = false,
             showHomeLabels = false,
             showDrawerLabels = true,
             lockDesktop = true,
             homePackages = listOf("com.krillion.music"),
             dockPackages = listOf("com.krillion.phone"),
+            freeformPlacements = listOf(
+                LauncherHomePlacement(
+                    id = "p1",
+                    kind = HomeItemKind.APP,
+                    page = 1,
+                    packageName = "com.krillion.music",
+                    xFraction = 0.33f,
+                    yFraction = 0.44f,
+                    widthFraction = 0.22f,
+                    heightFraction = 0.12f,
+                ),
+            ),
             folders = listOf(LauncherFolder("f1", "Media", listOf("com.krillion.video"))),
             hiddenPackages = listOf("pkg.hidden"),
             customLabels = mapOf("com.krillion.music" to "Audio"),
@@ -92,5 +110,10 @@ class LauncherEngineTest {
         assertEquals("Media", decoded.folders.first().name)
         assertEquals("Audio", decoded.customLabels["com.krillion.music"])
         assertEquals(7, decoded.usageCounts["com.krillion.music"])
+        assertEquals(3, decoded.pageCount)
+        assertEquals(false, decoded.showClockWidget)
+        assertEquals(false, decoded.showDockBackground)
+        assertEquals(1, decoded.freeformPlacements.size)
+        assertEquals(0.33f, decoded.freeformPlacements.first().xFraction, 0.001f)
     }
 }

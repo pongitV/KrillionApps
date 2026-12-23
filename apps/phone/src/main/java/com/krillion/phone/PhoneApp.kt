@@ -1,6 +1,11 @@
 package com.krillion.phone
 
 import android.Manifest
+import android.app.role.RoleManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -10,6 +15,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,6 +27,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,20 +39,26 @@ import androidx.compose.material.icons.automirrored.outlined.CallMissed
 import androidx.compose.material.icons.automirrored.outlined.CallReceived
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Dialpad
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.Dialpad
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -71,18 +86,33 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.krillion.core.common.KrillionFilterItem
+import com.krillion.core.common.KrillionFilterMutations
+import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionBackupSection
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
+import com.krillion.core.designsystem.components.KrillionDefaultAppConfig
+import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
+import com.krillion.core.designsystem.components.KrillionEmptyState
+import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionGridSortConfig
+import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionPermissionCard
+import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionSortOption
+import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.phone.data.PhoneRepository
 import com.krillion.phone.data.PhoneSystemBridge
+import com.krillion.phone.data.RichContactEntry
 import com.krillion.phone.data.SimSlotInfo
 import com.krillion.phone.model.BlockRuleKind
 import com.krillion.phone.model.CallBlockerEngine
@@ -106,8 +136,8 @@ enum class PhoneTab(
 ) {
     KEYPAD(R.string.tab_keypad, Icons.Rounded.Dialpad, Icons.Outlined.Dialpad),
     RECENTS(R.string.tab_recents, Icons.Rounded.History, Icons.Outlined.History),
+    CONTACTS(R.string.tab_contacts, Icons.Rounded.Contacts, Icons.Outlined.Contacts),
     BLOCKER(R.string.tab_blocker, Icons.Rounded.Block, Icons.Outlined.Block),
-    SPEED_DIAL(R.string.tab_speed_dial, Icons.Rounded.Speed, Icons.Outlined.Speed),
 }
 
 /**
@@ -119,6 +149,7 @@ fun PhoneApp(
     database: PhoneDatabase,
     callLogs: List<CallLogEntry>,
     contacts: List<DialContactEntry>,
+    richContacts: List<RichContactEntry>,
     sims: List<SimSlotInfo>,
     hasPermissions: Boolean,
     hasCallPermission: Boolean,
@@ -134,11 +165,24 @@ fun PhoneApp(
     onShowSettingsScreen: (Boolean) -> Unit,
     onRefresh: () -> Unit,
     repository: PhoneRepository,
+    viewPrefsRepo: KrillionViewPrefsRepository,
 ) {
     val context = LocalContext.current
     val appResources = LocalAppResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val initialPrefs = remember { viewPrefsRepo.load() }
+    var gridSort by remember {
+        mutableStateOf(
+            KrillionGridSortConfig(
+                isGrid = initialPrefs.isGrid,
+                columns = initialPrefs.gridColumns,
+                sortFieldId = initialPrefs.sortField.ifBlank { "name" },
+                sortAscending = initialPrefs.sortAscending,
+            ),
+        )
+    }
+    var showGridSortDialog by remember { mutableStateOf(false) }
 
     fun showMessage(msg: String) {
         scope.launch {
@@ -218,9 +262,14 @@ fun PhoneApp(
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { onShowSettingsScreen(true) },
                 onBackFromSettings = { onShowSettingsScreen(false) },
+                onOpenGridSort = if (selectedTab == PhoneTab.CONTACTS || selectedTab == PhoneTab.RECENTS) {
+                    { showGridSortDialog = true }
+                } else {
+                    null
+                },
                 actions = {
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh))
+                    IconButton(onClick = onRefresh, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh), modifier = Modifier.size(22.dp))
                     }
                 },
             )
@@ -251,6 +300,11 @@ fun PhoneApp(
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
+                defaultAppConfig = KrillionDefaultAppConfig(
+                    title = appString(R.string.default_app_phone_title),
+                    subtitle = appString(R.string.default_app_phone_sub),
+                    roleName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) RoleManager.ROLE_DIALER else null,
+                ),
                 extraSections = {
                     KrillionBackupSection(
                         onExportClick = { exportBackup.launch("krillion-phone-backup.json") },
@@ -307,6 +361,17 @@ fun PhoneApp(
                     modifier = contentModifier,
                 )
 
+                PhoneTab.CONTACTS -> ContactsMergedScreen(
+                    richContacts = richContacts,
+                    hasPermissions = hasPermissions,
+                    onRequestPerms = ::requestAllPhonePerms,
+                    gridSort = gridSort,
+                    viewPrefsRepo = viewPrefsRepo,
+                    onCallNumber = { num -> PhoneSystemBridge.placeCall(context, num, hasCallPermission, selectedSimSlot) },
+                    onMessage = ::showMessage,
+                    modifier = contentModifier,
+                )
+
                 PhoneTab.BLOCKER -> BlockerScreen(
                     database = database,
                     onSetBlockUnknown = repository::setBlockUnknown,
@@ -315,15 +380,23 @@ fun PhoneApp(
                     onDeleteRule = repository::deleteBlockRule,
                     modifier = contentModifier,
                 )
-
-                PhoneTab.SPEED_DIAL -> SpeedDialScreen(
-                    database = database,
-                    onSaveSlot = repository::setSpeedDial,
-                    onDialSlot = { num -> PhoneSystemBridge.placeCall(context, num, hasCallPermission, selectedSimSlot) },
-                    modifier = contentModifier,
-                )
             }
         }
+    }
+
+    if (showGridSortDialog) {
+        KrillionGridSortDialog(
+            config = gridSort,
+            sortOptions = listOf(
+                KrillionSortOption("name", "Name"),
+                KrillionSortOption("date", "Recent"),
+            ),
+            onApply = { next ->
+                gridSort = next
+                viewPrefsRepo.saveGridSort(next.isGrid, next.columns, next.sortFieldId, next.sortAscending)
+            },
+            onDismiss = { showGridSortDialog = false },
+        )
     }
 }
 
@@ -340,6 +413,7 @@ private fun KeypadScreen(
     onPlaceCall: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val t9Matches = remember(dialInput, contacts) { T9DialerEngine.matchContacts(dialInput, contacts) }
     val keys = remember {
         listOf(
@@ -408,7 +482,7 @@ private fun KeypadScreen(
                             .weight(1f)
                             .combinedClickable(
                                 onClick = {
-                                    PhoneSystemBridge.playDtmfKey(digit)
+                                    PhoneSystemBridge.playDtmfKey(context, digit)
                                     onDialInputChange(dialInput + digit)
                                 },
                                 onLongClick = {
@@ -541,110 +615,447 @@ private fun BlockerScreen(
     var label by remember { mutableStateOf("") }
     var kind by remember { mutableStateOf(BlockRuleKind.WILDCARD) }
     var testInput by remember { mutableStateOf("") }
+    var pendingDeleteId by remember { mutableStateOf<Pair<String, String>?>(null) }
     val testMatch = remember(testInput, database.blockRules, database.blockUnknownNumbers) {
         if (testInput.isBlank()) null else CallBlockerEngine.findMatchingRule(testInput, database.blockRules, database.blockUnknownNumbers)
     }
 
-    LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(appString(R.string.block_unknown_label), modifier = Modifier.weight(1f))
-                Switch(checked = database.blockUnknownNumbers, onCheckedChange = onSetBlockUnknown)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(appString(R.string.block_unknown_label), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(end = 12.dp))
+                    Switch(checked = database.blockUnknownNumbers, onCheckedChange = onSetBlockUnknown)
+                }
             }
         }
         item {
-            OutlinedTextField(value = pattern, onValueChange = { pattern = it }, label = { Text(appString(R.string.hint_block_pattern)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(6.dp))
-            OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text(appString(R.string.hint_block_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BlockRuleKind.entries.forEach { k ->
-                    FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(k.name) })
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Button(enabled = pattern.isNotBlank(), onClick = { onAddRule(pattern, kind, label); pattern = ""; label = "" }) {
-                    Text(appString(R.string.btn_add_rule))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(appString(R.string.btn_add_rule), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+                    OutlinedTextField(
+                        value = pattern,
+                        onValueChange = { pattern = it },
+                        label = { Text(appString(R.string.hint_block_pattern)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = label,
+                        onValueChange = { label = it },
+                        label = { Text(appString(R.string.hint_block_label)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    KrillionDropdownSelector(
+                        items = BlockRuleKind.entries,
+                        selectedItem = kind,
+                        itemLabel = { it.name },
+                        onSelect = { kind = it },
+                        prefixLabel = appString(R.string.label_rule_kind),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Button(
+                        enabled = pattern.isNotBlank(),
+                        onClick = {
+                            onAddRule(pattern, kind, label.ifBlank { pattern })
+                            pattern = ""
+                            label = ""
+                        },
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                    ) {
+                        Text(appString(R.string.btn_add_rule))
+                    }
                 }
             }
         }
         item {
-            OutlinedTextField(value = testInput, onValueChange = { testInput = it }, label = { Text(appString(R.string.hint_test_number)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            if (testInput.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = if (testMatch != null) appResources.getString(R.string.test_blocked_by, testMatch.label) else appString(R.string.test_allowed),
-                    color = if (testMatch != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = testInput,
+                        onValueChange = { testInput = it },
+                        label = { Text(appString(R.string.hint_test_number)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (testInput.isNotBlank()) {
+                        Text(
+                            text = if (testMatch != null) appResources.getString(R.string.test_blocked_by, testMatch.label) else appString(R.string.test_allowed),
+                            color = if (testMatch != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
             }
         }
         items(items = database.blockRules, key = { it.id }) { rule ->
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-                Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(rule.label, fontWeight = FontWeight.SemiBold)
-                        Text("${rule.kind.name}: ${rule.pattern}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Switch(checked = rule.enabled, onCheckedChange = { onToggleRule(rule.id) })
-                    IconButton(onClick = { onDeleteRule(rule.id) }) { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SpeedDialScreen(
-    database: PhoneDatabase,
-    onSaveSlot: (Int, String, String) -> Unit,
-    onDialSlot: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val appResources = LocalAppResources.current
-    var editingDigit by remember { mutableStateOf<Int?>(null) }
-
-    LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(items = (1..9).toList()) { digit ->
-            val slot = database.speedDials.firstOrNull { it.digit == digit }
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth().clickable {
-                    if (slot != null) onDialSlot(slot.number) else editingDigit = digit
-                },
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(digit.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(36.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(slot?.label ?: appResources.getString(R.string.speed_dial_slot, digit), fontWeight = FontWeight.SemiBold)
-                        Text(slot?.number ?: appString(R.string.speed_dial_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(rule.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${rule.kind.name}: ${rule.pattern}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    TextButton(onClick = { editingDigit = digit }) { Text(appString(DesignR.string.krillion_filter_edit)) }
+                    Switch(checked = rule.enabled, onCheckedChange = { onToggleRule(rule.id) })
+                    IconButton(onClick = { pendingDeleteId = rule.id to rule.label }) {
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         }
     }
 
-    editingDigit?.let { digit ->
-        val existing = database.speedDials.firstOrNull { it.digit == digit }
-        var label by remember(digit) { mutableStateOf(existing?.label.orEmpty()) }
-        var number by remember(digit) { mutableStateOf(existing?.number.orEmpty()) }
+    pendingDeleteId?.let { (id, ruleLabel) ->
+        KrillionConfirmDialog(
+            title = appString(R.string.confirm_delete_rule_title),
+            message = appResources.getString(R.string.confirm_delete_rule_msg, ruleLabel),
+            onConfirm = {
+                onDeleteRule(id)
+                pendingDeleteId = null
+            },
+            onDismiss = { pendingDeleteId = null },
+        )
+    }
+}
+
+@Composable
+private fun ContactsMergedScreen(
+    richContacts: List<RichContactEntry>,
+    hasPermissions: Boolean,
+    onRequestPerms: () -> Unit,
+    gridSort: KrillionGridSortConfig,
+    viewPrefsRepo: KrillionViewPrefsRepository,
+    onCallNumber: (String) -> Unit,
+    onMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val appResources = LocalAppResources.current
+    var searchQuery by remember { mutableStateOf("") }
+    var showSearchDialog by remember { mutableStateOf(false) }
+    var selectedFilterId by remember { mutableStateOf<String?>(null) }
+    var filters by remember {
+        mutableStateOf(
+            listOf(
+                KrillionFilterItem("pinned", "Pinned", "state:pinned"),
+                KrillionFilterItem("has_notes", "With Notes", "state:notes"),
+                KrillionFilterItem("has_email", "With Email", "state:email"),
+            ),
+        )
+    }
+    var pinnedIds by remember {
+        mutableStateOf(
+            viewPrefsRepo.getString("pinned_contacts", "")
+                .split(',')
+                .filter { it.isNotBlank() }
+                .toSet(),
+        )
+    }
+    var detailContact by remember { mutableStateOf<RichContactEntry?>(null) }
+
+    fun togglePin(contactId: String) {
+        pinnedIds = if (contactId in pinnedIds) pinnedIds - contactId else pinnedIds + contactId
+        viewPrefsRepo.putString("pinned_contacts", pinnedIds.joinToString(","))
+    }
+
+    val filtered = remember(richContacts, searchQuery, selectedFilterId, pinnedIds, gridSort) {
+        val q = searchQuery.trim().lowercase()
+        val list = richContacts.filter { c ->
+            val okSearch = q.isEmpty() ||
+                c.displayName.lowercase().contains(q) ||
+                c.phones.any { it.first.contains(q) }
+            val note = viewPrefsRepo.getString("note_${c.contactId}", "")
+            val okFilter = when (selectedFilterId) {
+                "pinned" -> c.contactId in pinnedIds
+                "has_notes" -> note.isNotBlank()
+                "has_email" -> c.emails.isNotEmpty()
+                else -> true
+            }
+            okSearch && okFilter
+        }
+        val sorted = list.sortedBy { it.displayName.lowercase() }
+        if (gridSort.sortAscending) sorted else sorted.reversed()
+    }
+    val pinnedList = filtered.filter { it.contactId in pinnedIds }
+    val regularList = filtered.filter { it.contactId !in pinnedIds }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (!hasPermissions) {
+                KrillionPermissionCard(
+                    title = appString(R.string.perm_title),
+                    subtitle = appString(R.string.perm_sub),
+                    buttonLabel = appString(R.string.btn_grant_perm),
+                    onRequestPermission = onRequestPerms,
+                )
+            }
+            KrillionEditableFilterBar(
+                filters = filters,
+                selectedFilterId = selectedFilterId,
+                onSelectFilter = { selectedFilterId = it },
+                onCreateFilter = { l, r -> filters = KrillionFilterMutations.addFilter(filters, l, r) },
+                onUpdateFilter = { id, l, r -> filters = KrillionFilterMutations.updateFilter(filters, id, l, r) },
+                onDeleteFilter = { id -> filters = KrillionFilterMutations.deleteFilter(filters, id) },
+                onMoveFilter = { id, d -> filters = KrillionFilterMutations.moveFilter(filters, id, d) },
+                showRuleField = true,
+            )
+            KrillionActiveSearchChip(query = searchQuery, onOpenSearch = { showSearchDialog = true }, onClear = { searchQuery = "" })
+
+            if (filtered.isEmpty()) {
+                KrillionEmptyState(
+                    icon = Icons.Outlined.Contacts,
+                    title = appString(R.string.empty_contacts),
+                    subtitle = appString(R.string.perm_sub),
+                )
+            } else if (gridSort.isGrid) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 5)),
+                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(items = pinnedList + regularList, key = { it.contactId }) { c ->
+                        val isPinned = c.contactId in pinnedIds
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, if (isPinned) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth().clickable { c.phones.firstOrNull()?.first?.let(onCallNumber) },
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(c.displayName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                    IconButton(onClick = { detailContact = c }, modifier = Modifier.size(28.dp)) {
+                                        Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                                Text(c.phones.firstOrNull()?.first.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (pinnedList.isNotEmpty()) {
+                        item { KrillionSectionHeader(title = appString(R.string.section_pinned_contacts)) }
+                        items(items = pinnedList, key = { "pin_${it.contactId}" }) { c ->
+                            ContactRowItem(
+                                contact = c,
+                                isPinned = true,
+                                onCall = { c.phones.firstOrNull()?.first?.let(onCallNumber) },
+                                onTogglePin = { togglePin(c.contactId) },
+                                onOpenInfo = { detailContact = c },
+                            )
+                        }
+                    }
+                    if (regularList.isNotEmpty()) {
+                        item { KrillionSectionHeader(title = appString(R.string.section_all_contacts)) }
+                        items(items = regularList, key = { it.contactId }) { c ->
+                            ContactRowItem(
+                                contact = c,
+                                isPinned = false,
+                                onCall = { c.phones.firstOrNull()?.first?.let(onCallNumber) },
+                                onTogglePin = { togglePin(c.contactId) },
+                                onOpenInfo = { detailContact = c },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        KrillionFloatingSearchFab(
+            hasActiveQuery = searchQuery.isNotBlank(),
+            onClick = { showSearchDialog = true },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
+    }
+
+    if (showSearchDialog) {
+        KrillionSearchDialog(
+            query = searchQuery,
+            onQueryChange = { searchQuery = it },
+            placeholder = appString(R.string.tab_contacts),
+            onDismiss = { showSearchDialog = false },
+        )
+    }
+
+    detailContact?.let { contact ->
+        val isPinned = contact.contactId in pinnedIds
+        var noteText by remember(contact.contactId) {
+            mutableStateOf(viewPrefsRepo.getString("note_${contact.contactId}", ""))
+        }
         AlertDialog(
-            onDismissRequest = { editingDigit = null },
-            title = { Text(appResources.getString(R.string.dialog_speed_dial_title, digit)) },
+            onDismissRequest = { detailContact = null },
+            title = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(contact.displayName, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    IconButton(onClick = { togglePin(contact.contactId) }) {
+                        Icon(
+                            if (isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+                            contentDescription = appString(if (isPinned) R.string.btn_unpin else R.string.btn_pin),
+                            tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text(appString(R.string.hint_contact_label)) }, singleLine = true)
-                    OutlinedTextField(value = number, onValueChange = { number = it }, label = { Text(appString(R.string.hint_phone_number)) }, singleLine = true)
+                    contact.phones.forEach { (num, typeLabel) ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(num, fontWeight = FontWeight.Medium)
+                                    Text(typeLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                IconButton(onClick = { onCallNumber(num) }, modifier = Modifier.size(34.dp)) {
+                                    Icon(Icons.Outlined.Call, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                }
+                                IconButton(onClick = { PhoneSystemBridge.openSmsForNumber(context, num) }, modifier = Modifier.size(34.dp)) {
+                                    Icon(Icons.Outlined.Sms, contentDescription = appString(R.string.btn_sms), modifier = Modifier.size(18.dp))
+                                }
+                                IconButton(
+                                    onClick = {
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        cm?.setPrimaryClip(ClipData.newPlainText(contact.displayName, num))
+                                    },
+                                    modifier = Modifier.size(34.dp),
+                                ) {
+                                    Icon(Icons.Outlined.ContentCopy, contentDescription = appString(R.string.btn_copy), modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                    if (contact.emails.isNotEmpty()) {
+                        HorizontalDivider()
+                        contact.emails.forEach { mail ->
+                            Text(mail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    HorizontalDivider()
+                    OutlinedTextField(
+                        value = noteText,
+                        onValueChange = { noteText = it },
+                        label = { Text(appString(R.string.contact_notes_label)) },
+                        minLines = 3,
+                        maxLines = 6,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { onSaveSlot(digit, label, number); editingDigit = null }) {
-                    Text(appString(DesignR.string.krillion_btn_save))
+                Button(
+                    onClick = {
+                        viewPrefsRepo.putString("note_${contact.contactId}", noteText)
+                        PhoneSystemBridge.writeContactNoteToNotesVault(
+                            context = context,
+                            contactName = contact.displayName,
+                            phones = contact.phones,
+                            emails = contact.emails,
+                            noteBody = noteText,
+                        )
+                        onMessage(appResources.getString(R.string.msg_contact_note_saved))
+                        detailContact = null
+                    },
+                ) {
+                    Text(appString(R.string.btn_save_note))
                 }
             },
-            dismissButton = { TextButton(onClick = { editingDigit = null }) { Text(appString(DesignR.string.krillion_btn_cancel)) } },
+            dismissButton = {
+                TextButton(onClick = { detailContact = null }) {
+                    Text(appString(DesignR.string.krillion_btn_close))
+                }
+            },
         )
+    }
+}
+
+@Composable
+private fun ContactRowItem(
+    contact: RichContactEntry,
+    isPinned: Boolean,
+    onCall: () -> Unit,
+    onTogglePin: () -> Unit,
+    onOpenInfo: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, if (isPinned) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onCall),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onTogglePin, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    if (isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+                    contentDescription = null,
+                    tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(contact.displayName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val primaryPhone = contact.phones.firstOrNull()?.first.orEmpty()
+                val extraCount = (contact.phones.size - 1).coerceAtLeast(0)
+                Text(
+                    text = if (extraCount > 0) "$primaryPhone (+$extraCount)" else primaryPhone,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onOpenInfo) {
+                Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
+        }
     }
 }

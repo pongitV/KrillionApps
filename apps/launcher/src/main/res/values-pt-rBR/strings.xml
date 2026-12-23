@@ -9,6 +9,7 @@
     <string name="empty_home_sub">Deslize para cima ou abra Apps e segure um ícone para fixar.</string>
     <string name="empty_apps">Nenhum app encontrado</string>
 
+    <string name="layout_freeform">Livre (Milimétrico)</string>
     <string name="layout_grid">Grade Clássica (Nova)</string>
     <string name="layout_smart">Zona do Polegar (Smart)</string>
     <string name="layout_minimal">Lista Minimalista</string>
@@ -59,4 +60,23 @@
     <string name="msg_backup_restored">Backup de layout restaurado</string>
     <string name="msg_backup_invalid">Não foi possível ler o backup de layout</string>
     <string name="pref_privacy_sub">Offline • Zero permissões de rede</string>
+    <string name="prompt_default_launcher">Definir Krillion como tela inicial padrão</string>
+    <string name="btn_set_default_short">Definir</string>
+    <string name="home_edit_title">Editar Tela Inicial</string>
+    <string name="btn_add_widget">Adicionar Widget Android</string>
+    <string name="btn_hide_clock">Remover widget de relógio</string>
+    <string name="btn_show_clock">Mostrar widget de relógio</string>
+    <string name="btn_add_page">Adicionar página</string>
+    <string name="btn_remove_page">Remover página</string>
+    <string name="btn_lock_layout">Travar layout</string>
+    <string name="btn_unlock_layout">Destravar layout</string>
+    <string name="btn_customize_dock">Personalizar Dock</string>
+    <string name="msg_layout_locked">Layout travado. Destrave nas Configurações ou menu da tela inicial.</string>
+    <string name="edit_item_title">Editar Item da Tela</string>
+    <string name="label_width_pct">Largura</string>
+    <string name="label_height_pct">Altura</string>
+    <string name="label_page_count">Páginas iniciais</string>
+    <string name="toggle_show_clock">Mostrar widget de relógio</string>
+    <string name="toggle_show_dock">Mostrar Dock</string>
+    <string name="toggle_dock_bg">Fundo translúcido do Dock</string>
 </resources>

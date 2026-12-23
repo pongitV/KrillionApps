@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.outlined.DashboardCustomize
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
@@ -42,7 +44,15 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.input.pointer.pointerInput
+import com.krillion.core.designsystem.components.KrillionDropdownSelector
+import com.krillion.weather.data.OfficialWeatherAlert
+import com.krillion.weather.data.WeatherRiskClient
+import com.krillion.weather.ui.AnimatedWeatherIcon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -124,6 +134,7 @@ enum class WeatherTab(
     val unselectedIcon: ImageVector,
 ) {
     FORECAST(R.string.tab_forecast, Icons.Rounded.CloudQueue, Icons.Outlined.CloudQueue),
+    RISK_MAP(R.string.tab_risk_map, Icons.Rounded.Map, Icons.Outlined.Map),
     LOCATIONS(R.string.tab_locations, Icons.Rounded.LocationOn, Icons.Outlined.LocationOn),
     LAYOUT(R.string.tab_layout, Icons.Rounded.DashboardCustomize, Icons.Outlined.DashboardCustomize),
 }
@@ -330,6 +341,11 @@ fun WeatherApp(
                     modifier = contentModifier,
                 )
 
+                WeatherTab.RISK_MAP -> WeatherRiskMapScreen(
+                    location = activeLocation,
+                    modifier = contentModifier,
+                )
+
                 WeatherTab.LOCATIONS -> LocationsScreen(
                     database = database,
                     selectedFilterId = selectedFilterId,
@@ -516,8 +532,14 @@ private fun HeroForecastCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                AnimatedWeatherIcon(
+                    weatherCode = snap.weatherCode,
+                    isDay = snap.isDay,
+                    size = 72.dp,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = WeatherAstronomyEngine.formatTemp(snap.currentTempC, units),
                     style = MaterialTheme.typography.displayMedium,
@@ -897,6 +919,174 @@ private fun LocationsScreen(
 }
 
 @Composable
+private fun WeatherRiskMapScreen(
+    location: WeatherLocation,
+    modifier: Modifier = Modifier,
+) {
+    var alerts by remember(location.id) { mutableStateOf<List<OfficialWeatherAlert>>(emptyList()) }
+    var loading by remember(location.id) { mutableStateOf(true) }
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    var selectedAlert by remember { mutableStateOf<OfficialWeatherAlert?>(null) }
+
+    LaunchedEffect(location.id, location.latitude, location.longitude) {
+        loading = true
+        alerts = WeatherRiskClient.fetchInmetAlerts(location.latitude, location.longitude)
+        loading = false
+    }
+
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    val bgColor = MaterialTheme.colorScheme.surfaceContainerLow
+
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = bgColor,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth().height(320.dp),
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(Unit) {
+                                detectTransformGestures { _, panChange, z, _ ->
+                                    zoom = (zoom * z).coerceIn(0.6f, 4f)
+                                    pan += panChange
+                                }
+                            },
+                    ) {
+                        val w = size.width
+                        val h = size.height
+                        val step = 48f * zoom
+                        var x = (pan.x % step + step) % step
+                        while (x < w) {
+                            drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
+                            x += step
+                        }
+                        var y = (pan.y % step + step) % step
+                        while (y < h) {
+                            drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
+                            y += step
+                        }
+
+                        fun project(lat: Double, lon: Double): Offset {
+                            val dLon = (lon - location.longitude).toFloat()
+                            val dLat = (lat - location.latitude).toFloat()
+                            val scale = 28f * zoom
+                            return Offset(w / 2f + dLon * scale + pan.x, h / 2f - dLat * scale + pan.y)
+                        }
+
+                        alerts.forEach { alert ->
+                            val color = when {
+                                alert.severity.contains("Grande", true) -> Color(0xFFD32F2F)
+                                alert.severity.contains("Perigo", true) && !alert.severity.contains("Potencial", true) -> Color(0xFFF57C00)
+                                else -> Color(0xFFFBC02D)
+                            }
+                            if (alert.polygon.size >= 3) {
+                                val path = Path().apply {
+                                    alert.polygon.forEachIndexed { idx, (lat, lon) ->
+                                        val pt = project(lat, lon)
+                                        if (idx == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
+                                    }
+                                    close()
+                                }
+                                drawPath(path, color = color.copy(alpha = 0.28f))
+                                drawPath(path, color = color.copy(alpha = 0.85f), style = Stroke(width = 2.dp.toPx()))
+                            }
+                        }
+
+                        // Marcador da cidade selecionada
+                        val centerPt = project(location.latitude, location.longitude)
+                        drawCircle(color = primaryColor.copy(alpha = 0.22f), radius = 18.dp.toPx(), center = centerPt)
+                        drawCircle(color = primaryColor, radius = 6.dp.toPx(), center = centerPt)
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                        modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
+                    ) {
+                        Text(
+                            text = "${location.name} (${String.format(Locale.US, "%.2f, %.2f", location.latitude, location.longitude)})",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+
+                    if (loading) {
+                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    }
+                }
+            }
+        }
+
+        item {
+            KrillionSectionHeader(title = "Official Government Alerts (INMET)")
+        }
+
+        if (!loading && alerts.isEmpty()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "No active official government weather alerts for this region.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                }
+            }
+        } else {
+            items(items = alerts, key = { it.id }) { alert ->
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth().clickable { selectedAlert = alert },
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(alert.title, fontWeight = FontWeight.SemiBold)
+                        Text("${alert.severity} • ${alert.states.ifBlank { alert.source }}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        if (alert.description.isNotBlank()) {
+                            Text(alert.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    selectedAlert?.let { alert ->
+        AlertDialog(
+            onDismissRequest = { selectedAlert = null },
+            title = { Text(alert.title, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(alert.severity, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    if (alert.states.isNotBlank()) Text("Regions: ${alert.states}", style = MaterialTheme.typography.bodySmall)
+                    if (alert.description.isNotBlank()) Text(alert.description, style = MaterialTheme.typography.bodyMedium)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedAlert = null }) { Text(appString(DesignR.string.krillion_btn_close)) }
+            },
+        )
+    }
+}
+
+@Composable
 private fun LayoutAndUnitsScreen(
     blocks: List<WeatherBlockConfig>,
     units: WeatherUnits,
@@ -908,6 +1098,7 @@ private fun LayoutAndUnitsScreen(
     onSetPressureUnit: (PressureUnit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Layout limpo em linhas uniformes de largura total sem chips soltos ou espaços vazios
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
@@ -915,24 +1106,44 @@ private fun LayoutAndUnitsScreen(
     ) {
         item {
             KrillionSectionHeader(title = appString(R.string.section_units))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !units.useFahrenheit, onClick = { onSetFahrenheit(false) }, label = { Text("°C") })
-                FilterChip(selected = units.useFahrenheit, onClick = { onSetFahrenheit(true) }, label = { Text("°F") })
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WindUnit.entries.forEach { w ->
-                    FilterChip(selected = units.windUnit == w, onClick = { onSetWindUnit(w) }, label = { Text(w.name.lowercase()) })
-                }
-                PressureUnit.entries.forEach { p ->
-                    FilterChip(selected = units.pressureUnit == p, onClick = { onSetPressureUnit(p) }, label = { Text(p.name.lowercase()) })
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    KrillionDropdownSelector(
+                        items = listOf(false to "Celsius (°C)", true to "Fahrenheit (°F)"),
+                        selectedItem = if (units.useFahrenheit) (true to "Fahrenheit (°F)") else (false to "Celsius (°C)"),
+                        itemLabel = { it.second },
+                        onSelect = { onSetFahrenheit(it.first) },
+                        prefixLabel = "Temperature",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    KrillionDropdownSelector(
+                        items = WindUnit.entries,
+                        selectedItem = units.windUnit,
+                        itemLabel = { it.name.lowercase(Locale.US) },
+                        onSelect = onSetWindUnit,
+                        prefixLabel = "Wind",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    KrillionDropdownSelector(
+                        items = PressureUnit.entries,
+                        selectedItem = units.pressureUnit,
+                        itemLabel = { it.name.lowercase(Locale.US) },
+                        onSelect = onSetPressureUnit,
+                        prefixLabel = "Pressure",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
 
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                KrillionSectionHeader(title = appString(R.string.section_dashboard_blocks))
+                KrillionSectionHeader(title = appString(R.string.section_dashboard_blocks), modifier = Modifier.weight(1f))
                 TextButton(onClick = onResetBlocks) { Text(appString(R.string.btn_reset_blocks)) }
             }
         }
@@ -945,14 +1156,21 @@ private fun LayoutAndUnitsScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(blockTitle(block.id), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    IconButton(onClick = { onMoveBlock(block.id, -1) }) {
+                    Text(
+                        text = blockTitle(block.id),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                    IconButton(onClick = { onMoveBlock(block.id, -1) }, modifier = Modifier.size(36.dp)) {
                         Icon(Icons.Outlined.ArrowUpward, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
-                    IconButton(onClick = { onMoveBlock(block.id, 1) }) {
+                    IconButton(onClick = { onMoveBlock(block.id, 1) }, modifier = Modifier.size(36.dp)) {
                         Icon(Icons.Outlined.ArrowDownward, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
                     Switch(checked = block.enabled, onCheckedChange = { onToggleBlock(block.id) })

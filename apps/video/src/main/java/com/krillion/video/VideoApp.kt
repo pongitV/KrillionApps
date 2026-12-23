@@ -2,12 +2,29 @@ package com.krillion.video
 
 import android.Manifest
 import android.content.Context
+import android.graphics.SurfaceTexture
+import android.graphics.Bitmap
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.PlaybackParams
 import android.net.Uri
 import android.os.Build
-import android.widget.VideoView
+import android.provider.MediaStore
+import android.util.Size
+import android.view.Surface
+import android.view.TextureView
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import com.krillion.core.common.KrillionViewPrefsRepository
+import com.krillion.core.designsystem.components.KrillionDefaultAppConfig
+import com.krillion.core.designsystem.components.KrillionGridSortConfig
+import com.krillion.core.designsystem.components.KrillionGridSortDialog
+import com.krillion.core.designsystem.components.KrillionSortOption
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -159,6 +176,19 @@ fun VideoApp(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "video") }
+    val initialPrefs = remember { viewPrefsRepo.load() }
+    var gridSort by remember {
+        mutableStateOf(
+            KrillionGridSortConfig(
+                isGrid = initialPrefs.isGrid,
+                columns = initialPrefs.gridColumns,
+                sortFieldId = initialPrefs.sortField.ifBlank { "date" },
+                sortAscending = initialPrefs.sortAscending,
+            ),
+        )
+    }
+    var showGridSortDialog by remember { mutableStateOf(false) }
 
     val permLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -184,12 +214,17 @@ fun VideoApp(
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { onShowSettingsScreen(true) },
                 onBackFromSettings = { onShowSettingsScreen(false) },
+                onOpenGridSort = if (selectedTab == VideoTab.VIDEOS) {
+                    { showGridSortDialog = true }
+                } else {
+                    null
+                },
                 actions = {
-                    IconButton(onClick = { openSafVideo.launch(arrayOf("video/*")) }) {
-                        Icon(Icons.Outlined.FolderOpen, contentDescription = appString(R.string.btn_open_saf))
+                    IconButton(onClick = { openSafVideo.launch(arrayOf("video/*")) }, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Outlined.FolderOpen, contentDescription = appString(R.string.btn_open_saf), modifier = Modifier.size(22.dp))
                     }
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh))
+                    IconButton(onClick = onRefresh, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh), modifier = Modifier.size(22.dp))
                     }
                 },
             )
@@ -220,6 +255,10 @@ fun VideoApp(
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
+                defaultAppConfig = KrillionDefaultAppConfig(
+                    title = "Default Video Player",
+                    subtitle = "Open video files with Krillion Video",
+                ),
             )
         } else {
             val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
@@ -254,7 +293,7 @@ fun VideoApp(
                         repository.resetFilters()
                     },
                     onPlayVideo = { onPlayUri(it.uriString) },
-                    onToggleFav = { repository.toggleFavorite(it.uriString) },
+                    gridSort = gridSort,
                     modifier = contentModifier,
                 )
 
@@ -265,6 +304,23 @@ fun VideoApp(
                 )
             }
         }
+    }
+
+    if (showGridSortDialog) {
+        KrillionGridSortDialog(
+            config = gridSort,
+            sortOptions = listOf(
+                KrillionSortOption("date", "Date"),
+                KrillionSortOption("title", "Title"),
+                KrillionSortOption("duration", "Duration"),
+                KrillionSortOption("size", "Size"),
+            ),
+            onApply = { next ->
+                gridSort = next
+                viewPrefsRepo.saveGridSort(next.isGrid, next.columns, next.sortFieldId, next.sortAscending)
+            },
+            onDismiss = { showGridSortDialog = false },
+        )
     }
 
     playingUri?.let { uriStr ->
@@ -301,14 +357,14 @@ private fun VideosListScreen(
     onMoveFilter: (String, Int) -> Unit,
     onResetFilters: () -> Unit,
     onPlayVideo: (VideoLibraryItem) -> Unit,
-    onToggleFav: (VideoLibraryItem) -> Unit,
+    gridSort: KrillionGridSortConfig,
     modifier: Modifier = Modifier,
 ) {
     val appResources = LocalAppResources.current
     val activeFilter = remember(database.filters, selectedFilterId) { database.filters.firstOrNull { it.id == selectedFilterId } }
-    val filtered = remember(videos, activeFilter, selectedFolder, searchQuery, database.favoriteUris, database.resumePositionsMs) {
+    val filtered = remember(videos, activeFilter, selectedFolder, searchQuery, database.favoriteUris, database.resumePositionsMs, gridSort) {
         val q = searchQuery.trim().lowercase()
-        videos.filter { item ->
+        val list = videos.filter { item ->
             val okFolder = selectedFolder == null || item.folderName == selectedFolder
             val okFilter = activeFilter == null || VideoFilterEngine.matches(
                 item = item,
@@ -319,6 +375,13 @@ private fun VideosListScreen(
             val okQuery = q.isEmpty() || item.title.lowercase().contains(q) || item.folderName.lowercase().contains(q)
             okFolder && okFilter && okQuery
         }
+        val sorted = when (gridSort.sortFieldId) {
+            "title" -> list.sortedBy { it.title.lowercase() }
+            "duration" -> list.sortedBy { it.durationMs }
+            "size" -> list.sortedBy { it.sizeBytes }
+            else -> list.sortedBy { it.dateAddedSec }
+        }
+        if (gridSort.sortAscending) sorted else sorted.reversed()
     }
 
     var showSearchDialog by remember { mutableStateOf(false) }
@@ -370,6 +433,19 @@ private fun VideosListScreen(
                 title = appString(R.string.empty_videos_title),
                 subtitle = appString(R.string.empty_videos_sub),
             )
+        } else if (gridSort.isGrid) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = KrillionTokens.ListPaddingWithFab,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(items = filtered, key = { it.uriString }) { item ->
+                    val resumeMs = database.resumePositionsMs[item.uriString] ?: 0L
+                    VideoLibraryGridCard(item = item, resumeMs = resumeMs, onClick = { onPlayVideo(item) })
+                }
+            }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -377,40 +453,8 @@ private fun VideosListScreen(
                 verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
             ) {
                 items(items = filtered, key = { it.uriString }) { item ->
-                    val isFav = item.uriString in database.favoriteUris
                     val resumeMs = database.resumePositionsMs[item.uriString] ?: 0L
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().clickable { onPlayVideo(item) },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.PlayCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(item.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    val resTag = if (item.height > 0) "${item.width}x${item.height} • " else ""
-                                    Text(
-                                        text = "$resTag${formatDuration(item.durationMs)} • ${item.folderName}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                IconButton(onClick = { onToggleFav(item) }) {
-                                    Icon(if (isFav) Icons.Outlined.Star else Icons.Outlined.StarBorder, contentDescription = null, tint = if (isFav) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                            if (resumeMs > 1000L && item.durationMs > 0L) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                LinearProgressIndicator(
-                                    progress = { (resumeMs.toFloat() / item.durationMs.toFloat()).coerceIn(0f, 1f) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
-                    }
+                    VideoLibraryRowCard(item = item, resumeMs = resumeMs, onClick = { onPlayVideo(item) })
                 }
             }
         }
@@ -429,6 +473,106 @@ private fun VideosListScreen(
             placeholder = appResources.getString(R.string.hint_search_videos, videos.size),
             onDismiss = { showSearchDialog = false },
         )
+    }
+}
+
+@Composable
+private fun VideoThumbBox(item: VideoLibraryItem, modifier: Modifier) {
+    val context = LocalContext.current
+    var thumb by remember(item.uriString) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(item.uriString) {
+        thumb = withContext(Dispatchers.IO) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                runCatching { context.contentResolver.loadThumbnail(Uri.parse(item.uriString), Size(320, 240), null) }.getOrNull()
+            } else null
+        }
+    }
+    Box(
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        contentAlignment = Alignment.Center,
+    ) {
+        thumb?.let { bmp ->
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } ?: Icon(Icons.Outlined.PlayCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
+    }
+}
+
+private fun formatVideoMeta(item: VideoLibraryItem): String {
+    val ext = item.title.substringAfterLast('.', "").uppercase(Locale.US)
+        .ifBlank { item.mimeType.substringAfter('/').uppercase(Locale.US).ifBlank { "VIDEO" } }
+    val sizeMb = String.format(Locale.US, "%.1f MB", item.sizeBytes / (1024.0 * 1024.0))
+    val res = if (item.height > 0) "${item.height}p" else "Local"
+    return "$ext • $sizeMb • $res"
+}
+
+@Composable
+private fun VideoLibraryRowCard(item: VideoLibraryItem, resumeMs: Long, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth().clip(shape).clickable(onClick = onClick),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Mesmo layout atualizado do Music Player: miniatura grande encostada nas bordas
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                VideoThumbBox(item = item, modifier = Modifier.width(108.dp).height(82.dp))
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(
+                    modifier = Modifier.weight(1f).padding(end = 12.dp, top = 8.dp, bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(item.folderName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(item.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(formatVideoMeta(item), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(formatDuration(item.durationMs), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+            if (resumeMs > 1000L && item.durationMs > 0L) {
+                LinearProgressIndicator(
+                    progress = { (resumeMs.toFloat() / item.durationMs.toFloat()).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoLibraryGridCard(item: VideoLibraryItem, resumeMs: Long, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth().clip(shape).clickable(onClick = onClick),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            VideoThumbBox(item = item, modifier = Modifier.fillMaxWidth().height(110.dp))
+            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(item.folderName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(formatVideoMeta(item), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(formatDuration(item.durationMs), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            if (resumeMs > 1000L && item.durationMs > 0L) {
+                LinearProgressIndicator(
+                    progress = { (resumeMs.toFloat() / item.durationMs.toFloat()).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }
 
@@ -476,13 +620,17 @@ private fun FullscreenVideoPlayerDialog(
     val scope = rememberCoroutineScope()
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
-    var videoViewRef by remember { mutableStateOf<VideoView?>(null) }
     var mediaPlayerRef by remember { mutableStateOf<MediaPlayer?>(null) }
-    var isPlaying by remember { mutableStateOf(true) }
+    var activeSurface by remember { mutableStateOf<Surface?>(null) }
+    var isPrepared by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isPlaying by remember { mutableStateOf(false) }
     var isLocked by remember { mutableStateOf(false) }
     var showControls by remember { mutableStateOf(true) }
     var speed by remember { mutableFloatStateOf(initialSpeed) }
     var aspectMode by remember { mutableStateOf(VideoAspectMode.FIT) }
+    var videoWidth by remember { mutableIntStateOf(item.width) }
+    var videoHeight by remember { mutableIntStateOf(item.height) }
     var brightnessDim by remember { mutableFloatStateOf(0f) }
     var hudText by remember { mutableStateOf<String?>(null) }
 
@@ -495,6 +643,24 @@ private fun FullscreenVideoPlayerDialog(
     var subDelayMs by remember { mutableLongStateOf(0L) }
     var subScale by remember { mutableFloatStateOf(initialSubScale) }
     var subMenuOpen by remember { mutableStateOf(false) }
+
+    fun safeSeekTo(targetMs: Long) {
+        val mp = mediaPlayerRef ?: return
+        if (!isPrepared) return
+        val clamped = targetMs.coerceIn(0L, durMs)
+        runCatching { mp.seekTo(clamped.toInt()) }
+        posMs = clamped
+    }
+
+    fun releasePlayer() {
+        runCatching { mediaPlayerRef?.stop() }
+        runCatching { mediaPlayerRef?.release() }
+        mediaPlayerRef = null
+        runCatching { activeSurface?.release() }
+        activeSurface = null
+        isPrepared = false
+        isPlaying = false
+    }
 
     val loadSubLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -512,264 +678,334 @@ private fun FullscreenVideoPlayerDialog(
         }
     }
 
-    LaunchedEffect(isPlaying, abPointA, abPointB) {
-        while (true) {
+    LaunchedEffect(isPrepared, abPointA, abPointB) {
+        while (isPrepared) {
             delay(300L)
-            val vv = videoViewRef ?: continue
-            val current = runCatching { vv.currentPosition.toLong() }.getOrDefault(posMs)
+            val mp = mediaPlayerRef ?: continue
+            val current = runCatching { mp.currentPosition.toLong() }.getOrDefault(posMs)
             posMs = current
-            val total = runCatching { vv.duration.toLong() }.getOrDefault(0L)
+            val total = runCatching { mp.duration.toLong() }.getOrDefault(0L)
             if (total > 0L) durMs = total
             val a = abPointA
             val b = abPointB
             if (a != null && b != null && b > a && current >= b) {
-                vv.seekTo(a.toInt())
-                posMs = a
+                safeSeekTo(a)
             }
         }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(item.uriString) {
         onDispose {
             onSaveResume(posMs)
+            releasePlayer()
         }
+    }
+
+    BackHandler {
+        onSaveResume(posMs)
+        releasePlayer()
+        onDismiss()
     }
 
     val activeCue = remember(subtitles, posMs, subDelayMs) {
         SubtitleParser.findActiveCue(subtitles, posMs, subDelayMs)
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-            val aspectModifier = when (aspectMode) {
-                VideoAspectMode.FIT -> Modifier.fillMaxSize()
-                VideoAspectMode.FILL -> Modifier.fillMaxSize()
-                VideoAspectMode.RATIO_16_9 -> Modifier.fillMaxWidth().aspectRatio(16f / 9f).align(Alignment.Center)
-                VideoAspectMode.RATIO_4_3 -> Modifier.fillMaxWidth().aspectRatio(4f / 3f).align(Alignment.Center)
-            }
+    val computedRatio = if (videoWidth > 0 && videoHeight > 0) {
+        (videoWidth.toFloat() / videoHeight.toFloat()).coerceIn(0.4f, 3.0f)
+    } else {
+        16f / 9f
+    }
 
-            AndroidView(
-                modifier = aspectModifier,
-                factory = { ctx ->
-                    VideoView(ctx).apply {
-                        videoViewRef = this
-                        setVideoURI(Uri.parse(item.uriString))
-                        setOnPreparedListener { mp ->
+    // Sobreposição em janela cheia (evita crash de Surface/Dialog do VideoView em diversos aparelhos)
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        val aspectModifier = when (aspectMode) {
+            VideoAspectMode.FIT -> Modifier.fillMaxWidth().aspectRatio(computedRatio).align(Alignment.Center)
+            VideoAspectMode.FILL -> Modifier.fillMaxSize()
+            VideoAspectMode.RATIO_16_9 -> Modifier.fillMaxWidth().aspectRatio(16f / 9f).align(Alignment.Center)
+            VideoAspectMode.RATIO_4_3 -> Modifier.fillMaxWidth().aspectRatio(4f / 3f).align(Alignment.Center)
+        }
+
+        AndroidView(
+            modifier = aspectModifier,
+            factory = { ctx ->
+                TextureView(ctx).apply {
+                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                        override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
+                            releasePlayer()
+                            errorMessage = null
+                            val surf = Surface(st)
+                            activeSurface = surf
+                            val mp = MediaPlayer()
                             mediaPlayerRef = mp
-                            if (initialResumeMs > 1000L && initialResumeMs < mp.duration) {
-                                mp.seekTo(initialResumeMs.toInt())
-                            }
-                            runCatching { mp.playbackParams = PlaybackParams().setSpeed(speed) }
-                            start()
-                            isPlaying = true
-                        }
-                        setOnCompletionListener { isPlaying = false }
-                    }
-                },
-            )
-
-            // Sobreposição de brilho por software (gesto esquerdo) e camada de gestos
-            var dragSeekAccumulatorMs by remember { mutableLongStateOf(0L) }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = brightnessDim))
-                    .pointerInput(isLocked) {
-                        detectTapGestures(
-                            onTap = { showControls = !showControls },
-                            onDoubleTap = { offset ->
-                                if (isLocked) return@detectTapGestures
-                                val deltaMs = if (offset.x < size.width / 2f) -10_000L else 10_000L
-                                val target = (posMs + deltaMs).coerceIn(0L, durMs)
-                                videoViewRef?.seekTo(target.toInt())
-                                posMs = target
-                                hudText = appResources.getString(R.string.gesture_seek_hud, (deltaMs / 1000L).toInt())
-                            },
-                        )
-                    }
-                    .pointerInput(isLocked, durMs) {
-                        detectDragGestures(
-                            onDragStart = { dragSeekAccumulatorMs = 0L },
-                            onDragEnd = {
-                                if (!isLocked && abs(dragSeekAccumulatorMs) >= 1000L) {
-                                    val target = (posMs + dragSeekAccumulatorMs).coerceIn(0L, durMs)
-                                    videoViewRef?.seekTo(target.toInt())
-                                    posMs = target
+                            runCatching {
+                                mp.setSurface(surf)
+                                mp.setDataSource(ctx, Uri.parse(item.uriString))
+                                mp.setOnVideoSizeChangedListener { _, w, h ->
+                                    if (w > 0 && h > 0) {
+                                        videoWidth = w
+                                        videoHeight = h
+                                    }
                                 }
-                                dragSeekAccumulatorMs = 0L
-                                hudText = null
-                            },
-                            onDragCancel = { hudText = null },
-                        ) { change, dragAmount ->
-                            if (isLocked) return@detectDragGestures
-                            change.consume()
-                            val w = size.width.toFloat().coerceAtLeast(1f)
-                            val h = size.height.toFloat().coerceAtLeast(1f)
-                            if (abs(dragAmount.x) > abs(dragAmount.y)) {
-                                dragSeekAccumulatorMs += ((dragAmount.x / w) * 60_000f).toLong()
-                                hudText = appResources.getString(R.string.gesture_seek_hud, (dragSeekAccumulatorMs / 1000L).toInt())
-                            } else if (change.position.x < w * 0.5f) {
-                                brightnessDim = (brightnessDim + (dragAmount.y / h)).coerceIn(0f, 0.8f)
-                                val pct = ((1f - (brightnessDim / 0.8f)) * 100f).toInt()
-                                hudText = appResources.getString(R.string.gesture_dim_hud, pct)
-                            } else if (abs(dragAmount.y) > 14f) {
-                                val dir = if (dragAmount.y < 0f) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
-                                audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0)
-                                val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-                                val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                                hudText = appResources.getString(R.string.gesture_vol_hud, (cur * 100) / max)
+                                mp.setOnErrorListener { _, what, extra ->
+                                    isPrepared = false
+                                    isPlaying = false
+                                    errorMessage = "Playback error ($what/$extra)"
+                                    true
+                                }
+                                mp.setOnPreparedListener { prepared ->
+                                    isPrepared = true
+                                    val total = runCatching { prepared.duration.toLong() }.getOrDefault(0L)
+                                    if (total > 0L) durMs = total
+                                    if (initialResumeMs > 1000L && initialResumeMs < total) {
+                                        runCatching { prepared.seekTo(initialResumeMs.toInt()) }
+                                    }
+                                    runCatching { prepared.start() }
+                                    isPlaying = runCatching { prepared.isPlaying }.getOrDefault(true)
+                                    if (speed != 1.0f) {
+                                        runCatching { prepared.playbackParams = PlaybackParams().setSpeed(speed) }
+                                    }
+                                }
+                                mp.setOnCompletionListener { isPlaying = false }
+                                mp.prepareAsync()
+                            }.onFailure { err ->
+                                isPrepared = false
+                                isPlaying = false
+                                errorMessage = err.localizedMessage ?: "Unable to open video"
+                                releasePlayer()
                             }
                         }
-                    },
-            )
 
-            // HUD central dos gestos
-            hudText?.let { hud ->
-                Surface(
-                    modifier = Modifier.align(Alignment.Center),
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.Black.copy(alpha = 0.72f),
+                        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) = Unit
+
+                        override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                            releasePlayer()
+                            return true
+                        }
+
+                        override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
+                    }
+                }
+            },
+        )
+
+        errorMessage?.let { err ->
+            Surface(
+                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = Color.Black.copy(alpha = 0.85f),
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(hud, color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
+                    Text(err, color = Color.White, textAlign = TextAlign.Center)
+                    OutlinedButton(onClick = { releasePlayer(); onDismiss() }) {
+                        Text(appString(DesignR.string.krillion_btn_close), color = Color.White)
+                    }
                 }
             }
+        }
 
-            // Sobreposição de legendas sincronizadas
-            activeCue?.let { cue ->
-                Surface(
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = if (showControls) 168.dp else 32.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color.Black.copy(alpha = 0.68f),
-                ) {
-                    Text(
-                        text = cue.text,
-                        color = Color.White,
-                        fontSize = (16f * subScale).sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        // Sobreposição de brilho por software (gesto esquerdo) e camada de gestos
+        var dragSeekAccumulatorMs by remember { mutableLongStateOf(0L) }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = brightnessDim))
+                .pointerInput(isLocked) {
+                    detectTapGestures(
+                        onTap = { showControls = !showControls },
+                        onDoubleTap = { offset ->
+                            if (isLocked) return@detectTapGestures
+                            val deltaMs = if (offset.x < size.width / 2f) -10_000L else 10_000L
+                            safeSeekTo(posMs + deltaMs)
+                            hudText = appResources.getString(R.string.gesture_seek_hud, (deltaMs / 1000L).toInt())
+                        },
                     )
                 }
-            }
-
-            if (showControls) {
-                Row(
-                    modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.55f)).padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(item.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { isLocked = !isLocked }) {
-                        Icon(
-                            imageVector = if (isLocked) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
-                            contentDescription = appString(if (isLocked) R.string.btn_unlock_screen else R.string.btn_lock_screen),
-                            tint = Color.White,
-                        )
+                .pointerInput(isLocked, durMs) {
+                    detectDragGestures(
+                        onDragStart = { dragSeekAccumulatorMs = 0L },
+                        onDragEnd = {
+                            if (!isLocked && abs(dragSeekAccumulatorMs) >= 1000L) {
+                                safeSeekTo(posMs + dragSeekAccumulatorMs)
+                            }
+                            dragSeekAccumulatorMs = 0L
+                            hudText = null
+                        },
+                        onDragCancel = { hudText = null },
+                    ) { change, dragAmount ->
+                        if (isLocked) return@detectDragGestures
+                        change.consume()
+                        val w = size.width.toFloat().coerceAtLeast(1f)
+                        val h = size.height.toFloat().coerceAtLeast(1f)
+                        if (abs(dragAmount.x) > abs(dragAmount.y)) {
+                            dragSeekAccumulatorMs += ((dragAmount.x / w) * 60_000f).toLong()
+                            hudText = appResources.getString(R.string.gesture_seek_hud, (dragSeekAccumulatorMs / 1000L).toInt())
+                        } else if (change.position.x < w * 0.5f) {
+                            brightnessDim = (brightnessDim + (dragAmount.y / h)).coerceIn(0f, 0.8f)
+                            val pct = ((1f - (brightnessDim / 0.8f)) * 100f).toInt()
+                            hudText = appResources.getString(R.string.gesture_dim_hud, pct)
+                        } else if (abs(dragAmount.y) > 14f) {
+                            val dir = if (dragAmount.y < 0f) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+                            audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0)
+                            val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                            hudText = appResources.getString(R.string.gesture_vol_hud, (cur * 100) / max)
+                        }
                     }
-                    if (!isLocked) {
-                        IconButton(onClick = { loadSubLauncher.launch(arrayOf("text/*", "application/x-subrip", "*/*")) }) {
-                            Icon(Icons.Outlined.Subtitles, contentDescription = appString(R.string.btn_load_sub), tint = Color.White)
-                        }
-                        TextButton(onClick = { onSaveResume(posMs); onDismiss() }) {
-                            Text(appString(DesignR.string.krillion_btn_close), color = Color.White)
-                        }
+                },
+        )
+
+        // HUD central dos gestos
+        hudText?.let { hud ->
+            Surface(
+                modifier = Modifier.align(Alignment.Center),
+                shape = RoundedCornerShape(14.dp),
+                color = Color.Black.copy(alpha = 0.72f),
+            ) {
+                Text(hud, color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
+            }
+        }
+
+        // Sobreposição de legendas sincronizadas
+        activeCue?.let { cue ->
+            Surface(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = if (showControls) 168.dp else 32.dp),
+                shape = RoundedCornerShape(8.dp),
+                color = Color.Black.copy(alpha = 0.68f),
+            ) {
+                Text(
+                    text = cue.text,
+                    color = Color.White,
+                    fontSize = (16f * subScale).sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+        }
+
+        if (showControls) {
+            Row(
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.55f)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(item.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                IconButton(onClick = { isLocked = !isLocked }) {
+                    Icon(
+                        imageVector = if (isLocked) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
+                        contentDescription = appString(if (isLocked) R.string.btn_unlock_screen else R.string.btn_lock_screen),
+                        tint = Color.White,
+                    )
+                }
+                if (!isLocked) {
+                    IconButton(onClick = { loadSubLauncher.launch(arrayOf("text/*", "application/x-subrip", "*/*")) }) {
+                        Icon(Icons.Outlined.Subtitles, contentDescription = appString(R.string.btn_load_sub), tint = Color.White)
+                    }
+                    TextButton(onClick = { onSaveResume(posMs); releasePlayer(); onDismiss() }) {
+                        Text(appString(DesignR.string.krillion_btn_close), color = Color.White)
                     }
                 }
+            }
 
-                if (!isLocked) {
-                    Column(
-                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.68f)).padding(12.dp),
-                    ) {
-                        Slider(
-                            value = (posMs.toFloat() / durMs.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f),
-                            onValueChange = { frac ->
-                                val target = (frac * durMs).toLong()
-                                videoViewRef?.seekTo(target.toInt())
-                                posMs = target
-                            },
-                        )
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("${formatDuration(posMs)} / ${formatDuration(durMs)}", color = Color.White, style = MaterialTheme.typography.labelSmall)
-                            IconButton(
-                                onClick = {
-                                    val vv = videoViewRef ?: return@IconButton
-                                    if (vv.isPlaying) {
-                                        vv.pause()
+            if (!isLocked) {
+                Column(
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.68f)).padding(12.dp),
+                ) {
+                    Slider(
+                        value = (posMs.toFloat() / durMs.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f),
+                        onValueChange = { frac -> safeSeekTo((frac * durMs).toLong()) },
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("${formatDuration(posMs)} / ${formatDuration(durMs)}", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                        IconButton(
+                            onClick = {
+                                val mp = mediaPlayerRef ?: return@IconButton
+                                if (!isPrepared) return@IconButton
+                                runCatching {
+                                    if (mp.isPlaying) {
+                                        mp.pause()
                                         isPlaying = false
                                     } else {
-                                        vv.start()
+                                        mp.start()
                                         isPlaying = true
                                     }
-                                },
-                            ) {
-                                Icon(if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = null, tint = Color.White)
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                FilterChip(
-                                    selected = false,
-                                    onClick = {
-                                        val nextSp = when {
-                                            speed < 1.0f -> 1.0f
-                                            speed < 1.25f -> 1.25f
-                                            speed < 1.5f -> 1.5f
-                                            speed < 2.0f -> 2.0f
-                                            else -> 0.5f
-                                        }
-                                        speed = nextSp
-                                        onUpdateDefaultSpeed(nextSp)
-                                        runCatching { mediaPlayerRef?.playbackParams = PlaybackParams().setSpeed(nextSp) }
-                                    },
-                                    label = { Text("${speed}x") },
-                                )
-                                FilterChip(
-                                    selected = abPointA != null && abPointB != null,
-                                    onClick = {
-                                        when {
-                                            abPointA == null -> abPointA = posMs
-                                            abPointB == null -> abPointB = posMs.coerceAtLeast((abPointA ?: 0L) + 1000L)
-                                            else -> { abPointA = null; abPointB = null }
-                                        }
-                                    },
-                                    label = { Text(if (abPointA == null) "A" else if (abPointB == null) "B" else "A-B") },
-                                )
-                                FilterChip(
-                                    selected = false,
-                                    onClick = {
-                                        val vals = VideoAspectMode.entries
-                                        aspectMode = vals[(vals.indexOf(aspectMode) + 1) % vals.size]
-                                    },
-                                    label = { Text(aspectMode.name.take(4)) },
-                                )
-                                FilterChip(
-                                    selected = subMenuOpen,
-                                    onClick = { subMenuOpen = !subMenuOpen },
-                                    label = { Text("Sub") },
-                                )
-                                FilterChip(
-                                    selected = false,
-                                    onClick = {
-                                        val act = context as? android.app.Activity ?: return@FilterChip
-                                        val (w, h) = PipAspectHelper.clampPipAspectRatio(item.width, item.height)
-                                        val params = android.app.PictureInPictureParams.Builder()
-                                            .setAspectRatio(android.util.Rational(w, h))
-                                            .build()
-                                        runCatching { act.enterPictureInPictureMode(params) }
-                                    },
-                                    label = { Text("PiP") },
-                                )
-                            }
-                        }
-                        if (subMenuOpen) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(appResources.getString(R.string.sub_delay_label, subDelayMs.toInt()), color = Color.White, style = MaterialTheme.typography.labelSmall)
-                                TextButton(onClick = { subDelayMs = (subDelayMs - 100L) }) { Text("-100", color = Color.White) }
-                                TextButton(onClick = { subDelayMs = 0L }) { Text("0", color = Color.White) }
-                                TextButton(onClick = { subDelayMs = (subDelayMs + 100L) }) { Text("+100", color = Color.White) }
-                                TextButton(onClick = { subScale = (subScale + 0.15f).let { if (it > 1.6f) 0.85f else it }; onUpdateScale(subScale) }) {
-                                    Text(String.format(Locale.US, "%.1fx", subScale), color = Color.White)
                                 }
+                            },
+                        ) {
+                            Icon(if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = null, tint = Color.White)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    val nextSp = when {
+                                        speed < 1.0f -> 1.0f
+                                        speed < 1.25f -> 1.25f
+                                        speed < 1.5f -> 1.5f
+                                        speed < 2.0f -> 2.0f
+                                        else -> 0.5f
+                                    }
+                                    speed = nextSp
+                                    onUpdateDefaultSpeed(nextSp)
+                                    if (isPrepared) {
+                                        runCatching { mediaPlayerRef?.playbackParams = PlaybackParams().setSpeed(nextSp) }
+                                    }
+                                },
+                                label = { Text("${speed}x") },
+                            )
+                            FilterChip(
+                                selected = abPointA != null && abPointB != null,
+                                onClick = {
+                                    when {
+                                        abPointA == null -> abPointA = posMs
+                                        abPointB == null -> abPointB = posMs.coerceAtLeast((abPointA ?: 0L) + 1000L)
+                                        else -> { abPointA = null; abPointB = null }
+                                    }
+                                },
+                                label = { Text(if (abPointA == null) "A" else if (abPointB == null) "B" else "A-B") },
+                            )
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    val vals = VideoAspectMode.entries
+                                    aspectMode = vals[(vals.indexOf(aspectMode) + 1) % vals.size]
+                                },
+                                label = { Text(aspectMode.name.take(4)) },
+                            )
+                            FilterChip(
+                                selected = subMenuOpen,
+                                onClick = { subMenuOpen = !subMenuOpen },
+                                label = { Text("Sub") },
+                            )
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    val act = context as? android.app.Activity ?: return@FilterChip
+                                    val (w, h) = PipAspectHelper.clampPipAspectRatio(videoWidth, videoHeight)
+                                    val params = android.app.PictureInPictureParams.Builder()
+                                        .setAspectRatio(android.util.Rational(w, h))
+                                        .build()
+                                    runCatching { act.enterPictureInPictureMode(params) }
+                                },
+                                label = { Text("PiP") },
+                            )
+                        }
+                    }
+                    if (subMenuOpen) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(appResources.getString(R.string.sub_delay_label, subDelayMs.toInt()), color = Color.White, style = MaterialTheme.typography.labelSmall)
+                            TextButton(onClick = { subDelayMs = (subDelayMs - 100L) }) { Text("-100", color = Color.White) }
+                            TextButton(onClick = { subDelayMs = 0L }) { Text("0", color = Color.White) }
+                            TextButton(onClick = { subDelayMs = (subDelayMs + 100L) }) { Text("+100", color = Color.White) }
+                            TextButton(onClick = { subScale = (subScale + 0.15f).let { if (it > 1.6f) 0.85f else it }; onUpdateScale(subScale) }) {
+                                Text(String.format(Locale.US, "%.1fx", subScale), color = Color.White)
                             }
                         }
                     }

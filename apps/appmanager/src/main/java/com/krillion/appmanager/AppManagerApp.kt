@@ -25,17 +25,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Terminal
+import com.krillion.appmanager.data.CantaDebloatRepository
+import com.krillion.appmanager.data.CantaPackageEntry
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -86,6 +94,7 @@ import com.krillion.appmanager.model.PackageSortMode
 import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionShareHelper
+import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
@@ -95,10 +104,13 @@ import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionGridSortConfig
+import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
@@ -112,7 +124,7 @@ enum class AppManagerTab(
 ) {
     PACKAGES(R.string.tab_packages, Icons.Rounded.Apps, Icons.Outlined.Apps),
     DEBLOAT(R.string.tab_debloat, Icons.Rounded.CleaningServices, Icons.Outlined.CleaningServices),
-    SCRIPTS(R.string.tab_scripts, Icons.Rounded.Terminal, Icons.Outlined.Terminal),
+    SCRIPTS(R.string.tab_scripts, Icons.Rounded.Security, Icons.Outlined.Security),
 }
 
 /**
@@ -157,6 +169,19 @@ fun AppManagerApp(
     var pendingExportApkPath by remember { mutableStateOf<String?>(null) }
     var pendingScriptText by remember { mutableStateOf<String?>(null) }
     var scriptAction by remember { mutableStateOf(PackageCommandAction.UNINSTALL_USER) }
+    val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "appmanager") }
+    val initialPrefs = remember { viewPrefsRepo.load() }
+    var gridSort by remember {
+        mutableStateOf(
+            KrillionGridSortConfig(
+                isGrid = initialPrefs.isGrid,
+                columns = initialPrefs.gridColumns.coerceIn(1, 6),
+                sortFieldId = initialPrefs.sortField.ifBlank { sortMode.name },
+                sortAscending = initialPrefs.sortAscending,
+            ),
+        )
+    }
+    var showGridSortDialog by remember { mutableStateOf(false) }
 
     fun showMessage(msg: String) {
         scope.launch {
@@ -208,6 +233,11 @@ fun AppManagerApp(
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { onShowSettingsScreen(true) },
                 onBackFromSettings = { onShowSettingsScreen(false) },
+                onOpenGridSort = if (selectedTab == AppManagerTab.PACKAGES) {
+                    { showGridSortDialog = true }
+                } else {
+                    null
+                },
                 actions = {
                     IconButton(onClick = onRefresh) {
                         Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh))
@@ -299,6 +329,7 @@ fun AppManagerApp(
             when (selectedTab) {
                 AppManagerTab.PACKAGES -> PackagesScreen(
                     packages = packages,
+                    gridSort = gridSort,
                     filters = filters,
                     selectedFilterId = selectedFilterId,
                     onSelectFilter = onSelectFilter,
@@ -331,25 +362,42 @@ fun AppManagerApp(
                     modifier = contentModifier,
                 )
 
-                AppManagerTab.SCRIPTS -> ScriptsScreen(
+                AppManagerTab.SCRIPTS -> AppOpsExplorerScreen(
+                    packages = packages,
                     rootAvailable = rootAvailable,
-                    selectedPackages = selectedPackages.toList(),
-                    sessionHistory = sessionHistory,
-                    action = scriptAction,
-                    onSelectAction = { scriptAction = it },
-                    onCopyScript = { script -> copyToClipboard("Krillion Debloat Script", script) },
-                    onRunRoot = { pkgs, script ->
-                        onRunRootScript(pkgs, script) { ok, err ->
+                    onInspectPackage = { onInspectPackage(it.packageName) },
+                    onRunRootCmd = { cmd ->
+                        onRunRootScript(emptyList(), cmd) { ok, err ->
                             showMessage(if (ok) appResources.getString(R.string.msg_root_ok) else appResources.getString(R.string.msg_root_fail, err.orEmpty()))
                         }
-                    },
-                    onCopyRestoreSingle = { pkg ->
-                        copyToClipboard("Restore", DebloatScriptGenerator.buildSingleCommand(pkg, PackageCommandAction.RESTORE_SYSTEM))
                     },
                     modifier = contentModifier,
                 )
             }
         }
+    }
+
+    if (showGridSortDialog) {
+        KrillionGridSortDialog(
+            config = gridSort,
+            sortOptions = PackageSortMode.entries.map { mode ->
+                val labelRes = when (mode) {
+                    PackageSortMode.NAME -> R.string.sort_name
+                    PackageSortMode.SIZE -> R.string.sort_size
+                    PackageSortMode.UPDATED -> R.string.sort_updated
+                    PackageSortMode.TRACKERS -> R.string.sort_trackers
+                }
+                KrillionSortOption(mode.name, appString(labelRes))
+            },
+            onApply = { next ->
+                gridSort = next
+                val mapped = runCatching { PackageSortMode.valueOf(next.sortFieldId) }.getOrDefault(sortMode)
+                onSortModeChange(mapped)
+                viewPrefsRepo.saveGridSort(next.isGrid, next.columns, mapped.name, next.sortAscending)
+                showGridSortDialog = false
+            },
+            onDismiss = { showGridSortDialog = false },
+        )
     }
 
     val inspectedEntry = remember(packages, inspectedPackageName) {
@@ -358,11 +406,17 @@ fun AppManagerApp(
     if (inspectedEntry != null) {
         PackageInspectorSheet(
             entry = inspectedEntry,
+            rootAvailable = rootAvailable,
             inQueue = inspectedEntry.packageName in selectedPackages,
             onDismiss = { onInspectPackage(null) },
             onToggleQueue = { onTogglePackageSelection(inspectedEntry.packageName) },
             onOpenApp = { PackageInspector.openApp(context, inspectedEntry.packageName) },
             onOpenAndroidInfo = { PackageInspector.openSystemSettings(context, inspectedEntry.packageName) },
+            onRunRootCmd = { cmd ->
+                onRunRootScript(emptyList(), cmd) { ok, err ->
+                    showMessage(if (ok) appResources.getString(R.string.msg_root_ok) else appResources.getString(R.string.msg_root_fail, err.orEmpty()))
+                }
+            },
             onExportApk = {
                 if (inspectedEntry.sourceDir.isNotBlank()) {
                     pendingExportApkPath = inspectedEntry.sourceDir
@@ -386,6 +440,7 @@ fun AppManagerApp(
 @Composable
 private fun PackagesScreen(
     packages: List<ManagedAppEntry>,
+    gridSort: KrillionGridSortConfig,
     filters: List<KrillionFilterItem>,
     selectedFilterId: String?,
     onSelectFilter: (String?) -> Unit,
@@ -408,7 +463,7 @@ private fun PackagesScreen(
 ) {
     val appResources = LocalAppResources.current
     val activeFilter = remember(filters, selectedFilterId) { filters.firstOrNull { it.id == selectedFilterId } }
-    val filtered = remember(packages, activeFilter, searchQuery, sortMode) {
+    val filtered = remember(packages, activeFilter, searchQuery, sortMode, gridSort.sortAscending) {
         val q = searchQuery.trim().lowercase()
         val list = packages.filter { entry ->
             val okFilter = activeFilter == null || AppManagerFilterEngine.matches(entry, activeFilter)
@@ -417,12 +472,13 @@ private fun PackagesScreen(
                 entry.packageName.lowercase().contains(q)
             okFilter && okQuery
         }
-        when (sortMode) {
+        val sorted = when (sortMode) {
             PackageSortMode.NAME -> list.sortedBy { it.label.lowercase() }
             PackageSortMode.SIZE -> list.sortedByDescending { it.apkSizeBytes }
             PackageSortMode.UPDATED -> list.sortedByDescending { it.lastUpdateTime }
             PackageSortMode.TRACKERS -> list.sortedByDescending { it.trackers.size }
         }
+        if (gridSort.sortAscending) sorted else sorted.reversed()
     }
 
     var showSearchDialog by remember { mutableStateOf(false) }
@@ -487,18 +543,47 @@ private fun PackagesScreen(
             }
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = KrillionTokens.ListPaddingWithFab,
-            verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
-        ) {
-            items(items = filtered, key = { it.packageName }) { entry ->
-                PackageCard(
-                    entry = entry,
-                    selected = entry.packageName in selectedPackages,
-                    onToggleSelect = { onToggleSelect(entry.packageName) },
-                    onClick = { onInspect(entry) },
-                )
+        if (gridSort.isGrid) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = KrillionTokens.ListPaddingWithFab,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                gridItems(items = filtered, key = { it.packageName }) { entry ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().clickable { onInspect(entry) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, if (entry.packageName in selectedPackages) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            KrillionAppIcon(packageName = entry.packageName, contentDescription = entry.label, size = 40.dp)
+                            Text(entry.label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(DebloatScriptGenerator.formatSize(entry.apkSizeBytes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = KrillionTokens.ListPaddingWithFab,
+                verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
+            ) {
+                items(items = filtered, key = { it.packageName }) { entry ->
+                    PackageCard(
+                        entry = entry,
+                        selected = entry.packageName in selectedPackages,
+                        onToggleSelect = { onToggleSelect(entry.packageName) },
+                        onClick = { onInspect(entry) },
+                    )
+                }
             }
         }
         }
@@ -574,23 +659,84 @@ private fun DebloatScreen(
     onOpenScripts: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val candidates = remember(packages) {
-        packages.filter { it.debloatTier != DebloatTier.UNKNOWN }
-            .sortedBy { it.debloatTier.ordinal }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var cantaMap by remember { mutableStateOf<Map<String, CantaPackageEntry>>(emptyMap()) }
+    var fetchingCanta by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("All") }
+
+    LaunchedEffect(Unit) {
+        cantaMap = CantaDebloatRepository.loadCached(context)
     }
+
+    val enriched = remember(packages, cantaMap) {
+        packages.mapNotNull { entry ->
+            val canta = cantaMap[entry.packageName]
+            when {
+                canta != null -> Triple(entry, canta.removal, "[${canta.listCategory}] ${canta.description}")
+                entry.debloatTier != DebloatTier.UNKNOWN -> Triple(entry, entry.debloatTier.name, entry.debloatNote)
+                else -> null
+            }
+        }.filter { (_, _, note) ->
+            selectedCategory == "All" || note.contains("[$selectedCategory]", ignoreCase = true)
+        }
+    }
+
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (selectedPackages.isNotEmpty()) {
-            item {
-                Button(onClick = onOpenScripts, modifier = Modifier.fillMaxWidth()) {
-                    Text("${appString(R.string.tab_scripts)} (${selectedPackages.size})")
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Canta / UAD-NG Debloat Database", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = if (cantaMap.isNotEmpty()) "${cantaMap.size} packages loaded from cache" else "Using built-in offline list. Tap Sync to pull Canta from GitHub.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (statusText.isNotBlank()) {
+                        Text(statusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            enabled = !fetchingCanta,
+                            onClick = {
+                                fetchingCanta = true
+                                scope.launch {
+                                    val res = CantaDebloatRepository.fetchFromGitHub(context)
+                                    fetchingCanta = false
+                                    res.onSuccess {
+                                        cantaMap = it
+                                        statusText = "Synced ${it.size} entries from Canta GitHub"
+                                    }.onFailure { err ->
+                                        statusText = "Offline/Error: ${err.localizedMessage}"
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(if (fetchingCanta) "Syncing..." else "Sync Canta GitHub", maxLines = 1)
+                        }
+                    }
+                    KrillionDropdownSelector(
+                        items = listOf("All", "Google", "OEM", "Carrier", "Misc", "Aosp"),
+                        selectedItem = selectedCategory,
+                        itemLabel = { it },
+                        onSelect = { selectedCategory = it },
+                        prefixLabel = "Category",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
-        items(items = candidates, key = { it.packageName }) { entry ->
+        items(items = enriched, key = { it.first.packageName }) { (entry, removal, note) ->
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { onInspect(entry) },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -599,17 +745,17 @@ private fun DebloatScreen(
                 Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
                         checked = entry.packageName in selectedPackages,
-                        enabled = entry.debloatTier != DebloatTier.UNSAFE,
+                        enabled = !removal.equals("Unsafe", true),
                         onCheckedChange = { onToggleSelect(entry.packageName) },
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(entry.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            KrillionBadge(tierLabel(entry.debloatTier))
+                            KrillionBadge(removal)
                         }
                         Text(entry.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (entry.debloatNote.isNotBlank()) {
-                            Text(entry.debloatNote, style = MaterialTheme.typography.bodySmall)
+                        if (note.isNotBlank()) {
+                            Text(note, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -619,106 +765,97 @@ private fun DebloatScreen(
 }
 
 @Composable
-private fun ScriptsScreen(
+private fun AppOpsExplorerScreen(
+    packages: List<ManagedAppEntry>,
     rootAvailable: Boolean,
-    selectedPackages: List<String>,
-    sessionHistory: List<String>,
-    action: PackageCommandAction,
-    onSelectAction: (PackageCommandAction) -> Unit,
-    onCopyScript: (String) -> Unit,
-    onRunRoot: (List<String>, String) -> Unit,
-    onCopyRestoreSingle: (String) -> Unit,
+    onInspectPackage: (ManagedAppEntry) -> Unit,
+    onRunRootCmd: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val script = remember(selectedPackages, action) {
-        if (selectedPackages.isEmpty()) "" else DebloatScriptGenerator.buildBatchScript(selectedPackages, action)
+    val context = LocalContext.current
+    var selectedPermission by remember { mutableStateOf<String?>(null) }
+    val permGroups = remember(packages) {
+        val map = LinkedHashMap<String, MutableList<ManagedAppEntry>>()
+        packages.forEach { entry ->
+            entry.requestedPermissions.forEach { perm ->
+                val short = perm.substringAfterLast('.')
+                map.getOrPut(short) { mutableListOf() }.add(entry)
+            }
+        }
+        map.entries.sortedByDescending { it.value.size }
     }
 
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
+    val activePerm = selectedPermission
+    if (activePerm != null) {
+        BackHandler { selectedPermission = null }
+        val users = permGroups.firstOrNull { it.key == activePerm }?.value.orEmpty()
+        Column(modifier = modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = appString(
-                        R.string.scripts_root_status,
-                        appString(if (rootAvailable) R.string.root_ready else R.string.root_missing),
-                    ),
-                    modifier = Modifier.padding(14.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
-
-        item {
-            KrillionDropdownSelector(
-                items = PackageCommandAction.entries,
-                selectedItem = action,
-                itemLabel = { act ->
-                    val labelRes = when (act) {
-                        PackageCommandAction.UNINSTALL_USER -> R.string.scripts_action_uninstall
-                        PackageCommandAction.RESTORE_SYSTEM -> R.string.scripts_action_restore
-                        PackageCommandAction.DISABLE_USER -> R.string.scripts_action_disable
-                        PackageCommandAction.ENABLE -> R.string.scripts_action_enable
-                    }
-                    appString(labelRes)
-                },
-                onSelect = onSelectAction,
-                leadingIcon = Icons.Outlined.Terminal,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-
-        if (selectedPackages.isEmpty()) {
-            item {
-                Text(appString(R.string.scripts_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        } else {
-            item {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = script,
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(12.dp),
-                    )
+                IconButton(onClick = { selectedPermission = null }) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null)
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { onCopyScript(script) }, modifier = Modifier.weight(1f)) {
-                        Text(appString(R.string.btn_copy_adb))
-                    }
-                    if (rootAvailable) {
-                        Button(onClick = { onRunRoot(selectedPackages, script) }, modifier = Modifier.weight(1f)) {
-                            Text(appString(R.string.btn_run_root))
+                Text(activePerm, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                KrillionBadge("${users.size} apps", highlighted = true)
+            }
+            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(users, key = { it.packageName }) { app ->
+                    val fullPerm = app.requestedPermissions.firstOrNull { it.endsWith(".$activePerm") || it == activePerm }.orEmpty()
+                    val granted = fullPerm in app.grantedPermissions
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth().clickable { onInspectPackage(app) },
+                    ) {
+                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            KrillionAppIcon(packageName = app.packageName, contentDescription = app.label, size = 34.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(app.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(app.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            }
+                            androidx.compose.material3.Switch(
+                                checked = granted,
+                                onCheckedChange = { allow ->
+                                    if (rootAvailable) {
+                                        val action = if (allow) "grant" else "revoke"
+                                        onRunRootCmd("pm $action ${app.packageName} $fullPerm")
+                                    } else {
+                                        PackageInspector.openSystemSettings(context, app.packageName)
+                                    }
+                                },
+                            )
                         }
                     }
                 }
             }
         }
-
-        if (sessionHistory.isNotEmpty()) {
-            item { KrillionSectionHeader(title = appString(R.string.session_restorable_title)) }
-            items(items = sessionHistory, key = { it }) { pkg ->
+    } else {
+        LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                Text(
+                    text = if (rootAvailable) "AppOps Mode: Root active (direct toggles enabled)" else "AppOps Mode: Tap any toggle to open system permission settings",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            }
+            items(permGroups, key = { it.key }) { (permName, appsUsing) ->
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth(),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth().clickable { selectedPermission = permName },
                 ) {
-                    Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(pkg, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-                        TextButton(onClick = { onCopyRestoreSingle(pkg) }) { Text(appString(R.string.btn_copy_adb)) }
+                    Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(permName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${appsUsing.size} apps request this permission", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        KrillionBadge("${appsUsing.size}", highlighted = true)
                     }
                 }
             }
@@ -730,11 +867,13 @@ private fun ScriptsScreen(
 @Composable
 private fun PackageInspectorSheet(
     entry: ManagedAppEntry,
+    rootAvailable: Boolean,
     inQueue: Boolean,
     onDismiss: () -> Unit,
     onToggleQueue: () -> Unit,
     onOpenApp: () -> Unit,
     onOpenAndroidInfo: () -> Unit,
+    onRunRootCmd: (String) -> Unit,
     onExportApk: () -> Unit,
     onCopyText: (String, String) -> Unit,
     onShareAudit: (String?) -> Unit,
@@ -745,27 +884,36 @@ private fun PackageInspectorSheet(
         sha256 = if (entry.sourceDir.isNotBlank()) PackageInspector.computeApkSha256(entry.sourceDir) else null
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(entry.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(entry.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    BackHandler(onBack = onDismiss)
+    // Detalhes completos do app em tela inteira (não mais bottom sheet apertado)
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(entry.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(entry.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { onShareAudit(sha256) }) {
+                        Icon(Icons.Outlined.Share, contentDescription = appString(DesignR.string.krillion_cd_share))
+                    }
                 }
-                IconButton(onClick = { onShareAudit(sha256) }) {
-                    Icon(Icons.Outlined.Share, contentDescription = appString(DesignR.string.krillion_cd_share))
+
+                PrimaryTabRow(selectedTabIndex = innerTab) {
+                    Tab(selected = innerTab == 0, onClick = { innerTab = 0 }, text = { Text(appString(R.string.inspector_overview)) })
+                    Tab(selected = innerTab == 1, onClick = { innerTab = 1 }, text = { Text(appString(R.string.inspector_permissions, entry.requestedPermissions.size), maxLines = 1) })
+                    Tab(selected = innerTab == 2, onClick = { innerTab = 2 }, text = { Text(appString(R.string.inspector_components, entry.components.size), maxLines = 1) })
+                    Tab(selected = innerTab == 3, onClick = { innerTab = 3 }, text = { Text(appString(R.string.inspector_trackers, entry.trackers.size), maxLines = 1) })
                 }
-            }
 
-            PrimaryTabRow(selectedTabIndex = innerTab) {
-                Tab(selected = innerTab == 0, onClick = { innerTab = 0 }, text = { Text(appString(R.string.inspector_overview)) })
-                Tab(selected = innerTab == 1, onClick = { innerTab = 1 }, text = { Text(appString(R.string.inspector_permissions, entry.requestedPermissions.size), maxLines = 1) })
-                Tab(selected = innerTab == 2, onClick = { innerTab = 2 }, text = { Text(appString(R.string.inspector_components, entry.components.size), maxLines = 1) })
-                Tab(selected = innerTab == 3, onClick = { innerTab = 3 }, text = { Text(appString(R.string.inspector_trackers, entry.trackers.size), maxLines = 1) })
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-            Box(modifier = Modifier.height(290.dp)) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 when (innerTab) {
                     0 -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("${appString(R.string.label_version)}: ${entry.versionName} (${entry.versionCode})")
@@ -801,14 +949,46 @@ private fun PackageInspectorSheet(
                         }
                     }
 
-                    1 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    1 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(items = entry.requestedPermissions) { perm ->
                             val granted = perm in entry.grantedPermissions
-                            Text(
-                                text = "${if (granted) "[OK]" else "[--]"} ${perm.substringAfterLast('.')}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = perm.substringAfterLast('.'),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            text = perm,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    androidx.compose.material3.Switch(
+                                        checked = granted,
+                                        onCheckedChange = { allow ->
+                                            if (rootAvailable) {
+                                                val action = if (allow) "grant" else "revoke"
+                                                onRunRootCmd("pm $action ${entry.packageName} $perm")
+                                            } else {
+                                                onOpenAndroidInfo()
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -845,6 +1025,7 @@ private fun PackageInspectorSheet(
                 }
             }
         }
+    }
     }
 }
 

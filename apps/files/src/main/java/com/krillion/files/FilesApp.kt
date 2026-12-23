@@ -5,8 +5,11 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,6 +35,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -93,12 +99,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
@@ -114,18 +124,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionShareHelper
+import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
+import com.krillion.core.designsystem.components.KrillionDefaultAppConfig
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionGridSortConfig
+import com.krillion.core.designsystem.components.KrillionGridSortDialog
+import com.krillion.core.designsystem.components.KrillionPermissionCard
 import com.krillion.core.designsystem.components.KrillionPreferenceRow
 import com.krillion.core.designsystem.components.KrillionQrCode
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionSwitchRow
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
@@ -205,6 +221,38 @@ fun FilesApp(
     val appResources = LocalAppResources.current
 
     var showSortMenu by remember { mutableStateOf(false) }
+    val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "files") }
+    val initialPrefs = remember { viewPrefsRepo.load() }
+    var gridSort by remember {
+        mutableStateOf(
+            KrillionGridSortConfig(
+                isGrid = initialPrefs.isGrid,
+                columns = initialPrefs.gridColumns.coerceIn(1, 6),
+                sortFieldId = initialPrefs.sortField.ifBlank { sortOrder.name },
+                sortAscending = initialPrefs.sortAscending,
+            ),
+        )
+    }
+    var showGridSortDialog by remember { mutableStateOf(false) }
+    var hasAllFilesAccess by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager(),
+        )
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
+                if (granted != hasAllFilesAccess) {
+                    hasAllFilesAccess = granted
+                    onRefresh()
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var renamingEntry by remember { mutableStateOf<FileEntry?>(null) }
     var pendingDeleteEntry by remember { mutableStateOf<FileEntry?>(null) }
@@ -336,6 +384,11 @@ fun FilesApp(
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { onShowSettingsScreen(true) },
                 onBackFromSettings = { onShowSettingsScreen(false) },
+                onOpenGridSort = if (selectedTab == FilesTab.BROWSE) {
+                    { showGridSortDialog = true }
+                } else {
+                    null
+                },
                 actions = {
                     if (selectedTab == FilesTab.BROWSE && !showSettingsScreen) {
                         if (selectedEntryIds.isNotEmpty()) {
@@ -363,27 +416,6 @@ fun FilesApp(
                         }
                         IconButton(onClick = { linkFolderLauncher.launch(null) }) {
                             Icon(Icons.Outlined.FolderOpen, contentDescription = appString(R.string.cd_link_folder))
-                        }
-                        Box {
-                            IconButton(onClick = { showSortMenu = true }) {
-                                Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = appString(R.string.sort_label))
-                            }
-                            DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
-                                FileSortOrder.entries.forEach { order ->
-                                    val labelRes = when (order) {
-                                        FileSortOrder.NAME_ASC -> R.string.sort_name
-                                        FileSortOrder.SIZE_DESC -> R.string.sort_size
-                                        FileSortOrder.MODIFIED_DESC -> R.string.sort_date
-                                    }
-                                    DropdownMenuItem(
-                                        text = { Text(appString(labelRes)) },
-                                        onClick = {
-                                            onSortOrderChange(order)
-                                            showSortMenu = false
-                                        },
-                                    )
-                                }
-                            }
                         }
                     }
                 },
@@ -430,6 +462,11 @@ fun FilesApp(
                 privacySummary = appString(R.string.pref_privacy_sub),
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
+                defaultAppConfig = KrillionDefaultAppConfig(
+                    title = "Default files app",
+                    subtitle = "Manage all-files access or system defaults",
+                    fallbackSettingsAction = Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
+                ),
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
                     OutlinedButton(
@@ -454,7 +491,28 @@ fun FilesApp(
                     location = currentLocation,
                     canNavigateUp = canNavigateUp,
                     workspaceRoot = repository.workspaceDir,
-                    entries = filteredEntries,
+                    entries = if (gridSort.sortAscending) filteredEntries else filteredEntries.reversed(),
+                    gridSort = gridSort,
+                    hasAllFilesAccess = hasAllFilesAccess,
+                    onRequestAllFilesAccess = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                        Uri.parse("package:${context.packageName}"),
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }.onFailure {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                }
+                            }
+                        }
+                    },
                     filters = database.filters,
                     selectedFilterId = selectedFilterId,
                     onSelectFilter = onSelectFilterId,
@@ -606,6 +664,28 @@ fun FilesApp(
                 )
             }
         }
+    }
+
+    if (showGridSortDialog) {
+        KrillionGridSortDialog(
+            config = gridSort,
+            sortOptions = FileSortOrder.entries.map { order ->
+                val labelRes = when (order) {
+                    FileSortOrder.NAME_ASC -> R.string.sort_name
+                    FileSortOrder.SIZE_DESC -> R.string.sort_size
+                    FileSortOrder.MODIFIED_DESC -> R.string.sort_date
+                }
+                KrillionSortOption(order.name, appString(labelRes))
+            },
+            onApply = { next ->
+                gridSort = next
+                val mapped = runCatching { FileSortOrder.valueOf(next.sortFieldId) }.getOrDefault(sortOrder)
+                onSortOrderChange(mapped)
+                viewPrefsRepo.saveGridSort(next.isGrid, next.columns, mapped.name, next.sortAscending)
+                showGridSortDialog = false
+            },
+            onDismiss = { showGridSortDialog = false },
+        )
     }
 
     if (showCreateFolderDialog) {
@@ -929,6 +1009,9 @@ private fun BrowseTab(
     canNavigateUp: Boolean,
     workspaceRoot: File,
     entries: List<FileEntry>,
+    gridSort: KrillionGridSortConfig,
+    hasAllFilesAccess: Boolean,
+    onRequestAllFilesAccess: () -> Unit,
     filters: List<KrillionFilterItem>,
     selectedFilterId: String?,
     onSelectFilter: (String?) -> Unit,
@@ -1011,12 +1094,63 @@ private fun BrowseTab(
             ruleHint = appString(R.string.filter_rule_hint),
         )
 
+        if (!hasAllFilesAccess) {
+            KrillionPermissionCard(
+                title = "All Files Access required",
+                subtitle = "Grant storage permission to browse device root folders directly.",
+                buttonLabel = "Grant Access",
+                onRequestPermission = onRequestAllFilesAccess,
+            )
+        }
+
         if (entries.isEmpty()) {
             KrillionEmptyState(
                 icon = Icons.Outlined.FolderOpen,
                 title = appString(R.string.empty_folder_title),
                 subtitle = appString(R.string.empty_folder_sub),
             )
+        } else if (gridSort.isGrid) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                gridItems(items = entries, key = { it.id }) { entry ->
+                    val isSelected = entry.id in selectedIds
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .combinedClickable(
+                                onClick = { onEntryClick(entry) },
+                                onLongClick = { onEntryLongClick(entry) },
+                            ),
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = iconForKind(entry.kind),
+                                contentDescription = null,
+                                tint = if (entry.isDirectory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(32.dp),
+                            )
+                            Text(
+                                text = entry.name,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
         } else {
             LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp),

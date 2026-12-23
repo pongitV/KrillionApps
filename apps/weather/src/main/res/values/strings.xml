@@ -3,6 +3,7 @@
     <string name="app_name">Weather</string>
 
     <string name="tab_forecast">Forecast</string>
+    <string name="tab_risk_map">Risk Map</string>
     <string name="tab_locations">Locations</string>
     <string name="tab_layout">Layout</string>
 

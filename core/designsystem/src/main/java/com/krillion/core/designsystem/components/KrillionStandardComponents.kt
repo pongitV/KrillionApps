@@ -29,17 +29,31 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -47,8 +61,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.krillion.core.designsystem.R
+import com.krillion.core.designsystem.locale.appString
 
 // Tokens visuais padronizados para espaçamentos e raios de borda na suíte Krillion
 object KrillionTokens {
@@ -312,4 +329,251 @@ fun KrillionActionInputBar(
             }
         }
     }
+}
+
+/**
+ * Campo numérico direto para que o usuário digite valores exatos em vez de depender de presets fixos.
+ */
+@Composable
+fun KrillionDirectNumberInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    suffix: String = "",
+    allowDecimal: Boolean = false,
+    onApply: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { raw ->
+            val filtered = if (allowDecimal) {
+                raw.filter { it.isDigit() || it == '.' || it == ',' || it == '-' }
+            } else {
+                raw.filter { it.isDigit() || it == '-' }
+            }
+            onValueChange(filtered)
+        },
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        suffix = if (suffix.isNotEmpty()) { { Text(suffix) } } else null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (allowDecimal) KeyboardType.Decimal else KeyboardType.Number,
+            imeAction = if (onApply != null) ImeAction.Done else ImeAction.Default,
+        ),
+        keyboardActions = KeyboardActions(
+            onDone = { onApply?.invoke() },
+        ),
+        modifier = modifier,
+    )
+}
+
+/**
+ * Opção de ordenação exibida no diálogo universal de grade e ordenação.
+ */
+data class KrillionSortOption(
+    val id: String,
+    val label: String,
+)
+
+/**
+ * Estado atual da configuração de visualização (lista ou grade com colunas customizáveis + ordenação).
+ */
+data class KrillionGridSortConfig(
+    val isGrid: Boolean,
+    val columns: Int,
+    val sortFieldId: String,
+    val sortAscending: Boolean,
+)
+
+/**
+ * Diálogo padrão de grade e ordenação acessível pelo ícone padronizado à esquerda das Configurações.
+ */
+@Composable
+fun KrillionGridSortDialog(
+    config: KrillionGridSortConfig,
+    sortOptions: List<KrillionSortOption>,
+    minColumns: Int = 1,
+    maxColumns: Int = 6,
+    onApply: (KrillionGridSortConfig) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var isGrid by remember(config) { mutableStateOf(config.isGrid) }
+    var columnsText by remember(config) { mutableStateOf(config.columns.coerceIn(minColumns, maxColumns).toString()) }
+    var selectedSortId by remember(config) { mutableStateOf(config.sortFieldId) }
+    var sortAsc by remember(config) { mutableStateOf(config.sortAscending) }
+
+    val parsedColumns = (columnsText.toIntOrNull() ?: config.columns).coerceIn(minColumns, maxColumns)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = appString(R.string.krillion_grid_sort_title),
+                fontWeight = FontWeight.SemiBold,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = appString(R.string.krillion_view_layout_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val listSelected = !isGrid
+                    OutlinedButton(
+                        onClick = { isGrid = false },
+                        modifier = Modifier.weight(1f),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (listSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ViewList,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = " ${appString(R.string.krillion_view_list)}",
+                            maxLines = 1,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { isGrid = true },
+                        modifier = Modifier.weight(1f),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (isGrid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.GridView,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = " ${appString(R.string.krillion_view_grid)}",
+                            maxLines = 1,
+                        )
+                    }
+                }
+
+                if (isGrid) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        KrillionDirectNumberInput(
+                            value = columnsText,
+                            onValueChange = { columnsText = it.filter(Char::isDigit).take(1) },
+                            label = appString(R.string.krillion_grid_columns_label),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Surface(
+                            onClick = {
+                                val next = (parsedColumns - 1).coerceIn(minColumns, maxColumns)
+                                columnsText = next.toString()
+                            },
+                            shape = RoundedCornerShape(KrillionTokens.ControlRadius),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.size(44.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("-", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Surface(
+                            onClick = {
+                                val next = (parsedColumns + 1).coerceIn(minColumns, maxColumns)
+                                columnsText = next.toString()
+                            },
+                            shape = RoundedCornerShape(KrillionTokens.ControlRadius),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.size(44.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("+", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+
+                if (sortOptions.isNotEmpty()) {
+                    HorizontalDivider()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = appString(R.string.krillion_sort_by_label),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        TextButton(onClick = { sortAsc = !sortAsc }) {
+                            Icon(
+                                imageVector = if (sortAsc) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = " " + appString(
+                                    if (sortAsc) R.string.krillion_sort_asc else R.string.krillion_sort_desc,
+                                ),
+                            )
+                        }
+                    }
+                    Column {
+                        sortOptions.forEach { option ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { selectedSortId = option.id }
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(
+                                    selected = selectedSortId == option.id,
+                                    onClick = null,
+                                )
+                                Text(
+                                    text = option.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onApply(
+                        KrillionGridSortConfig(
+                            isGrid = isGrid,
+                            columns = parsedColumns,
+                            sortFieldId = selectedSortId,
+                            sortAscending = sortAsc,
+                        ),
+                    )
+                    onDismiss()
+                },
+            ) {
+                Text(appString(R.string.krillion_btn_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(appString(R.string.krillion_btn_cancel))
+            }
+        },
+    )
 }

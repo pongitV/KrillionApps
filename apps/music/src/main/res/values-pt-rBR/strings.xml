@@ -176,4 +176,23 @@
     <string name="dop_sub">Empacota .dsf/.dff com marcadores 0x05/0xFA para DACs</string>
     <string name="native_audio_status_fmt">Motor Nativo: %1$s</string>
     <string name="usb_dac_none">Nenhum DAC USB Audio Class direto detectado</string>
+    <string name="rg_mode_universal">Universal</string>
+    <string name="rg_mode_track">Por Faixa</string>
+    <string name="rg_mode_album">Por Álbum</string>
+    <string name="rg_mode_label">Modo ReplayGain</string>
+    <string name="section_dsp_top">Nível e Ganho</string>
+    <string name="section_dsp_eq">Equalizadores</string>
+    <string name="section_dsp_engine">Motor e Saída</string>
+    <string name="label_speed_input">Velocidade</string>
+    <string name="label_sleep_minutes">Sleep (min)</string>
+    <string name="btn_apply">Aplicar</string>
+    <string name="btn_stop_timer">Desl.</string>
+    <string name="sort_title">Título</string>
+    <string name="sort_artist">Artista</string>
+    <string name="sort_album">Álbum</string>
+    <string name="sort_duration">Duração</string>
+    <string name="sort_size">Tamanho</string>
+    <string name="default_app_music_title">Player de Música Padrão</string>
+    <string name="default_app_music_sub">Abrir arquivos de áudio com o Krillion Music</string>
+    <string name="hint_search_all_music">Buscar título, artista, álbum...</string>
 </resources>

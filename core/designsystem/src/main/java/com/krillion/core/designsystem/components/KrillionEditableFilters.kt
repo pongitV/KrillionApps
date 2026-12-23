@@ -269,17 +269,6 @@ fun KrillionEditableFilterBar(
                 }
             }
         }
-
-        IconButton(
-            onClick = { showManageDialog = true },
-            modifier = Modifier.size(36.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Tune,
-                contentDescription = appString(R.string.krillion_filter_manage),
-                modifier = Modifier.size(20.dp),
-            )
-        }
     }
 
     if (showCreateDialog) {
@@ -345,6 +334,7 @@ private fun KrillionManageFiltersDialog(
 ) {
     var quickLabel by remember { mutableStateOf("") }
     var quickRule by remember { mutableStateOf("") }
+    var pendingDeleteFilter by remember { mutableStateOf<KrillionFilterItem?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -472,7 +462,7 @@ private fun KrillionManageFiltersDialog(
                                     )
                                 }
                                 IconButton(
-                                    onClick = { onDeleteFilter(filter.id) },
+                                    onClick = { pendingDeleteFilter = filter },
                                     modifier = Modifier.size(34.dp),
                                 ) {
                                     Icon(
@@ -494,6 +484,18 @@ private fun KrillionManageFiltersDialog(
             }
         },
     )
+
+    pendingDeleteFilter?.let { target ->
+        KrillionConfirmDialog(
+            title = appString(R.string.krillion_filter_delete_confirm_title),
+            message = appString(R.string.krillion_filter_delete_confirm_msg, target.label),
+            onConfirm = {
+                onDeleteFilter(target.id)
+                pendingDeleteFilter = null
+            },
+            onDismiss = { pendingDeleteFilter = null },
+        )
+    }
 }
 
 @Composable

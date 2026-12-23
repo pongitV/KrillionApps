@@ -5,6 +5,7 @@ import com.krillion.manager.data.AppUpdateStatus
 import com.krillion.manager.data.GitHubRelease
 import com.krillion.manager.data.GitHubReleaseAsset
 import com.krillion.manager.data.InstalledAppInfo
+import com.krillion.manager.data.InternalApkInstaller
 import com.krillion.manager.data.ManagerFilterEngine
 import com.krillion.manager.data.MatchedAppRelease
 import com.krillion.manager.data.ReleaseUpdateMatcher
@@ -15,6 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class ReleaseUpdateMatcherTest {
     @Test
@@ -96,5 +98,42 @@ class ReleaseUpdateMatcherTest {
         assertFalse(ManagerFilterEngine.matches(notes, null, null, systemFilter))
         assertTrue(ManagerFilterEngine.matches(notes, null, null, customNotes))
         assertFalse(ManagerFilterEngine.matches(sysinfo, null, null, customNotes))
+    }
+
+    @Test
+    fun catalogHasTwentyAppsAndMatchesEveryDebugApkWithoutCollisions() {
+        val apps = KrillionAppCatalog.allApps
+        assertEquals(20, apps.size)
+        assertTrue(apps.any { it.id == "cleaner" && it.packageName == "com.krillion.cleaner" })
+        assertFalse(apps.any { it.id == "contacts" })
+
+        for (app in apps) {
+            val matched = ReleaseUpdateMatcher.matchAssetToApp("krillion-${app.id}-debug.apk", apps)
+            assertNotNull("Expected match for ${app.id}", matched)
+            assertEquals(app.id, matched?.id)
+        }
+    }
+
+    @Test
+    fun validatesApkMagicHeaderAndSanitizesFileNames() {
+        assertEquals("krillion_notes-v0.1.apk", InternalApkInstaller.sanitizeApkFileName("krillion/notes-v0.1"))
+        assertEquals("krillion-tasks-debug.apk", InternalApkInstaller.sanitizeApkFileName("krillion-tasks-debug.apk"))
+
+        val valid = File.createTempFile("valid_apk", ".apk")
+        val invalidHtml = File.createTempFile("invalid_html", ".apk")
+        val tooShort = File.createTempFile("short", ".apk")
+        try {
+            valid.writeBytes(byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x00, 0x00))
+            invalidHtml.writeText("<html>error</html>")
+            tooShort.writeBytes(byteArrayOf(0x50, 0x4B))
+
+            assertTrue(InternalApkInstaller.isValidApkHeader(valid))
+            assertFalse(InternalApkInstaller.isValidApkHeader(invalidHtml))
+            assertFalse(InternalApkInstaller.isValidApkHeader(tooShort))
+        } finally {
+            valid.delete()
+            invalidHtml.delete()
+            tooShort.delete()
+        }
     }
 }

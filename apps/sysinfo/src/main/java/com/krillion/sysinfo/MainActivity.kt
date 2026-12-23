@@ -1,6 +1,7 @@
 package com.krillion.sysinfo
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -8,6 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.sysinfo.data.SysInfoCollector
@@ -36,10 +40,24 @@ class MainActivity : KrillionActivity() {
         var sensorQuery by rememberSaveable { mutableStateOf("") }
         var selectedSensorFilterId by rememberSaveable { mutableStateOf<String?>(null) }
         var showDisplayTest by rememberSaveable { mutableStateOf(false) }
-        var liveRefresh by rememberSaveable { mutableStateOf(false) }
+        var liveRefresh by rememberSaveable { mutableStateOf(true) }
+        var isForeground by remember { mutableStateOf(true) }
         var report by remember { mutableStateOf<SystemReport?>(null) }
         var telemetryHistory by remember { mutableStateOf<List<TelemetrySample>>(emptyList()) }
         var refreshNonce by remember { mutableStateOf(0) }
+
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                isForeground = when (event) {
+                    Lifecycle.Event.ON_START, Lifecycle.Event.ON_RESUME -> true
+                    Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> false
+                    else -> isForeground
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
 
         LaunchedEffect(refreshNonce) {
             val next = withContext(Dispatchers.IO) {
@@ -49,10 +67,11 @@ class MainActivity : KrillionActivity() {
             telemetryHistory = SysInfoTelemetryHistory.append(telemetryHistory, next)
         }
 
-        LaunchedEffect(liveRefresh) {
-            if (!liveRefresh) return@LaunchedEffect
-            while (liveRefresh) {
-                delay(2000L)
+        // Amostragem contínua em tempo real (1s) enquanto o aplicativo está aberto em primeiro plano
+        LaunchedEffect(liveRefresh, isForeground) {
+            if (!liveRefresh || !isForeground) return@LaunchedEffect
+            while (liveRefresh && isForeground) {
+                delay(1000L)
                 val next = withContext(Dispatchers.IO) {
                     SysInfoCollector.collect(applicationContext)
                 }

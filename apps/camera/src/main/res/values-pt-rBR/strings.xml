@@ -6,6 +6,7 @@
     <string name="perm_camera_title">Permissão de câmera necessária</string>
     <string name="perm_camera_sub">Permita o acesso à câmera para abrir o visor privado. Sem permissões de rede ou localização.</string>
     <string name="btn_grant_camera">Ativar Câmera</string>
+    <string name="btn_open_settings">Abrir Configurações</string>
 
     <string name="camera_preset_hint">mode:photo,grid:thirds,strip_exif:true,timer:3,iso:400</string>
     <string name="mode_photo">Foto</string>

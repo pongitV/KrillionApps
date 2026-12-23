@@ -17,7 +17,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,8 +39,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.RotateRight
@@ -46,12 +53,14 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Flip
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
@@ -93,25 +102,32 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
+import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
+import com.krillion.core.designsystem.components.KrillionDefaultAppConfig
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionGridSortConfig
+import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionPermissionCard
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.components.KrillionValueStepper
 import com.krillion.core.designsystem.locale.LocalAppResources
@@ -124,8 +140,8 @@ import com.krillion.gallery.model.GalleryDatabase
 import com.krillion.gallery.model.GalleryFilterEngine
 import com.krillion.gallery.model.GalleryMediaItem
 import com.krillion.gallery.model.ImageEditorEngine
-import com.krillion.gallery.model.MediaDuplicateEngine
 import com.krillion.gallery.model.MediaAnnotation
+import com.krillion.gallery.model.PhotoFilterPreset
 import com.krillion.gallery.model.VaultMediaEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -185,6 +201,20 @@ fun GalleryApp(
     val appResources = LocalAppResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "gallery") }
+    val initialViewPrefs = remember { viewPrefsRepo.load() }
+    var gridSort by remember {
+        mutableStateOf(
+            KrillionGridSortConfig(
+                isGrid = true,
+                columns = initialViewPrefs.gridColumns.coerceAtLeast(2),
+                sortFieldId = initialViewPrefs.sortField.ifBlank { "date" },
+                sortAscending = initialViewPrefs.sortAscending,
+            ),
+        )
+    }
+    var showGridSortDialog by remember { mutableStateOf(false) }
+    var lastClosedUri by remember { mutableStateOf<String?>(null) }
 
     fun showMessage(msg: String) {
         scope.launch {
@@ -251,12 +281,17 @@ fun GalleryApp(
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { onShowSettingsScreen(true) },
                 onBackFromSettings = { onShowSettingsScreen(false) },
+                onOpenGridSort = if (selectedTab == GalleryTab.TIMELINE) {
+                    { showGridSortDialog = true }
+                } else {
+                    null
+                },
                 actions = {
-                    IconButton(onClick = { safPickLauncher.launch(arrayOf("image/*", "video/*")) }) {
-                        Icon(Icons.Outlined.FolderOpen, contentDescription = appString(R.string.btn_open_saf))
+                    IconButton(onClick = { safPickLauncher.launch(arrayOf("image/*", "video/*")) }, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Outlined.FolderOpen, contentDescription = appString(R.string.btn_open_saf), modifier = Modifier.size(22.dp))
                     }
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh))
+                    IconButton(onClick = onRefresh, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh), modifier = Modifier.size(22.dp))
                     }
                 },
             )
@@ -287,6 +322,10 @@ fun GalleryApp(
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
+                defaultAppConfig = KrillionDefaultAppConfig(
+                    title = "Default Gallery",
+                    subtitle = "Open photos with Krillion Gallery",
+                ),
                 extraSections = {
                     KrillionSectionHeader(title = appString(R.string.tab_vault))
                     OutlinedButton(
@@ -327,6 +366,9 @@ fun GalleryApp(
                     onMoveFilter = onMoveFilter,
                     onResetFilters = onResetFilters,
                     onViewItem = { onViewUri(it.uriString) },
+                    gridSort = gridSort,
+                    scrollTargetUri = lastClosedUri,
+                    onConsumeScrollTarget = { lastClosedUri = null },
                     modifier = contentModifier,
                 )
 
@@ -357,20 +399,46 @@ fun GalleryApp(
     }
 
     viewingUri?.let { uriStr ->
-        val item = mediaItems.firstOrNull { it.uriString == uriStr }
-            ?: GalleryMediaItem(uriStr, Uri.parse(uriStr).lastPathSegment ?: "Media", "Vault", "image/jpeg", 0L, 0, 0, 0L, 0L, false)
+        val viewerItems = remember(mediaItems, selectedAlbum, searchQuery, selectedFilterId, database.annotations, gridSort) {
+            val activeFilter = database.filters.firstOrNull { it.id == selectedFilterId }
+            val q = searchQuery.trim().lowercase()
+            val list = mediaItems.filter { item ->
+                val ann = database.annotations[item.uriString]
+                val okAlbum = selectedAlbum == null || item.bucketName == selectedAlbum
+                val okFilter = activeFilter == null || GalleryFilterEngine.matches(item, ann, activeFilter)
+                val okQuery = q.isEmpty() || item.displayName.lowercase().contains(q) || item.bucketName.lowercase().contains(q)
+                okAlbum && okFilter && okQuery
+            }
+            val sorted = when (gridSort.sortFieldId) {
+                "name" -> list.sortedBy { it.displayName.lowercase() }
+                "size" -> list.sortedBy { it.sizeBytes }
+                else -> list.sortedBy { it.dateModifiedSec }
+            }
+            if (gridSort.sortAscending) sorted else sorted.reversed()
+        }
+        val activeList = viewerItems.ifEmpty {
+            listOf(
+                mediaItems.firstOrNull { it.uriString == uriStr }
+                    ?: GalleryMediaItem(uriStr, Uri.parse(uriStr).lastPathSegment ?: "Media", "Vault", "image/jpeg", 0L, 0, 0, 0L, 0L, false),
+            )
+        }
+        val initialIdx = activeList.indexOfFirst { it.uriString == uriStr }.coerceAtLeast(0)
         FullscreenMediaDialog(
-            item = item,
-            annotation = database.annotations[uriStr] ?: MediaAnnotation(),
-            onDismiss = { onViewUri(null) },
-            onToggleFavorite = { onToggleFavorite(uriStr) },
-            onUpdateAnnotation = { rating, tags ->
-                onSetRating(uriStr, rating)
-                onSetTags(uriStr, tags)
+            items = activeList,
+            initialIndex = initialIdx,
+            annotations = database.annotations,
+            onDismissToUri = { settledUri ->
+                lastClosedUri = settledUri
+                onViewUri(null)
             },
-            onShareClean = {
+            onToggleFavorite = { targetUri -> onToggleFavorite(targetUri) },
+            onUpdateAnnotation = { targetUri, rating, tags ->
+                onSetRating(targetUri, rating)
+                onSetTags(targetUri, tags)
+            },
+            onShareClean = { targetItem ->
                 scope.launch {
-                    val file = GalleryMediaLoader.prepareCleanShareFile(context, Uri.parse(uriStr), item.displayName)
+                    val file = GalleryMediaLoader.prepareCleanShareFile(context, Uri.parse(targetItem.uriString), targetItem.displayName)
                     if (file == null) {
                         showMessage(appResources.getString(R.string.msg_action_failed))
                     } else {
@@ -384,6 +452,22 @@ fun GalleryApp(
                     }
                 }
             },
+        )
+    }
+
+    if (showGridSortDialog) {
+        KrillionGridSortDialog(
+            config = gridSort,
+            sortOptions = listOf(
+                KrillionSortOption("date", "Date"),
+                KrillionSortOption("name", "Name"),
+                KrillionSortOption("size", "Size"),
+            ),
+            onApply = { next ->
+                gridSort = next
+                viewPrefsRepo.saveGridSort(next.isGrid, next.columns, next.sortFieldId, next.sortAscending)
+            },
+            onDismiss = { showGridSortDialog = false },
         )
     }
 }
@@ -406,19 +490,37 @@ private fun TimelineScreen(
     onMoveFilter: (String, Int) -> Unit,
     onResetFilters: () -> Unit,
     onViewItem: (GalleryMediaItem) -> Unit,
+    gridSort: KrillionGridSortConfig,
+    scrollTargetUri: String?,
+    onConsumeScrollTarget: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val appResources = LocalAppResources.current
     val activeFilter = remember(database.filters, selectedFilterId) { database.filters.firstOrNull { it.id == selectedFilterId } }
-    val filtered = remember(mediaItems, activeFilter, selectedAlbum, searchQuery, database.annotations) {
+    val filtered = remember(mediaItems, activeFilter, selectedAlbum, searchQuery, database.annotations, gridSort) {
         val q = searchQuery.trim().lowercase()
-        mediaItems.filter { item ->
+        val list = mediaItems.filter { item ->
             val ann = database.annotations[item.uriString]
             val okAlbum = selectedAlbum == null || item.bucketName == selectedAlbum
             val okFilter = activeFilter == null || GalleryFilterEngine.matches(item, ann, activeFilter)
             val okQuery = q.isEmpty() || item.displayName.lowercase().contains(q) || item.bucketName.lowercase().contains(q)
             okAlbum && okFilter && okQuery
         }
+        val sorted = when (gridSort.sortFieldId) {
+            "name" -> list.sortedBy { it.displayName.lowercase() }
+            "size" -> list.sortedBy { it.sizeBytes }
+            else -> list.sortedBy { it.dateModifiedSec }
+        }
+        if (gridSort.sortAscending) sorted else sorted.reversed()
+    }
+    val gridState = rememberLazyGridState()
+    LaunchedEffect(scrollTargetUri, filtered) {
+        val target = scrollTargetUri ?: return@LaunchedEffect
+        val idx = filtered.indexOfFirst { it.uriString == target }
+        if (idx >= 0) {
+            gridState.scrollToItem(idx)
+        }
+        onConsumeScrollTarget()
     }
 
     var showSearchDialog by remember { mutableStateOf(false) }
@@ -463,23 +565,6 @@ private fun TimelineScreen(
                 TextButton(onClick = onClearAlbum) { Text(appString(DesignR.string.krillion_btn_close)) }
             }
         }
-        val dupGroups = remember(filtered) { MediaDuplicateEngine.findPotentialDuplicates(filtered) }
-        if (dupGroups.isNotEmpty()) {
-            Surface(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-            ) {
-                Text(
-                    text = appString(R.string.duplicates_found_fmt, dupGroups.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            }
-        }
-
         if (filtered.isEmpty()) {
             KrillionEmptyState(
                 icon = Icons.Outlined.PhotoLibrary,
@@ -487,8 +572,10 @@ private fun TimelineScreen(
                 subtitle = appString(R.string.empty_media_sub),
             )
         } else {
+            // Limpeza de duplicatas movida exclusivamente para o Krillion Cleaner
             LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
+                state = gridState,
+                columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 92.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -738,56 +825,129 @@ private fun VaultScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FullscreenMediaDialog(
-    item: GalleryMediaItem,
-    annotation: MediaAnnotation,
-    onDismiss: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onUpdateAnnotation: (Int, List<String>) -> Unit,
-    onShareClean: () -> Unit,
+    items: List<GalleryMediaItem>,
+    initialIndex: Int,
+    annotations: Map<String, MediaAnnotation>,
+    onDismissToUri: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    onUpdateAnnotation: (String, Int, List<String>) -> Unit,
+    onShareClean: (GalleryMediaItem) -> Unit,
 ) {
     val context = LocalContext.current
     val appResources = LocalAppResources.current
     val scope = rememberCoroutineScope()
-    var bitmap by remember(item.uriString) { mutableStateOf<Bitmap?>(null) }
+    val pagerState = rememberPagerState(initialPage = initialIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), pageCount = { items.size })
+    val item = items.getOrElse(pagerState.currentPage) { items.first() }
+    val annotation = annotations[item.uriString] ?: MediaAnnotation()
+
+    var currentBitmap by remember(item.uriString) { mutableStateOf<Bitmap?>(null) }
     var exif by remember(item.uriString) { mutableStateOf<ExifMetadataSnapshot?>(null) }
     var showExif by remember { mutableStateOf(false) }
     var showTagEditor by remember { mutableStateOf(false) }
     var showPhotoEditor by remember { mutableStateOf(false) }
-    var scale by remember(item.uriString) { mutableFloatStateOf(1f) }
-    var offsetX by remember(item.uriString) { mutableFloatStateOf(0f) }
-    var offsetY by remember(item.uriString) { mutableFloatStateOf(0f) }
+    var activeScale by remember(pagerState.currentPage) { mutableFloatStateOf(1f) }
     var rotation by remember(item.uriString) { mutableFloatStateOf(0f) }
+    var dismissDragY by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(item.uriString) {
         val uri = Uri.parse(item.uriString)
-        bitmap = if (item.isVideo) GalleryMediaLoader.loadThumbnail(context, item, 1080) else GalleryMediaLoader.loadFullBitmap(context, uri)
+        currentBitmap = if (item.isVideo) GalleryMediaLoader.loadThumbnail(context, item, 1080) else GalleryMediaLoader.loadFullBitmap(context, uri)
         exif = GalleryMediaLoader.readExif(context, uri)
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = { onDismissToUri(item.uriString) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-            bitmap?.let { bmp ->
-                Image(
-                    bitmap = bmp.asImageBitmap(),
-                    contentDescription = item.displayName,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .pointerInput(Unit) {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                scale = (scale * zoom).coerceIn(1f, 5f)
-                                offsetX += pan.x
-                                offsetY += pan.y
+            HorizontalPager(
+                state = pagerState,
+                userScrollEnabled = activeScale <= 1.02f,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { translationY = dismissDragY }
+                    .pointerInput(activeScale, item.uriString) {
+                        if (activeScale <= 1.02f) {
+                            detectVerticalDragGestures(
+                                onDragEnd = {
+                                    if (kotlin.math.abs(dismissDragY) > 180f) {
+                                        onDismissToUri(item.uriString)
+                                    }
+                                    dismissDragY = 0f
+                                },
+                                onDragCancel = { dismissDragY = 0f },
+                            ) { change, dragAmount ->
+                                change.consume()
+                                dismissDragY += dragAmount
                             }
                         }
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            translationX = offsetX
-                            translationY = offsetY
-                            rotationZ = rotation
-                        },
-                )
+                    },
+            ) { page ->
+                val pageItem = items[page]
+                var pageBmp by remember(pageItem.uriString) { mutableStateOf<Bitmap?>(null) }
+                var scale by remember(pageItem.uriString) { mutableFloatStateOf(1f) }
+                var offsetX by remember(pageItem.uriString) { mutableFloatStateOf(0f) }
+                var offsetY by remember(pageItem.uriString) { mutableFloatStateOf(0f) }
+                var containerSize by remember { mutableStateOf(IntSize.Zero) }
+
+                LaunchedEffect(pageItem.uriString) {
+                    val uri = Uri.parse(pageItem.uriString)
+                    pageBmp = if (pageItem.isVideo) GalleryMediaLoader.loadThumbnail(context, pageItem, 1080) else GalleryMediaLoader.loadFullBitmap(context, uri)
+                }
+
+                LaunchedEffect(scale, pagerState.currentPage) {
+                    if (page == pagerState.currentPage) activeScale = scale
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onSizeChanged { containerSize = it },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    pageBmp?.let { bmp ->
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = pageItem.displayName,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .pointerInput(pageItem.uriString) {
+                                    detectTapGestures(
+                                        onDoubleTap = {
+                                            if (scale > 1.2f) {
+                                                scale = 1f
+                                                offsetX = 0f
+                                                offsetY = 0f
+                                            } else {
+                                                scale = 2.5f
+                                            }
+                                        },
+                                    )
+                                }
+                                .pointerInput(pageItem.uriString, containerSize) {
+                                    detectTransformGestures { _, pan, zoom, _ ->
+                                        val nextScale = (scale * zoom).coerceIn(1f, 5f)
+                                        scale = nextScale
+                                        if (nextScale <= 1.01f) {
+                                            offsetX = 0f
+                                            offsetY = 0f
+                                        } else {
+                                            // Prende o pan dentro das bordas da foto ampliada para evitar fundo preto vazio
+                                            val maxX = ((containerSize.width * (nextScale - 1f)) / 2f).coerceAtLeast(0f)
+                                            val maxY = ((containerSize.height * (nextScale - 1f)) / 2f).coerceAtLeast(0f)
+                                            offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
+                                            offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
+                                        }
+                                    }
+                                }
+                                .graphicsLayer {
+                                    scaleX = scale
+                                    scaleY = scale
+                                    translationX = offsetX
+                                    translationY = offsetY
+                                    rotationZ = if (page == pagerState.currentPage) rotation else 0f
+                                },
+                        )
+                    }
+                }
             }
 
             Row(
@@ -795,43 +955,48 @@ private fun FullscreenMediaDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.65f)) {
+                Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.72f)) {
                     Text(item.displayName, color = Color.White, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.65f)) {
-                    TextButton(onClick = onDismiss) { Text(appString(DesignR.string.krillion_btn_close), color = Color.White) }
+                Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.72f)) {
+                    TextButton(onClick = { onDismissToUri(item.uriString) }) { Text(appString(DesignR.string.krillion_btn_close), color = Color.White) }
                 }
             }
 
+            // Barra escura translúcida com ícones explicitamente brancos (visíveis em tema escuro e claro)
             Surface(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
                 shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                color = Color(0xD9161618),
             ) {
                 FlowRow(
                     modifier = Modifier.padding(8.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    IconButton(onClick = onToggleFavorite) {
-                        Icon(if (annotation.tags.contains("fav")) Icons.Outlined.Star else Icons.Outlined.StarBorder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    IconButton(onClick = { onToggleFavorite(item.uriString) }) {
+                        Icon(
+                            if (annotation.tags.contains("fav")) Icons.Outlined.Star else Icons.Outlined.StarBorder,
+                            contentDescription = null,
+                            tint = if (annotation.tags.contains("fav")) Color(0xFFFFA726) else Color.White,
+                        )
                     }
                     IconButton(onClick = { rotation = (rotation + 90f) % 360f }) {
-                        Icon(Icons.AutoMirrored.Outlined.RotateRight, contentDescription = appString(R.string.btn_rotate))
+                        Icon(Icons.AutoMirrored.Outlined.RotateRight, contentDescription = appString(R.string.btn_rotate), tint = Color.White)
                     }
                     IconButton(onClick = { showTagEditor = true }) {
-                        Icon(Icons.AutoMirrored.Outlined.Label, contentDescription = appString(R.string.btn_edit_tags))
+                        Icon(Icons.AutoMirrored.Outlined.Label, contentDescription = appString(R.string.btn_edit_tags), tint = Color.White)
                     }
                     IconButton(onClick = { showExif = true }) {
-                        Icon(Icons.Outlined.Info, contentDescription = appString(R.string.btn_exif))
+                        Icon(Icons.Outlined.Info, contentDescription = appString(R.string.btn_exif), tint = Color.White)
                     }
                     if (!item.isVideo) {
                         IconButton(onClick = { showPhotoEditor = true }) {
-                            Icon(Icons.Outlined.Edit, contentDescription = appString(R.string.btn_edit_photo))
+                            Icon(Icons.Outlined.Edit, contentDescription = appString(R.string.btn_edit_photo), tint = Color.White)
                         }
-                        TextButton(onClick = onShareClean) {
-                            Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                        TextButton(onClick = { onShareClean(item) }) {
+                            Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.White)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(appString(R.string.btn_share_clean))
+                            Text(appString(R.string.btn_share_clean), color = Color.White)
                         }
                     }
                 }
@@ -839,64 +1004,136 @@ private fun FullscreenMediaDialog(
         }
     }
 
-    if (showPhotoEditor && bitmap != null) {
+    if (showPhotoEditor && currentBitmap != null) {
         var params by remember { mutableStateOf(EditParams()) }
+        var history by remember { mutableStateOf<List<EditParams>>(emptyList()) }
         var saving by remember { mutableStateOf(false) }
-        val previewBmp = remember(bitmap, params) {
-            runCatching { ImageEditorEngine.applyEdits(bitmap!!, params) }.getOrDefault(bitmap!!)
+        val previewBmp = remember(currentBitmap, params) {
+            runCatching { ImageEditorEngine.applyEdits(currentBitmap!!, params) }.getOrDefault(currentBitmap!!)
+        }
+        fun pushParams(next: EditParams) {
+            history = history + params
+            params = next
         }
         AlertDialog(
             onDismissRequest = { if (!saving) showPhotoEditor = false },
             title = { Text(appString(R.string.editor_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Image(
                         bitmap = previewBmp.asImageBitmap(),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().height(180.dp).background(Color.Black, RoundedCornerShape(10.dp)),
+                        modifier = Modifier.fillMaxWidth().height(190.dp).background(Color.Black, RoundedCornerShape(10.dp)),
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            enabled = history.isNotEmpty(),
+                            onClick = {
+                                params = history.last()
+                                history = history.dropLast(1)
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Undo") }
+                        OutlinedButton(
+                            onClick = { pushParams(EditParams()) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Reset")
+                        }
+                    }
+                    KrillionDropdownSelector(
+                        items = PhotoFilterPreset.entries,
+                        selectedItem = params.filterPreset,
+                        itemLabel = { it.label },
+                        onSelect = { preset -> pushParams(params.copy(filterPreset = preset)) },
+                        prefixLabel = "Filter",
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     KrillionDropdownSelector(
                         items = CropAspect.entries,
                         selectedItem = params.cropAspect,
                         itemLabel = { it.label },
-                        onSelect = { aspect -> params = params.copy(cropAspect = aspect) },
+                        onSelect = { aspect -> pushParams(params.copy(cropAspect = aspect)) },
+                        prefixLabel = "Crop",
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { pushParams(params.copy(flipHorizontal = !params.flipHorizontal)) }, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Outlined.Flip, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Flip H")
+                        }
+                        OutlinedButton(onClick = { pushParams(params.copy(flipVertical = !params.flipVertical)) }, modifier = Modifier.weight(1f)) {
+                            Text("Flip V")
+                        }
+                    }
                     KrillionValueStepper(
                         label = appString(R.string.btn_rotate),
                         valueText = "${params.rotationDegrees}°",
                         isHighlighted = params.rotationDegrees != 0,
-                        onDecrement = { params = params.copy(rotationDegrees = (params.rotationDegrees - 90 + 360) % 360) },
-                        onIncrement = { params = params.copy(rotationDegrees = (params.rotationDegrees + 90) % 360) },
-                        onReset = { params = params.copy(rotationDegrees = 0) },
+                        onDecrement = { pushParams(params.copy(rotationDegrees = (params.rotationDegrees - 90 + 360) % 360)) },
+                        onIncrement = { pushParams(params.copy(rotationDegrees = (params.rotationDegrees + 90) % 360)) },
+                        onReset = { pushParams(params.copy(rotationDegrees = 0)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     KrillionValueStepper(
                         label = appString(R.string.editor_brightness),
                         valueText = "${params.brightness.toInt()}",
                         isHighlighted = params.brightness != 0f,
-                        onDecrement = { params = params.copy(brightness = (params.brightness - 10f).coerceIn(-80f, 80f)) },
-                        onIncrement = { params = params.copy(brightness = (params.brightness + 10f).coerceIn(-80f, 80f)) },
-                        onReset = { params = params.copy(brightness = 0f) },
+                        onDecrement = { pushParams(params.copy(brightness = (params.brightness - 10f).coerceIn(-80f, 80f))) },
+                        onIncrement = { pushParams(params.copy(brightness = (params.brightness + 10f).coerceIn(-80f, 80f))) },
+                        onReset = { pushParams(params.copy(brightness = 0f)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     KrillionValueStepper(
                         label = appString(R.string.editor_contrast),
                         valueText = String.format(Locale.US, "%.1f", params.contrast),
                         isHighlighted = params.contrast != 1f,
-                        onDecrement = { params = params.copy(contrast = (params.contrast - 0.1f).coerceIn(0.4f, 2f)) },
-                        onIncrement = { params = params.copy(contrast = (params.contrast + 0.1f).coerceIn(0.4f, 2f)) },
-                        onReset = { params = params.copy(contrast = 1f) },
+                        onDecrement = { pushParams(params.copy(contrast = (params.contrast - 0.1f).coerceIn(0.4f, 2f))) },
+                        onIncrement = { pushParams(params.copy(contrast = (params.contrast + 0.1f).coerceIn(0.4f, 2f))) },
+                        onReset = { pushParams(params.copy(contrast = 1f)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     KrillionValueStepper(
                         label = appString(R.string.editor_saturation),
                         valueText = String.format(Locale.US, "%.1f", params.saturation),
                         isHighlighted = params.saturation != 1f,
-                        onDecrement = { params = params.copy(saturation = (params.saturation - 0.1f).coerceIn(0f, 2f)) },
-                        onIncrement = { params = params.copy(saturation = (params.saturation + 0.1f).coerceIn(0f, 2f)) },
-                        onReset = { params = params.copy(saturation = 1f) },
+                        onDecrement = { pushParams(params.copy(saturation = (params.saturation - 0.1f).coerceIn(0f, 2f))) },
+                        onIncrement = { pushParams(params.copy(saturation = (params.saturation + 0.1f).coerceIn(0f, 2f))) },
+                        onReset = { pushParams(params.copy(saturation = 1f)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    KrillionValueStepper(
+                        label = "Warmth",
+                        valueText = "${params.warmth.toInt()}",
+                        isHighlighted = params.warmth != 0f,
+                        onDecrement = { pushParams(params.copy(warmth = (params.warmth - 6f).coerceIn(-48f, 48f))) },
+                        onIncrement = { pushParams(params.copy(warmth = (params.warmth + 6f).coerceIn(-48f, 48f))) },
+                        onReset = { pushParams(params.copy(warmth = 0f)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    KrillionValueStepper(
+                        label = "Tint",
+                        valueText = "${params.tint.toInt()}",
+                        isHighlighted = params.tint != 0f,
+                        onDecrement = { pushParams(params.copy(tint = (params.tint - 6f).coerceIn(-48f, 48f))) },
+                        onIncrement = { pushParams(params.copy(tint = (params.tint + 6f).coerceIn(-48f, 48f))) },
+                        onReset = { pushParams(params.copy(tint = 0f)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    KrillionValueStepper(
+                        label = "Vignette",
+                        valueText = "${(params.vignette * 100).toInt()}%",
+                        isHighlighted = params.vignette > 0.01f,
+                        onDecrement = { pushParams(params.copy(vignette = (params.vignette - 0.1f).coerceIn(0f, 1f))) },
+                        onIncrement = { pushParams(params.copy(vignette = (params.vignette + 0.1f).coerceIn(0f, 1f))) },
+                        onReset = { pushParams(params.copy(vignette = 0f)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -989,7 +1226,7 @@ private fun FullscreenMediaDialog(
                 TextButton(
                     onClick = {
                         val tags = tagsText.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-                        onUpdateAnnotation(rating, tags)
+                        onUpdateAnnotation(item.uriString, rating, tags)
                         showTagEditor = false
                     },
                 ) { Text(appString(DesignR.string.krillion_btn_save)) }

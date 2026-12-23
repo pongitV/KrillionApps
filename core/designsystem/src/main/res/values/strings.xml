@@ -43,4 +43,16 @@
     <string name="krillion_search_clear">Clear</string>
     <string name="krillion_search_done">Done</string>
     <string name="krillion_search_active_fmt">Search: %1$s</string>
+    <string name="krillion_cd_grid_sort">Grid and sort</string>
+    <string name="krillion_grid_sort_title">Grid and sort</string>
+    <string name="krillion_view_layout_label">Layout</string>
+    <string name="krillion_view_list">List</string>
+    <string name="krillion_view_grid">Grid</string>
+    <string name="krillion_grid_columns_label">Columns</string>
+    <string name="krillion_sort_by_label">Sort by</string>
+    <string name="krillion_sort_asc">Ascending</string>
+    <string name="krillion_sort_desc">Descending</string>
+    <string name="krillion_filter_delete_confirm_title">Delete filter?</string>
+    <string name="krillion_filter_delete_confirm_msg">Remove the filter "%1$s"? This cannot be undone.</string>
+    <string name="krillion_section_default_app">System Default</string>
 </resources>

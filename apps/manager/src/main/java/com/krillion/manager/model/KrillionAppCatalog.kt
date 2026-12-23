@@ -10,7 +10,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.CheckCircleOutline
-import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Folder
@@ -137,14 +137,6 @@ object KrillionAppCatalog {
             icon = Icons.Outlined.Calculate,
         ),
         KrillionAppSpec(
-            id = "contacts",
-            nameRes = R.string.app_contacts_name,
-            packageName = "com.krillion.contacts",
-            category = AppCategory.COMMUNICATION,
-            descriptionRes = R.string.app_contacts_desc,
-            icon = Icons.Outlined.Contacts,
-        ),
-        KrillionAppSpec(
             id = "email",
             nameRes = R.string.app_email_name,
             packageName = "com.krillion.email",
@@ -185,6 +177,14 @@ object KrillionAppCatalog {
             category = AppCategory.SYSTEM,
             descriptionRes = R.string.app_sysinfo_desc,
             icon = Icons.Outlined.Info,
+        ),
+        KrillionAppSpec(
+            id = "cleaner",
+            nameRes = R.string.app_cleaner_name,
+            packageName = "com.krillion.cleaner",
+            category = AppCategory.SYSTEM,
+            descriptionRes = R.string.app_cleaner_desc,
+            icon = Icons.Outlined.CleaningServices,
         ),
         KrillionAppSpec(
             id = "launcher",

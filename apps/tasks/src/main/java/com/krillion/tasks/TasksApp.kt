@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -90,6 +93,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.krillion.core.common.KrillionShareHelper
+import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActionInputBar
@@ -100,8 +104,11 @@ import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionGridSortConfig
+import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
@@ -211,6 +218,19 @@ fun TasksApp(
     var pendingClearCompleted by remember { mutableStateOf(false) }
     var kanbanView by remember { mutableStateOf(false) }
     var selectedKanbanColumn by remember { mutableStateOf(KanbanColumn.FOCUS) }
+    val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "tasks") }
+    val initialPrefs = remember { viewPrefsRepo.load() }
+    var gridSort by remember {
+        mutableStateOf(
+            KrillionGridSortConfig(
+                isGrid = initialPrefs.isGrid,
+                columns = initialPrefs.gridColumns.coerceIn(1, 6),
+                sortFieldId = userPrefs.sortOrder.name,
+                sortAscending = initialPrefs.sortAscending,
+            ),
+        )
+    }
+    var showGridSortDialog by remember { mutableStateOf(false) }
 
     fun showMessage(message: String) {
         coroutineScope.launch {
@@ -308,6 +328,11 @@ fun TasksApp(
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { onShowSettingsScreen(true) },
                 onBackFromSettings = { onShowSettingsScreen(false) },
+                onOpenGridSort = if (selectedTab == TasksTab.TASKS || selectedTab == TasksTab.COMPLETED) {
+                    { showGridSortDialog = true }
+                } else {
+                    null
+                },
                 actions = {
                     if (selectedTab == TasksTab.TASKS) {
                         IconButton(onClick = onToggleMatrixView) {
@@ -316,33 +341,6 @@ fun TasksApp(
                                 contentDescription = appString(if (matrixView) R.string.cd_view_list else R.string.cd_view_matrix),
                                 tint = if (matrixView) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                             )
-                        }
-                        Box {
-                            IconButton(onClick = { showSortMenu = true }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.Sort,
-                                    contentDescription = appString(R.string.sort_label),
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = showSortMenu,
-                                onDismissRequest = { showSortMenu = false },
-                            ) {
-                                TaskSortOrder.entries.forEach { order ->
-                                    val labelRes = when (order) {
-                                        TaskSortOrder.PRIORITY_DESC -> R.string.sort_priority
-                                        TaskSortOrder.DUE_DATE_ASC -> R.string.sort_due_date
-                                        TaskSortOrder.UPDATED_DESC -> R.string.sort_updated
-                                    }
-                                    DropdownMenuItem(
-                                        text = { Text(appString(labelRes)) },
-                                        onClick = {
-                                            onSortOrderChange(order)
-                                            showSortMenu = false
-                                        },
-                                    )
-                                }
-                            }
                         }
                     } else if (selectedTab == TasksTab.COMPLETED && filteredTasks.isNotEmpty()) {
                         IconButton(onClick = { pendingClearCompleted = true }) {
@@ -603,8 +601,9 @@ fun TasksApp(
                                 }
                             }
                             TaskListFeed(
-                                tasks = filteredTasks,
+                                tasks = if (gridSort.sortAscending) filteredTasks else filteredTasks.reversed(),
                                 lists = database.lists,
+                                gridSort = gridSort,
                                 todayEpochDay = todayEpochDay,
                                 emptyTitle = appString(R.string.empty_tasks_title),
                                 emptySubtitle = appString(R.string.empty_tasks_sub),
@@ -700,8 +699,9 @@ fun TasksApp(
 
                     TasksTab.COMPLETED -> {
                         TaskListFeed(
-                            tasks = filteredTasks,
+                            tasks = if (gridSort.sortAscending) filteredTasks else filteredTasks.reversed(),
                             lists = database.lists,
+                            gridSort = gridSort,
                             todayEpochDay = todayEpochDay,
                             emptyTitle = appString(R.string.empty_completed_title),
                             emptySubtitle = appString(R.string.empty_completed_sub),
@@ -735,6 +735,28 @@ fun TasksApp(
                 }
             }
         }
+    }
+
+    if (showGridSortDialog) {
+        KrillionGridSortDialog(
+            config = gridSort,
+            sortOptions = TaskSortOrder.entries.map { order ->
+                val labelRes = when (order) {
+                    TaskSortOrder.PRIORITY_DESC -> R.string.sort_priority
+                    TaskSortOrder.DUE_DATE_ASC -> R.string.sort_due_date
+                    TaskSortOrder.UPDATED_DESC -> R.string.sort_updated
+                }
+                KrillionSortOption(order.name, appString(labelRes))
+            },
+            onApply = { next ->
+                gridSort = next
+                val mapped = runCatching { TaskSortOrder.valueOf(next.sortFieldId) }.getOrDefault(userPrefs.sortOrder)
+                onSortOrderChange(mapped)
+                viewPrefsRepo.saveGridSort(next.isGrid, next.columns, mapped.name, next.sortAscending)
+                showGridSortDialog = false
+            },
+            onDismiss = { showGridSortDialog = false },
+        )
     }
 
     if (searchActive && selectedTab != TasksTab.LISTS) {
@@ -1053,6 +1075,7 @@ private fun PomodoroFocusDialog(
 private fun TaskListFeed(
     tasks: List<TaskItem>,
     lists: List<TaskList>,
+    gridSort: KrillionGridSortConfig,
     todayEpochDay: Long,
     emptyTitle: String,
     emptySubtitle: String,
@@ -1073,6 +1096,54 @@ private fun TaskListFeed(
     }
 
     val dateFormatter = remember { DateTimeFormatter.ISO_LOCAL_DATE }
+    if (gridSort.isGrid) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            gridItems(items = tasks, key = { it.id }) { task ->
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onEditTask(task) },
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = task.completed,
+                                onCheckedChange = { onToggleTask(task) },
+                                modifier = Modifier.size(24.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = task.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (task.dueDateEpochDay != null) {
+                            Text(
+                                text = LocalDate.ofEpochDay(task.dueDateEpochDay).format(dateFormatter),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

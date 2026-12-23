@@ -1,6 +1,12 @@
 package com.krillion.manager
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -10,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -70,25 +77,60 @@ class MainActivity : KrillionActivity() {
         }
         var downloadingUrl by remember { mutableStateOf<String?>(null) }
         var downloadProgress by remember { mutableFloatStateOf(0f) }
+        var pendingDownload by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+        fun startDownload(
+            url: String,
+            fileName: String,
+            onFeedback: (launched: Boolean, sha256: String?, error: String?) -> Unit,
+        ) {
+            if (downloadingUrl != null) return
+            downloadingUrl = url
+            downloadProgress = 0f
+            coroutineScope.launch {
+                val result = InternalApkInstaller.downloadApk(
+                    context = applicationContext,
+                    downloadUrl = url,
+                    fileName = fileName,
+                    onProgress = { progress -> downloadProgress = progress },
+                )
+                downloadingUrl = null
+                cacheSizeBytes = InternalApkInstaller.getDownloadCacheSizeBytes(applicationContext)
+                result.onSuccess { downloaded ->
+                    val launched = InternalApkInstaller.launchInstaller(applicationContext, downloaded.file)
+                    onFeedback(launched, downloaded.sha256, null)
+                }.onFailure { err ->
+                    onFeedback(false, null, err.localizedMessage ?: "error")
+                }
+            }
+        }
 
         fun refreshState() {
             installedMap = InstalledAppsInspector.inspectAll(
                 applicationContext,
                 KrillionAppCatalog.allApps,
             )
-            canInstallPackages = InternalApkInstaller.canRequestPackageInstalls(applicationContext)
+            val nowCanInstall = InternalApkInstaller.canRequestPackageInstalls(applicationContext)
+            canInstallPackages = nowCanInstall
             cacheSizeBytes = InternalApkInstaller.getDownloadCacheSizeBytes(applicationContext)
             coroutineScope.launch {
                 backups = AppBackupManager.listBackups(applicationContext)
             }
-        }
-
-        LaunchedEffect(Unit) {
-            backups = AppBackupManager.listBackups(applicationContext)
-        }
-
-        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-            refreshState()
+            val queued = pendingDownload
+            if (nowCanInstall && queued != null && downloadingUrl == null) {
+                pendingDownload = null
+                startDownload(queued.first, queued.second) { launched, sha256, error ->
+                    val msg = when {
+                        error != null -> getString(R.string.msg_download_failed, error)
+                        launched && sha256 != null -> getString(R.string.msg_sha256_verified, sha256.take(12))
+                        !launched -> getString(R.string.msg_installer_failed)
+                        else -> null
+                    }
+                    if (msg != null) {
+                        Toast.makeText(applicationContext, msg, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
         }
 
         fun triggerUpdateCheck(repoOverride: String = githubRepo) {
@@ -100,6 +142,44 @@ class MainActivity : KrillionActivity() {
             coroutineScope.launch {
                 updateResult = GitHubUpdateChecker.checkReleases(repoOverride)
             }
+        }
+
+        LaunchedEffect(Unit) {
+            backups = AppBackupManager.listBackups(applicationContext)
+        }
+
+        LaunchedEffect(githubRepo) {
+            if (githubRepo.isNotBlank()) {
+                triggerUpdateCheck(githubRepo)
+            } else {
+                updateResult = UpdateCheckResult.RepoNotConfigured
+            }
+        }
+
+        // Atualiza imediatamente a detecção de apps quando qualquer pacote é instalado/atualizado/removido
+        DisposableEffect(Unit) {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    refreshState()
+                }
+            }
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addDataScheme("package")
+            }
+            ContextCompat.registerReceiver(
+                applicationContext,
+                receiver,
+                filter,
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+            onDispose { runCatching { applicationContext.unregisterReceiver(receiver) } }
+        }
+
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            refreshState()
         }
 
         val matchedUpdates = remember(installedMap, updateResult) {
@@ -145,7 +225,12 @@ class MainActivity : KrillionActivity() {
                 canInstallPackages = canInstallPackages,
                 downloadingUrl = downloadingUrl,
                 downloadProgress = downloadProgress,
-                onRefreshAll = ::refreshState,
+                onRefreshAll = {
+                    refreshState()
+                    if (githubRepo.isNotBlank()) {
+                        triggerUpdateCheck(githubRepo)
+                    }
+                },
                 onCheckUpdates = {
                     selectedTab = ManagerTab.UPDATES
                     triggerUpdateCheck()
@@ -162,28 +247,16 @@ class MainActivity : KrillionActivity() {
                 },
                 onDownloadAndInstall = { url, fileName, onFeedback ->
                     if (!InternalApkInstaller.canRequestPackageInstalls(applicationContext)) {
+                        pendingDownload = url to fileName
+                        Toast.makeText(
+                            applicationContext,
+                            getString(R.string.msg_grant_install_permission),
+                            Toast.LENGTH_LONG,
+                        ).show()
                         InternalApkInstaller.openInstallPermissionSettings(applicationContext)
                         return@KrillionManagerApp
                     }
-                    if (downloadingUrl != null) return@KrillionManagerApp
-                    downloadingUrl = url
-                    downloadProgress = 0f
-                    coroutineScope.launch {
-                        val result = InternalApkInstaller.downloadApk(
-                            context = applicationContext,
-                            downloadUrl = url,
-                            fileName = fileName,
-                            onProgress = { progress -> downloadProgress = progress },
-                        )
-                        downloadingUrl = null
-                        cacheSizeBytes = InternalApkInstaller.getDownloadCacheSizeBytes(applicationContext)
-                        result.onSuccess { downloaded ->
-                            val launched = InternalApkInstaller.launchInstaller(applicationContext, downloaded.file)
-                            onFeedback(launched, downloaded.sha256, null)
-                        }.onFailure { err ->
-                            onFeedback(false, null, err.localizedMessage)
-                        }
-                    }
+                    startDownload(url, fileName, onFeedback)
                 },
                 onBackupApp = { spec, onDone ->
                     val info = installedMap[spec.packageName]

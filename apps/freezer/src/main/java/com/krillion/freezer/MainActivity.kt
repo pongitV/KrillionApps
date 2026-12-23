@@ -31,7 +31,7 @@ class MainActivity : KrillionActivity() {
         val db by repository.database.collectAsState()
         val scope = rememberCoroutineScope()
 
-        var selectedTab by rememberSaveable { mutableStateOf(FreezerTab.APPS) }
+        var selectedTab by rememberSaveable { mutableStateOf(FreezerTab.UNFROZEN) }
         var selectedFilterId by rememberSaveable { mutableStateOf<String?>(null) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
         var selectedAppPkg by rememberSaveable { mutableStateOf<String?>(null) }

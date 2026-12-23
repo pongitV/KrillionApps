@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cleaner</string>
+
+    <string name="tab_overview">Resumo</string>
+    <string name="tab_junk">Lixo</string>
+    <string name="tab_duplicates">Duplicatas</string>
+    <string name="tab_storage">Armazenamento</string>
+
+    <string name="cd_scan">Analisar armazenamento</string>
+    <string name="perm_storage_title">Acesso a todos os arquivos necessário</string>
+    <string name="perm_storage_sub">Permita o acesso ao armazenamento para buscar resíduos, arquivos temporários, pastas vazias e duplicatas localmente.</string>
+    <string name="btn_grant_storage">Permitir Todos os Arquivos</string>
+
+    <string name="btn_scan_now">Analisar Agora</string>
+    <string name="btn_clean_selected">Limpar Selecionados (%1$s)</string>
+    <string name="btn_select_all">Selecionar tudo</string>
+    <string name="btn_clear_selection">Limpar</string>
+    <string name="btn_keep_newest">Manter mais novo</string>
+    <string name="btn_keep_oldest">Manter mais antigo</string>
+    <string name="btn_open_storage_settings">Abrir Armazenamento do Sistema</string>
+
+    <string name="card_corpse_title">CorpseFinder</string>
+    <string name="card_corpse_sub">Pastas residuais deixadas por apps desinstalados</string>
+    <string name="card_system_title">SystemCleaner</string>
+    <string name="card_system_sub">Pastas vazias, .tmp, .log, .bak, miniaturas e APKs antigos</string>
+    <string name="card_cache_title">AppCleaner</string>
+    <string name="card_cache_sub">Caches acessíveis e miniaturas descartáveis de apps</string>
+    <string name="card_dup_title">Deduplicator</string>
+    <string name="card_dup_sub">Fotos, vídeos, áudios e arquivos idênticos (SHA-256)</string>
+    <string name="card_storage_title">StorageAnalyzer</string>
+    <string name="card_storage_sub">Maiores arquivos e divisão por categoria</string>
+
+    <string name="label_total_reclaimable">Espaço Recuperável</string>
+    <string name="label_items_found">%1$d itens encontrados</string>
+    <string name="label_groups_found">%1$d grupos duplicados</string>
+    <string name="label_min_size_mb">Tam. mín.</string>
+    <string name="label_min_age_days">Idade mín.</string>
+    <string name="label_scanning">Analisando armazenamento local...</string>
+
+    <string name="empty_clean_title">Nada para limpar</string>
+    <string name="empty_clean_sub">Toque em Analisar Agora para inspecionar seu aparelho.</string>
+    <string name="empty_dup_title">Nenhuma duplicata encontrada</string>
+    <string name="empty_dup_sub">Execute uma análise para detectar arquivos idênticos por hash SHA-256.</string>
+
+    <string name="confirm_clean_title">Excluir itens selecionados?</string>
+    <string name="confirm_clean_msg">Excluir permanentemente %1$d itens (%2$s)? Esta ação não pode ser desfeita.</string>
+    <string name="msg_cleaned_fmt">%1$s liberados (%2$d itens removidos)</string>
+
+    <string name="sort_size">Tamanho</string>
+    <string name="sort_name">Nome</string>
+    <string name="sort_date">Data</string>
+
+    <string name="pref_privacy_sub">Offline • Análise local e deduplicação SHA-256, sem rede ou telemetria</string>
+    <string name="cleaner_filter_hint">type:corpse, type:temp, type:empty, type:apk, type:cache</string>
+    <string name="btn_swiper">Swiper Rápido</string>
+    <string name="swiper_keep">Manter</string>
+    <string name="swiper_delete">Excluir</string>
+    <string name="swiper_done">Todos os arquivos grandes revisados</string>
+</resources>

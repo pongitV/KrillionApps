@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AcUnit
@@ -73,18 +76,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.krillion.core.common.KrillionShareHelper
+import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionAppIcon
 import com.krillion.core.designsystem.components.KrillionBadge
 import com.krillion.core.designsystem.components.KrillionBackupSection
+import com.krillion.core.designsystem.components.KrillionDirectNumberInput
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionGridSortConfig
+import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
@@ -105,9 +113,9 @@ enum class FreezerTab(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 ) {
-    APPS(R.string.tab_apps, Icons.Rounded.Apps, Icons.Outlined.Apps),
-    GROUPS(R.string.tab_groups, Icons.Rounded.FolderCopy, Icons.Outlined.FolderCopy),
-    AUTOMATION(R.string.tab_automation, Icons.Rounded.Tune, Icons.Outlined.Tune),
+    UNFROZEN(R.string.tab_apps, Icons.Rounded.Apps, Icons.Outlined.Apps),
+    FROZEN(R.string.tab_groups, Icons.Outlined.AcUnit, Icons.Outlined.AcUnit),
+    POLICY(R.string.tab_automation, Icons.Rounded.Tune, Icons.Outlined.Tune),
 }
 
 /**
@@ -151,6 +159,19 @@ fun FreezerApp(
 
     var previewScript by remember { mutableStateOf<String?>(null) }
     var pendingExportScript by remember { mutableStateOf<String?>(null) }
+    val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "freezer") }
+    val initialPrefs = remember { viewPrefsRepo.load() }
+    var gridSort by remember {
+        mutableStateOf(
+            KrillionGridSortConfig(
+                isGrid = initialPrefs.isGrid,
+                columns = initialPrefs.gridColumns.coerceIn(1, 6),
+                sortFieldId = initialPrefs.sortField.ifBlank { "name" },
+                sortAscending = initialPrefs.sortAscending,
+            ),
+        )
+    }
+    var showGridSortDialog by remember { mutableStateOf(false) }
 
     fun showMessage(msg: String) {
         scope.launch {
@@ -256,6 +277,11 @@ fun FreezerApp(
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { onShowSettingsScreen(true) },
                 onBackFromSettings = { onShowSettingsScreen(false) },
+                onOpenGridSort = if (selectedTab == FreezerTab.UNFROZEN || selectedTab == FreezerTab.FROZEN) {
+                    { showGridSortDialog = true }
+                } else {
+                    null
+                },
                 actions = {
                     if (apps != null) {
                         IconButton(
@@ -340,9 +366,10 @@ fun FreezerApp(
         } else {
             val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
             when (selectedTab) {
-                FreezerTab.APPS -> FreezerAppsScreen(
+                FreezerTab.UNFROZEN -> FreezerAppsScreen(
                     database = database,
-                    apps = apps,
+                    apps = apps.filterNot { it.isFrozen },
+                    gridSort = gridSort,
                     selectedFilterId = selectedFilterId,
                     onSelectFilter = onSelectFilter,
                     searchQuery = searchQuery,
@@ -352,30 +379,32 @@ fun FreezerApp(
                     onDeleteGroup = onDeleteGroup,
                     onMoveGroup = onMoveGroup,
                     onResetGroups = onResetGroups,
-                    onToggleFreezeSingle = { app -> dispatchSingleAction(app, freeze = !app.isFrozen) },
+                    onToggleFreezeSingle = { app -> dispatchSingleAction(app, freeze = true) },
                     onBatchFiltered = { list, freeze -> dispatchBatchAction(list.map { it.packageName }, freeze) },
                     onOpenAppConfig = { onSelectAppPkg(it.packageName) },
                     modifier = contentModifier,
                 )
 
-                FreezerTab.GROUPS -> FreezerGroupsScreen(
+                FreezerTab.FROZEN -> FreezerAppsScreen(
                     database = database,
-                    apps = apps,
-                    onBatchGroup = { groupId, freeze ->
-                        val pkgs = apps.filter { app ->
-                            val filter = database.groups.firstOrNull { it.id == groupId }
-                            filter != null && FreezerEngine.matchesFilter(app, database.appGroups[app.packageName].orEmpty(), filter)
-                        }.map { it.packageName }
-                        dispatchBatchAction(pkgs, freeze)
-                    },
-                    onSelectGroupTab = { groupId ->
-                        onSelectFilter(groupId)
-                        onSelectTab(FreezerTab.APPS)
-                    },
+                    apps = apps.filter { it.isFrozen },
+                    gridSort = gridSort,
+                    selectedFilterId = selectedFilterId,
+                    onSelectFilter = onSelectFilter,
+                    searchQuery = searchQuery,
+                    onSearchQueryChange = onSearchQueryChange,
+                    onCreateGroup = onCreateGroup,
+                    onUpdateGroup = onUpdateGroup,
+                    onDeleteGroup = onDeleteGroup,
+                    onMoveGroup = onMoveGroup,
+                    onResetGroups = onResetGroups,
+                    onToggleFreezeSingle = { app -> dispatchSingleAction(app, freeze = false) },
+                    onBatchFiltered = { list, freeze -> dispatchBatchAction(list.map { it.packageName }, freeze) },
+                    onOpenAppConfig = { onSelectAppPkg(it.packageName) },
                     modifier = contentModifier,
                 )
 
-                FreezerTab.AUTOMATION -> FreezerAutomationScreen(
+                FreezerTab.POLICY -> FreezerAutomationScreen(
                     database = database,
                     onSetFreezeMode = onSetFreezeMode,
                     onUpdatePolicy = onUpdatePolicy,
@@ -384,6 +413,22 @@ fun FreezerApp(
                 )
             }
         }
+    }
+
+    if (showGridSortDialog) {
+        KrillionGridSortDialog(
+            config = gridSort,
+            sortOptions = listOf(
+                KrillionSortOption("name", "Name"),
+                KrillionSortOption("package", "Package"),
+            ),
+            onApply = { next ->
+                gridSort = next
+                viewPrefsRepo.saveGridSort(next.isGrid, next.columns, next.sortFieldId, next.sortAscending)
+                showGridSortDialog = false
+            },
+            onDismiss = { showGridSortDialog = false },
+        )
     }
 
     val selectedEntry = remember(apps, selectedAppPkg) {
@@ -448,6 +493,7 @@ fun FreezerApp(
 private fun FreezerAppsScreen(
     database: FreezerDatabase,
     apps: List<FreezerAppEntry>,
+    gridSort: KrillionGridSortConfig,
     selectedFilterId: String?,
     onSelectFilter: (String?) -> Unit,
     searchQuery: String,
@@ -466,9 +512,9 @@ private fun FreezerAppsScreen(
     val activeFilter = remember(database.groups, selectedFilterId) {
         database.groups.firstOrNull { it.id == selectedFilterId }
     }
-    val filtered = remember(apps, activeFilter, searchQuery, database.appGroups) {
+    val filtered = remember(apps, activeFilter, searchQuery, database.appGroups, gridSort.sortFieldId, gridSort.sortAscending) {
         val q = searchQuery.trim().lowercase()
-        apps.filter { app ->
+        val matched = apps.filter { app ->
             val groupIds = database.appGroups[app.packageName].orEmpty()
             val matchesFilter = activeFilter == null || FreezerEngine.matchesFilter(app, groupIds, activeFilter)
             val matchesQuery = q.isEmpty() ||
@@ -476,6 +522,11 @@ private fun FreezerAppsScreen(
                 app.packageName.lowercase().contains(q)
             matchesFilter && matchesQuery
         }
+        val sorted = when (gridSort.sortFieldId) {
+            "package" -> matched.sortedBy { it.packageName.lowercase() }
+            else -> matched.sortedBy { it.label.lowercase() }
+        }
+        if (gridSort.sortAscending) sorted else sorted.reversed()
     }
 
     var showSearchDialog by remember { mutableStateOf(false) }
@@ -515,49 +566,85 @@ private fun FreezerAppsScreen(
             }
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = KrillionTokens.ListPaddingWithFab,
-            verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
-        ) {
-            items(items = filtered, key = { it.packageName }) { app ->
-                val isWhitelisted = app.packageName in database.whitelist
-                val groupIds = database.appGroups[app.packageName].orEmpty()
-                Surface(
-                    modifier = Modifier.fillMaxWidth().clickable { onOpenAppConfig(app) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, if (app.isFrozen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        KrillionAppIcon(
-                            packageName = app.packageName,
-                            contentDescription = app.label,
-                            size = 40.dp,
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(app.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                                if (isWhitelisted) {
-                                    Icon(Icons.Outlined.Shield, contentDescription = appString(R.string.badge_whitelisted), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                                }
-                            }
-                            Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                KrillionBadge(appString(if (app.isFrozen) R.string.status_frozen else R.string.status_active), highlighted = app.isFrozen)
-                                KrillionBadge(appString(if (app.isSystem) R.string.badge_system else R.string.badge_user))
-                                groupIds.forEach { gid -> KrillionBadge(gid) }
+        if (gridSort.isGrid) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = KrillionTokens.ListPaddingWithFab,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                gridItems(items = filtered, key = { it.packageName }) { app ->
+                    val isWhitelisted = app.packageName in database.whitelist
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().clickable { onOpenAppConfig(app) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, if (app.isFrozen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            KrillionAppIcon(packageName = app.packageName, contentDescription = app.label, size = 40.dp)
+                            Text(app.label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            OutlinedButton(
+                                onClick = { onToggleFreezeSingle(app) },
+                                enabled = !isWhitelisted || app.isFrozen,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            ) {
+                                Text(appString(if (app.isFrozen) R.string.btn_unfreeze else R.string.btn_freeze), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                             }
                         }
-                        OutlinedButton(
-                            onClick = { onToggleFreezeSingle(app) },
-                            enabled = !isWhitelisted || app.isFrozen,
-                        ) {
-                            Icon(Icons.Outlined.AcUnit, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(appString(if (app.isFrozen) R.string.btn_unfreeze else R.string.btn_freeze), maxLines = 1)
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = KrillionTokens.ListPaddingWithFab,
+                verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
+            ) {
+                items(items = filtered, key = { it.packageName }) { app ->
+                    val isWhitelisted = app.packageName in database.whitelist
+                    val groupIds = database.appGroups[app.packageName].orEmpty()
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().clickable { onOpenAppConfig(app) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, if (app.isFrozen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            KrillionAppIcon(
+                                packageName = app.packageName,
+                                contentDescription = app.label,
+                                size = 40.dp,
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(app.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                    if (isWhitelisted) {
+                                        Icon(Icons.Outlined.Shield, contentDescription = appString(R.string.badge_whitelisted), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                                Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(modifier = Modifier.height(4.dp))
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    KrillionBadge(appString(if (app.isFrozen) R.string.status_frozen else R.string.status_active), highlighted = app.isFrozen)
+                                    KrillionBadge(appString(if (app.isSystem) R.string.badge_system else R.string.badge_user))
+                                    groupIds.forEach { gid -> KrillionBadge(gid) }
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = { onToggleFreezeSingle(app) },
+                                enabled = !isWhitelisted || app.isFrozen,
+                            ) {
+                                Icon(Icons.Outlined.AcUnit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(appString(if (app.isFrozen) R.string.btn_unfreeze else R.string.btn_freeze), maxLines = 1)
+                            }
                         }
                     }
                 }
@@ -578,52 +665,6 @@ private fun FreezerAppsScreen(
             placeholder = appResources.getString(R.string.hint_search_apps, apps.size),
             onDismiss = { showSearchDialog = false },
         )
-    }
-}
-
-@Composable
-private fun FreezerGroupsScreen(
-    database: FreezerDatabase,
-    apps: List<FreezerAppEntry>,
-    onBatchGroup: (String, Boolean) -> Unit,
-    onSelectGroupTab: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val appResources = LocalAppResources.current
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item { KrillionSectionHeader(title = appString(R.string.section_groups)) }
-        items(items = database.groups, key = { it.id }) { group ->
-            val members = remember(apps, database.appGroups, group) {
-                apps.filter { FreezerEngine.matchesFilter(it, database.appGroups[it.packageName].orEmpty(), group) }
-            }
-            val frozenCount = members.count { it.isFrozen }
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { onSelectGroupTab(group.id) },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(group.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = "${appResources.getString(R.string.group_summary, members.size, frozenCount)} • ${group.rule}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onBatchGroup(group.id, true) }, enabled = members.isNotEmpty(), modifier = Modifier.weight(1f)) {
-                            Text(appString(R.string.btn_freeze), maxLines = 1)
-                        }
-                        OutlinedButton(onClick = { onBatchGroup(group.id, false) }, enabled = members.isNotEmpty(), modifier = Modifier.weight(1f)) {
-                            Text(appString(R.string.btn_unfreeze), maxLines = 1)
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -672,16 +713,21 @@ private fun FreezerAutomationScreen(
                 onUpdatePolicy { it.copy(skipForegroundApp = checked) }
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text(appString(R.string.policy_delay), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0, 1, 5, 15).forEach { mins ->
-                    FilterChip(
-                        selected = database.policy.delayMinutes == mins,
-                        onClick = { onUpdatePolicy { it.copy(delayMinutes = mins) } },
-                        label = { Text("${mins}m") },
-                    )
-                }
+            var delayText by remember(database.policy.delayMinutes) {
+                mutableStateOf(database.policy.delayMinutes.toString())
             }
+            KrillionDirectNumberInput(
+                value = delayText,
+                onValueChange = { raw ->
+                    val cleaned = raw.filter(Char::isDigit).take(4)
+                    delayText = cleaned
+                    val parsed = cleaned.toIntOrNull()?.coerceIn(0, 1440) ?: 0
+                    onUpdatePolicy { it.copy(delayMinutes = parsed) }
+                },
+                label = appString(R.string.policy_delay),
+                suffix = "min",
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         item {

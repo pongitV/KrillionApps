@@ -19,6 +19,12 @@ enum class RepeatMode {
     ONE,
 }
 
+enum class ReplayGainMode {
+    UNIVERSAL,
+    TRACK,
+    ALBUM,
+}
+
 enum class LibraryBrowseMode {
     TRACKS,
     ALBUMS,
@@ -78,6 +84,8 @@ data class MusicDatabase(
     val hiResEngineEnabled: Boolean = true,
     val bitPerfectUsbDac: Boolean = false,
     val replayGainEnabled: Boolean = true,
+    val replayGainMode: ReplayGainMode = ReplayGainMode.TRACK,
+    val universalReplayGainDb: Float = 0f,
     val limiterEnabled: Boolean = true,
     val crossfeedEnabled: Boolean = false,
     val preampDb: Float = 0f,

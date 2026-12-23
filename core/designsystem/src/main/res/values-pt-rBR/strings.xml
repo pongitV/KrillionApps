@@ -43,4 +43,16 @@
     <string name="krillion_search_clear">Limpar</string>
     <string name="krillion_search_done">Concluir</string>
     <string name="krillion_search_active_fmt">Busca: %1$s</string>
+    <string name="krillion_cd_grid_sort">Grade e ordenação</string>
+    <string name="krillion_grid_sort_title">Grade e ordenação</string>
+    <string name="krillion_view_layout_label">Exibição</string>
+    <string name="krillion_view_list">Lista</string>
+    <string name="krillion_view_grid">Grade</string>
+    <string name="krillion_grid_columns_label">Colunas</string>
+    <string name="krillion_sort_by_label">Ordenar por</string>
+    <string name="krillion_sort_asc">Crescente</string>
+    <string name="krillion_sort_desc">Decrescente</string>
+    <string name="krillion_filter_delete_confirm_title">Excluir filtro?</string>
+    <string name="krillion_filter_delete_confirm_msg">Remover o filtro "%1$s"? Esta ação não pode ser desfeita.</string>
+    <string name="krillion_section_default_app">App Padrão</string>
 </resources>

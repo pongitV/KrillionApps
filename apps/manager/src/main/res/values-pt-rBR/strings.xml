@@ -131,7 +131,7 @@
     <string name="app_messages_desc">Cliente SMS/MMS leve e privado integrado ao sistema.</string>
 
     <string name="app_phone_name">Telefone</string>
-    <string name="app_phone_desc">Discador, histórico de chamadas e suporte a Dual SIM.</string>
+    <string name="app_phone_desc">Discador, histórico, Contatos integrados com fixados e notas, Bloqueador e Dual SIM.</string>
 
     <string name="app_calendar_name">Calendário</string>
     <string name="app_calendar_desc">Calendário mensal, agenda futura, eventos recorrentes e importação/exportação .ics via SAF.</string>
@@ -165,6 +165,9 @@
 
     <string name="app_weather_name">Clima</string>
     <string name="app_weather_desc">Previsão do tempo FOSS via Open-Meteo sem chave de API ou rastreamento.</string>
+    <string name="app_cleaner_name">Cleaner</string>
+    <string name="app_cleaner_desc">Limpeza de armazenamento estilo SD Maid SE: lixo, órfãos, duplicatas e analisador de espaço.</string>
+
     <string name="app_launcher_name">Launcher</string>
     <string name="app_launcher_desc">Tela inicial offline personalizável combinando recursos do Nova Launcher e Smart Launcher 5.</string>
     <string name="btn_prune_backups">Limpar backups antigos (manter 2/app)</string>
@@ -174,4 +177,8 @@
     <string name="notif_updates_channel">Atualizações Krillion</string>
     <string name="notif_updates_title">Atualizações disponíveis</string>
     <string name="notif_updates_body_fmt">%1$d app(s) Krillion têm versões mais novas disponíveis</string>
+    <string name="btn_reinstall_apk">Reinstalar %1$s</string>
+    <string name="status_installed_short">v%1$s</string>
+    <string name="status_update_short">Atualizar</string>
+    <string name="msg_grant_install_permission">Permita instalar apps desconhecidos para continuar o download automaticamente.</string>
 </resources>

@@ -9,6 +9,7 @@
     <string name="empty_home_sub">Swipe up or open Apps, then long-press an app to pin it.</string>
     <string name="empty_apps">No matching apps</string>
 
+    <string name="layout_freeform">Freeform (Millimetric)</string>
     <string name="layout_grid">Classic Grid (Nova)</string>
     <string name="layout_smart">Smart Thumb Zone</string>
     <string name="layout_minimal">Minimal List</string>
@@ -59,4 +60,23 @@
     <string name="msg_backup_restored">Layout backup restored</string>
     <string name="msg_backup_invalid">Could not read layout backup</string>
     <string name="pref_privacy_sub">Offline • Zero network permissions</string>
+    <string name="prompt_default_launcher">Set Krillion as your default Home launcher</string>
+    <string name="btn_set_default_short">Set</string>
+    <string name="home_edit_title">Edit Home Screen</string>
+    <string name="btn_add_widget">Add Android Widget</string>
+    <string name="btn_hide_clock">Remove clock widget</string>
+    <string name="btn_show_clock">Show clock widget</string>
+    <string name="btn_add_page">Add page</string>
+    <string name="btn_remove_page">Remove page</string>
+    <string name="btn_lock_layout">Lock layout</string>
+    <string name="btn_unlock_layout">Unlock layout</string>
+    <string name="btn_customize_dock">Customize Dock</string>
+    <string name="msg_layout_locked">Home layout is locked. Unlock it in Settings or Home menu.</string>
+    <string name="edit_item_title">Edit Home Item</string>
+    <string name="label_width_pct">Width</string>
+    <string name="label_height_pct">Height</string>
+    <string name="label_page_count">Home pages</string>
+    <string name="toggle_show_clock">Show clock widget</string>
+    <string name="toggle_show_dock">Show Dock</string>
+    <string name="toggle_dock_bg">Dock translucent background</string>
 </resources>

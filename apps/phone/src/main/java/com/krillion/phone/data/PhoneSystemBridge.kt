@@ -6,14 +6,17 @@ import android.content.Intent
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.net.Uri
+import android.os.Environment
 import android.provider.CallLog
 import android.provider.ContactsContract
+import android.provider.Settings
 import android.telephony.SubscriptionManager
 import com.krillion.phone.model.CallDirection
 import com.krillion.phone.model.CallLogEntry
 import com.krillion.phone.model.DialContactEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 data class SimSlotInfo(
     val slotIndex: Int,
@@ -22,7 +25,19 @@ data class SimSlotInfo(
 )
 
 /**
- * Ponte local para leitura de histórico de chamadas, contatos T9, Dual SIM e tons DTMF.
+ * Contato completo unificado (substitui o app standalone de Contatos) com múltiplos
+ * telefones, e-mails, organização e sincronização de anotações para o Krillion Notes.
+ */
+data class RichContactEntry(
+    val contactId: String,
+    val displayName: String,
+    val phones: List<Pair<String, String>>, // (number, label)
+    val emails: List<String>,
+    val organization: String = "",
+)
+
+/**
+ * Ponte local para chamadas, contatos completos (T9 + ficha), Dual SIM, notas em Markdown e DTMF.
  */
 object PhoneSystemBridge {
     private var toneGenerator: ToneGenerator? = null
@@ -76,32 +91,142 @@ object PhoneSystemBridge {
     }
 
     suspend fun queryContacts(context: Context): List<DialContactEntry> = withContext(Dispatchers.IO) {
+        queryRichContacts(context).flatMap { rc ->
+            rc.phones.map { (num, _) -> DialContactEntry(rc.displayName, num) }
+        }
+    }
+
+    suspend fun queryRichContacts(context: Context): List<RichContactEntry> = withContext(Dispatchers.IO) {
         runCatching {
-            val result = mutableListOf<DialContactEntry>()
-            val projection = arrayOf(
+            val names = LinkedHashMap<String, String>()
+            val phonesMap = LinkedHashMap<String, MutableList<Pair<String, String>>>()
+            val emailsMap = LinkedHashMap<String, MutableList<String>>()
+            val seenPhones = HashSet<String>()
+
+            val phoneProj = arrayOf(
+                ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
                 ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
                 ContactsContract.CommonDataKinds.Phone.NUMBER,
+                ContactsContract.CommonDataKinds.Phone.TYPE,
+                ContactsContract.CommonDataKinds.Phone.LABEL,
             )
             context.contentResolver.query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                projection,
+                phoneProj,
                 null,
                 null,
                 "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC",
             )?.use { c ->
+                val idCol = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
                 val nameCol = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
                 val numCol = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
-                val seen = hashSetOf<String>()
+                val typeCol = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.TYPE)
+                val labelCol = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.LABEL)
                 while (c.moveToNext()) {
+                    val cid = (if (idCol >= 0) c.getString(idCol) else null).orEmpty()
                     val name = (if (nameCol >= 0) c.getString(nameCol) else null).orEmpty().trim()
                     val num = (if (numCol >= 0) c.getString(numCol) else null).orEmpty().trim()
-                    if (num.isNotBlank() && seen.add("$name|$num")) {
-                        result += DialContactEntry(name.ifBlank { num }, num)
+                    if (cid.isBlank() || num.isBlank()) continue
+                    val normalized = num.filter { it.isDigit() || it == '+' }
+                    if (!seenPhones.add("$cid|$normalized")) continue
+                    val typeInt = if (typeCol >= 0) c.getInt(typeCol) else ContactsContract.CommonDataKinds.Phone.TYPE_OTHER
+                    val customLabel = if (labelCol >= 0) c.getString(labelCol) else null
+                    val typeLabel = ContactsContract.CommonDataKinds.Phone.getTypeLabel(context.resources, typeInt, customLabel).toString()
+                    names.putIfAbsent(cid, name.ifBlank { num })
+                    phonesMap.getOrPut(cid) { mutableListOf() }.add(num to typeLabel)
+                }
+            }
+
+            val emailProj = arrayOf(
+                ContactsContract.CommonDataKinds.Email.CONTACT_ID,
+                ContactsContract.CommonDataKinds.Email.ADDRESS,
+            )
+            context.contentResolver.query(
+                ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+                emailProj,
+                null,
+                null,
+                null,
+            )?.use { c ->
+                val idCol = c.getColumnIndex(ContactsContract.CommonDataKinds.Email.CONTACT_ID)
+                val mailCol = c.getColumnIndex(ContactsContract.CommonDataKinds.Email.ADDRESS)
+                while (c.moveToNext()) {
+                    val cid = (if (idCol >= 0) c.getString(idCol) else null).orEmpty()
+                    val mail = (if (mailCol >= 0) c.getString(mailCol) else null).orEmpty().trim()
+                    if (cid.isNotBlank() && mail.isNotBlank() && cid in names) {
+                        val list = emailsMap.getOrPut(cid) { mutableListOf() }
+                        if (mail !in list) list.add(mail)
                     }
                 }
             }
-            result
+
+            names.entries.map { (cid, displayName) ->
+                RichContactEntry(
+                    contactId = cid,
+                    displayName = displayName,
+                    phones = phonesMap[cid].orEmpty(),
+                    emails = emailsMap[cid].orEmpty(),
+                )
+            }
         }.getOrDefault(emptyList())
+    }
+
+    /**
+     * Grava a anotação sobre o contato como arquivo Markdown real dentro da pasta `Contacts`
+     * do cofre compartilhado `Documents/KrillionNotes/Contacts/` para exibição automática no Krillion Notes.
+     */
+    fun writeContactNoteToNotesVault(
+        context: Context,
+        contactName: String,
+        phones: List<Pair<String, String>>,
+        emails: List<String>,
+        noteBody: String,
+    ): String? = runCatching {
+        val safeFile = contactName.trim()
+            .replace(Regex("[^A-Za-z0-9À-ÿ _-]"), "")
+            .trim()
+            .replace(Regex("\\s+"), "_")
+            .ifBlank { "Contact" } + ".md"
+        val publicDir = File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
+            "KrillionNotes/Contacts",
+        )
+        val targetDir = if (publicDir.mkdirs() || publicDir.canWrite()) {
+            publicDir
+        } else {
+            File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "KrillionNotes/Contacts").apply { mkdirs() }
+        }
+        val outFile = File(targetDir, safeFile)
+        val md = buildString {
+            appendLine("# $contactName")
+            appendLine()
+            if (phones.isNotEmpty()) {
+                appendLine("## Phones")
+                phones.forEach { (num, lbl) -> appendLine("- $lbl: $num") }
+                appendLine()
+            }
+            if (emails.isNotEmpty()) {
+                appendLine("## Emails")
+                emails.forEach { appendLine("- $it") }
+                appendLine()
+            }
+            appendLine("## Notes")
+            appendLine(noteBody.trim())
+        }
+        outFile.writeText(md, Charsets.UTF_8)
+        outFile.absolutePath
+    }.getOrNull()
+
+    fun openSmsForNumber(context: Context, number: String) {
+        val clean = number.trim()
+        if (clean.isEmpty()) return
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(clean)}")).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+            )
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -133,7 +258,16 @@ object PhoneSystemBridge {
         runCatching { context.startActivity(intent) }
     }
 
-    fun playDtmfKey(digit: Char) {
+    fun playDtmfKey(context: Context, digit: Char) {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        // Respeita o modo silencioso/vibrar, o volume DTMF e a preferência do sistema
+        if (audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+        if (audioManager.getStreamVolume(AudioManager.STREAM_DTMF) <= 0) return
+        val systemDtmfEnabled = runCatching {
+            Settings.System.getInt(context.contentResolver, Settings.System.DTMF_TONE_WHEN_DIALING, 1)
+        }.getOrDefault(1)
+        if (systemDtmfEnabled == 0) return
+
         val tone = when (digit) {
             '0' -> ToneGenerator.TONE_DTMF_0
             '1' -> ToneGenerator.TONE_DTMF_1

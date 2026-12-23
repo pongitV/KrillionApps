@@ -81,7 +81,9 @@ class NotesRepository(context: Context) {
     }
 
     suspend fun upsertNote(note: NoteItem) {
+        var bookName: String? = null
         updateDatabase { current ->
+            bookName = current.folders.firstOrNull { it.id == note.folderId }?.name
             val exists = current.notes.any { it.id == note.id }
             val updatedList = if (note.isEffectivelyEmpty && !exists) {
                 current.notes
@@ -96,6 +98,8 @@ class NotesRepository(context: Context) {
                 .distinctBy { it.lowercase() }
             current.copy(notes = updatedList, filters = mergedFilters)
         }
+        // Espelha fisicamente em Markdown real dentro da pasta do Livro (estilo Obsidian)
+        NotesMarkdownVaultSync.mirrorNoteToDisk(appContext, note, bookName)
     }
 
     suspend fun duplicateNote(noteId: String): NoteItem? {

@@ -6,6 +6,8 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -13,15 +15,34 @@ enum class CropAspect(val label: String) {
     FREE("Free"),
     SQUARE_1_1("1:1"),
     PHOTO_4_3("4:3"),
+    PHOTO_3_2("3:2"),
     WIDE_16_9("16:9"),
+    PORTRAIT_9_16("9:16"),
+}
+
+enum class PhotoFilterPreset(val label: String) {
+    NONE("Original"),
+    VIVID("Vivid"),
+    BW("B&W"),
+    NOIR("Noir"),
+    WARM("Warm"),
+    COOL("Cool"),
+    SEPIA("Sepia"),
+    FADE("Fade"),
 }
 
 data class EditParams(
     val rotationDegrees: Int = 0,
+    val flipHorizontal: Boolean = false,
+    val flipVertical: Boolean = false,
     val cropAspect: CropAspect = CropAspect.FREE,
+    val filterPreset: PhotoFilterPreset = PhotoFilterPreset.NONE,
     val brightness: Float = 0f,
     val contrast: Float = 1f,
     val saturation: Float = 1f,
+    val warmth: Float = 0f,
+    val tint: Float = 0f,
+    val vignette: Float = 0f,
 )
 
 data class GpsCluster(
@@ -33,7 +54,7 @@ data class GpsCluster(
 )
 
 /**
- * Motor puro para corte, rotação, ajustes de cor não destrutivos e agrupamento GPS local.
+ * Motor puro para corte, rotação, espelhamento, filtros e ajustes de cor não destrutivos.
  */
 object ImageEditorEngine {
     fun computeCropRect(width: Int, height: Int, aspect: CropAspect): IntArray {
@@ -43,7 +64,9 @@ object ImageEditorEngine {
             CropAspect.FREE -> return intArrayOf(0, 0, safeW, safeH)
             CropAspect.SQUARE_1_1 -> 1f
             CropAspect.PHOTO_4_3 -> 4f / 3f
+            CropAspect.PHOTO_3_2 -> 3f / 2f
             CropAspect.WIDE_16_9 -> 16f / 9f
+            CropAspect.PORTRAIT_9_16 -> 9f / 16f
         }
         val currentRatio = safeW.toFloat() / safeH.toFloat()
         return if (currentRatio > targetRatio) {
@@ -66,32 +89,97 @@ object ImageEditorEngine {
         }
 
         val normRot = ((params.rotationDegrees % 360) + 360) % 360
-        val rotated = if (normRot == 0) {
+        val matrix = Matrix().apply {
+            if (normRot != 0) postRotate(normRot.toFloat())
+            if (params.flipHorizontal || params.flipVertical) {
+                postScale(
+                    if (params.flipHorizontal) -1f else 1f,
+                    if (params.flipVertical) -1f else 1f,
+                )
+            }
+        }
+        val transformed = if (normRot == 0 && !params.flipHorizontal && !params.flipVertical) {
             cropped
         } else {
-            val matrix = Matrix().apply { postRotate(normRot.toFloat()) }
             Bitmap.createBitmap(cropped, 0, 0, cropped.width, cropped.height, matrix, true)
         }
 
-        val out = Bitmap.createBitmap(rotated.width, rotated.height, Bitmap.Config.ARGB_8888)
+        val out = Bitmap.createBitmap(transformed.width, transformed.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        val satMatrix = ColorMatrix().apply { setSaturation(params.saturation.coerceIn(0f, 2f)) }
+
+        val combined = ColorMatrix()
+        when (params.filterPreset) {
+            PhotoFilterPreset.NONE -> Unit
+            PhotoFilterPreset.VIVID -> combined.postConcat(ColorMatrix().apply { setSaturation(1.45f) })
+            PhotoFilterPreset.BW -> combined.postConcat(ColorMatrix().apply { setSaturation(0f) })
+            PhotoFilterPreset.NOIR -> {
+                combined.postConcat(ColorMatrix().apply { setSaturation(0f) })
+                combined.postConcat(ColorMatrix(floatArrayOf(1.35f, 0f, 0f, 0f, -45f, 0f, 1.35f, 0f, 0f, -45f, 0f, 0f, 1.35f, 0f, -45f, 0f, 0f, 0f, 1f, 0f)))
+            }
+            PhotoFilterPreset.WARM -> combined.postConcat(ColorMatrix(floatArrayOf(1.1f, 0f, 0f, 0f, 12f, 0f, 1.03f, 0f, 0f, 4f, 0f, 0f, 0.9f, 0f, -10f, 0f, 0f, 0f, 1f, 0f)))
+            PhotoFilterPreset.COOL -> combined.postConcat(ColorMatrix(floatArrayOf(0.92f, 0f, 0f, 0f, -8f, 0f, 1.02f, 0f, 0f, 4f, 0f, 0f, 1.12f, 0f, 14f, 0f, 0f, 0f, 1f, 0f)))
+            PhotoFilterPreset.SEPIA -> combined.postConcat(
+                ColorMatrix(
+                    floatArrayOf(
+                        0.393f, 0.769f, 0.189f, 0f, 0f,
+                        0.349f, 0.686f, 0.168f, 0f, 0f,
+                        0.272f, 0.534f, 0.131f, 0f, 0f,
+                        0f, 0f, 0f, 1f, 0f,
+                    ),
+                ),
+            )
+            PhotoFilterPreset.FADE -> combined.postConcat(
+                ColorMatrix(
+                    floatArrayOf(
+                        0.85f, 0f, 0f, 0f, 24f,
+                        0f, 0.85f, 0f, 0f, 22f,
+                        0f, 0f, 0.85f, 0f, 26f,
+                        0f, 0f, 0f, 1f, 0f,
+                    ),
+                ),
+            )
+        }
+
+        combined.postConcat(ColorMatrix().apply { setSaturation(params.saturation.coerceIn(0f, 2f)) })
         val c = params.contrast.coerceIn(0.2f, 2.0f)
         val b = params.brightness.coerceIn(-100f, 100f)
         val t = (1f - c) * 128f + b
-        val bcMatrix = ColorMatrix(
-            floatArrayOf(
-                c, 0f, 0f, 0f, t,
-                0f, c, 0f, 0f, t,
-                0f, 0f, c, 0f, t,
-                0f, 0f, 0f, 1f, 0f,
+        val w = params.warmth.coerceIn(-50f, 50f)
+        val tint = params.tint.coerceIn(-50f, 50f)
+        combined.postConcat(
+            ColorMatrix(
+                floatArrayOf(
+                    c, 0f, 0f, 0f, t + w,
+                    0f, c, 0f, 0f, t + tint,
+                    0f, 0f, c, 0f, t - w,
+                    0f, 0f, 0f, 1f, 0f,
+                ),
             ),
         )
-        satMatrix.postConcat(bcMatrix)
+
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            colorFilter = ColorMatrixColorFilter(satMatrix)
+            colorFilter = ColorMatrixColorFilter(combined)
         }
-        canvas.drawBitmap(rotated, 0f, 0f, paint)
+        canvas.drawBitmap(transformed, 0f, 0f, paint)
+
+        val vig = params.vignette.coerceIn(0f, 1f)
+        if (vig > 0.02f) {
+            val radius = (maxOf(out.width, out.height) * 0.72f).coerceAtLeast(1f)
+            val vigPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    out.width / 2f,
+                    out.height / 2f,
+                    radius,
+                    intArrayOf(0x00000000, ((vig * 190f).toInt() shl 24)),
+                    floatArrayOf(0.45f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawRect(0f, 0f, out.width.toFloat(), out.height.toFloat(), vigPaint)
+        }
+
+        if (transformed !== cropped && transformed !== source) transformed.recycle()
+        if (cropped !== source) cropped.recycle()
         return out
     }
 

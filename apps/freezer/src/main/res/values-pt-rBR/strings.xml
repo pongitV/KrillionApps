@@ -2,9 +2,9 @@
 <resources>
     <string name="app_name">App Freezer</string>
 
-    <string name="tab_apps">Apps</string>
-    <string name="tab_groups">Grupos</string>
-    <string name="tab_automation">Regras</string>
+    <string name="tab_apps">Ativos</string>
+    <string name="tab_groups">Congelados</string>
+    <string name="tab_automation">Política</string>
 
     <string name="cd_refresh">Atualizar lista de apps</string>
     <string name="hint_search_apps">Filtrar %1$d apps instalados…</string>

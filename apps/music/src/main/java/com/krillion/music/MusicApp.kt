@@ -26,11 +26,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.QueueMusic
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
@@ -53,8 +54,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -66,7 +65,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -97,25 +95,31 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActionInputBar
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionBackupSection
+import com.krillion.core.designsystem.components.KrillionDefaultAppConfig
+import com.krillion.core.designsystem.components.KrillionDirectNumberInput
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionGridSortConfig
+import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionPermissionCard
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.components.KrillionValueStepper
@@ -140,12 +144,14 @@ import com.krillion.music.model.MusicDatabase
 import com.krillion.music.model.MusicFilterEngine
 import com.krillion.music.model.PlaylistCodec
 import com.krillion.music.model.RepeatMode
+import com.krillion.music.model.ReplayGainMode
 import com.krillion.music.model.SmartPlaylistEngine
 import com.krillion.music.model.SmartPlaylistKind
 import com.krillion.music.model.TrackMetadataResolver
 import com.krillion.music.model.TrackTagOverride
 import com.krillion.music.nativeaudio.KrillionNativeAudio
 import com.krillion.music.nativeaudio.UsbAudioDriver
+import com.krillion.music.ui.OceanShrimpSpectrogram
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -158,7 +164,6 @@ enum class MusicTab(
 ) {
     LIBRARY(R.string.tab_library, Icons.Rounded.LibraryMusic, Icons.Outlined.LibraryMusic),
     NOW_PLAYING(R.string.tab_now_playing, Icons.Rounded.PlayCircle, Icons.Outlined.PlayArrow),
-    QUEUES(R.string.tab_queues, Icons.AutoMirrored.Rounded.QueueMusic, Icons.AutoMirrored.Outlined.QueueMusic),
     TAGGING(R.string.tab_tagging, Icons.Rounded.Edit, Icons.Outlined.Edit),
     DSP(R.string.tab_dsp, Icons.Rounded.Equalizer, Icons.Outlined.Equalizer),
 }
@@ -203,11 +208,25 @@ fun MusicApp(
     onStepQueue: (Int) -> Unit,
     onRefresh: () -> Unit,
     repository: MusicRepository,
+    viewPrefsRepo: KrillionViewPrefsRepository,
 ) {
     val context = LocalContext.current
     val appResources = LocalAppResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    val initialViewPrefs = remember { viewPrefsRepo.load() }
+    var gridSort by remember {
+        mutableStateOf(
+            KrillionGridSortConfig(
+                isGrid = initialViewPrefs.isGrid,
+                columns = initialViewPrefs.gridColumns,
+                sortFieldId = initialViewPrefs.sortField.ifBlank { "title" },
+                sortAscending = initialViewPrefs.sortAscending,
+            ),
+        )
+    }
+    var showGridSortDialog by remember { mutableStateOf(false) }
 
     var pendingExportPlaylistId by remember { mutableStateOf<String?>(null) }
     var selectedTagTrackUri by remember { mutableStateOf<String?>(null) }
@@ -389,12 +408,19 @@ fun MusicApp(
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { onShowSettingsScreen(true) },
                 onBackFromSettings = { onShowSettingsScreen(false) },
+                onOpenGridSort = if (selectedTab == MusicTab.LIBRARY) {
+                    { showGridSortDialog = true }
+                } else {
+                    null
+                },
                 actions = {
-                    IconButton(onClick = { openSafAudio.launch(arrayOf("audio/*")) }) {
-                        Icon(Icons.Outlined.FolderOpen, contentDescription = appString(R.string.btn_open_saf))
+                    if (selectedTab != MusicTab.NOW_PLAYING) {
+                        IconButton(onClick = { openSafAudio.launch(arrayOf("audio/*")) }, modifier = Modifier.size(44.dp)) {
+                            Icon(Icons.Outlined.FolderOpen, contentDescription = appString(R.string.btn_open_saf), modifier = Modifier.size(22.dp))
+                        }
                     }
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh))
+                    IconButton(onClick = onRefresh, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh), modifier = Modifier.size(22.dp))
                     }
                 },
             )
@@ -425,6 +451,10 @@ fun MusicApp(
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
+                defaultAppConfig = KrillionDefaultAppConfig(
+                    title = appString(R.string.default_app_music_title),
+                    subtitle = appString(R.string.default_app_music_sub),
+                ),
                 extraSections = {
                     KrillionBackupSection(
                         onExportClick = { exportBackup.launch("krillion-music-backup.json") },
@@ -611,6 +641,7 @@ fun MusicApp(
                     onDeletePlaylist = repository::deletePlaylist,
                     onMovePlaylistTrack = repository::moveTrackInPlaylist,
                     onRemovePlaylistTrack = repository::removeTrackFromPlaylist,
+                    gridSort = gridSort,
                     modifier = contentModifier,
                 )
 
@@ -660,21 +691,6 @@ fun MusicApp(
                         }
                     },
                     onSaveLrc = { uri, text -> repository.setLyrics(uri, text) },
-                    modifier = contentModifier,
-                )
-
-                MusicTab.QUEUES -> QueuesScreen(
-                    database = database,
-                    tracks = tracks,
-                    onCreateQueue = repository::createQueue,
-                    onSelectQueue = repository::selectQueue,
-                    onDeleteQueue = repository::deleteQueue,
-                    onMoveTrackInQueue = repository::moveTrackInQueue,
-                    onRemoveFromQueue = repository::removeTrackFromQueue,
-                    onPlayTrack = { t ->
-                        onPlayTrack(t)
-                        onSelectTab(MusicTab.NOW_PLAYING)
-                    },
                     modifier = contentModifier,
                 )
 
@@ -730,6 +746,8 @@ fun MusicApp(
                     onSetHiResEnabled = repository::setHiResEngineEnabled,
                     onSetBitPerfect = repository::setBitPerfectUsbDac,
                     onSetReplayGain = repository::setReplayGainEnabled,
+                    onSetReplayGainMode = repository::setReplayGainMode,
+                    onSetUniversalReplayGainDb = repository::setUniversalReplayGainDb,
                     onSetLimiter = repository::setLimiterEnabled,
                     onSetCrossfeed = repository::setCrossfeedEnabled,
                     onSetDither = repository::setDitherEnabled,
@@ -751,12 +769,29 @@ fun MusicApp(
                     onSetEnabled = repository::setEqEnabled,
                     onSelectPreset = repository::setEqPreset,
                     onSetBand10Db = repository::setEq10Band,
-                    onSetBass = repository::setBassBoost,
                     onClearAutoEq = repository::clearAutoEqProfile,
                     modifier = contentModifier,
                 )
             }
         }
+    }
+
+    if (showGridSortDialog) {
+        KrillionGridSortDialog(
+            config = gridSort,
+            sortOptions = listOf(
+                KrillionSortOption("title", appString(R.string.sort_title)),
+                KrillionSortOption("artist", appString(R.string.sort_artist)),
+                KrillionSortOption("album", appString(R.string.sort_album)),
+                KrillionSortOption("duration", appString(R.string.sort_duration)),
+                KrillionSortOption("size", appString(R.string.sort_size)),
+            ),
+            onApply = { next ->
+                gridSort = next
+                viewPrefsRepo.saveGridSort(next.isGrid, next.columns, next.sortFieldId, next.sortAscending)
+            },
+            onDismiss = { showGridSortDialog = false },
+        )
     }
 
     val pickTarget = playlistPickerTrack
@@ -807,6 +842,7 @@ private fun LibraryScreen(
     onDeletePlaylist: (String) -> Unit,
     onMovePlaylistTrack: (String, String, Int) -> Unit,
     onRemovePlaylistTrack: (String, String) -> Unit,
+    gridSort: KrillionGridSortConfig,
     modifier: Modifier = Modifier,
 ) {
     val appResources = LocalAppResources.current
@@ -816,9 +852,9 @@ private fun LibraryScreen(
     var newPlaylistName by remember { mutableStateOf("") }
 
     val activeFilter = remember(database.filters, selectedFilterId) { database.filters.firstOrNull { it.id == selectedFilterId } }
-    val filtered = remember(tracks, activeFilter, searchQuery, database.favoriteUris, database.savedPositionsMs) {
+    val filtered = remember(tracks, activeFilter, searchQuery, database.favoriteUris, database.savedPositionsMs, gridSort) {
         val q = searchQuery.trim().lowercase()
-        tracks.filter { track ->
+        val matched = tracks.filter { track ->
             val okFilter = activeFilter == null || MusicFilterEngine.matches(
                 track = track,
                 tags = database.trackTags[track.uriString].orEmpty(),
@@ -833,6 +869,14 @@ private fun LibraryScreen(
                 track.folderName.lowercase().contains(q)
             okFilter && okQuery
         }
+        val sorted = when (gridSort.sortFieldId) {
+            "artist" -> matched.sortedBy { it.artist.lowercase() }
+            "album" -> matched.sortedBy { it.album.lowercase() }
+            "duration" -> matched.sortedBy { it.durationMs }
+            "size" -> matched.sortedBy { it.sizeBytes }
+            else -> matched.sortedBy { it.title.lowercase() }
+        }
+        if (gridSort.sortAscending) sorted else sorted.reversed()
     }
 
     var showSearchDialog by remember { mutableStateOf(false) }
@@ -890,24 +934,45 @@ private fun LibraryScreen(
                     },
                 )
 
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = KrillionTokens.ListPaddingWithFab,
-                    verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
-                ) {
-                items(items = filtered, key = { it.uriString }) { track ->
-                    TrackRowCard(
-                        track = track,
-                        isFav = track.uriString in database.favoriteUris,
-                        onPlay = { onPlayTrack(track) },
-                        onToggleFav = { onToggleFav(track) },
-                        onAddQueue = { onAddQueue(track) },
-                        onPlayNext = { onPlayNext(track) },
-                        onPickPlaylist = { onPickPlaylist(track) },
-                        onEditTags = { onEditTags(track) },
-                    )
+                if (gridSort.isGrid) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = KrillionTokens.ListPaddingWithFab,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(items = filtered, key = { it.uriString }) { track ->
+                            TrackGridCard(
+                                track = track,
+                                customArtPath = database.customCoverPaths[track.uriString],
+                                onPlay = { onPlayTrack(track) },
+                                onAddQueue = { onAddQueue(track) },
+                                onPlayNext = { onPlayNext(track) },
+                                onPickPlaylist = { onPickPlaylist(track) },
+                                onEditTags = { onEditTags(track) },
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = KrillionTokens.ListPaddingWithFab,
+                        verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
+                    ) {
+                        items(items = filtered, key = { it.uriString }) { track ->
+                            TrackRowCard(
+                                track = track,
+                                customArtPath = database.customCoverPaths[track.uriString],
+                                onPlay = { onPlayTrack(track) },
+                                onAddQueue = { onAddQueue(track) },
+                                onPlayNext = { onPlayNext(track) },
+                                onPickPlaylist = { onPickPlaylist(track) },
+                                onEditTags = { onEditTags(track) },
+                            )
+                        }
+                    }
                 }
-            }
         } else if (browseMode == LibraryBrowseMode.PLAYLISTS) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -1123,9 +1188,8 @@ private fun LibraryScreen(
                     items(items = groupTracks, key = { it.uriString }) { trk ->
                         TrackRowCard(
                             track = trk,
-                            isFav = trk.uriString in database.favoriteUris,
+                            customArtPath = database.customCoverPaths[trk.uriString],
                             onPlay = { onPlayTrackList(groupTracks.map { it.uriString }, trk.uriString) },
-                            onToggleFav = { onToggleFav(trk) },
                             onAddQueue = { onAddQueue(trk) },
                             onPlayNext = { onPlayNext(trk) },
                             onPickPlaylist = { onPickPlaylist(trk) },
@@ -1186,59 +1250,114 @@ private fun LibraryScreen(
         KrillionSearchDialog(
             query = searchQuery,
             onQueryChange = onSearchQueryChange,
-            placeholder = appResources.getString(R.string.hint_search_tracks, tracks.size),
+            placeholder = appString(R.string.hint_search_all_music),
             onDismiss = { showSearchDialog = false },
         )
     }
 }
 
+private fun formatFileSizeCompact(bytes: Long): String {
+    val safe = bytes.coerceAtLeast(0L)
+    if (safe < 1024L * 1024L) return String.format(Locale.US, "%.0f KB", safe / 1024.0)
+    return String.format(Locale.US, "%.1f MB", safe / (1024.0 * 1024.0))
+}
+
+private fun formatTrackQualityBadge(track: AudioTrackItem): String {
+    val ext = track.mimeType.substringAfter('/').uppercase(Locale.US)
+        .replace("MPEG", "MP3")
+        .replace("X-FLAC", "FLAC")
+        .replace("X-WAV", "WAV")
+        .ifBlank { "AUDIO" }
+    val size = formatFileSizeCompact(track.sizeBytes)
+    val bitrateEstKbps = if (track.durationMs > 0L) ((track.sizeBytes * 8L) / track.durationMs).toInt() else 0
+    val quality = when {
+        ext in setOf("FLAC", "WAV", "DSF", "DFF") -> if (bitrateEstKbps > 1500) "Hi-Res • ${bitrateEstKbps}k" else "Lossless"
+        bitrateEstKbps > 0 -> "${bitrateEstKbps} kbps"
+        else -> "Standard"
+    }
+    return "$ext • $size • $quality"
+}
+
 @Composable
 private fun TrackRowCard(
     track: AudioTrackItem,
-    isFav: Boolean,
+    customArtPath: String?,
     onPlay: () -> Unit,
-    onToggleFav: () -> Unit,
     onAddQueue: () -> Unit,
     onPlayNext: () -> Unit,
     onPickPlaylist: () -> Unit,
     onEditTags: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay),
-        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().clip(shape).clickable(onClick = onPlay),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            AlbumArtThumb(track = track, size = 44.dp)
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
+        // Arte maior encostada diretamente nas bordas do card sem padding lateral/vertical
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AlbumArtThumb(
+                track = track,
+                size = 86.dp,
+                cornerRadius = 0.dp,
+                customArtPath = customArtPath,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(track.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    text = "${track.artist} • ${track.album} • ${formatTime(track.durationMs)}",
+                    text = track.artist,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = track.album,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = formatTrackQualityBadge(track),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = formatTime(track.durationMs),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
-            IconButton(onClick = onToggleFav) {
-                Icon(
-                    if (isFav) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                    contentDescription = null,
-                    tint = if (isFav) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Box {
+            Box(modifier = Modifier.padding(end = 2.dp)) {
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(Icons.Outlined.MoreVert, contentDescription = null)
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     DropdownMenuItem(text = { Text(appString(R.string.btn_play_next)) }, onClick = { menuExpanded = false; onPlayNext() })
-                    DropdownMenuItem(text = { Text(appString(R.string.tab_queues)) }, onClick = { menuExpanded = false; onAddQueue() })
                     DropdownMenuItem(text = { Text(appString(R.string.btn_add_to_playlist)) }, onClick = { menuExpanded = false; onPickPlaylist() })
                     DropdownMenuItem(text = { Text(appString(R.string.btn_edit_tags)) }, onClick = { menuExpanded = false; onEditTags() })
+                    DropdownMenuItem(text = { Text(appString(R.string.tab_queues)) }, onClick = { menuExpanded = false; onAddQueue() })
                 }
             }
         }
@@ -1246,7 +1365,52 @@ private fun TrackRowCard(
 }
 
 @Composable
-private fun AlbumArtThumb(track: AudioTrackItem, size: Dp, cornerRadius: Dp = 10.dp, customArtPath: String? = null) {
+private fun TrackGridCard(
+    track: AudioTrackItem,
+    customArtPath: String?,
+    onPlay: () -> Unit,
+    onAddQueue: () -> Unit,
+    onPlayNext: () -> Unit,
+    onPickPlaylist: () -> Unit,
+    onEditTags: () -> Unit,
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth().clip(shape).clickable(onClick = onPlay),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            AlbumArtThumb(
+                track = track,
+                size = 160.dp,
+                cornerRadius = 0.dp,
+                customArtPath = customArtPath,
+                fillWidth = true,
+            )
+            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(track.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.artist, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.album, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(formatTrackQualityBadge(track), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(formatTime(track.durationMs), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlbumArtThumb(
+    track: AudioTrackItem,
+    size: Dp,
+    cornerRadius: Dp = 10.dp,
+    customArtPath: String? = null,
+    fillWidth: Boolean = false,
+) {
     val context = LocalContext.current
     var bitmap by remember(track.uriString, customArtPath) { mutableStateOf<Bitmap?>(AlbumArtLoader.getCached(track.uriString)) }
     LaunchedEffect(track.uriString, customArtPath) {
@@ -1255,31 +1419,33 @@ private fun AlbumArtThumb(track: AudioTrackItem, size: Dp, cornerRadius: Dp = 10
                 context = context,
                 track = track,
                 customArtPath = customArtPath,
-                targetPx = if (size > 80.dp) 480 else 160,
+                targetPx = if (size > 120.dp) 1024 else 320,
             )
         }
     }
     val bmp = bitmap
+    val boxMod = if (fillWidth) {
+        Modifier.fillMaxWidth().height(size).clip(RoundedCornerShape(cornerRadius))
+    } else {
+        Modifier.size(size).clip(RoundedCornerShape(cornerRadius))
+    }
     if (bmp != null) {
         Image(
             bitmap = bmp.asImageBitmap(),
             contentDescription = track.album,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(size).clip(RoundedCornerShape(cornerRadius)),
+            modifier = boxMod,
         )
     } else {
         Box(
-            modifier = Modifier
-                .size(size)
-                .clip(RoundedCornerShape(cornerRadius))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            modifier = boxMod.background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Outlined.MusicNote,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(size * 0.45f),
+                modifier = Modifier.size(size * 0.42f),
             )
         }
     }
@@ -1325,150 +1491,201 @@ private fun NowPlayingScreen(
     val parsedLrc = remember(rawLrc) { LrcParser.parse(rawLrc) }
     val activeLineIdx = remember(parsedLrc, positionMs) { LrcParser.findActiveLineIndex(parsedLrc, positionMs) }
     var showEditLrc by remember { mutableStateOf(false) }
+    var speedText by remember(playbackSpeed) { mutableStateOf(String.format(Locale.US, "%.2f", playbackSpeed)) }
+    var sleepText by remember { mutableStateOf("") }
 
     val total = durationMs.coerceAtLeast(track.durationMs).coerceAtLeast(1L)
     val frac = (positionMs.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    val minsLeft = sleepDeadlineMs?.let { ((it - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1L).toInt() }
 
+    // Tela de player diretamente sobre o fundo preto AMOLED puro, tudo centralizado horizontalmente
     LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        modifier = modifier.background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {
-            Card(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        AlbumArtThumb(
-                            track = track,
-                            size = 160.dp,
-                            cornerRadius = 18.dp,
-                            customArtPath = database.customCoverPaths[track.uriString],
+                AlbumArtThumb(
+                    track = track,
+                    size = 286.dp,
+                    cornerRadius = 18.dp,
+                    customArtPath = database.customCoverPaths[track.uriString],
+                )
+                Text(
+                    track.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "${track.artist} • ${track.album}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (pipelineInfo != null) {
+                    SignalPathBadge(info = pipelineInfo)
+                }
+
+                val waveformBars = remember(track.uriString) {
+                    SmartPlaylistEngine.buildWaveformBars(track.uriString, barCount = 48)
+                }
+                OceanShrimpSpectrogram(
+                    bars = waveformBars,
+                    progressFraction = frac,
+                    isPlaying = isPlaying,
+                    onSeekFraction = { next -> onSeekTo((next * total).toLong()) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
+
+                Slider(
+                    value = frac,
+                    onValueChange = { next -> onSeekTo((next * total).toLong()) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(formatTime(positionMs), style = MaterialTheme.typography.labelSmall)
+                    Text(formatTime(total), style = MaterialTheme.typography.labelSmall)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onToggleShuffle) {
+                        Icon(
+                            Icons.Outlined.Shuffle,
+                            contentDescription = appString(R.string.cd_shuffle),
+                            tint = if (database.shuffleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Text(track.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("${track.artist} • ${track.album}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (pipelineInfo != null) {
-                        SignalPathBadge(info = pipelineInfo)
-                    }
-                    val waveformBars = remember(track.uriString) {
-                        SmartPlaylistEngine.buildWaveformBars(track.uriString, barCount = 36)
-                    }
-                    val primaryCol = MaterialTheme.colorScheme.primary
-                    val inactiveCol = MaterialTheme.colorScheme.surfaceContainerHighest
-                    androidx.compose.foundation.Canvas(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(24.dp)
-                            .padding(vertical = 2.dp),
+                    IconButton(onClick = { onStepQueue(-1) }) { Icon(Icons.Outlined.SkipPrevious, contentDescription = appString(R.string.cd_prev), modifier = Modifier.size(30.dp)) }
+                    // Botão Play/Pause quadrado com bordas arredondadas
+                    Surface(
+                        onClick = onTogglePlayPause,
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(64.dp),
                     ) {
-                        val count = waveformBars.size
-                        val slot = size.width / count.toFloat()
-                        val barW = (slot * 0.58f).coerceAtLeast(2f)
-                        waveformBars.forEachIndexed { idx, amp ->
-                            val barH = size.height * amp
-                            val x = idx * slot + (slot - barW) / 2f
-                            val y = (size.height - barH) / 2f
-                            val active = (idx.toFloat() / count.toFloat()) <= frac
-                            drawRoundRect(
-                                color = if (active) primaryCol else inactiveCol,
-                                topLeft = androidx.compose.ui.geometry.Offset(x, y),
-                                size = androidx.compose.ui.geometry.Size(barW, barH),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barW / 2f, barW / 2f),
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                                contentDescription = appString(if (isPlaying) R.string.cd_pause else R.string.cd_play),
+                                modifier = Modifier.size(34.dp),
                             )
                         }
                     }
-                    Slider(
-                        value = frac,
-                        onValueChange = { next -> onSeekTo((next * total).toLong()) },
-                    )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(formatTime(positionMs), style = MaterialTheme.typography.labelSmall)
-                        Text(formatTime(total), style = MaterialTheme.typography.labelSmall)
+                    IconButton(onClick = { onStepQueue(1) }) { Icon(Icons.Outlined.SkipNext, contentDescription = appString(R.string.cd_next), modifier = Modifier.size(30.dp)) }
+                    IconButton(onClick = onCycleRepeat) {
+                        val icon = if (database.repeatMode == RepeatMode.ONE) Icons.Outlined.RepeatOne else Icons.Outlined.Repeat
+                        Icon(
+                            icon,
+                            contentDescription = appString(R.string.cd_repeat),
+                            tint = if (database.repeatMode != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(onClick = onToggleShuffle) {
-                            Icon(
-                                Icons.Outlined.Shuffle,
-                                contentDescription = appString(R.string.cd_shuffle),
-                                tint = if (database.shuffleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        IconButton(onClick = { onStepQueue(-1) }) { Icon(Icons.Outlined.SkipPrevious, contentDescription = appString(R.string.cd_prev)) }
-                        Button(onClick = onTogglePlayPause) {
-                            Icon(if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = appString(if (isPlaying) R.string.cd_pause else R.string.cd_play))
-                        }
-                        IconButton(onClick = { onStepQueue(1) }) { Icon(Icons.Outlined.SkipNext, contentDescription = appString(R.string.cd_next)) }
-                        IconButton(onClick = onCycleRepeat) {
-                            val icon = if (database.repeatMode == RepeatMode.ONE) Icons.Outlined.RepeatOne else Icons.Outlined.Repeat
-                            Icon(
-                                icon,
-                                contentDescription = appString(R.string.cd_repeat),
-                                tint = if (database.repeatMode != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        IconButton(onClick = { onSaveBookmark(track.uriString) }) {
-                            Icon(Icons.Outlined.BookmarkAdd, contentDescription = appString(R.string.btn_bookmark))
-                        }
+                    IconButton(onClick = { onSaveBookmark(track.uriString) }) {
+                        Icon(Icons.Outlined.BookmarkAdd, contentDescription = appString(R.string.btn_bookmark))
                     }
                 }
             }
         }
 
+        // Linhas horizontais padronizadas (Sleep, Velocidade, A-B) cobrindo a largura inteira
         item {
-            val speedOptions = remember { listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f) }
-            val selectedSpeed = remember(playbackSpeed) {
-                speedOptions.minByOrNull { kotlin.math.abs(it - playbackSpeed) } ?: 1.0f
-            }
-            val sleepOptions = remember { listOf(0, 15, 30, 60) }
-            val minsLeft = sleepDeadlineMs?.let { ((it - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1L).toInt() }
-            val selectedSleep = if (minsLeft == null) 0 else listOf(15, 30, 60).minByOrNull { kotlin.math.abs(it - minsLeft) } ?: 15
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                KrillionDropdownSelector(
-                    items = speedOptions,
-                    selectedItem = selectedSpeed,
-                    itemLabel = { sp -> "${sp}x" },
-                    onSelect = onSetSpeed,
-                    modifier = Modifier.weight(1f),
-                )
-                KrillionDropdownSelector(
-                    items = sleepOptions,
-                    selectedItem = selectedSleep,
-                    itemLabel = { m ->
-                        when {
-                            m == 0 -> appString(R.string.sleep_off)
-                            minsLeft != null && m == selectedSleep -> "${minsLeft}m"
-                            else -> "${m}m"
+            Column(modifier = Modifier.fillMaxWidth()) {
+                HorizontalDivider()
+                // Linha 1: Velocidade direta
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(appString(R.string.label_speed_input), fontWeight = FontWeight.Medium, modifier = Modifier.width(86.dp))
+                    KrillionDirectNumberInput(
+                        value = speedText,
+                        onValueChange = { speedText = it },
+                        label = "0.25 - 4.0",
+                        suffix = "x",
+                        allowDecimal = true,
+                        onApply = {
+                            val parsed = speedText.replace(',', '.').toFloatOrNull()?.coerceIn(0.25f, 4.0f) ?: 1.0f
+                            speedText = String.format(Locale.US, "%.2f", parsed)
+                            onSetSpeed(parsed)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(
+                        onClick = {
+                            val parsed = speedText.replace(',', '.').toFloatOrNull()?.coerceIn(0.25f, 4.0f) ?: 1.0f
+                            speedText = String.format(Locale.US, "%.2f", parsed)
+                            onSetSpeed(parsed)
+                        },
+                    ) { Text(appString(R.string.btn_apply)) }
+                }
+                HorizontalDivider()
+                // Linha 2: A-B Loop
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("A-B Loop", fontWeight = FontWeight.Medium, modifier = Modifier.width(86.dp))
+                    OutlinedButton(onClick = { onSetAbRange(positionMs, abPointBMs) }, modifier = Modifier.weight(1f)) {
+                        Text(if (abPointAMs != null) "A ${formatTime(abPointAMs)}" else appString(R.string.btn_set_a), maxLines = 1)
+                    }
+                    OutlinedButton(onClick = { onSetAbRange(abPointAMs ?: 0L, positionMs) }, modifier = Modifier.weight(1f)) {
+                        Text(if (abPointBMs != null) "B ${formatTime(abPointBMs)}" else appString(R.string.btn_set_b), maxLines = 1)
+                    }
+                    if (abPointAMs != null || abPointBMs != null) {
+                        TextButton(onClick = { onSetAbRange(null, null) }) { Text(appString(R.string.btn_clear_ab)) }
+                    }
+                }
+                HorizontalDivider()
+                // Linha 3: Sleep Timer com valor customizado direto
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (minsLeft != null) "Sleep (${minsLeft}m)" else appString(R.string.label_sleep),
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.width(86.dp),
+                    )
+                    KrillionDirectNumberInput(
+                        value = sleepText,
+                        onValueChange = { sleepText = it.filter(Char::isDigit).take(4) },
+                        label = appString(R.string.label_sleep_minutes),
+                        suffix = "m",
+                        onApply = {
+                            val m = sleepText.toIntOrNull() ?: 0
+                            onSetSleepMinutes(m)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (minsLeft != null) {
+                        OutlinedButton(onClick = { onSetSleepMinutes(0); sleepText = "" }) {
+                            Text(appString(R.string.btn_stop_timer))
                         }
-                    },
-                    onSelect = onSetSleepMinutes,
-                    prefixLabel = appString(R.string.label_sleep),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onSetAbRange(positionMs, abPointBMs) }) {
-                    Text(if (abPointAMs != null) "A ${formatTime(abPointAMs)}" else appString(R.string.btn_set_a))
+                    } else {
+                        Button(
+                            enabled = (sleepText.toIntOrNull() ?: 0) > 0,
+                            onClick = { onSetSleepMinutes(sleepText.toIntOrNull() ?: 0) },
+                        ) { Text(appString(R.string.btn_apply)) }
+                    }
                 }
-                OutlinedButton(onClick = { onSetAbRange(abPointAMs ?: 0L, positionMs) }) {
-                    Text(if (abPointBMs != null) "B ${formatTime(abPointBMs)}" else appString(R.string.btn_set_b))
-                }
-                if (abPointAMs != null || abPointBMs != null) {
-                    TextButton(onClick = { onSetAbRange(null, null) }) { Text(appString(R.string.btn_clear_ab)) }
-                }
+                HorizontalDivider()
             }
         }
 
@@ -1756,25 +1973,6 @@ private fun TaggingScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TextButton(onClick = { onSelectTrack(null) }) {
-                    Text(appString(R.string.btn_back))
-                }
-                Text(
-                    text = selectedTrack.title,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-
         run {
             val hasOverride = selectedTrack.uriString in database.tagOverrides ||
                 selectedTrack.uriString in database.customCoverPaths
@@ -2090,6 +2288,8 @@ private fun DspScreen(
     onSetHiResEnabled: (Boolean) -> Unit,
     onSetBitPerfect: (Boolean) -> Unit,
     onSetReplayGain: (Boolean) -> Unit,
+    onSetReplayGainMode: (ReplayGainMode) -> Unit,
+    onSetUniversalReplayGainDb: (Float) -> Unit,
     onSetLimiter: (Boolean) -> Unit,
     onSetCrossfeed: (Boolean) -> Unit,
     onSetDither: (Boolean) -> Unit,
@@ -2101,7 +2301,6 @@ private fun DspScreen(
     onSetEnabled: (Boolean) -> Unit,
     onSelectPreset: (EqPresetId) -> Unit,
     onSetBand10Db: (Int, Float) -> Unit,
-    onSetBass: (Int) -> Unit,
     onClearAutoEq: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -2109,8 +2308,166 @@ private fun DspScreen(
     val bandLabels = remember {
         listOf("31 Hz", "62 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz")
     }
+    var preampText by remember(database.preampDb) { mutableStateOf(String.format(Locale.US, "%.1f", database.preampDb)) }
+    var balTextInput by remember(database.balance) { mutableStateOf(String.format(Locale.US, "%.0f", database.balance * 100f)) }
+    var universalRgText by remember(database.universalReplayGainDb) { mutableStateOf(String.format(Locale.US, "%.1f", database.universalReplayGainDb)) }
+
     LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Seção 1 (Topo): ReplayGain, Pre-Amp e Balance lado a lado
         item {
+            KrillionSectionHeader(title = appString(R.string.section_dsp_top))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("ReplayGain", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        KrillionDropdownSelector(
+                            items = ReplayGainMode.entries,
+                            selectedItem = database.replayGainMode,
+                            itemLabel = { m ->
+                                when (m) {
+                                    ReplayGainMode.UNIVERSAL -> appString(R.string.rg_mode_universal)
+                                    ReplayGainMode.TRACK -> appString(R.string.rg_mode_track)
+                                    ReplayGainMode.ALBUM -> appString(R.string.rg_mode_album)
+                                }
+                            },
+                            onSelect = onSetReplayGainMode,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (database.replayGainMode == ReplayGainMode.UNIVERSAL) {
+                            KrillionDirectNumberInput(
+                                value = universalRgText,
+                                onValueChange = {
+                                    universalRgText = it
+                                    it.replace(',', '.').toFloatOrNull()?.let { v -> onSetUniversalReplayGainDb(v) }
+                                },
+                                label = "dB",
+                                allowDecimal = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Pre-Amp", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        KrillionDirectNumberInput(
+                            value = preampText,
+                            onValueChange = {
+                                preampText = it
+                                it.replace(',', '.').toFloatOrNull()?.let { v -> onSetPreampDb(v) }
+                            },
+                            label = "dB",
+                            allowDecimal = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Balance", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        KrillionDirectNumberInput(
+                            value = balTextInput,
+                            onValueChange = {
+                                balTextInput = it
+                                it.toFloatOrNull()?.let { pct -> onSetBalance((pct / 100f).coerceIn(-1f, 1f)) }
+                            },
+                            label = "%",
+                            allowDecimal = false,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Seção 2: Equalizadores logo abaixo do topo
+        item {
+            KrillionSectionHeader(title = appString(R.string.section_dsp_eq))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(appString(R.string.eq_enable_label), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Switch(checked = database.eqEnabled, onCheckedChange = onSetEnabled)
+            }
+            if (database.parametricBands.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Text(
+                            text = appResources.getString(R.string.autoeq_active_fmt, database.autoEqName.ifBlank { "AutoEQ" }, database.parametricBands.size),
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                    TextButton(onClick = onClearAutoEq) { Text(appString(R.string.btn_clear_autoeq)) }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            KrillionDropdownSelector(
+                items = EqPresetId.entries,
+                selectedItem = database.eqPreset,
+                itemLabel = { preset ->
+                    val labelRes = when (preset) {
+                        EqPresetId.FLAT -> R.string.preset_flat
+                        EqPresetId.BASS_BOOST -> R.string.preset_bass
+                        EqPresetId.VOCAL -> R.string.preset_vocal
+                        EqPresetId.ROCK -> R.string.preset_rock
+                        EqPresetId.ACOUSTIC -> R.string.preset_acoustic
+                        EqPresetId.HARMAN -> R.string.preset_harman
+                        EqPresetId.CUSTOM -> R.string.preset_custom
+                    }
+                    appString(labelRes)
+                },
+                onSelect = onSelectPreset,
+                leadingIcon = Icons.Outlined.Equalizer,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (row in 0 until 5) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (col in 0..1) {
+                            val idx = row * 2 + col
+                            val valueDb = database.customEq10BandsDb.getOrElse(idx) { 0f }
+                            KrillionValueStepper(
+                                label = bandLabels[idx],
+                                valueText = String.format(Locale.US, "%+.1f", valueDb),
+                                isHighlighted = kotlin.math.abs(valueDb) > 0.05f,
+                                onDecrement = { onSetBand10Db(idx, (valueDb - 0.5f).coerceIn(-12f, 12f)) },
+                                onIncrement = { onSetBand10Db(idx, (valueDb + 0.5f).coerceIn(-12f, 12f)) },
+                                onReset = { onSetBand10Db(idx, 0f) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Seção 3: Motor de Áudio, ReplayGain e Saída USB DAC
+        item {
+            KrillionSectionHeader(title = appString(R.string.section_dsp_engine))
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -2125,45 +2482,13 @@ private fun DspScreen(
                     }
                 }
             }
-        }
-        item {
-            KrillionSectionHeader(title = appString(R.string.section_hires_engine))
-            SwitchSettingRow(
-                title = appString(R.string.hires_enable_label),
-                subtitle = appString(R.string.hires_enable_sub),
-                checked = database.hiResEngineEnabled,
-                onCheckedChange = onSetHiResEnabled,
-            )
-            SwitchSettingRow(
-                title = appString(R.string.bit_perfect_label),
-                subtitle = appString(R.string.bit_perfect_sub),
-                checked = database.bitPerfectUsbDac,
-                onCheckedChange = onSetBitPerfect,
-            )
-            SwitchSettingRow(
-                title = appString(R.string.replaygain_label),
-                subtitle = appString(R.string.replaygain_sub),
-                checked = database.replayGainEnabled,
-                onCheckedChange = onSetReplayGain,
-            )
-            SwitchSettingRow(
-                title = appString(R.string.limiter_label),
-                subtitle = appString(R.string.limiter_sub),
-                checked = database.limiterEnabled,
-                onCheckedChange = onSetLimiter,
-            )
-            SwitchSettingRow(
-                title = appString(R.string.crossfeed_label),
-                subtitle = appString(R.string.crossfeed_sub),
-                checked = database.crossfeedEnabled,
-                onCheckedChange = onSetCrossfeed,
-            )
-            SwitchSettingRow(
-                title = appString(R.string.dither_label),
-                subtitle = appString(R.string.dither_sub),
-                checked = database.ditherEnabled,
-                onCheckedChange = onSetDither,
-            )
+            Spacer(Modifier.height(6.dp))
+            SwitchSettingRow(appString(R.string.hires_enable_label), appString(R.string.hires_enable_sub), database.hiResEngineEnabled, onSetHiResEnabled)
+            SwitchSettingRow(appString(R.string.bit_perfect_label), appString(R.string.bit_perfect_sub), database.bitPerfectUsbDac, onSetBitPerfect)
+            SwitchSettingRow(appString(R.string.replaygain_label), appString(R.string.replaygain_sub), database.replayGainEnabled, onSetReplayGain)
+            SwitchSettingRow(appString(R.string.limiter_label), appString(R.string.limiter_sub), database.limiterEnabled, onSetLimiter)
+            SwitchSettingRow(appString(R.string.crossfeed_label), appString(R.string.crossfeed_sub), database.crossfeedEnabled, onSetCrossfeed)
+            SwitchSettingRow(appString(R.string.dither_label), appString(R.string.dither_sub), database.ditherEnabled, onSetDither)
             SwitchSettingRow(
                 title = appString(R.string.ir_label),
                 subtitle = if (database.irTaps.isNotEmpty()) {
@@ -2186,12 +2511,7 @@ private fun DspScreen(
             var usbDacRefresh by remember { mutableStateOf(0) }
             val usbDacs = remember(usbDacRefresh) { UsbAudioDriver.findUsbAudioDacs(context) }
             Spacer(modifier = Modifier.height(6.dp))
-            SwitchSettingRow(
-                title = appString(R.string.dop_label),
-                subtitle = appString(R.string.dop_sub),
-                checked = database.dopOutputEnabled,
-                onCheckedChange = onSetDopEnabled,
-            )
+            SwitchSettingRow(appString(R.string.dop_label), appString(R.string.dop_sub), database.dopOutputEnabled, onSetDopEnabled)
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -2205,143 +2525,19 @@ private fun DspScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = appResources.getString(
-                                R.string.native_audio_status_fmt,
-                                if (KrillionNativeAudio.isLoaded) "NDK OK" else "Fallback",
-                            ),
+                            text = appResources.getString(R.string.native_audio_status_fmt, if (KrillionNativeAudio.isLoaded) "NDK OK" else "Fallback"),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = if (usbDacs.isEmpty()) {
-                                appString(R.string.usb_dac_none)
-                            } else {
-                                usbDacs.joinToString(", ") { it.productName }
-                            },
+                            text = if (usbDacs.isEmpty()) appString(R.string.usb_dac_none) else usbDacs.joinToString(", ") { it.productName },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    IconButton(onClick = { usbDacRefresh++ }) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = null)
-                    }
+                    IconButton(onClick = { usbDacRefresh++ }) { Icon(Icons.Outlined.Refresh, contentDescription = null) }
                 }
             }
-        }
-        item {
-            val balText = when {
-                database.balance < -0.02f -> String.format(Locale.US, "L %.0f%%", -database.balance * 100f)
-                database.balance > 0.02f -> String.format(Locale.US, "R %.0f%%", database.balance * 100f)
-                else -> appString(R.string.balance_center)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                KrillionValueStepper(
-                    label = appString(R.string.preamp_label),
-                    valueText = String.format(Locale.US, "%+.1f dB", database.preampDb),
-                    isHighlighted = kotlin.math.abs(database.preampDb) > 0.05f,
-                    onDecrement = { onSetPreampDb((database.preampDb - 0.5f).coerceIn(-12f, 12f)) },
-                    onIncrement = { onSetPreampDb((database.preampDb + 0.5f).coerceIn(-12f, 12f)) },
-                    onReset = { onSetPreampDb(0f) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                KrillionValueStepper(
-                    label = appString(R.string.balance_label),
-                    valueText = balText,
-                    isHighlighted = kotlin.math.abs(database.balance) > 0.02f,
-                    onDecrement = { onSetBalance((database.balance - 0.05f).coerceIn(-1f, 1f)) },
-                    onIncrement = { onSetBalance((database.balance + 0.05f).coerceIn(-1f, 1f)) },
-                    onReset = { onSetBalance(0f) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(appString(R.string.eq_enable_label), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Switch(checked = database.eqEnabled, onCheckedChange = onSetEnabled)
-            }
-            if (database.parametricBands.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                    ) {
-                        Text(
-                            text = appResources.getString(
-                                R.string.autoeq_active_fmt,
-                                database.autoEqName.ifBlank { "AutoEQ" },
-                                database.parametricBands.size,
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
-                    }
-                    TextButton(onClick = onClearAutoEq) {
-                        Text(appString(R.string.btn_clear_autoeq))
-                    }
-                }
-            }
-        }
-        item {
-            KrillionDropdownSelector(
-                items = EqPresetId.entries,
-                selectedItem = database.eqPreset,
-                itemLabel = { preset ->
-                    val labelRes = when (preset) {
-                        EqPresetId.FLAT -> R.string.preset_flat
-                        EqPresetId.BASS_BOOST -> R.string.preset_bass
-                        EqPresetId.VOCAL -> R.string.preset_vocal
-                        EqPresetId.ROCK -> R.string.preset_rock
-                        EqPresetId.ACOUSTIC -> R.string.preset_acoustic
-                        EqPresetId.HARMAN -> R.string.preset_harman
-                        EqPresetId.CUSTOM -> R.string.preset_custom
-                    }
-                    appString(labelRes)
-                },
-                onSelect = onSelectPreset,
-                leadingIcon = Icons.Outlined.Equalizer,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (row in 0 until 5) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        for (col in 0..1) {
-                            val idx = row * 2 + col
-                            val valueDb = database.customEq10BandsDb.getOrElse(idx) { 0f }
-                            KrillionValueStepper(
-                                label = bandLabels[idx],
-                                valueText = String.format(Locale.US, "%+.1f", valueDb),
-                                isHighlighted = kotlin.math.abs(valueDb) > 0.05f,
-                                onDecrement = { onSetBand10Db(idx, (valueDb - 0.5f).coerceIn(-12f, 12f)) },
-                                onIncrement = { onSetBand10Db(idx, (valueDb + 0.5f).coerceIn(-12f, 12f)) },
-                                onReset = { onSetBand10Db(idx, 0f) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            KrillionValueStepper(
-                label = appString(R.string.eq_bass_label, database.bassBoostStrength / 10).substringBefore(" ("),
-                valueText = "${database.bassBoostStrength / 10}%",
-                isHighlighted = database.bassBoostStrength > 0,
-                onDecrement = { onSetBass((database.bassBoostStrength - 50).coerceIn(0, 1000)) },
-                onIncrement = { onSetBass((database.bassBoostStrength + 50).coerceIn(0, 1000)) },
-                onReset = { onSetBass(0) },
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }

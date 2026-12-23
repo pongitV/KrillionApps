@@ -1,5 +1,6 @@
 package com.krillion.email
 
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,6 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -70,18 +74,23 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.krillion.core.common.KrillionShareHelper
+import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionBackupSection
 import com.krillion.core.designsystem.components.KrillionBadge
+import com.krillion.core.designsystem.components.KrillionDefaultAppConfig
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionGridSortConfig
+import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
@@ -96,7 +105,11 @@ import com.krillion.email.model.EmailPrivacyEngine
 import com.krillion.email.model.MailAccount
 import com.krillion.email.model.MailFolder
 import com.krillion.email.model.mailProviderPresets
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -141,6 +154,19 @@ fun EmailApp(
     val appRes = LocalAppResources.current
     val scope = rememberCoroutineScope()
     var syncing by remember { mutableStateOf(false) }
+    val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "email") }
+    val initialPrefs = remember { viewPrefsRepo.load() }
+    var gridSort by remember {
+        mutableStateOf(
+            KrillionGridSortConfig(
+                isGrid = initialPrefs.isGrid,
+                columns = initialPrefs.gridColumns.coerceIn(1, 6),
+                sortFieldId = initialPrefs.sortField.ifBlank { "date" },
+                sortAscending = initialPrefs.sortAscending,
+            ),
+        )
+    }
+    var showGridSortDialog by remember { mutableStateOf(false) }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -192,6 +218,11 @@ fun EmailApp(
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { onToggleSettings(true) },
                 onBackFromSettings = { onToggleSettings(false) },
+                onOpenGridSort = if (selectedTab == EmailTab.INBOX) {
+                    { showGridSortDialog = true }
+                } else {
+                    null
+                },
                 actions = {
                     if (!showSettingsScreen && database.accounts.isNotEmpty()) {
                         IconButton(
@@ -221,6 +252,11 @@ fun EmailApp(
                 privacySummary = appString(R.string.settings_subtitle),
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
+                defaultAppConfig = KrillionDefaultAppConfig(
+                    title = "Default email app",
+                    subtitle = "Choose Krillion Email in Android default apps",
+                    fallbackSettingsAction = Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
+                ),
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
                     KrillionBackupSection(
@@ -252,6 +288,7 @@ fun EmailApp(
             when (selectedTab) {
                 EmailTab.INBOX -> MailInboxTab(
                     database = database,
+                    gridSort = gridSort,
                     selectedFolder = selectedFolder,
                     onSelectFolder = onSelectFolder,
                     selectedFilterId = selectedFilterId,
@@ -291,6 +328,23 @@ fun EmailApp(
                 )
             }
         }
+    }
+
+    if (showGridSortDialog) {
+        KrillionGridSortDialog(
+            config = gridSort,
+            sortOptions = listOf(
+                KrillionSortOption("date", "Date"),
+                KrillionSortOption("sender", "Sender"),
+                KrillionSortOption("subject", "Subject"),
+            ),
+            onApply = { next ->
+                gridSort = next
+                viewPrefsRepo.saveGridSort(next.isGrid, next.columns, next.sortFieldId, next.sortAscending)
+                showGridSortDialog = false
+            },
+            onDismiss = { showGridSortDialog = false },
+        )
     }
 
     if (showComposeDialog) {
@@ -394,6 +448,7 @@ fun EmailApp(
 @Composable
 private fun MailInboxTab(
     database: EmailDatabase,
+    gridSort: KrillionGridSortConfig,
     selectedFolder: MailFolder,
     onSelectFolder: (MailFolder) -> Unit,
     selectedFilterId: String?,
@@ -410,9 +465,9 @@ private fun MailInboxTab(
 ) {
     val activeFilter = database.filters.firstOrNull { it.id == selectedFilterId }
     var selectedAccountId by remember { mutableStateOf<String?>(null) }
-    val filteredMessages = remember(database.messages, selectedFolder, selectedAccountId, activeFilter, searchQuery) {
+    val filteredMessages = remember(database.messages, selectedFolder, selectedAccountId, activeFilter, searchQuery, gridSort.sortFieldId, gridSort.sortAscending) {
         val q = searchQuery.trim().lowercase()
-        database.messages.filter { msg ->
+        val matched = database.messages.filter { msg ->
             msg.folder == selectedFolder &&
                 (selectedAccountId == null || msg.accountId == selectedAccountId) &&
                 (activeFilter == null || EmailFilterEngine.matches(msg, activeFilter)) &&
@@ -422,7 +477,13 @@ private fun MailInboxTab(
                         msg.fromAddress.lowercase().contains(q) ||
                         msg.rawBody.lowercase().contains(q)
                     )
-        }.sortedByDescending { it.timestampMillis }
+        }
+        val sorted = when (gridSort.sortFieldId) {
+            "sender" -> matched.sortedBy { it.fromAddress.lowercase() }
+            "subject" -> matched.sortedBy { it.subject.lowercase() }
+            else -> matched.sortedBy { it.timestampMillis }
+        }
+        if (gridSort.sortAscending) sorted else sorted.reversed()
     }
 
     var showSearchDialog by remember { mutableStateOf(false) }
@@ -486,6 +547,27 @@ private fun MailInboxTab(
                     title = appString(R.string.empty_mail_title),
                     subtitle = appString(R.string.empty_mail_body),
                 )
+            } else if (gridSort.isGrid) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
+                    contentPadding = KrillionTokens.ListPaddingWithDualFab,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    gridItems(filteredMessages, key = { it.id }) { msg ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable { onOpenMessage(msg) },
+                            shape = RoundedCornerShape(14.dp),
+                            border = if (!msg.isRead) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(msg.fromAddress, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(msg.subject, style = MaterialTheme.typography.titleSmall, fontWeight = if (!msg.isRead) FontWeight.Bold else FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(formatMailDate(msg.timestampMillis), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
             } else {
                 LazyColumn(
                     contentPadding = KrillionTokens.ListPaddingWithDualFab,
@@ -595,6 +677,30 @@ private fun AccountsTab(
     var smtpUseSsl by remember { mutableStateOf(presets.first().smtpUseSsl) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var testingConnection by remember { mutableStateOf(false) }
+    val testScope = rememberCoroutineScope()
+    val testContext = LocalContext.current
+
+    fun runConnectionTest(host: String, port: Int) {
+        if (testingConnection || host.isBlank()) return
+        testingConnection = true
+        testScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    Socket().use { socket ->
+                        socket.connect(InetSocketAddress(host.trim(), port), 5000)
+                    }
+                }
+            }
+            val msg = if (result.isSuccess) {
+                "Reachable: $host:$port"
+            } else {
+                "Connection failed: ${result.exceptionOrNull()?.message ?: host}"
+            }
+            Toast.makeText(testContext, msg, Toast.LENGTH_SHORT).show()
+            testingConnection = false
+        }
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -604,8 +710,17 @@ private fun AccountsTab(
 
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(appString(R.string.preset_label), style = MaterialTheme.typography.labelLarge)
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "K-9 / FOSS Account Setup",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "Choose your provider. IMAP/SMTP hosts and TLS ports auto-fill automatically.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     if (presets.isNotEmpty()) {
                         val selectedPreset = presets.firstOrNull { it.id == selectedPresetId } ?: presets.first()
                         KrillionDropdownSelector(
@@ -620,8 +735,24 @@ private fun AccountsTab(
                                 smtpPort = preset.smtpPort.toString()
                                 smtpUseSsl = preset.smtpUseSsl
                             },
+                            prefixLabel = "Provider",
                             modifier = Modifier.fillMaxWidth(),
                         )
+                    }
+                    // Dica específica para contas Google / iCloud / Yahoo usando senha de app (FOSS sem OAuth)
+                    if (selectedPresetId in setOf("gmail", "google", "icloud", "yahoo")) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = "Tip: Google, iCloud, and Yahoo require an App Password for private IMAP clients. Enable 2-Step Verification and generate a 16-char App Password in your account security settings.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(10.dp),
+                            )
+                        }
                     }
 
                     OutlinedTextField(value = displayName, onValueChange = { displayName = it }, label = { Text(appString(R.string.display_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -641,30 +772,38 @@ private fun AccountsTab(
                     OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(appString(R.string.username_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(appString(R.string.password_label)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
 
-                    Button(
-                        onClick = {
-                            onSaveAccount(
-                                MailAccount(
-                                    id = "",
-                                    displayName = displayName.trim().ifBlank { emailAddress.trim() },
-                                    emailAddress = emailAddress.trim(),
-                                    imapHost = imapHost.trim(),
-                                    imapPort = imapPort.toIntOrNull() ?: 993,
-                                    smtpHost = smtpHost.trim(),
-                                    smtpPort = smtpPort.toIntOrNull() ?: 465,
-                                    smtpUseSsl = smtpUseSsl,
-                                    username = username.trim().ifBlank { emailAddress.trim() },
-                                    password = password,
-                                ),
-                            )
-                            displayName = ""
-                            emailAddress = ""
-                            username = ""
-                            password = ""
-                        },
-                        enabled = emailAddress.isNotBlank() && imapHost.isNotBlank() && smtpHost.isNotBlank(),
-                    ) {
-                        Text(appString(R.string.save_account))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                onSaveAccount(
+                                    MailAccount(
+                                        id = "",
+                                        displayName = displayName.trim().ifBlank { emailAddress.trim() },
+                                        emailAddress = emailAddress.trim(),
+                                        imapHost = imapHost.trim(),
+                                        imapPort = imapPort.toIntOrNull() ?: 993,
+                                        smtpHost = smtpHost.trim(),
+                                        smtpPort = smtpPort.toIntOrNull() ?: 465,
+                                        smtpUseSsl = smtpUseSsl,
+                                        username = username.trim().ifBlank { emailAddress.trim() },
+                                        password = password,
+                                    ),
+                                )
+                                displayName = ""
+                                emailAddress = ""
+                                username = ""
+                                password = ""
+                            },
+                            enabled = emailAddress.isNotBlank() && imapHost.isNotBlank() && smtpHost.isNotBlank(),
+                        ) {
+                            Text(appString(R.string.save_account))
+                        }
+                        OutlinedButton(
+                            onClick = { runConnectionTest(imapHost, imapPort.toIntOrNull() ?: 993) },
+                            enabled = imapHost.isNotBlank() && !testingConnection,
+                        ) {
+                            Text(if (testingConnection) "Testing..." else "Test Connection")
+                        }
                     }
                 }
             }

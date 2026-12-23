@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cleaner</string>
+
+    <string name="tab_overview">Overview</string>
+    <string name="tab_junk">Junk</string>
+    <string name="tab_duplicates">Duplicates</string>
+    <string name="tab_storage">Storage</string>
+
+    <string name="cd_scan">Scan storage</string>
+    <string name="perm_storage_title">All files access required</string>
+    <string name="perm_storage_sub">Grant storage access so Cleaner can scan corpses, temporary files, empty folders, and duplicates locally.</string>
+    <string name="btn_grant_storage">Allow All Files</string>
+
+    <string name="btn_scan_now">Scan Now</string>
+    <string name="btn_clean_selected">Clean Selected (%1$s)</string>
+    <string name="btn_select_all">Select all</string>
+    <string name="btn_clear_selection">Clear</string>
+    <string name="btn_keep_newest">Keep newest</string>
+    <string name="btn_keep_oldest">Keep oldest</string>
+    <string name="btn_open_storage_settings">Open System Storage</string>
+
+    <string name="card_corpse_title">CorpseFinder</string>
+    <string name="card_corpse_sub">Residual folders left by uninstalled apps</string>
+    <string name="card_system_title">SystemCleaner</string>
+    <string name="card_system_sub">Empty folders, .tmp, .log, .bak, thumbnails, and old APKs</string>
+    <string name="card_cache_title">AppCleaner</string>
+    <string name="card_cache_sub">Accessible cache and expendable app thumbnails</string>
+    <string name="card_dup_title">Deduplicator</string>
+    <string name="card_dup_sub">Exact duplicate photos, videos, audio, and files (SHA-256)</string>
+    <string name="card_storage_title">StorageAnalyzer</string>
+    <string name="card_storage_sub">Largest files and category breakdown</string>
+
+    <string name="label_total_reclaimable">Reclaimable Space</string>
+    <string name="label_items_found">%1$d items found</string>
+    <string name="label_groups_found">%1$d duplicate groups</string>
+    <string name="label_min_size_mb">Min size</string>
+    <string name="label_min_age_days">Min age</string>
+    <string name="label_scanning">Scanning local storage...</string>
+
+    <string name="empty_clean_title">Nothing to clean</string>
+    <string name="empty_clean_sub">Tap Scan Now to inspect your device storage.</string>
+    <string name="empty_dup_title">No duplicates found</string>
+    <string name="empty_dup_sub">Run a scan to detect identical files by SHA-256 hash.</string>
+
+    <string name="confirm_clean_title">Delete selected items?</string>
+    <string name="confirm_clean_msg">Permanently delete %1$d items (%2$s)? This action cannot be undone.</string>
+    <string name="msg_cleaned_fmt">Freed %1$s (%2$d items removed)</string>
+
+    <string name="sort_size">Size</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_date">Date</string>
+
+    <string name="pref_privacy_sub">Offline • Local file analysis &amp; SHA-256 deduplication, zero network or telemetry</string>
+    <string name="cleaner_filter_hint">type:corpse, type:temp, type:empty, type:apk, type:cache</string>
+    <string name="btn_swiper">Quick Swiper</string>
+    <string name="swiper_keep">Keep</string>
+    <string name="swiper_delete">Delete</string>
+    <string name="swiper_done">All large files reviewed</string>
+</resources>

@@ -5,7 +5,23 @@
     <string name="tab_keypad">Teclado</string>
     <string name="tab_recents">Recentes</string>
     <string name="tab_blocker">Bloqueio</string>
-    <string name="tab_speed_dial">Rápida</string>
+    <string name="tab_speed_dial">Contatos</string>
+    <string name="tab_contacts">Contatos</string>
+    <string name="section_pinned_contacts">Fixados</string>
+    <string name="section_all_contacts">Todos os Contatos</string>
+    <string name="contact_notes_label">Notas (sincronizado com Krillion Notes / Contacts)</string>
+    <string name="msg_contact_note_saved">Nota salva em Notes/Contacts</string>
+    <string name="btn_save_note">Salvar Nota</string>
+    <string name="btn_sms">SMS</string>
+    <string name="btn_pin">Fixar</string>
+    <string name="btn_unpin">Desafixar</string>
+    <string name="btn_copy">Copiar</string>
+    <string name="label_rule_kind">Tipo de Regra</string>
+    <string name="default_app_phone_title">App de Telefone Padrão</string>
+    <string name="default_app_phone_sub">Definir Krillion Phone como discador padrão</string>
+    <string name="empty_contacts">Nenhum contato encontrado</string>
+    <string name="confirm_delete_rule_title">Excluir regra?</string>
+    <string name="confirm_delete_rule_msg">Remover a regra "%1$s"?</string>
 
     <string name="cd_refresh">Atualizar histórico e contatos</string>
     <string name="btn_grant_perm">Permitir telefone</string>

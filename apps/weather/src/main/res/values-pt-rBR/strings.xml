@@ -3,6 +3,7 @@
     <string name="app_name">Clima</string>
 
     <string name="tab_forecast">Previsão</string>
+    <string name="tab_risk_map">Mapa de Risco</string>
     <string name="tab_locations">Locais</string>
     <string name="tab_layout">Layout</string>
 

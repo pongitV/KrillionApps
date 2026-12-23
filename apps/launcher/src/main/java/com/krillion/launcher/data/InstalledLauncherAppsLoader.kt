@@ -1,6 +1,8 @@
 package com.krillion.launcher.data
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -46,7 +48,7 @@ object InstalledLauncherAppsLoader {
                 LauncherAppItem(
                     packageName = pkg,
                     activityName = info.activityInfo.name,
-                    label = info.loadLabel(pm)?.toString()?.trim().orEmpty().ifBlank { pkg },
+                    label = info.loadLabel(pm).toString().trim().ifBlank { pkg },
                     installedAtMillis = pInfo?.firstInstallTime ?: 0L,
                     isSystem = isSys,
                 )
@@ -76,11 +78,49 @@ object InstalledLauncherAppsLoader {
         runCatching { context.startActivity(intent) }
     }
 
+    fun isDefaultHomeLauncher(context: Context): Boolean {
+        val intent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+        }
+        val resolveInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.resolveActivity(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        }
+        return resolveInfo?.activityInfo?.packageName == context.packageName
+    }
+
+    fun requestDefaultHomeLauncher(context: Context, onRoleIntent: ((Intent) -> Unit)? = null) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val rm = context.getSystemService(RoleManager::class.java)
+            if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+                val roleIntent = rm.createRequestRoleIntent(RoleManager.ROLE_HOME)
+                if (onRoleIntent != null) {
+                    onRoleIntent(roleIntent)
+                    return
+                }
+                if (context is Activity) {
+                    runCatching { context.startActivity(roleIntent); return }
+                }
+            }
+        }
+        openDefaultHomeSettings(context)
+    }
+
     fun openDefaultHomeSettings(context: Context) {
         val intent = Intent(Settings.ACTION_HOME_SETTINGS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        runCatching { context.startActivity(intent) }
+        runCatching { context.startActivity(intent) }.onFailure {
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    },
+                )
+            }
+        }
     }
 
     @SuppressLint("WrongConstant")

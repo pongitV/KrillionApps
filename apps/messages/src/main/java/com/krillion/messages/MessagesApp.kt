@@ -204,6 +204,13 @@ fun MessagesApp(
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
+                defaultAppConfig = com.krillion.core.designsystem.components.KrillionDefaultAppConfig(
+                    title = "Default SMS App",
+                    subtitle = "Set Krillion Messages as your default SMS handler",
+                    roleName = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                        android.app.role.RoleManager.ROLE_SMS
+                    } else null,
+                ),
                 extraSections = {
                     KrillionBackupSection(
                         onExportClick = { exportBackupLauncher.launch("krillion-messages-rules.json") },

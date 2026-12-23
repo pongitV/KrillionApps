@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -12,12 +13,12 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +35,7 @@ import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 
 /**
- * Botão flutuante compacto de lupa que substitui barras de pesquisa fixas no topo.
+ * Botão flutuante redondo e ampliado de lupa que substitui barras de pesquisa fixas no topo.
  */
 @Composable
 fun KrillionFloatingSearchFab(
@@ -42,8 +43,9 @@ fun KrillionFloatingSearchFab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SmallFloatingActionButton(
+    FloatingActionButton(
         onClick = onClick,
+        shape = CircleShape,
         containerColor = if (hasActiveQuery) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
@@ -54,11 +56,12 @@ fun KrillionFloatingSearchFab(
         } else {
             MaterialTheme.colorScheme.onSecondaryContainer
         },
-        modifier = modifier,
+        modifier = modifier.size(60.dp),
     ) {
         Icon(
             imageVector = Icons.Outlined.Search,
             contentDescription = appString(R.string.krillion_search_title),
+            modifier = Modifier.size(28.dp),
         )
     }
 }

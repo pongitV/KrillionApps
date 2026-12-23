@@ -28,6 +28,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -92,17 +95,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.krillion.core.common.KrillionFilterItem
+import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionGridSortConfig
+import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionPreferenceRow
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
@@ -200,6 +207,19 @@ fun KrillionManagerApp(
 
     var pendingDeleteBackup by remember { mutableStateOf<ApkBackupEntry?>(null) }
     var pendingExportBackup by remember { mutableStateOf<ApkBackupEntry?>(null) }
+    val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "manager") }
+    val initialPrefs = remember { viewPrefsRepo.load() }
+    var gridSort by remember {
+        mutableStateOf(
+            KrillionGridSortConfig(
+                isGrid = initialPrefs.isGrid,
+                columns = initialPrefs.gridColumns.coerceIn(1, 6),
+                sortFieldId = initialPrefs.sortField.ifBlank { "name" },
+                sortAscending = initialPrefs.sortAscending,
+            ),
+        )
+    }
+    var showGridSortDialog by remember { mutableStateOf(false) }
     val availableUpdateCount = remember(matchedUpdates) {
         matchedUpdates.values.count { it.status == AppUpdateStatus.UPDATE_AVAILABLE }
     }
@@ -277,6 +297,11 @@ fun KrillionManagerApp(
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { onShowSettingsScreen(true) },
                 onBackFromSettings = { onShowSettingsScreen(false) },
+                onOpenGridSort = if (selectedTab == ManagerTab.APPS) {
+                    { showGridSortDialog = true }
+                } else {
+                    null
+                },
                 actions = {
                     IconButton(
                         onClick = {
@@ -400,6 +425,9 @@ fun KrillionManagerApp(
                 ManagerTab.APPS -> AppsCatalogScreen(
                     installedMap = installedMap,
                     matchedUpdates = matchedUpdates,
+                    downloadingUrl = downloadingUrl,
+                    downloadProgress = downloadProgress,
+                    gridSort = gridSort,
                     filters = catalogFilters,
                     selectedFilterId = selectedFilterId,
                     onSelectFilter = onSelectFilter,
@@ -415,6 +443,8 @@ fun KrillionManagerApp(
                 ManagerTab.UPDATES -> UpdatesScreen(
                     githubRepo = githubRepo,
                     updateResult = updateResult,
+                    installedMap = installedMap,
+                    matchedUpdates = matchedUpdates,
                     canInstallPackages = canInstallPackages,
                     downloadingUrl = downloadingUrl,
                     downloadProgress = downloadProgress,
@@ -488,6 +518,7 @@ fun KrillionManagerApp(
             app = selectedApp,
             info = info,
             matchedRelease = matched,
+            isCheckingUpdates = updateResult is UpdateCheckResult.Loading,
             isDownloading = matched != null && downloadingUrl == matched.asset.downloadUrl,
             downloadProgress = downloadProgress,
             onDismiss = { onSelectAppId(null) },
@@ -533,6 +564,23 @@ fun KrillionManagerApp(
         )
     }
 
+    if (showGridSortDialog) {
+        KrillionGridSortDialog(
+            config = gridSort,
+            sortOptions = listOf(
+                KrillionSortOption("name", "Name"),
+                KrillionSortOption("category", "Category"),
+                KrillionSortOption("installed", "Installed"),
+            ),
+            onApply = { next ->
+                gridSort = next
+                viewPrefsRepo.saveGridSort(next.isGrid, next.columns, next.sortFieldId, next.sortAscending)
+                showGridSortDialog = false
+            },
+            onDismiss = { showGridSortDialog = false },
+        )
+    }
+
     if (showRepoDialog) {
         GitHubRepoDialog(
             currentRepo = githubRepo,
@@ -556,6 +604,9 @@ fun KrillionManagerApp(
 private fun AppsCatalogScreen(
     installedMap: Map<String, InstalledAppInfo>,
     matchedUpdates: Map<String, MatchedAppRelease>,
+    downloadingUrl: String?,
+    downloadProgress: Float,
+    gridSort: KrillionGridSortConfig,
     filters: List<KrillionFilterItem>,
     selectedFilterId: String?,
     onSelectFilter: (String?) -> Unit,
@@ -575,13 +626,13 @@ private fun AppsCatalogScreen(
     val activeFilter = remember(filters, selectedFilterId) {
         filters.firstOrNull { it.id == selectedFilterId }
     }
-    val filteredApps = remember(activeFilter, searchQuery, installedMap, matchedUpdates, appResources) {
+    val filteredApps = remember(activeFilter, searchQuery, installedMap, matchedUpdates, appResources, gridSort.sortFieldId, gridSort.sortAscending) {
         val q = searchQuery.trim().lowercase()
-        allApps.filter { app ->
+        val matched = allApps.filter { app ->
             val info = installedMap[app.packageName]
-            val matched = matchedUpdates[app.id]
+            val matchedRelease = matchedUpdates[app.id]
             val matchesFilter = activeFilter == null ||
-                ManagerFilterEngine.matches(app, info, matched, activeFilter)
+                ManagerFilterEngine.matches(app, info, matchedRelease, activeFilter)
             if (!matchesFilter) {
                 false
             } else if (q.isEmpty()) {
@@ -592,6 +643,12 @@ private fun AppsCatalogScreen(
                 name.contains(q) || desc.contains(q) || app.packageName.lowercase().contains(q)
             }
         }
+        val sorted = when (gridSort.sortFieldId) {
+            "category" -> matched.sortedBy { it.category.name }
+            "installed" -> matched.sortedByDescending { installedMap[it.packageName]?.installed == true }
+            else -> matched.sortedBy { appResources.getString(it.nameRes).lowercase() }
+        }
+        if (gridSort.sortAscending) sorted else sorted.reversed()
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -632,14 +689,65 @@ private fun AppsCatalogScreen(
             )
         }
 
-        items(items = filteredApps, key = { it.id }) { app ->
-            val info = installedMap[app.packageName] ?: InstalledAppInfo(installed = false)
-            AppCatalogCard(
-                app = app,
-                info = info,
-                matchedRelease = matchedUpdates[app.id],
-                onClick = { onAppClick(app) },
-            )
+        if (gridSort.isGrid) {
+            item(key = "catalog_grid") {
+                val cols = gridSort.columns.coerceIn(2, 6)
+                val rows = remember(filteredApps, cols) { filteredApps.chunked(cols) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rows.forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            rowItems.forEach { app ->
+                                val info = installedMap[app.packageName] ?: InstalledAppInfo(installed = false)
+                                Surface(
+                                    modifier = Modifier.weight(1f).clickable { onAppClick(app) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Icon(app.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Text(
+                                            text = appString(app.nameRes),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (info.installed) {
+                                            Text(
+                                                text = "v${info.versionName ?: ""}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            repeat(cols - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+        } else {
+            items(items = filteredApps, key = { it.id }) { app ->
+                val info = installedMap[app.packageName] ?: InstalledAppInfo(installed = false)
+                val matched = matchedUpdates[app.id]
+                AppCatalogCard(
+                    app = app,
+                    info = info,
+                    matchedRelease = matched,
+                    isDownloading = matched != null && downloadingUrl == matched.asset.downloadUrl,
+                    downloadProgress = downloadProgress,
+                    onClick = { onAppClick(app) },
+                )
+            }
         }
         }
         KrillionFloatingSearchFab(
@@ -720,9 +828,12 @@ private fun AppCatalogCard(
     app: KrillionAppSpec,
     info: InstalledAppInfo,
     matchedRelease: MatchedAppRelease?,
+    isDownloading: Boolean,
+    downloadProgress: Float,
     onClick: () -> Unit,
 ) {
     val hasUpdate = matchedRelease?.status == AppUpdateStatus.UPDATE_AVAILABLE
+    val isAvailableToInstall = matchedRelease?.status == AppUpdateStatus.NOT_INSTALLED_AVAILABLE
 
     Card(
         modifier = Modifier
@@ -732,94 +843,135 @@ private fun AppCatalogCard(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (info.installed) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                },
-                modifier = Modifier.size(44.dp),
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = app.icon,
-                    contentDescription = null,
-                    tint = if (info.installed) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (info.installed) {
+                        MaterialTheme.colorScheme.primaryContainer
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        MaterialTheme.colorScheme.surfaceContainerHigh
                     },
-                    modifier = Modifier.padding(10.dp),
-                )
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.size(44.dp),
                 ) {
-                    Text(
-                        text = appString(app.nameRes),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f, fill = false),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (info.installed) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                    Icon(
+                        imageVector = app.icon,
+                        contentDescription = null,
+                        tint = if (info.installed) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
                         } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         },
+                        modifier = Modifier.padding(10.dp),
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = if (info.installed) {
-                                "v${info.versionName ?: "?"}"
-                            } else {
-                                appString(R.string.status_not_installed)
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (info.installed) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            text = appString(app.nameRes),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f, fill = false),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                    }
-                    if (hasUpdate) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = if (info.installed) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHighest
+                            },
                         ) {
                             Text(
-                                text = appString(R.string.status_update_available, matchedRelease.releaseTag),
+                                text = if (info.installed) {
+                                    "v${info.versionName ?: "?"}"
+                                } else {
+                                    appString(R.string.status_not_installed)
+                                },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = if (info.installed) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             )
                         }
+                        if (hasUpdate) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                            ) {
+                                Text(
+                                    text = appString(R.string.status_update_available, matchedRelease.releaseTag),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                        } else if (isAvailableToInstall) {
+                            Icon(
+                                imageVector = Icons.Outlined.Download,
+                                contentDescription = appString(R.string.btn_install_apk),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
                     }
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = appString(app.descriptionRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = appString(app.descriptionRes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+            }
+            if (isDownloading) {
+                DownloadProgressRow(
+                    progress = downloadProgress,
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun DownloadProgressRow(
+    progress: Float,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (progress < 0f) {
+            LinearProgressIndicator(modifier = Modifier.weight(1f))
+        } else {
+            LinearProgressIndicator(
+                progress = { progress.coerceIn(0f, 1f) },
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "${(progress.coerceIn(0f, 1f) * 100f).toInt()}%",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
@@ -830,6 +982,7 @@ private fun AppDetailsSheet(
     app: KrillionAppSpec,
     info: InstalledAppInfo,
     matchedRelease: MatchedAppRelease?,
+    isCheckingUpdates: Boolean,
     isDownloading: Boolean,
     downloadProgress: Float,
     onDismiss: () -> Unit,
@@ -948,14 +1101,12 @@ private fun AppDetailsSheet(
 
             if (isDownloading) {
                 Spacer(modifier = Modifier.height(14.dp))
-                LinearProgressIndicator(
-                    progress = { downloadProgress },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                DownloadProgressRow(progress = downloadProgress)
             }
 
             Spacer(modifier = Modifier.height(18.dp))
             if (matchedRelease != null && (!info.installed || matchedRelease.status == AppUpdateStatus.UPDATE_AVAILABLE)) {
+                val sizeLabel = ReleaseUpdateMatcher.formatSize(matchedRelease.asset.sizeBytes)
                 Button(
                     onClick = { onInstallMatched(matchedRelease) },
                     enabled = !isDownloading,
@@ -965,11 +1116,22 @@ private fun AppDetailsSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         if (matchedRelease.status == AppUpdateStatus.UPDATE_AVAILABLE) {
-                            appString(R.string.btn_update_apk, matchedRelease.releaseTag)
+                            "${appString(R.string.btn_update_apk, matchedRelease.releaseTag)} ($sizeLabel)"
                         } else {
-                            appString(R.string.btn_install_apk)
+                            "${appString(R.string.btn_install_apk)} (${matchedRelease.releaseTag} • $sizeLabel)"
                         },
                     )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            } else if (matchedRelease != null && info.installed && matchedRelease.status == AppUpdateStatus.UP_TO_DATE) {
+                OutlinedButton(
+                    onClick = { onInstallMatched(matchedRelease) },
+                    enabled = !isDownloading,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(appString(R.string.btn_reinstall_apk, matchedRelease.releaseTag))
                 }
                 Spacer(modifier = Modifier.height(10.dp))
             }
@@ -1003,7 +1165,9 @@ private fun AppDetailsSheet(
                 }
             } else if (matchedRelease == null) {
                 Text(
-                    text = appString(R.string.msg_not_built_yet),
+                    text = appString(
+                        if (isCheckingUpdates) R.string.updates_loading else R.string.msg_not_built_yet,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1068,6 +1232,8 @@ private fun InstallPermissionBanner(onAllowClick: () -> Unit) {
 private fun UpdatesScreen(
     githubRepo: String,
     updateResult: UpdateCheckResult,
+    installedMap: Map<String, InstalledAppInfo>,
+    matchedUpdates: Map<String, MatchedAppRelease>,
     canInstallPackages: Boolean,
     downloadingUrl: String?,
     downloadProgress: Float,
@@ -1202,6 +1368,8 @@ private fun UpdatesScreen(
                         items(items = updateResult.releases, key = { it.tagName }) { release ->
                             ReleaseCard(
                                 release = release,
+                                installedMap = installedMap,
+                                matchedUpdates = matchedUpdates,
                                 downloadingUrl = downloadingUrl,
                                 downloadProgress = downloadProgress,
                                 onDownloadAsset = onDownloadAsset,
@@ -1218,6 +1386,8 @@ private fun UpdatesScreen(
 @Composable
 private fun ReleaseCard(
     release: GitHubRelease,
+    installedMap: Map<String, InstalledAppInfo>,
+    matchedUpdates: Map<String, MatchedAppRelease>,
     downloadingUrl: String?,
     downloadProgress: Float,
     onDownloadAsset: (com.krillion.manager.data.GitHubReleaseAsset) -> Unit,
@@ -1259,6 +1429,11 @@ private fun ReleaseCard(
                 Spacer(modifier = Modifier.height(8.dp))
                 release.apkAssets.forEach { asset ->
                     val isThisDownloading = downloadingUrl == asset.downloadUrl
+                    val matchedSpec = remember(asset.name) {
+                        ReleaseUpdateMatcher.matchAssetToApp(asset.name, KrillionAppCatalog.allApps)
+                    }
+                    val installedInfo = matchedSpec?.let { installedMap[it.packageName] }
+                    val updateStatus = matchedSpec?.let { matchedUpdates[it.id]?.status }
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1283,6 +1458,40 @@ private fun ReleaseCard(
                                     modifier = Modifier.weight(1f),
                                 )
                             }
+                            if (matchedSpec != null) {
+                                val chipText = when {
+                                    updateStatus == AppUpdateStatus.UPDATE_AVAILABLE ->
+                                        appString(R.string.status_update_short)
+                                    installedInfo?.installed == true ->
+                                        appString(R.string.status_installed_short, installedInfo.versionName ?: "?")
+                                    else -> appString(R.string.status_not_installed)
+                                }
+                                val chipBg = when {
+                                    updateStatus == AppUpdateStatus.UPDATE_AVAILABLE ->
+                                        MaterialTheme.colorScheme.primary
+                                    installedInfo?.installed == true ->
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                    else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                                }
+                                val chipFg = when {
+                                    updateStatus == AppUpdateStatus.UPDATE_AVAILABLE ->
+                                        MaterialTheme.colorScheme.onPrimary
+                                    installedInfo?.installed == true ->
+                                        MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = chipBg,
+                                ) {
+                                    Text(
+                                        text = chipText,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = chipFg,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
                             IconButton(onClick = { onOpenUrl(asset.downloadUrl) }) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
@@ -1292,11 +1501,9 @@ private fun ReleaseCard(
                             }
                         }
                         if (isThisDownloading) {
-                            LinearProgressIndicator(
-                                progress = { downloadProgress },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 6.dp),
+                            DownloadProgressRow(
+                                progress = downloadProgress,
+                                modifier = Modifier.padding(bottom = 6.dp),
                             )
                         }
                     }

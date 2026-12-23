@@ -2,13 +2,19 @@ package com.krillion.camera
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.SurfaceTexture
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.net.Uri
+import android.provider.Settings
 import android.view.TextureView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -143,6 +149,27 @@ fun CameraApp(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted -> onCameraPermResult(granted) }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                    PackageManager.PERMISSION_GRANTED
+                onCameraPermResult(granted)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    var autoRequestedCameraPerm by remember { mutableStateOf(false) }
+    LaunchedEffect(hasCameraPerm) {
+        if (!hasCameraPerm && !autoRequestedCameraPerm) {
+            autoRequestedCameraPerm = true
+            camPermLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
     val micPermLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -266,6 +293,10 @@ fun CameraApp(
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
+                defaultAppConfig = com.krillion.core.designsystem.components.KrillionDefaultAppConfig(
+                    title = "Default Camera",
+                    subtitle = "Choose Krillion Camera as your camera app in system settings",
+                ),
             )
         } else if (!hasCameraPerm) {
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
@@ -278,6 +309,21 @@ fun CameraApp(
                     Spacer(modifier = Modifier.height(14.dp))
                     Button(onClick = { camPermLauncher.launch(Manifest.permission.CAMERA) }) {
                         Text(appString(R.string.btn_grant_camera))
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                        data = Uri.parse("package:${context.packageName}")
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    },
+                                )
+                            }
+                        },
+                    ) {
+                        Text(appString(R.string.btn_open_settings))
                     }
                 }
             }

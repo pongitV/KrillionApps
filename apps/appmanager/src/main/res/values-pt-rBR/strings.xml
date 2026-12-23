@@ -4,7 +4,7 @@
 
     <string name="tab_packages">Pacotes</string>
     <string name="tab_debloat">Debloat</string>
-    <string name="tab_scripts">Scripts</string>
+    <string name="tab_scripts">AppOps</string>
 
     <string name="cd_refresh">Atualizar pacotes</string>
     <string name="hint_search_packages">Filtrar %1$d pacotes instalados…</string>

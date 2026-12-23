@@ -91,12 +91,15 @@ import com.krillion.clock.model.CountdownTimerItem
 import com.krillion.clock.model.IntervalPreset
 import com.krillion.clock.model.StopwatchLap
 import com.krillion.clock.ui.AnalogClockCanvas
+import com.krillion.clock.ui.SunMoonAnimatedIcon
 import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionShareHelper
+import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionBackupSection
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
+import com.krillion.core.designsystem.components.KrillionDirectNumberInput
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionPreferenceRow
@@ -607,16 +610,42 @@ private fun ClockHomeTab(
                         }
                     }
                     val sliderMin = sliderMinuteOverride ?: (currentTime.hour * 60 + currentTime.minute)
+                    var timeInputText by remember(sliderMin) {
+                        mutableStateOf("%02d:%02d".format(sliderMin / 60, sliderMin % 60))
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = timeInputText,
+                            onValueChange = { raw ->
+                                timeInputText = raw.take(5)
+                                val m = Regex("^(\\d{1,2}):(\\d{2})$").find(raw.trim())
+                                if (m != null) {
+                                    val hh = m.groupValues[1].toIntOrNull()?.coerceIn(0, 23)
+                                    val mm = m.groupValues[2].toIntOrNull()?.coerceIn(0, 59)
+                                    if (hh != null && mm != null) {
+                                        sliderMinuteOverride = hh * 60 + mm
+                                    }
+                                }
+                            },
+                            label = { Text("HH:mm") },
+                            singleLine = true,
+                            modifier = Modifier.width(120.dp),
+                        )
+                        Text(
+                            text = "%02d:%02d".format(sliderMin / 60, sliderMin % 60),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     Slider(
                         value = sliderMin.toFloat(),
                         onValueChange = { sliderMinuteOverride = it.toInt().coerceIn(0, 1439) },
                         valueRange = 0f..1439f,
-                    )
-                    Text(
-                        text = "%02d:%02d".format(sliderMin / 60, sliderMin % 60),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
@@ -668,58 +697,7 @@ private fun ClockHomeTab(
             }
         }
 
-        item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(Icons.Outlined.Bedtime, null, tint = MaterialTheme.colorScheme.primary)
-                        Text(
-                            text = appString(R.string.section_sleep_cycles),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val wakeStr = "%02d:%02d".format(targetWakeMinute / 60, targetWakeMinute % 60)
-                        Text(
-                            text = appString(R.string.sleep_wake_target, wakeStr),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(onClick = {
-                                targetWakeMinute = (targetWakeMinute - 15 + 1440) % 1440
-                            }) { Text("-15m") }
-                            OutlinedButton(onClick = {
-                                targetWakeMinute = (targetWakeMinute + 15) % 1440
-                            }) { Text("+15m") }
-                        }
-                    }
-                    sleepCycles.forEach { (cycles, h, m) ->
-                        Text(
-                            text = appString(R.string.sleep_cycle_row, cycles, "%02d:%02d".format(h, m)),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
+        // Sleep Cycle movido para o topo da aba Alarmes
     }
 }
 
@@ -744,13 +722,97 @@ private fun AlarmsTab(
 ) {
     val appResources = LocalAppResources.current
     val context = LocalContext.current
+    val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "clock") }
     var challengeAlarm by remember { mutableStateOf<AlarmItem?>(null) }
+    var wakeHourText by remember { mutableStateOf(viewPrefsRepo.getString("wake_hour", "07")) }
+    var wakeMinText by remember { mutableStateOf(viewPrefsRepo.getString("wake_min", "00")) }
+    var showCyclesDialog by remember { mutableStateOf(false) }
+
+    val wakeHour = (wakeHourText.toIntOrNull() ?: 7).coerceIn(0, 23)
+    val wakeMin = (wakeMinText.toIntOrNull() ?: 0).coerceIn(0, 59)
+    val sleepCycles = remember(wakeHour, wakeMin) {
+        ClockEngine.calculateSleepCycles(wakeHour, wakeMin)
+    }
 
     val filteredAlarms = remember(alarms, selectedGroupId) {
         if (selectedGroupId == null) alarms else alarms.filter { it.groupId == selectedGroupId }
     }
 
     Column(modifier = modifier) {
+        // Sleep Cycle no topo da aba Alarmes com ícone animado Sol/Lua + horário custom + botão Ciclos
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SunMoonAnimatedIcon(hour = wakeHour, size = 46.dp)
+                KrillionDirectNumberInput(
+                    value = wakeHourText,
+                    onValueChange = {
+                        wakeHourText = it.filter(Char::isDigit).take(2)
+                        viewPrefsRepo.putString("wake_hour", wakeHourText)
+                    },
+                    label = "HH",
+                    modifier = Modifier.weight(1f),
+                )
+                KrillionDirectNumberInput(
+                    value = wakeMinText,
+                    onValueChange = {
+                        wakeMinText = it.filter(Char::isDigit).take(2)
+                        viewPrefsRepo.putString("wake_min", wakeMinText)
+                    },
+                    label = "MM",
+                    modifier = Modifier.weight(1f),
+                )
+                Button(onClick = { showCyclesDialog = true }) {
+                    Text("Cycles")
+                }
+            }
+        }
+
+        if (showCyclesDialog) {
+            AlertDialog(
+                onDismissRequest = { showCyclesDialog = false },
+                title = { Text(appString(R.string.section_sleep_cycles)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Each sleep cycle lasts ~90 minutes. Aiming for full cycles (plus ~15 min to fall asleep) helps you wake up refreshed.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        sleepCycles.forEach { (cycles, h, m) ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = appString(R.string.sleep_cycle_row, cycles, "%02d:%02d".format(h, m)),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontFamily = FontFamily.Monospace,
+                                    modifier = Modifier.padding(10.dp),
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showCyclesDialog = false }) {
+                        Text(appString(DesignR.string.krillion_btn_close))
+                    }
+                },
+            )
+        }
+
         KrillionEditableFilterBar(
             filters = alarmGroups,
             selectedFilterId = selectedGroupId,
@@ -981,70 +1043,24 @@ private fun TimerTab(
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(1, 5, 10, 15, 25).forEach { mins ->
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(1, 5, 10, 15, 25, 30, 45, 60).forEach { mins ->
                 FilterChip(
                     selected = false,
                     onClick = { onQuickStart(mins * 60_000L, "${mins}m") },
                     label = { Text("${mins}m") },
                 )
             }
-            FilterChip(
-                selected = false,
-                onClick = onOpenCustom,
-                label = { Text(appString(R.string.timer_custom)) },
-            )
         }
 
-        Row(
+        // Removidos Interval, Pomodoro e HIIT; foco em timers definidos diretamente pelo usuário
+        OutlinedButton(
+            onClick = onOpenCustom,
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = appString(R.string.section_interval_presets),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-            )
-            TextButton(
-                onClick = {
-                    editingPreset = IntervalPreset(name = "", workSeconds = 45, restSeconds = 15, rounds = 6)
-                },
-            ) {
-                Text(appString(R.string.btn_new_interval))
-            }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            intervalPresets.forEach { preset ->
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .clickable { runningInterval = preset }
-                            .padding(start = 10.dp, top = 4.dp, bottom = 4.dp, end = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column {
-                            Text(preset.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                text = "${preset.workSeconds}s / ${preset.restSeconds}s x${preset.rounds}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        IconButton(onClick = { editingPreset = preset }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                        }
-                        IconButton(onClick = { onDeleteIntervalPreset(preset.id) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.cd_remove), modifier = Modifier.size(16.dp))
-                        }
-                    }
-                }
-            }
+            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Create Custom Timer")
         }
 
         if (timers.isEmpty()) {

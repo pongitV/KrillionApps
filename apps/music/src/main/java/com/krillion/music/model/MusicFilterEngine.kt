@@ -90,6 +90,74 @@ object AbRepeatEngine {
 }
 
 /**
+ * Baralho de embaralhamento real (Fisher-Yates): toca todas as faixas sem repetição
+ * até completar o ciclo inteiro antes de embaralhar novamente.
+ */
+class TrueShuffleDeck {
+    private var order: MutableList<String> = mutableListOf()
+    private var cursor: Int = -1
+
+    fun syncQueue(uris: List<String>, currentUri: String?) {
+        if (uris.isEmpty()) {
+            order.clear()
+            cursor = -1
+            return
+        }
+        val uriSet = uris.toSet()
+        if (order.size != uris.size || order.any { it !in uriSet }) {
+            val shuffled = uris.toMutableList()
+            shuffled.shuffle()
+            if (currentUri != null && shuffled.remove(currentUri)) {
+                shuffled.add(0, currentUri)
+                cursor = 0
+            } else {
+                cursor = -1
+            }
+            order = shuffled
+        } else if (currentUri != null) {
+            val idx = order.indexOf(currentUri)
+            if (idx >= 0) cursor = idx
+        }
+    }
+
+    fun nextUri(uris: List<String>, currentUri: String?, repeatAll: Boolean): String? {
+        if (uris.isEmpty()) return null
+        syncQueue(uris, currentUri)
+        val nextPos = cursor + 1
+        return if (nextPos < order.size) {
+            cursor = nextPos
+            order[cursor]
+        } else if (repeatAll || order.size > 1) {
+            val lastPlayed = order.lastOrNull()
+            order.shuffle()
+            // Evita repetir imediatamente a última faixa na virada do ciclo
+            if (order.size > 1 && order.first() == lastPlayed) {
+                val swap = order[1]
+                order[1] = order[0]
+                order[0] = swap
+            }
+            cursor = 0
+            order.firstOrNull()
+        } else {
+            null
+        }
+    }
+
+    fun previousUri(uris: List<String>, currentUri: String?): String? {
+        if (uris.isEmpty()) return null
+        syncQueue(uris, currentUri)
+        val prevPos = (cursor - 1).coerceAtLeast(0)
+        cursor = prevPos
+        return order.getOrNull(cursor)
+    }
+
+    fun reset() {
+        order.clear()
+        cursor = -1
+    }
+}
+
+/**
  * Regras puras para ordem de reprodução com Shuffle e Repeat (Off, All, One).
  */
 object PlaybackOrderEngine {
