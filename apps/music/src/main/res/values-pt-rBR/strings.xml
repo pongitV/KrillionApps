@@ -144,7 +144,9 @@
     <string name="confirm_replace_title">Confirmar substituição</string>
     <string name="confirm_replace_body">Os campos abaixo vão substituir os metadados atuais desta faixa:</string>
     <string name="confirm_replace_btn">Confirmar e substituir</string>
-    <string name="confirm_download_cover">Baixar também a capa do Cover Art Archive</string>
+    <string name="confirm_download_cover">Baixar e aplicar também a nova capa</string>
+    <string name="tag_preview_before">Antes</string>
+    <string name="tag_preview_after">Depois</string>
     <string name="confirm_reset_title">Restaurar tags da faixa?</string>
     <string name="confirm_reset_body">Isso vai remover as tags personalizadas e a capa baixada desta faixa.</string>
     <string name="section_smart_playlists">Playlists Inteligentes</string>

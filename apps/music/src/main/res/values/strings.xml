@@ -144,7 +144,9 @@
     <string name="confirm_replace_title">Confirm Metadata Replacement</string>
     <string name="confirm_replace_body">The following fields will replace the current metadata for this track:</string>
     <string name="confirm_replace_btn">Confirm &amp; Replace</string>
-    <string name="confirm_download_cover">Also download cover art from Cover Art Archive</string>
+    <string name="confirm_download_cover">Also download and apply new cover art</string>
+    <string name="tag_preview_before">Before</string>
+    <string name="tag_preview_after">After</string>
     <string name="confirm_reset_title">Reset Track Tags?</string>
     <string name="confirm_reset_body">This will remove custom tag overrides and downloaded cover art for this track.</string>
     <string name="section_smart_playlists">Smart Playlists</string>

@@ -159,8 +159,10 @@ class KrillionAudioPlayer {
                 if (startPositionMs > 0L && startPositionMs < ready.duration) {
                     ready.seekTo(startPositionMs.toInt())
                 }
-                applyMediaPlayerSpeed(speed)
                 ready.start()
+                if (abs(speed - 1.0f) >= 0.01f) {
+                    applyMediaPlayerSpeed(speed)
+                }
                 attachEffects(ready.audioSessionId, eqEnabled, bandsMb, bassStrength)
             }
             mp.setOnCompletionListener { onCompletion() }

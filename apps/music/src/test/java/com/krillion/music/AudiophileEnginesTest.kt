@@ -1,6 +1,8 @@
 package com.krillion.music
 
+import android.media.AudioFormat
 import com.krillion.music.data.AudioTagWriter
+import com.krillion.music.data.HiResPcmEngine
 import com.krillion.music.data.SubsonicClient
 import com.krillion.music.dsp.FirConvolver
 import com.krillion.music.dsp.ReplayGainScanner
@@ -130,5 +132,79 @@ class AudiophileEnginesTest {
         assertEquals("Lossless Track", songs[0].title)
         assertEquals("audio/flac", songs[0].mimeType)
         assertEquals(200_000L, songs[0].durationMs)
+    }
+
+    @Test
+    fun hiResEngineDownmixesResamplesAndConvertsPcm16Cleanly() {
+        // 5.1 -> stereo (2 frames x 6 channels)
+        val surround = floatArrayOf(
+            0.8f, 0.2f, 0.5f, 0.9f, 0.4f, 0.0f,
+            -0.8f, -0.2f, 0.0f, 0.5f, 0.0f, -0.4f,
+        )
+        val stereo = FloatArray(4)
+        val stereoCount = HiResPcmEngine.downmixToStereo(surround, surround.size, 6, stereo)
+        assertEquals(4, stereoCount)
+        assertTrue(stereo.all { it.isFinite() && it in -1f..1f })
+        assertTrue(stereo[0] > stereo[1])
+
+        // 192 kHz -> 48 kHz (8 stereo frames -> 2 stereo frames)
+        val hiRes = FloatArray(16) { idx -> (idx / 2).toFloat() / 8f }
+        val resampled = FloatArray(8)
+        val resCount = HiResPcmEngine.resampleInterleaved(hiRes, hiRes.size, 2, 192_000, 48_000, resampled)
+        assertEquals(4, resCount)
+        assertEquals(0f, resampled[0], 0.001f)
+        assertEquals(0.5f, resampled[2], 0.001f)
+
+        // Float32 -> PCM16 with clamping
+        val floats = floatArrayOf(-1.5f, -0.5f, 0f, 0.5f, 1.5f)
+        val shorts = ShortArray(5)
+        val pcmCount = HiResPcmEngine.floatToPcm16(floats, floats.size, shorts)
+        assertEquals(5, pcmCount)
+        assertEquals((-32767).toShort(), shorts[0])
+        assertEquals(0.toShort(), shorts[2])
+        assertEquals(32767.toShort(), shorts[4])
+    }
+
+    @Test
+    fun verifyDecodedPcmEncodingFixesFloatAndPcm16Mismatches() {
+        val frames = 128
+        val sampleRate = 44_100.0
+        val freq = 440.0
+
+        // Onda senoidal codificada em PCM16 estéreo
+        val pcm16Buf = ByteBuffer.allocate(frames * 2 * 2).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until frames) {
+            val s = (sin(2.0 * PI * freq * i / sampleRate) * 16000.0).toInt().toShort()
+            pcm16Buf.putShort(s)
+            pcm16Buf.putShort(s)
+        }
+        pcm16Buf.flip()
+        assertEquals(
+            AudioFormat.ENCODING_PCM_16BIT,
+            HiResPcmEngine.verifyDecodedPcmEncoding(pcm16Buf, AudioFormat.ENCODING_PCM_FLOAT, 2),
+        )
+        assertEquals(
+            AudioFormat.ENCODING_PCM_16BIT,
+            HiResPcmEngine.verifyDecodedPcmEncoding(pcm16Buf, AudioFormat.ENCODING_PCM_16BIT, 2),
+        )
+        assertEquals(0, pcm16Buf.position())
+
+        // Onda senoidal codificada em Float32 estéreo
+        val floatBuf = ByteBuffer.allocate(frames * 2 * 4).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until frames) {
+            val s = (sin(2.0 * PI * freq * i / sampleRate) * 0.5).toFloat()
+            floatBuf.putFloat(s)
+            floatBuf.putFloat(s)
+        }
+        floatBuf.flip()
+        assertEquals(
+            AudioFormat.ENCODING_PCM_FLOAT,
+            HiResPcmEngine.verifyDecodedPcmEncoding(floatBuf, AudioFormat.ENCODING_PCM_16BIT, 2),
+        )
+        assertEquals(
+            AudioFormat.ENCODING_PCM_FLOAT,
+            HiResPcmEngine.verifyDecodedPcmEncoding(floatBuf, AudioFormat.ENCODING_PCM_FLOAT, 2),
+        )
+        assertEquals(0, floatBuf.position())
     }
 }

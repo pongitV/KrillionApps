@@ -1,6 +1,8 @@
 package com.krillion.music.data
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import com.krillion.core.common.KrillionJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -116,6 +118,18 @@ object OnlineMetadataClient {
 
             combined.values.toList()
         }
+
+    suspend fun fetchCoverPreviewBitmap(urlOrMbid: String): Bitmap? = withContext(Dispatchers.IO) {
+        if (urlOrMbid.isBlank()) return@withContext null
+        val targetUrl = if (urlOrMbid.startsWith("http://") || urlOrMbid.startsWith("https://")) {
+            urlOrMbid
+        } else {
+            "https://coverartarchive.org/release/$urlOrMbid/front-500"
+        }
+        val bytes = httpGetBytes(targetUrl) ?: return@withContext null
+        if (bytes.isEmpty()) return@withContext null
+        runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
+    }
 
     suspend fun downloadCoverArt(context: Context, trackUri: String, releaseMbidOrUrl: String): String? =
         withContext(Dispatchers.IO) {

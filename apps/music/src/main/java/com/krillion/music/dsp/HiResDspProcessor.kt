@@ -115,7 +115,8 @@ class HiResDspProcessor(
         for (f in 0 until frames) {
             val base = f * safeChannels
             if (safeChannels == 1) {
-                var s = (samples[base] * linearGain).toDouble()
+                val raw0 = if (samples[base].isFinite()) samples[base] else 0f
+                var s = (raw0 * linearGain).toDouble()
                 if (applyEq) {
                     s = applyEqSample(s, 0)
                 }
@@ -129,10 +130,12 @@ class HiResDspProcessor(
                 if (applyDither) {
                     out = dither.processSample(out, 0)
                 }
-                samples[base] = out
+                samples[base] = if (out.isFinite()) out else 0f
             } else {
-                var l = (samples[base] * linearGain).toDouble()
-                var r = (samples[base + 1] * linearGain).toDouble()
+                val rawL = if (samples[base].isFinite()) samples[base] else 0f
+                val rawR = if (samples[base + 1].isFinite()) samples[base + 1] else 0f
+                var l = (rawL * linearGain).toDouble()
+                var r = (rawR * linearGain).toDouble()
                 if (applyEq) {
                     l = applyEqSample(l, 0)
                     r = applyEqSample(r, 1)
@@ -271,6 +274,7 @@ class HiResDspProcessor(
     }
 
     private fun softLimit(x: Float): Float {
+        if (!x.isFinite()) return 0f
         val ax = abs(x)
         if (ax <= LIMITER_THRESHOLD) return x
         val sign = if (x >= 0f) 1f else -1f

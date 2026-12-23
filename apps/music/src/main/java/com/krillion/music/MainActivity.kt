@@ -68,9 +68,17 @@ class MainActivity : KrillionActivity() {
         var abPointAMs by rememberSaveable { mutableStateOf<Long?>(null) }
         var abPointBMs by rememberSaveable { mutableStateOf<Long?>(null) }
         var sleepDeadlineMs by rememberSaveable { mutableStateOf<Long?>(null) }
+        var activePlaybackUris by remember { mutableStateOf<List<String>>(emptyList()) }
 
         val tracks = remember(rawTracks, db.tagOverrides) {
             rawTracks.map { TrackMetadataResolver.applyOverride(it, db.tagOverrides[it.uriString]) }
+        }
+
+        // Sempre navega pela lista ativa ou por toda a biblioteca (sem travar em uma queue antiga)
+        fun resolveNavigationUris(): List<String> {
+            val validIds = tracks.mapTo(HashSet()) { it.uriString }
+            val active = activePlaybackUris.filter { it in validIds }
+            return if (active.size > 1) active else tracks.map { it.uriString }
         }
 
         LaunchedEffect(Unit) {
@@ -177,8 +185,7 @@ class MainActivity : KrillionActivity() {
                 bassStrength = 0,
                 nextUriProvider = {
                     val curDb = repository.database.value
-                    val activeQueue = curDb.queues.firstOrNull { it.id == curDb.activeQueueId }
-                    val uris = activeQueue?.trackUris.orEmpty().ifEmpty { tracks.map { it.uriString } }
+                    val uris = resolveNavigationUris()
                     val curUri = MusicPlaybackController.currentTrack.value?.uriString ?: item.uriString
                     if (curDb.repeatMode == RepeatMode.ONE) {
                         curUri
@@ -201,8 +208,7 @@ class MainActivity : KrillionActivity() {
                 },
                 onCompletion = {
                     val curDb = repository.database.value
-                    val activeQueue = curDb.queues.firstOrNull { it.id == curDb.activeQueueId }
-                    val uris = activeQueue?.trackUris.orEmpty().ifEmpty { tracks.map { it.uriString } }
+                    val uris = resolveNavigationUris()
                     val nextUri = if (curDb.repeatMode == RepeatMode.ONE) {
                         item.uriString
                     } else if (curDb.shuffleEnabled) {
@@ -228,27 +234,23 @@ class MainActivity : KrillionActivity() {
 
         fun stepQueue(delta: Int) {
             val curDb = repository.database.value
-            val queue = curDb.queues.firstOrNull { it.id == curDb.activeQueueId }
-            val uris = queue?.trackUris.orEmpty().ifEmpty { tracks.map { it.uriString } }
+            val uris = resolveNavigationUris()
+            if (uris.isEmpty()) return
             val curUri = MusicPlaybackController.currentTrack.value?.uriString
             val targetUri = if (curDb.shuffleEnabled) {
-                if (delta >= 0) shuffleDeck.nextUri(uris, curUri, repeatAll = curDb.repeatMode == RepeatMode.ALL)
+                if (delta >= 0) shuffleDeck.nextUri(uris, curUri, repeatAll = true)
                 else shuffleDeck.previousUri(uris, curUri)
             } else {
                 val idx = uris.indexOf(curUri)
-                val targetIdx = if (delta >= 0) {
-                    PlaybackOrderEngine.resolveNextIndex(idx, uris.size, curDb.repeatMode, false)
-                } else {
-                    PlaybackOrderEngine.resolvePreviousIndex(idx, uris.size, curDb.repeatMode)
-                }
-                targetIdx?.let { uris.getOrNull(it) }
+                val targetIdx = if (idx < 0) 0 else (idx + delta).mod(uris.size)
+                uris.getOrNull(targetIdx)
             }
             if (targetUri != null) {
                 tracks.firstOrNull { it.uriString == targetUri }?.let(::playTrack)
             }
         }
 
-        LaunchedEffect(tracks, db.activeQueueId, db.repeatMode, db.shuffleEnabled) {
+        LaunchedEffect(tracks, activePlaybackUris, db.repeatMode, db.shuffleEnabled) {
             MusicPlaybackController.onStepNext = { stepQueue(1) }
             MusicPlaybackController.onStepPrevious = { stepQueue(-1) }
         }
@@ -283,7 +285,7 @@ class MainActivity : KrillionActivity() {
                     if (rawTracks.none { it.uriString == item.uriString }) {
                         rawTracks = listOf(item) + rawTracks
                     }
-                    repository.addTrackToActiveQueue(item.uriString)
+                    activePlaybackUris = emptyList()
                     playTrack(TrackMetadataResolver.applyOverride(item, db.tagOverrides[item.uriString]))
                     selectedTab = MusicTab.NOW_PLAYING
                 },
@@ -319,12 +321,12 @@ class MainActivity : KrillionActivity() {
                 abPointBMs = abPointBMs,
                 sleepDeadlineMs = sleepDeadlineMs,
                 onPlayTrack = {
-                    repository.addTrackToActiveQueue(it.uriString)
+                    activePlaybackUris = tracks.map { t -> t.uriString }
                     playTrack(it)
                 },
                 onPlayTrackList = { uris, startUri ->
                     if (uris.isNotEmpty()) {
-                        repository.replaceActiveQueueTracks(uris)
+                        activePlaybackUris = uris
                         val first = tracks.firstOrNull { it.uriString == (startUri ?: uris.first()) }
                         if (first != null) {
                             playTrack(first)

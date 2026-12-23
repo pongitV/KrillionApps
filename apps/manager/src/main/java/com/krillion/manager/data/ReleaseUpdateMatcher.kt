@@ -54,7 +54,12 @@ object ReleaseUpdateMatcher {
         val core = raw.trim().removePrefix("v").removePrefix("V").substringBefore('-')
         if (core.isEmpty()) return listOf(0)
         return core.split('.').map { seg ->
-            seg.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
+            val clean = seg.trim()
+            if (clean.length == 1 && clean[0] in 'A'..'Z' || clean.length == 1 && clean[0] in 'a'..'z') {
+                (clean.uppercase(Locale.US)[0] - 'A') + 1
+            } else {
+                clean.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
+            }
         }
     }
 

@@ -25,6 +25,12 @@ class ReleaseUpdateMatcherTest {
         assertTrue(ReleaseUpdateMatcher.compareSemver("1.0.0", "1.0.0-rc1") > 0)
         assertEquals(0, ReleaseUpdateMatcher.compareSemver("v0.1.0", "0.1.0"))
         assertTrue(ReleaseUpdateMatcher.compareSemver("0.1.9", "0.2.0") < 0)
+        // Hotfix letter suffixes x.x.x.A .. Z
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.1.1.A", "0.1.1") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.1.1.B", "0.1.1.A") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.1.1.Z", "0.1.1.Y") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("0.1.2", "v0.1.1.Z") > 0)
+        assertEquals(0, ReleaseUpdateMatcher.compareSemver("v0.1.1.A", "0.1.1.a"))
     }
 
     @Test
@@ -63,6 +69,49 @@ class ReleaseUpdateMatcherTest {
         assertEquals(AppUpdateStatus.UP_TO_DATE, matched["clock"]?.status)
         assertEquals(AppUpdateStatus.NOT_INSTALLED_AVAILABLE, matched["calendar"]?.status)
         assertNotNull(matched["notes"]?.asset)
+    }
+
+    @Test
+    fun partialLetterPatchReleaseFlagsOnlyIncludedApps() {
+        val apps = KrillionAppCatalog.allApps
+        val installed = mapOf(
+            "com.krillion.music" to InstalledAppInfo(installed = true, versionName = "0.1.1"),
+            "com.krillion.manager" to InstalledAppInfo(installed = true, versionName = "0.1.1"),
+            "com.krillion.notes" to InstalledAppInfo(installed = true, versionName = "0.1.1"),
+        )
+        val releases = listOf(
+            GitHubRelease(
+                tagName = "v0.1.1.A",
+                title = "Hotfix v0.1.1.A",
+                publishedAt = "2026-12-23",
+                htmlUrl = "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A",
+                isPrerelease = false,
+                apkAssets = listOf(
+                    GitHubReleaseAsset("krillion-music-debug.apk", "https://example.com/music.apk", 20_000_000L),
+                    GitHubReleaseAsset("krillion-manager-debug.apk", "https://example.com/manager.apk", 19_000_000L),
+                ),
+            ),
+            GitHubRelease(
+                tagName = "v0.1.1",
+                title = "KrillionApps v0.1.1",
+                publishedAt = "2026-12-23",
+                htmlUrl = "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1",
+                isPrerelease = false,
+                apkAssets = listOf(
+                    GitHubReleaseAsset("krillion-music-debug.apk", "https://example.com/music-old.apk", 20_000_000L),
+                    GitHubReleaseAsset("krillion-manager-debug.apk", "https://example.com/manager-old.apk", 19_000_000L),
+                    GitHubReleaseAsset("krillion-notes-debug.apk", "https://example.com/notes.apk", 19_000_000L),
+                ),
+            ),
+        )
+
+        val matched = ReleaseUpdateMatcher.computeMatchedUpdates(apps, installed, releases)
+        assertEquals(AppUpdateStatus.UPDATE_AVAILABLE, matched["music"]?.status)
+        assertEquals("v0.1.1.A", matched["music"]?.releaseTag)
+        assertEquals(AppUpdateStatus.UPDATE_AVAILABLE, matched["manager"]?.status)
+        assertEquals("v0.1.1.A", matched["manager"]?.releaseTag)
+        assertEquals(AppUpdateStatus.UP_TO_DATE, matched["notes"]?.status)
+        assertEquals("v0.1.1", matched["notes"]?.releaseTag)
     }
 
     @Test

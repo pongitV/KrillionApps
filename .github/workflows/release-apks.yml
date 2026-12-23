@@ -30,10 +30,30 @@ jobs:
         with:
           packages: 'ndk;28.2.13676358 cmake;3.22.1'
 
-      - name: Build all debug APKs
+      - name: Build debug APKs
         run: |
           chmod +x gradlew
-          ./gradlew assembleAllDebug --no-daemon --stacktrace
+          rm -rf apks/debug
+          if [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+\.[A-Za-z]$ ]]; then
+            TARGET_VER="${GITHUB_REF_NAME#v}"
+            TASKS=""
+            for f in apps/*/build.gradle.kts; do
+              APP_DIR="$(basename "$(dirname "$f")")"
+              if [ "$APP_DIR" = "contacts" ]; then continue; fi
+              if grep -q "versionName = \"${TARGET_VER}\"" "$f"; then
+                TASKS="${TASKS} :apps:${APP_DIR}:assembleDebug"
+              fi
+            done
+            if [ -n "$TASKS" ]; then
+              echo "Building individual hotfix APKs for ${TARGET_VER}:${TASKS}"
+              ./gradlew ${TASKS} --no-daemon --stacktrace
+            else
+              echo "No module matched ${TARGET_VER}, falling back to assembleAllDebug"
+              ./gradlew assembleAllDebug --no-daemon --stacktrace
+            fi
+          else
+            ./gradlew assembleAllDebug --no-daemon --stacktrace
+          fi
 
       - name: Publish APKs to GitHub Release
         uses: softprops/action-gh-release@v2
