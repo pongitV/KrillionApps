@@ -3,10 +3,13 @@ package com.krillion.music
 import android.media.AudioFormat
 import com.krillion.music.data.AudioTagWriter
 import com.krillion.music.data.HiResPcmEngine
+import com.krillion.music.data.OnlineMetadataClient
 import com.krillion.music.data.SubsonicClient
 import com.krillion.music.dsp.FirConvolver
 import com.krillion.music.dsp.ReplayGainScanner
 import com.krillion.music.dsp.TpdfDither
+import com.krillion.music.model.MusicDatabase
+import com.krillion.music.model.MusicJsonCodec
 import com.krillion.music.model.TrackTagOverride
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -206,5 +209,17 @@ class AudiophileEnginesTest {
             HiResPcmEngine.verifyDecodedPcmEncoding(floatBuf, AudioFormat.ENCODING_PCM_FLOAT, 2),
         )
         assertEquals(0, floatBuf.position())
+    }
+
+    @Test
+    fun parsesLyricsOvhFallbackAndRoundTripsAutoLyricsPreference() {
+        val ovh = OnlineMetadataClient.parseLyricsOvhJson("""{"lyrics":"Line one\nLine two"}""")
+        assertNotNull(ovh)
+        assertEquals("Line one\nLine two", ovh?.plainLyrics)
+
+        val dbOff = MusicDatabase(autoFetchLyricsOnline = false)
+        val decoded = MusicJsonCodec.decode(MusicJsonCodec.encode(dbOff))
+        assertNotNull(decoded)
+        assertEquals(false, decoded?.autoFetchLyricsOnline)
     }
 }

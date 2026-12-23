@@ -69,6 +69,10 @@ class MusicRepository(context: Context) {
         }
     }
 
+    fun setAutoFetchLyricsOnline(enabled: Boolean) {
+        update { it.copy(autoFetchLyricsOnline = enabled) }
+    }
+
     fun createQueue(name: String) {
         val q = MusicQueue(id = UUID.randomUUID().toString(), name = name.trim().ifBlank { "Queue" })
         update { db -> db.copy(queues = db.queues + q, activeQueueId = q.id) }

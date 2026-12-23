@@ -147,6 +147,9 @@
     <string name="confirm_download_cover">Baixar e aplicar também a nova capa</string>
     <string name="tag_preview_before">Antes</string>
     <string name="tag_preview_after">Depois</string>
+    <string name="pref_auto_lyrics_title">Buscar letras online automaticamente</string>
+    <string name="pref_auto_lyrics_sub">Consulta letras sincronizadas no LRCLIB (com fallback lyrics.ovh) quando a faixa não tem letra salva</string>
+    <string name="lyrics_swipe_hint">Deslize a capa para letras</string>
     <string name="confirm_reset_title">Restaurar tags da faixa?</string>
     <string name="confirm_reset_body">Isso vai remover as tags personalizadas e a capa baixada desta faixa.</string>
     <string name="section_smart_playlists">Playlists Inteligentes</string>

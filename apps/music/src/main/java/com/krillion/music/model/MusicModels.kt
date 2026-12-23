@@ -107,6 +107,7 @@ data class MusicDatabase(
     val subsonicUser: String = "",
     val subsonicPass: String = "",
     val dopOutputEnabled: Boolean = false,
+    val autoFetchLyricsOnline: Boolean = true,
 )
 
 /**

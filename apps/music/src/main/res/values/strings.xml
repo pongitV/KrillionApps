@@ -147,6 +147,9 @@
     <string name="confirm_download_cover">Also download and apply new cover art</string>
     <string name="tag_preview_before">Before</string>
     <string name="tag_preview_after">After</string>
+    <string name="pref_auto_lyrics_title">Auto-fetch online lyrics</string>
+    <string name="pref_auto_lyrics_sub">Look up LRCLIB synced lyrics (with lyrics.ovh fallback) when a track has no saved lyrics</string>
+    <string name="lyrics_swipe_hint">Swipe cover for lyrics</string>
     <string name="confirm_reset_title">Reset Track Tags?</string>
     <string name="confirm_reset_body">This will remove custom tag overrides and downloaded cover art for this track.</string>
     <string name="section_smart_playlists">Smart Playlists</string>

@@ -81,7 +81,29 @@ object OnlineMetadataClient {
 
         val query = listOf(cleanArtist, cleanTitle).filter { it.isNotEmpty() }.joinToString(" ")
         val searchBody = httpGetText("https://lrclib.net/api/search?q=${enc(query)}")
-        parseLrcLibJson(searchBody)
+        parseLrcLibJson(searchBody)?.let { return@withContext it }
+
+        // Fallback LRCLIB apenas pelo título caso o artista esteja sujo/incompleto
+        if (cleanArtist.isNotEmpty()) {
+            val titleOnlyBody = httpGetText("https://lrclib.net/api/search?q=${enc(cleanTitle)}")
+            parseLrcLibJson(titleOnlyBody)?.let { return@withContext it }
+            // Último fallback gratuito em texto simples: lyrics.ovh
+            val ovhBody = httpGetText("https://api.lyrics.ovh/v1/${enc(cleanArtist)}/${enc(cleanTitle)}")
+            parseLyricsOvhJson(ovhBody)?.let { return@withContext it }
+        }
+        null
+    }
+
+    /**
+     * Parser puro para resposta JSON da API gratuita `api.lyrics.ovh`.
+     */
+    fun parseLyricsOvhJson(raw: String?): LrcLibResult? {
+        if (raw.isNullOrBlank()) return null
+        return runCatching {
+            val obj = KrillionJson.parseObject(raw.trim()) ?: return@runCatching null
+            val plain = (obj["lyrics"] as? String)?.trim()?.takeIf { it.isNotBlank() } ?: return@runCatching null
+            LrcLibResult(syncedLyrics = null, plainLyrics = plain)
+        }.getOrNull()
     }
 
     /**

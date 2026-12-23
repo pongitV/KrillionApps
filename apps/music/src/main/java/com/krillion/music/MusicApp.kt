@@ -30,7 +30,11 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -88,6 +92,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -235,11 +240,43 @@ fun MusicApp(
     var pendingExportPlaylistId by remember { mutableStateOf<String?>(null) }
     var selectedTagTrackUri by remember { mutableStateOf<String?>(null) }
     var playlistPickerTrack by remember { mutableStateOf<AudioTrackItem?>(null) }
+    var fetchingLyricsUri by remember { mutableStateOf<String?>(null) }
+    val attemptedAutoLyrics = remember { mutableStateMapOf<String, Boolean>() }
 
     fun showMessage(msg: String) {
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    fun fetchLyricsForTrack(targetTrack: AudioTrackItem, silent: Boolean) {
+        if (fetchingLyricsUri == targetTrack.uriString) return
+        fetchingLyricsUri = targetTrack.uriString
+        scope.launch {
+            if (!silent) showMessage(appResources.getString(R.string.msg_lyrics_searching))
+            val res = OnlineMetadataClient.fetchLyricsFromLrcLib(
+                title = targetTrack.title,
+                artist = targetTrack.artist,
+                album = targetTrack.album,
+                durationMs = targetTrack.durationMs,
+            )
+            val found = res?.syncedLyrics ?: res?.plainLyrics
+            if (!found.isNullOrBlank()) {
+                repository.setLyrics(targetTrack.uriString, found)
+                if (!silent) {
+                    showMessage(
+                        appResources.getString(
+                            if (res?.syncedLyrics != null) R.string.msg_lyrics_synced_saved else R.string.msg_lyrics_plain_saved,
+                        ),
+                    )
+                }
+            } else if (!silent) {
+                showMessage(appResources.getString(R.string.msg_lyrics_not_found))
+            }
+            if (fetchingLyricsUri == targetTrack.uriString) {
+                fetchingLyricsUri = null
+            }
         }
     }
 
@@ -470,6 +507,12 @@ fun MusicApp(
                             .padding(horizontal = 16.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        SwitchSettingRow(
+                            title = appString(R.string.pref_auto_lyrics_title),
+                            subtitle = appString(R.string.pref_auto_lyrics_sub),
+                            checked = database.autoFetchLyricsOnline,
+                            onCheckedChange = repository::setAutoFetchLyricsOnline,
+                        )
                         OutlinedButton(
                             onClick = { importM3u8.launch(arrayOf("audio/x-mpegurl", "text/*", "*/*")) },
                             modifier = Modifier.fillMaxWidth(),
@@ -664,27 +707,16 @@ fun MusicApp(
                         repository.savePosition(uri, positionMs)
                         showMessage(appResources.getString(R.string.msg_bookmark_saved))
                     },
-                    onFetchLrcOnline = { targetTrack ->
-                        scope.launch {
-                            showMessage(appResources.getString(R.string.msg_lyrics_searching))
-                            val res = OnlineMetadataClient.fetchLyricsFromLrcLib(
-                                title = targetTrack.title,
-                                artist = targetTrack.artist,
-                                album = targetTrack.album,
-                                durationMs = targetTrack.durationMs,
-                            )
-                            val found = res?.syncedLyrics ?: res?.plainLyrics
-                            if (!found.isNullOrBlank()) {
-                                repository.setLyrics(targetTrack.uriString, found)
-                                showMessage(
-                                    appResources.getString(
-                                        if (res?.syncedLyrics != null) R.string.msg_lyrics_synced_saved else R.string.msg_lyrics_plain_saved,
-                                    ),
-                                )
-                            } else {
-                                showMessage(appResources.getString(R.string.msg_lyrics_not_found))
-                            }
+                    isFetchingLyrics = currentTrack != null && fetchingLyricsUri == currentTrack.uriString,
+                    onAutoFetchLyrics = { targetTrack ->
+                        if (attemptedAutoLyrics[targetTrack.uriString] != true) {
+                            attemptedAutoLyrics[targetTrack.uriString] = true
+                            fetchLyricsForTrack(targetTrack, silent = true)
                         }
+                    },
+                    onFetchLrcOnline = { targetTrack ->
+                        attemptedAutoLyrics[targetTrack.uriString] = true
+                        fetchLyricsForTrack(targetTrack, silent = false)
                     },
                     onSaveLrc = { uri, text -> repository.setLyrics(uri, text) },
                     modifier = contentModifier,
@@ -1455,6 +1487,8 @@ private fun NowPlayingScreen(
     onSetSleepMinutes: (Int) -> Unit,
     onStepQueue: (Int) -> Unit,
     onSaveBookmark: (String) -> Unit,
+    isFetchingLyrics: Boolean,
+    onAutoFetchLyrics: (AudioTrackItem) -> Unit,
     onFetchLrcOnline: (AudioTrackItem) -> Unit,
     onSaveLrc: (String, String) -> Unit,
     modifier: Modifier = Modifier,
@@ -1471,10 +1505,31 @@ private fun NowPlayingScreen(
 
     val rawLrc = database.lyricsByUri[track.uriString].orEmpty()
     val parsedLrc = remember(rawLrc) { LrcParser.parse(rawLrc) }
+    val plainLines = remember(rawLrc, parsedLrc) {
+        if (parsedLrc.isNotEmpty() || rawLrc.isBlank()) emptyList()
+        else rawLrc.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    }
     val activeLineIdx = remember(parsedLrc, positionMs) { LrcParser.findActiveLineIndex(parsedLrc, positionMs) }
+    val artLyricsPager = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    val lyricsListState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     var showEditLrc by remember { mutableStateOf(false) }
     var speedText by remember(playbackSpeed) { mutableStateOf(String.format(Locale.US, "%.2f", playbackSpeed)) }
     var sleepText by remember { mutableStateOf("") }
+
+    // Busca letra online automaticamente uma vez por faixa quando não há letra em cache
+    LaunchedEffect(track.uriString, database.autoFetchLyricsOnline) {
+        if (database.autoFetchLyricsOnline && rawLrc.isBlank()) {
+            onAutoFetchLyrics(track)
+        }
+    }
+
+    // Auto-scroll suave acompanhando o verso sincronizado atual
+    LaunchedEffect(activeLineIdx, parsedLrc.size) {
+        if (parsedLrc.isNotEmpty() && activeLineIdx >= 0) {
+            lyricsListState.animateScrollToItem((activeLineIdx - 1).coerceAtLeast(0))
+        }
+    }
 
     val total = durationMs.coerceAtLeast(track.durationMs).coerceAtLeast(1L)
     val frac = (positionMs.toFloat() / total.toFloat()).coerceIn(0f, 1f)
@@ -1493,12 +1548,189 @@ private fun NowPlayingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                AlbumArtThumb(
-                    track = track,
-                    size = 286.dp,
-                    cornerRadius = 18.dp,
-                    customArtPath = database.customCoverPaths[track.uriString],
-                )
+                // Estilo Spotify: deslize para o lado na capa do álbum para abrir as letras ao vivo
+                HorizontalPager(
+                    state = artLyricsPager,
+                    modifier = Modifier.fillMaxWidth().height(294.dp),
+                ) { page ->
+                    if (page == 0) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            AlbumArtThumb(
+                                track = track,
+                                size = 286.dp,
+                                cornerRadius = 18.dp,
+                                customArtPath = database.customCoverPaths[track.uriString],
+                            )
+                        }
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                        ) {
+                            Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = appString(R.string.section_lyrics),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = { onFetchLrcOnline(track) },
+                                            enabled = !isFetchingLyrics,
+                                            modifier = Modifier.size(34.dp),
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.Refresh,
+                                                contentDescription = appString(R.string.btn_fetch_lrc),
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { showEditLrc = true },
+                                            modifier = Modifier.size(34.dp),
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.Edit,
+                                                contentDescription = appString(R.string.btn_edit_lrc),
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                    when {
+                                        isFetchingLyrics && rawLrc.isBlank() -> {
+                                            Column(
+                                                modifier = Modifier.align(Alignment.Center),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                            ) {
+                                                CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
+                                                Text(
+                                                    text = appString(R.string.msg_lyrics_searching),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                        parsedLrc.isNotEmpty() -> {
+                                            LazyColumn(
+                                                state = lyricsListState,
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                contentPadding = PaddingValues(vertical = 8.dp),
+                                                modifier = Modifier.fillMaxSize(),
+                                            ) {
+                                                items(
+                                                    items = parsedLrc.withIndex().toList(),
+                                                    key = { "${it.index}_${it.value.timeMs}" },
+                                                ) { (idx, line) ->
+                                                    val active = idx == activeLineIdx
+                                                    Text(
+                                                        text = line.text,
+                                                        style = if (active) {
+                                                            MaterialTheme.typography.titleMedium
+                                                        } else {
+                                                            MaterialTheme.typography.bodyMedium
+                                                        },
+                                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                                        color = if (active) {
+                                                            MaterialTheme.colorScheme.primary
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                                        },
+                                                        textAlign = TextAlign.Center,
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .clickable { onSeekTo(line.timeMs) }
+                                                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        plainLines.isNotEmpty() -> {
+                                            LazyColumn(
+                                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                contentPadding = PaddingValues(vertical = 6.dp),
+                                                modifier = Modifier.fillMaxSize(),
+                                            ) {
+                                                items(items = plainLines) { line ->
+                                                    Text(
+                                                        text = line,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                        textAlign = TextAlign.Center,
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        else -> {
+                                            Column(
+                                                modifier = Modifier.align(Alignment.Center),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                Text(
+                                                    text = appString(R.string.lyrics_empty),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    textAlign = TextAlign.Center,
+                                                )
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    Button(onClick = { onFetchLrcOnline(track) }) {
+                                                        Text(appString(R.string.btn_fetch_lrc))
+                                                    }
+                                                    TextButton(onClick = { showEditLrc = true }) {
+                                                        Text(appString(R.string.btn_edit_lrc))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                // Indicador clicável de capa / letras para descobrir o swipe imediatamente
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    repeat(2) { idx ->
+                        val active = artLyricsPager.currentPage == idx
+                        Box(
+                            modifier = Modifier
+                                .height(6.dp)
+                                .width(if (active) 22.dp else 6.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (active) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                )
+                                .clickable { scope.launch { artLyricsPager.animateScrollToPage(idx) } },
+                        )
+                    }
+                    Text(
+                        text = appString(R.string.lyrics_swipe_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clickable {
+                            val nextPage = if (artLyricsPager.currentPage == 0) 1 else 0
+                            scope.launch { artLyricsPager.animateScrollToPage(nextPage) }
+                        },
+                    )
+                }
                 Text(
                     track.title,
                     style = MaterialTheme.typography.headlineSmall,
@@ -1668,38 +1900,6 @@ private fun NowPlayingScreen(
                     }
                 }
                 HorizontalDivider()
-            }
-        }
-
-        item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                KrillionSectionHeader(title = appString(R.string.section_lyrics))
-                Row {
-                    TextButton(onClick = { onFetchLrcOnline(track) }) { Text(appString(R.string.btn_fetch_lrc)) }
-                    TextButton(onClick = { showEditLrc = true }) { Text(appString(R.string.btn_edit_lrc)) }
-                }
-            }
-        }
-
-        if (parsedLrc.isEmpty()) {
-            item { Text(appString(R.string.lyrics_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        } else {
-            items(items = parsedLrc.withIndex().toList(), key = { "${it.index}_${it.value.timeMs}" }) { (idx, line) ->
-                val active = idx == activeLineIdx
-                Surface(
-                    modifier = Modifier.fillMaxWidth().clickable { onSeekTo(line.timeMs) },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {
-                    Row(modifier = Modifier.padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = line.text,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(formatTime(line.timeMs), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
             }
         }
     }

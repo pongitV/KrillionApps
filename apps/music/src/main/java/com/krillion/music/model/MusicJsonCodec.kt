@@ -24,6 +24,7 @@ object MusicJsonCodec {
         sb.append(",\n  \"limiterEnabled\": ").append(db.limiterEnabled)
         sb.append(",\n  \"crossfeedEnabled\": ").append(db.crossfeedEnabled)
         sb.append(",\n  \"dopOutputEnabled\": ").append(db.dopOutputEnabled)
+        sb.append(",\n  \"autoFetchLyricsOnline\": ").append(db.autoFetchLyricsOnline)
         sb.append(",\n  \"ditherEnabled\": ").append(db.ditherEnabled)
         sb.append(",\n  \"irEnabled\": ").append(db.irEnabled)
         sb.append(",\n  \"irName\": "); KrillionJson.appendQuoted(sb, db.irName)
@@ -259,6 +260,7 @@ object MusicJsonCodec {
                 subsonicUser = (root["subsonicUser"] as? String).orEmpty(),
                 subsonicPass = (root["subsonicPass"] as? String).orEmpty(),
                 dopOutputEnabled = (root["dopOutputEnabled"] as? Boolean) ?: false,
+                autoFetchLyricsOnline = (root["autoFetchLyricsOnline"] as? Boolean) ?: true,
             )
         }.getOrNull()
     }
