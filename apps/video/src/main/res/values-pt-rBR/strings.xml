@@ -55,6 +55,7 @@
     <string name="editor_tool_layers">Camadas</string>
     <string name="editor_tool_audio">Áudio</string>
     <string name="editor_track_video">Faixa de Vídeo</string>
+    <string name="editor_drag_reorder_hint">Arraste o clipe para reordenar</string>
     <string name="editor_track_audio">Faixa de Áudio</string>
     <string name="editor_track_text">Faixa de Texto</string>
     <string name="editor_split">Dividir</string>

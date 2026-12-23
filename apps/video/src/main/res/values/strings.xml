@@ -55,6 +55,7 @@
     <string name="editor_tool_layers">Layers</string>
     <string name="editor_tool_audio">Audio</string>
     <string name="editor_track_video">Video Track</string>
+    <string name="editor_drag_reorder_hint">Drag clip to reorder</string>
     <string name="editor_track_audio">Audio Track</string>
     <string name="editor_track_text">Text Track</string>
     <string name="editor_split">Split</string>

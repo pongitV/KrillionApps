@@ -182,6 +182,31 @@ object VideoEditorTimelineEngine {
         }
     }
 
+    /**
+     * Move um clipe diretamente de [fromIndex] para [toIndex], retornando uma nova lista ordenada.
+     */
+    fun reorderClip(clips: List<EditorClip>, fromIndex: Int, toIndex: Int): List<EditorClip> {
+        if (clips.size <= 1 || fromIndex !in clips.indices) return clips
+        val target = toIndex.coerceIn(0, clips.lastIndex)
+        if (fromIndex == target) return clips
+        return clips.toMutableList().apply {
+            val item = removeAt(fromIndex)
+            add(target, item)
+        }
+    }
+
+    /**
+     * Calcula o tempo global de início (ms) do clipe [clipId] na timeline atual.
+     */
+    fun clipStartGlobalMs(clips: List<EditorClip>, clipId: String): Long {
+        var offset = 0L
+        for (clip in clips) {
+            if (clip.id == clipId) return offset
+            offset += clip.effectiveDurationMs
+        }
+        return 0L
+    }
+
     fun updateClipTrim(clips: List<EditorClip>, clipId: String, startMs: Long, endMs: Long): List<EditorClip> {
         return clips.map { clip ->
             if (clip.id != clipId) {

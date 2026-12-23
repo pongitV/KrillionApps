@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,10 +36,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Redo
+import androidx.compose.material.icons.automirrored.outlined.RotateRight
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileCopy
 import androidx.compose.material.icons.outlined.Flip
@@ -47,7 +52,6 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.RotateRight
 import androidx.compose.material.icons.outlined.Transform
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.AlertDialog
@@ -74,6 +78,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +97,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.AudioAttributes
@@ -202,6 +208,7 @@ fun VideoEditorScreen(
     val selectedClip = remember(project.clips, selectedClipId) {
         project.clips.firstOrNull { it.id == selectedClipId } ?: project.clips.first()
     }
+    val latestProject by rememberUpdatedState(project)
 
     fun commit(next: EditorProject) {
         undoStack.push(next)
@@ -249,8 +256,9 @@ fun VideoEditorScreen(
                 .build()
         }
         runCatching {
-            exoPlayer.setMediaItems(items, targetIdx, targetLocalMs)
             val clipSpeed = project.clips.getOrNull(targetIdx)?.speed ?: 1.0f
+            val targetSourceOffset = (targetLocalMs.toDouble() * clipSpeed.coerceIn(0.25f, 4.0f)).toLong()
+            exoPlayer.setMediaItems(items, targetIdx, targetSourceOffset)
             exoPlayer.playbackParameters = PlaybackParameters(clipSpeed.coerceIn(0.25f, 4.0f))
             exoPlayer.prepare()
         }
@@ -318,6 +326,27 @@ fun VideoEditorScreen(
         runCatching {
             exoPlayer.seekTo(idx, localSourceOffset)
             exoPlayer.playbackParameters = PlaybackParameters(spd.coerceIn(0.25f, 4.0f))
+        }
+    }
+
+    fun splitAtPlayhead() {
+        val newId = "clip_${UUID.randomUUID().toString().take(8)}"
+        val nextClips = VideoEditorTimelineEngine.splitClipAt(
+            clips = project.clips,
+            globalMs = playheadMs,
+            newId = newId,
+        )
+        if (nextClips.size > project.clips.size) {
+            commit(project.copy(clips = nextClips))
+            selectedClipId = newId
+        }
+    }
+
+    fun moveSelectedClip(delta: Int) {
+        val nextClips = VideoEditorTimelineEngine.moveClip(project.clips, selectedClip.id, delta)
+        if (nextClips != project.clips) {
+            commit(project.copy(clips = nextClips))
+            seekGlobal(VideoEditorTimelineEngine.clipStartGlobalMs(nextClips, selectedClip.id))
         }
     }
 
@@ -567,16 +596,7 @@ fun VideoEditorScreen(
                     TextButton(onClick = { seekGlobal(playheadMs + 1000L) }) { Text("+1s") }
                 }
                 OutlinedButton(
-                    onClick = {
-                        val nextClips = VideoEditorTimelineEngine.splitClipAt(
-                            clips = project.clips,
-                            globalMs = playheadMs,
-                            newId = "clip_${UUID.randomUUID().toString().take(8)}",
-                        )
-                        if (nextClips.size > project.clips.size) {
-                            commit(project.copy(clips = nextClips))
-                        }
-                    },
+                    onClick = { splitAtPlayhead() },
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Icon(Icons.Outlined.ContentCut, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -601,48 +621,183 @@ fun VideoEditorScreen(
                 onValueChange = { frac -> seekGlobal((frac * totalDurationMs).toLong()) },
             )
 
-            // Faixa de Vídeo (blocos proporcionais)
-            Text(
-                text = appString(R.string.editor_track_video),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // Faixa de Vídeo com arrasto direto para reordenar e botões rápidos < / >
+            val selectedIdx = project.clips.indexOfFirst { it.id == selectedClip.id }.coerceAtLeast(0)
             Row(
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                project.clips.forEach { clip ->
-                    val isSelected = clip.id == selectedClip.id
-                    val weight = (clip.effectiveDurationMs.toFloat() / totalDurationMs.toFloat()).coerceAtLeast(0.12f)
-                    Surface(
-                        modifier = Modifier
-                            .weight(weight)
-                            .fillMaxHeight()
-                            .clickable { selectedClipId = clip.id },
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(
-                            width = if (isSelected) 2.dp else 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                        ),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 4.dp),
-                            verticalArrangement = Arrangement.Center,
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "${appString(R.string.editor_track_video)} (${selectedIdx + 1}/${project.clips.size})",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (project.clips.size > 1) {
+                        Text(
+                            text = appString(R.string.editor_drag_reorder_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                if (project.clips.size > 1) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            enabled = selectedIdx > 0,
+                            onClick = { moveSelectedClip(-1) },
+                            modifier = Modifier.size(34.dp),
                         ) {
-                            Text(
-                                text = clip.title,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                            Icon(
+                                imageVector = Icons.Outlined.ChevronLeft,
+                                contentDescription = appString(R.string.editor_move_left),
                             )
-                            Text(
-                                text = "${formatEditorTime(clip.effectiveDurationMs)} (${clip.speed}x)",
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        }
+                        IconButton(
+                            enabled = selectedIdx < project.clips.lastIndex,
+                            onClick = { moveSelectedClip(1) },
+                            modifier = Modifier.size(34.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.ChevronRight,
+                                contentDescription = appString(R.string.editor_move_right),
                             )
+                        }
+                    }
+                }
+            }
+
+            var draggingClipId by remember { mutableStateOf<String?>(null) }
+            var dragOffsetPx by remember { mutableFloatStateOf(0f) }
+
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth().height(60.dp),
+            ) {
+                val trackWidthPx = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
+                val gapPx = with(density) { 4.dp.toPx() }
+                val totalGapPx = gapPx * (project.clips.size - 1).coerceAtLeast(0)
+                val usableWidthPx = (trackWidthPx - totalGapPx).coerceAtLeast(1f)
+                val rawWeights = project.clips.map {
+                    (it.effectiveDurationMs.toFloat() / totalDurationMs.toFloat()).coerceAtLeast(0.14f)
+                }
+                val weightSum = rawWeights.sum().coerceAtLeast(0.01f)
+                val widthsPx = rawWeights.map { (it / weightSum) * usableWidthPx }
+
+                var cursorXPx = 0f
+                project.clips.forEachIndexed { index, clip ->
+                    val clipStartX = cursorXPx
+                    val clipWidthPx = widthsPx[index]
+                    cursorXPx += clipWidthPx + gapPx
+                    val isSelected = clip.id == selectedClip.id
+                    val isDragging = draggingClipId == clip.id
+
+                    androidx.compose.runtime.key(clip.id) {
+                        Surface(
+                            modifier = Modifier
+                                .offset { IntOffset(clipStartX.roundToInt(), 0) }
+                                .width(with(density) { clipWidthPx.toDp() })
+                                .fillMaxHeight()
+                                .zIndex(if (isDragging) 10f else if (isSelected) 2f else 0f)
+                                .graphicsLayer {
+                                    if (isDragging) {
+                                        translationX = dragOffsetPx
+                                        scaleX = 1.04f
+                                        scaleY = 1.04f
+                                    }
+                                }
+                                .pointerInput(clip.id, trackWidthPx) {
+                                    detectHorizontalDragGestures(
+                                        onDragStart = {
+                                            selectedClipId = clip.id
+                                            draggingClipId = clip.id
+                                            dragOffsetPx = 0f
+                                        },
+                                        onHorizontalDrag = { change, dragAmount ->
+                                            val clipsNow = latestProject.clips
+                                            if (clipsNow.size <= 1) return@detectHorizontalDragGestures
+                                            change.consume()
+                                            dragOffsetPx += dragAmount
+                                            val curIdx = clipsNow.indexOfFirst { it.id == clip.id }
+                                            if (curIdx < 0) return@detectHorizontalDragGestures
+
+                                            val nowTotalDur = VideoEditorTimelineEngine.totalDurationMs(clipsNow).coerceAtLeast(100L).toFloat()
+                                            val nowGapTotal = gapPx * (clipsNow.size - 1).coerceAtLeast(0)
+                                            val nowUsable = (trackWidthPx - nowGapTotal).coerceAtLeast(1f)
+                                            val nowWeights = clipsNow.map { (it.effectiveDurationMs.toFloat() / nowTotalDur).coerceAtLeast(0.14f) }
+                                            val nowSum = nowWeights.sum().coerceAtLeast(0.01f)
+                                            val nowWidths = nowWeights.map { (it / nowSum) * nowUsable }
+
+                                            if (dragOffsetPx > 0f && curIdx < clipsNow.lastIndex) {
+                                                val neighborW = nowWidths[curIdx + 1]
+                                                if (dragOffsetPx > neighborW * 0.5f) {
+                                                    val swapped = VideoEditorTimelineEngine.reorderClip(clipsNow, curIdx, curIdx + 1)
+                                                    updatePreviewOnly(latestProject.copy(clips = swapped))
+                                                    dragOffsetPx -= (neighborW + gapPx)
+                                                }
+                                            } else if (dragOffsetPx < 0f && curIdx > 0) {
+                                                val neighborW = nowWidths[curIdx - 1]
+                                                if (-dragOffsetPx > neighborW * 0.5f) {
+                                                    val swapped = VideoEditorTimelineEngine.reorderClip(clipsNow, curIdx, curIdx - 1)
+                                                    updatePreviewOnly(latestProject.copy(clips = swapped))
+                                                    dragOffsetPx += (neighborW + gapPx)
+                                                }
+                                            }
+                                        },
+                                        onDragEnd = {
+                                            val finalClips = latestProject.clips
+                                            draggingClipId = null
+                                            dragOffsetPx = 0f
+                                            commit(latestProject)
+                                            seekGlobal(VideoEditorTimelineEngine.clipStartGlobalMs(finalClips, clip.id))
+                                        },
+                                        onDragCancel = {
+                                            draggingClipId = null
+                                            dragOffsetPx = 0f
+                                        },
+                                    )
+                                }
+                                .clickable {
+                                    selectedClipId = clip.id
+                                    seekGlobal(VideoEditorTimelineEngine.clipStartGlobalMs(project.clips, clip.id))
+                                },
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(
+                                width = if (isDragging || isSelected) 2.dp else 1.dp,
+                                color = if (isDragging || isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 4.dp),
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (project.clips.size > 1) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.DragIndicator,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                    }
+                                    Text(
+                                        text = "#${index + 1} ${clip.title}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Text(
+                                    text = "${formatEditorTime(clip.trimStartMs)}-${formatEditorTime(clip.trimEndMs)} (${clip.speed}x)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -710,28 +865,21 @@ fun VideoEditorScreen(
                                     ),
                                 )
                             },
-                            onSplit = {
-                                val next = VideoEditorTimelineEngine.splitClipAt(
-                                    project.clips,
-                                    playheadMs,
-                                    "clip_${UUID.randomUUID().toString().take(8)}",
-                                )
-                                if (next.size > project.clips.size) commit(project.copy(clips = next))
-                            },
+                            onSplit = { splitAtPlayhead() },
                             onDuplicate = {
+                                val newId = "clip_${UUID.randomUUID().toString().take(8)}"
                                 commit(
                                     project.copy(
                                         clips = VideoEditorTimelineEngine.duplicateClip(
                                             project.clips,
                                             selectedClip.id,
-                                            "clip_${UUID.randomUUID().toString().take(8)}",
+                                            newId,
                                         ),
                                     ),
                                 )
+                                selectedClipId = newId
                             },
-                            onMove = { delta ->
-                                commit(project.copy(clips = VideoEditorTimelineEngine.moveClip(project.clips, selectedClip.id, delta)))
-                            },
+                            onMove = { delta -> moveSelectedClip(delta) },
                             onDelete = {
                                 commit(project.copy(clips = VideoEditorTimelineEngine.deleteClip(project.clips, selectedClip.id)))
                             },
@@ -1055,7 +1203,7 @@ private fun TransformInspectorPanel(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(8.dp),
         ) {
-            Icon(Icons.Outlined.RotateRight, contentDescription = null, modifier = Modifier.size(16.dp))
+            Icon(Icons.AutoMirrored.Outlined.RotateRight, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
             Text("${appString(R.string.editor_rotate_90)}", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

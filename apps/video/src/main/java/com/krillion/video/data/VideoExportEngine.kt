@@ -273,7 +273,7 @@ object VideoExportEngine {
                         .build()
                 }
 
-                val sequences = mutableListOf(EditedMediaItemSequence(videoItems))
+                val sequences = mutableListOf(EditedMediaItemSequence.Builder(videoItems).build())
                 val activeAudioTracks = if (project.muteAllAudio) {
                     emptyList()
                 } else {
@@ -312,7 +312,7 @@ object VideoExportEngine {
                             .setEffects(Effects(audioProcs, emptyList()))
                             .build()
                     }
-                    sequences += EditedMediaItemSequence(extraAudioItems)
+                    sequences += EditedMediaItemSequence.Builder(extraAudioItems).build()
                 }
 
                 val composition = Composition.Builder(sequences).build()

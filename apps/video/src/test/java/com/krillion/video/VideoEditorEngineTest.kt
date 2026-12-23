@@ -86,4 +86,31 @@ class VideoEditorEngineTest {
         assertFalse(stack.canRedo)
         assertEquals(0.2f, stack.current.brightness, 0.001f)
     }
+
+    @Test
+    fun reordersClipsAndCalculatesClipStartGlobalMsAcrossSpeeds() {
+        val base = listOf(
+            EditorClip(id = "c1", uriString = "content://1", title = "Part 1", sourceDurationMs = 10_000L, trimStartMs = 0L, trimEndMs = 4_000L, speed = 2.0f), // 2s
+            EditorClip(id = "c2", uriString = "content://1", title = "Part 2", sourceDurationMs = 10_000L, trimStartMs = 4_000L, trimEndMs = 10_000L, speed = 1.0f), // 6s
+            EditorClip(id = "c3", uriString = "content://2", title = "Extra", sourceDurationMs = 5_000L, trimStartMs = 0L, trimEndMs = 5_000L, speed = 0.5f), // 10s
+        )
+        assertEquals(0L, VideoEditorTimelineEngine.clipStartGlobalMs(base, "c1"))
+        assertEquals(2_000L, VideoEditorTimelineEngine.clipStartGlobalMs(base, "c2"))
+        assertEquals(8_000L, VideoEditorTimelineEngine.clipStartGlobalMs(base, "c3"))
+
+        // Move first to last
+        val reordered = VideoEditorTimelineEngine.reorderClip(base, 0, 2)
+        assertEquals(listOf("c2", "c3", "c1"), reordered.map { it.id })
+        assertEquals(0L, VideoEditorTimelineEngine.clipStartGlobalMs(reordered, "c2"))
+        assertEquals(6_000L, VideoEditorTimelineEngine.clipStartGlobalMs(reordered, "c3"))
+        assertEquals(16_000L, VideoEditorTimelineEngine.clipStartGlobalMs(reordered, "c1"))
+
+        // Move last to first & clamp out-of-bounds
+        val movedBack = VideoEditorTimelineEngine.reorderClip(reordered, 2, -5)
+        assertEquals(listOf("c1", "c2", "c3"), movedBack.map { it.id })
+
+        // Single clip no-op
+        val single = listOf(base.first())
+        assertEquals(single, VideoEditorTimelineEngine.reorderClip(single, 0, 3))
+    }
 }
