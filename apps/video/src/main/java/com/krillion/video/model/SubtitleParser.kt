@@ -5,7 +5,7 @@ package com.krillion.video.model
  */
 object SubtitleParser {
     private val TIME_ARROW_REGEX = Regex("(\\d{1,2}:)?\\d{1,2}:\\d{2}[,.]\\d{2,3}\\s*-->\\s*(\\d{1,2}:)?\\d{1,2}:\\d{2}[,.]\\d{2,3}")
-    private val ASS_OVERRIDE_REGEX = Regex("\\{[^}]*}")
+    private val ASS_OVERRIDE_REGEX = Regex("\\{[^}]*\\}")
     private val HTML_TAG_REGEX = Regex("<[^>]+>")
 
     fun parse(raw: String): List<SubtitleCue> {

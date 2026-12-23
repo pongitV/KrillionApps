@@ -11,8 +11,8 @@ android {
         applicationId = "com.krillion.video"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.1.D"
+        versionCode = 4
+        versionName = "0.1.1.E"
     }
 
     buildTypes {
