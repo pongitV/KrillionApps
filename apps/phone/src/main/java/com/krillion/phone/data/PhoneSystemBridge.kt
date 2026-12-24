@@ -1,6 +1,7 @@
 package com.krillion.phone.data
 
 import android.annotation.SuppressLint
+import android.content.ContentProviderOperation
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
@@ -228,6 +229,107 @@ object PhoneSystemBridge {
                 },
             )
         }
+    }
+
+    /**
+     * Cria um novo contato localmente no provedor ContactsContract (requer WRITE_CONTACTS).
+     * Retorna o ID do contato/rawContact criado em caso de sucesso, ou null se falhar.
+     */
+    suspend fun insertContact(
+        context: Context,
+        displayName: String,
+        phones: List<Pair<String, Int>>,
+        email: String = "",
+    ): String? = withContext(Dispatchers.IO) {
+        val cleanName = displayName.trim()
+        if (cleanName.isEmpty()) return@withContext null
+        runCatching {
+            val ops = ArrayList<ContentProviderOperation>()
+            ops.add(
+                ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
+                    .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+                    .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null)
+                    .build(),
+            )
+            ops.add(
+                ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                    .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                    .withValue(
+                        ContactsContract.Data.MIMETYPE,
+                        ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE,
+                    )
+                    .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, cleanName)
+                    .build(),
+            )
+            phones.forEach { (rawNum, phoneType) ->
+                val cleanNum = rawNum.trim()
+                if (cleanNum.isNotEmpty()) {
+                    ops.add(
+                        ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                            .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                            .withValue(
+                                ContactsContract.Data.MIMETYPE,
+                                ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE,
+                            )
+                            .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, cleanNum)
+                            .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, phoneType)
+                            .build(),
+                    )
+                }
+            }
+            val cleanEmail = email.trim()
+            if (cleanEmail.isNotEmpty()) {
+                ops.add(
+                    ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                        .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                        .withValue(
+                            ContactsContract.Data.MIMETYPE,
+                            ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE,
+                        )
+                        .withValue(ContactsContract.CommonDataKinds.Email.ADDRESS, cleanEmail)
+                        .withValue(
+                            ContactsContract.CommonDataKinds.Email.TYPE,
+                            ContactsContract.CommonDataKinds.Email.TYPE_HOME,
+                        )
+                        .build(),
+                )
+            }
+            val results = context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
+            val rawUri = results.firstOrNull()?.uri ?: return@runCatching null
+            val rawId = rawUri.lastPathSegment
+            if (rawId != null) {
+                context.contentResolver.query(
+                    ContactsContract.RawContacts.CONTENT_URI,
+                    arrayOf(ContactsContract.RawContacts.CONTACT_ID),
+                    "${ContactsContract.RawContacts._ID} = ?",
+                    arrayOf(rawId),
+                    null,
+                )?.use { c ->
+                    if (c.moveToFirst()) c.getString(0) else rawId
+                } ?: rawId
+            } else {
+                null
+            }
+        }.getOrNull()
+    }
+
+    /**
+     * Fallback via Intent do sistema quando WRITE_CONTACTS não foi concedida.
+     */
+    fun openSystemInsertContact(
+        context: Context,
+        displayName: String,
+        phone: String,
+        email: String = "",
+    ) {
+        val intent = Intent(ContactsContract.Intents.Insert.ACTION).apply {
+            type = ContactsContract.RawContacts.CONTENT_TYPE
+            putExtra(ContactsContract.Intents.Insert.NAME, displayName.trim())
+            if (phone.isNotBlank()) putExtra(ContactsContract.Intents.Insert.PHONE, phone.trim())
+            if (email.isNotBlank()) putExtra(ContactsContract.Intents.Insert.EMAIL, email.trim())
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
     }
 
     @SuppressLint("MissingPermission")

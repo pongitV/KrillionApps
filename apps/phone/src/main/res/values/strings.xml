@@ -71,4 +71,16 @@
     <string name="cd_dismiss_suggestion">Ignore suggestion</string>
     <string name="cd_back">Back</string>
     <string name="spam_suggestions_count_fmt">%1$d suggested number(s)</string>
+    <string name="cd_add_contact">Add contact</string>
+    <string name="add_contact_title">New Contact</string>
+    <string name="field_contact_name">Name</string>
+    <string name="field_contact_email">Email (optional)</string>
+    <string name="btn_add_phone">+ Add another number</string>
+    <string name="btn_save_contact">Save Contact</string>
+    <string name="phone_type_mobile">Mobile</string>
+    <string name="phone_type_home">Home</string>
+    <string name="phone_type_work">Work</string>
+    <string name="phone_type_other">Other</string>
+    <string name="msg_contact_saved">Contact saved</string>
+    <string name="msg_contact_save_failed">Could not save contact</string>
 </resources>

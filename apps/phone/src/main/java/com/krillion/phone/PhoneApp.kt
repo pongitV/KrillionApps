@@ -5,7 +5,10 @@ import android.app.role.RoleManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.ContactsContract
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +26,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,8 +36,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material.icons.automirrored.outlined.CallMade
@@ -64,6 +73,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -93,6 +103,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.krillion.core.common.KrillionFilterItem
@@ -194,6 +205,7 @@ fun PhoneApp(
     }
     var showGridSortDialog by remember { mutableStateOf(false) }
     var showSpamSuggestionsScreen by rememberSaveable { mutableStateOf(false) }
+    var showAddContactScreen by rememberSaveable { mutableStateOf(false) }
 
     val savedContactNumbers = remember(richContacts) {
         richContacts.flatMap { rc -> rc.phones.map { it.first } }.toSet()
@@ -275,6 +287,7 @@ fun PhoneApp(
             arrayOf(
                 Manifest.permission.READ_CALL_LOG,
                 Manifest.permission.READ_CONTACTS,
+                Manifest.permission.WRITE_CONTACTS,
                 Manifest.permission.CALL_PHONE,
                 Manifest.permission.READ_PHONE_STATE,
             ),
@@ -282,6 +295,35 @@ fun PhoneApp(
     }
 
     BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
+
+    if (showAddContactScreen && !showSettingsScreen) {
+        BackHandler { showAddContactScreen = false }
+        AddContactScreen(
+            snackbarHostState = snackbarHostState,
+            onBack = { showAddContactScreen = false },
+            onContactSaved = { contactId, displayName, phones, email, note ->
+                if (note.isNotBlank()) {
+                    if (contactId.isNotBlank()) {
+                        viewPrefsRepo.putString("note_$contactId", note)
+                    }
+                    PhoneSystemBridge.writeContactNoteToNotesVault(
+                        context = context,
+                        contactName = displayName,
+                        phones = phones,
+                        emails = if (email.isNotBlank()) listOf(email) else emptyList(),
+                        noteBody = note,
+                    )
+                }
+                showAddContactScreen = false
+                onRefresh()
+                showMessage(appResources.getString(R.string.msg_contact_saved))
+            },
+            onSaveFailed = {
+                showMessage(appResources.getString(R.string.msg_contact_save_failed))
+            },
+        )
+        return
+    }
 
     if (showSpamSuggestionsScreen && !showSettingsScreen) {
         BackHandler { showSpamSuggestionsScreen = false }
@@ -430,6 +472,7 @@ fun PhoneApp(
                     gridSort = gridSort,
                     viewPrefsRepo = viewPrefsRepo,
                     onCallNumber = { num -> PhoneSystemBridge.placeCall(context, num, hasCallPermission, selectedSimSlot) },
+                    onAddContact = { showAddContactScreen = true },
                     onMessage = ::showMessage,
                     modifier = contentModifier,
                 )
@@ -1121,6 +1164,7 @@ private fun ContactsMergedScreen(
     gridSort: KrillionGridSortConfig,
     viewPrefsRepo: KrillionViewPrefsRepository,
     onCallNumber: (String) -> Unit,
+    onAddContact: () -> Unit,
     onMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1205,7 +1249,7 @@ private fun ContactsMergedScreen(
             } else if (gridSort.isGrid) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 5)),
-                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                    contentPadding = KrillionTokens.ListPaddingWithDualFab,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -1232,7 +1276,7 @@ private fun ContactsMergedScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                    contentPadding = KrillionTokens.ListPaddingWithDualFab,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (pinnedList.isNotEmpty()) {
@@ -1265,8 +1309,19 @@ private fun ContactsMergedScreen(
         KrillionFloatingSearchFab(
             hasActiveQuery = searchQuery.isNotBlank(),
             onClick = { showSearchDialog = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
         )
+        FloatingActionButton(
+            onClick = onAddContact,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Add,
+                contentDescription = appString(R.string.cd_add_contact),
+            )
+        }
     }
 
     if (showSearchDialog) {
@@ -1421,6 +1476,234 @@ private fun ContactRowItem(
             IconButton(onClick = onOpenInfo) {
                 Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
+        }
+    }
+}
+
+/**
+ * Tela completa para criar um novo contato diretamente no dispositivo (com fallback via Intent).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddContactScreen(
+    snackbarHostState: SnackbarHostState,
+    onBack: () -> Unit,
+    onContactSaved: (
+        contactId: String,
+        displayName: String,
+        phones: List<Pair<String, String>>,
+        email: String,
+        note: String,
+    ) -> Unit,
+    onSaveFailed: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val appResources = LocalAppResources.current
+
+    var displayName by remember { mutableStateOf("") }
+    var phoneRows by remember { mutableStateOf(listOf("" to ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE)) }
+    var email by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+
+    val phoneTypes = remember {
+        listOf(
+            ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE to R.string.phone_type_mobile,
+            ContactsContract.CommonDataKinds.Phone.TYPE_HOME to R.string.phone_type_home,
+            ContactsContract.CommonDataKinds.Phone.TYPE_WORK to R.string.phone_type_work,
+            ContactsContract.CommonDataKinds.Phone.TYPE_OTHER to R.string.phone_type_other,
+        )
+    }
+
+    fun performSave() {
+        val cleanName = displayName.trim()
+        if (cleanName.isEmpty() || saving) return
+        val validPhones = phoneRows.filter { it.first.isNotBlank() }
+        saving = true
+        scope.launch {
+            val insertedId = PhoneSystemBridge.insertContact(
+                context = context,
+                displayName = cleanName,
+                phones = validPhones,
+                email = email.trim(),
+            )
+            saving = false
+            if (insertedId != null) {
+                val labeledPhones = validPhones.map { (num, typeInt) ->
+                    val labelRes = phoneTypes.firstOrNull { it.first == typeInt }?.second ?: R.string.phone_type_other
+                    num.trim() to appResources.getString(labelRes)
+                }
+                onContactSaved(insertedId, cleanName, labeledPhones, email.trim(), note.trim())
+            } else {
+                onSaveFailed()
+            }
+        }
+    }
+
+    val writeContactsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            performSave()
+        } else {
+            PhoneSystemBridge.openSystemInsertContact(
+                context = context,
+                displayName = displayName,
+                phone = phoneRows.firstOrNull()?.first.orEmpty(),
+                email = email,
+            )
+            onBack()
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = appString(R.string.cd_back))
+                    }
+                },
+                title = { Text(appString(R.string.add_contact_title)) },
+            )
+        },
+        bottomBar = {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .navigationBarsPadding(),
+            ) {
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Button(
+                            enabled = displayName.isNotBlank() && !saving,
+                            onClick = {
+                                val hasWrite = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.WRITE_CONTACTS,
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (hasWrite) {
+                                    performSave()
+                                } else {
+                                    writeContactsLauncher.launch(Manifest.permission.WRITE_CONTACTS)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) {
+                            Text(appString(R.string.btn_save_contact))
+                        }
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            OutlinedTextField(
+                value = displayName,
+                onValueChange = { displayName = it },
+                label = { Text(appString(R.string.field_contact_name)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            phoneRows.forEachIndexed { idx, (number, typeInt) ->
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = number,
+                                onValueChange = { updated ->
+                                    phoneRows = phoneRows.toMutableList().apply {
+                                        this[idx] = updated to typeInt
+                                    }
+                                },
+                                label = { Text(appString(R.string.hint_phone_number)) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (phoneRows.size > 1) {
+                                IconButton(
+                                    onClick = {
+                                        phoneRows = phoneRows.toMutableList().apply { removeAt(idx) }
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.DeleteOutline,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
+                        }
+                        KrillionDropdownSelector(
+                            items = phoneTypes.map { it.first },
+                            selectedItem = typeInt,
+                            itemLabel = { t ->
+                                val res = phoneTypes.firstOrNull { it.first == t }?.second ?: R.string.phone_type_other
+                                appResources.getString(res)
+                            },
+                            onSelect = { newType ->
+                                phoneRows = phoneRows.toMutableList().apply {
+                                    this[idx] = number to newType
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+
+            TextButton(
+                onClick = {
+                    phoneRows = phoneRows + ("" to ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE)
+                },
+            ) {
+                Text(appString(R.string.btn_add_phone))
+            }
+
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it },
+                label = { Text(appString(R.string.field_contact_email)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it },
+                label = { Text(appString(R.string.contact_notes_label)) },
+                minLines = 3,
+                maxLines = 6,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
