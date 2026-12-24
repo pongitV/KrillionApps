@@ -194,4 +194,28 @@ object ClockEngine {
             Triple(cycles, bedtimeMin / 60, bedtimeMin % 60)
         }
     }
+
+    /**
+     * Converte um horário digitado em "HH:mm", "H:mm" ou "HHmm" para minutos desde 00:00.
+     * Retorna null caso o texto esteja incompleto ou fora do intervalo válido (00:00 a 23:59).
+     */
+    fun parseMeetingTimeMinutes(raw: String): Int? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+        val colonMatch = Regex("^(\\d{1,2}):(\\d{2})$").find(trimmed)
+        if (colonMatch != null) {
+            val h = colonMatch.groupValues[1].toIntOrNull() ?: return null
+            val m = colonMatch.groupValues[2].toIntOrNull() ?: return null
+            if (h !in 0..23 || m !in 0..59) return null
+            return h * 60 + m
+        }
+        val compactMatch = Regex("^(\\d{2})(\\d{2})$").find(trimmed)
+        if (compactMatch != null) {
+            val h = compactMatch.groupValues[1].toIntOrNull() ?: return null
+            val m = compactMatch.groupValues[2].toIntOrNull() ?: return null
+            if (h !in 0..23 || m !in 0..59) return null
+            return h * 60 + m
+        }
+        return null
+    }
 }

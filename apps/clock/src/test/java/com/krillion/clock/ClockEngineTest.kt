@@ -103,4 +103,17 @@ class ClockEngineTest {
         assertTrue(lines[1].startsWith("1,2000,"))
         assertTrue(lines[2].startsWith("2,1500,"))
     }
+
+    @Test
+    fun parsesMeetingTimeFormatsAndRejectsInvalidValues() {
+        assertEquals(9 * 60 + 30, ClockEngine.parseMeetingTimeMinutes("09:30"))
+        assertEquals(9 * 60 + 30, ClockEngine.parseMeetingTimeMinutes("9:30"))
+        assertEquals(14 * 60 + 5, ClockEngine.parseMeetingTimeMinutes("14:05"))
+        assertEquals(14 * 60 + 30, ClockEngine.parseMeetingTimeMinutes("1430"))
+        assertEquals(23 * 60 + 59, ClockEngine.parseMeetingTimeMinutes("23:59"))
+        assertNull(ClockEngine.parseMeetingTimeMinutes("25:00"))
+        assertNull(ClockEngine.parseMeetingTimeMinutes("12:60"))
+        assertNull(ClockEngine.parseMeetingTimeMinutes("abc"))
+        assertNull(ClockEngine.parseMeetingTimeMinutes(""))
+    }
 }

@@ -29,28 +29,40 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Coffee
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.NoDrinks
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -62,13 +74,14 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,6 +96,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.krillion.clock.model.AlarmItem
 import com.krillion.clock.model.ClockDatabase
@@ -185,6 +199,7 @@ fun ClockApp(
     var editingAlarm by remember { mutableStateOf<AlarmItem?>(null) }
     var pendingDeleteAlarm by remember { mutableStateOf<AlarmItem?>(null) }
     var showCustomTimerDialog by remember { mutableStateOf(false) }
+    var sleepGuideTarget by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -257,6 +272,17 @@ fun ClockApp(
     }
 
     BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
+
+    val guideTarget = sleepGuideTarget
+    if (guideTarget != null && !showSettingsScreen) {
+        BackHandler { sleepGuideTarget = null }
+        SleepCycleGuideScreen(
+            wakeHour = guideTarget.first,
+            wakeMinute = guideTarget.second,
+            onBack = { sleepGuideTarget = null },
+        )
+        return
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -388,6 +414,7 @@ fun ClockApp(
                         onToggleAlarm(alarmId)
                     },
                     onRequestDelete = { pendingDeleteAlarm = it },
+                    onOpenSleepGuide = { h, m -> sleepGuideTarget = h to m },
                     modifier = modifier,
                 )
 
@@ -523,11 +550,11 @@ private fun ClockHomeTab(
     onRemoveWorldClock: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var sliderMinuteOverride by remember { mutableStateOf<Int?>(null) }
-    var targetWakeMinute by remember { mutableIntStateOf(7 * 60) }
+    var meetingMinuteOverride by remember { mutableStateOf<Int?>(null) }
+    var timeInputText by remember { mutableStateOf("") }
 
-    val displayZonedTime = remember(currentTime, sliderMinuteOverride) {
-        val m = sliderMinuteOverride ?: return@remember currentTime
+    val displayZonedTime = remember(currentTime, meetingMinuteOverride) {
+        val m = meetingMinuteOverride ?: return@remember currentTime
         currentTime.withHour(m / 60).withMinute(m % 60).withSecond(0)
     }
     val pattern = if (use24HourFormat) "HH:mm:ss" else "hh:mm:ss a"
@@ -536,9 +563,6 @@ private fun ClockHomeTab(
     }
     val dateText = remember(currentTime) {
         currentTime.format(DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", Locale.getDefault()))
-    }
-    val sleepCycles = remember(targetWakeMinute) {
-        ClockEngine.calculateSleepCycles(targetWakeMinute / 60, targetWakeMinute % 60)
     }
 
     LazyColumn(
@@ -592,7 +616,7 @@ private fun ClockHomeTab(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -603,49 +627,47 @@ private fun ClockHomeTab(
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        if (sliderMinuteOverride != null) {
-                            TextButton(onClick = { sliderMinuteOverride = null }) {
+                        if (meetingMinuteOverride != null || timeInputText.isNotEmpty()) {
+                            TextButton(
+                                onClick = {
+                                    timeInputText = ""
+                                    meetingMinuteOverride = null
+                                },
+                            ) {
                                 Text(appString(R.string.btn_reset_now))
                             }
                         }
                     }
-                    val sliderMin = sliderMinuteOverride ?: (currentTime.hour * 60 + currentTime.minute)
-                    var timeInputText by remember(sliderMin) {
-                        mutableStateOf("%02d:%02d".format(sliderMin / 60, sliderMin % 60))
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = timeInputText,
-                            onValueChange = { raw ->
-                                timeInputText = raw.take(5)
-                                val m = Regex("^(\\d{1,2}):(\\d{2})$").find(raw.trim())
-                                if (m != null) {
-                                    val hh = m.groupValues[1].toIntOrNull()?.coerceIn(0, 23)
-                                    val mm = m.groupValues[2].toIntOrNull()?.coerceIn(0, 59)
-                                    if (hh != null && mm != null) {
-                                        sliderMinuteOverride = hh * 60 + mm
-                                    }
+                    OutlinedTextField(
+                        value = timeInputText,
+                        onValueChange = { raw ->
+                            val filtered = raw.filter { it.isDigit() || it == ':' }.take(5)
+                            timeInputText = filtered
+                            meetingMinuteOverride = if (filtered.isBlank()) {
+                                null
+                            } else {
+                                ClockEngine.parseMeetingTimeMinutes(filtered)
+                            }
+                        },
+                        label = { Text(appString(R.string.hint_meeting_time)) },
+                        placeholder = { Text("%02d:%02d".format(currentTime.hour, currentTime.minute)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        trailingIcon = if (timeInputText.isNotEmpty()) {
+                            {
+                                IconButton(
+                                    onClick = {
+                                        timeInputText = ""
+                                        meetingMinuteOverride = null
+                                    },
+                                ) {
+                                    Icon(Icons.Outlined.Close, contentDescription = appString(R.string.cd_clear))
                                 }
-                            },
-                            label = { Text("HH:mm") },
-                            singleLine = true,
-                            modifier = Modifier.width(120.dp),
-                        )
-                        Text(
-                            text = "%02d:%02d".format(sliderMin / 60, sliderMin % 60),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    Slider(
-                        value = sliderMin.toFloat(),
-                        onValueChange = { sliderMinuteOverride = it.toInt().coerceIn(0, 1439) },
-                        valueRange = 0f..1439f,
+                            }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -718,6 +740,7 @@ private fun AlarmsTab(
     onEditAlarm: (AlarmItem) -> Unit,
     onToggleAlarm: (String) -> Unit,
     onRequestDelete: (AlarmItem) -> Unit,
+    onOpenSleepGuide: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val appResources = LocalAppResources.current
@@ -726,13 +749,9 @@ private fun AlarmsTab(
     var challengeAlarm by remember { mutableStateOf<AlarmItem?>(null) }
     var wakeHourText by remember { mutableStateOf(viewPrefsRepo.getString("wake_hour", "07")) }
     var wakeMinText by remember { mutableStateOf(viewPrefsRepo.getString("wake_min", "00")) }
-    var showCyclesDialog by remember { mutableStateOf(false) }
 
     val wakeHour = (wakeHourText.toIntOrNull() ?: 7).coerceIn(0, 23)
     val wakeMin = (wakeMinText.toIntOrNull() ?: 0).coerceIn(0, 59)
-    val sleepCycles = remember(wakeHour, wakeMin) {
-        ClockEngine.calculateSleepCycles(wakeHour, wakeMin)
-    }
 
     val filteredAlarms = remember(alarms, selectedGroupId) {
         if (selectedGroupId == null) alarms else alarms.filter { it.groupId == selectedGroupId }
@@ -772,45 +791,10 @@ private fun AlarmsTab(
                     label = "MM",
                     modifier = Modifier.weight(1f),
                 )
-                Button(onClick = { showCyclesDialog = true }) {
-                    Text("Cycles")
+                Button(onClick = { onOpenSleepGuide(wakeHour, wakeMin) }) {
+                    Text(appString(R.string.btn_sleep_cycles))
                 }
             }
-        }
-
-        if (showCyclesDialog) {
-            AlertDialog(
-                onDismissRequest = { showCyclesDialog = false },
-                title = { Text(appString(R.string.section_sleep_cycles)) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "Each sleep cycle lasts ~90 minutes. Aiming for full cycles (plus ~15 min to fall asleep) helps you wake up refreshed.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        sleepCycles.forEach { (cycles, h, m) ->
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    text = appString(R.string.sleep_cycle_row, cycles, "%02d:%02d".format(h, m)),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontFamily = FontFamily.Monospace,
-                                    modifier = Modifier.padding(10.dp),
-                                )
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showCyclesDialog = false }) {
-                        Text(appString(DesignR.string.krillion_btn_close))
-                    }
-                },
-            )
         }
 
         KrillionEditableFilterBar(
@@ -1689,4 +1673,248 @@ private fun CustomTimerDialog(
             }
         },
     )
+}
+
+/**
+ * Tela completa do Guia de Ciclos do Sono com horários calculados, recomendações por faixa
+ * etária baseadas em consenso científico e dicas práticas com referências de estudos.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SleepCycleGuideScreen(
+    wakeHour: Int,
+    wakeMinute: Int,
+    onBack: () -> Unit,
+) {
+    val appResources = LocalAppResources.current
+    val sleepCycles = remember(wakeHour, wakeMinute) {
+        ClockEngine.calculateSleepCycles(wakeHour, wakeMinute)
+    }
+    val wakeText = "%02d:%02d".format(wakeHour, wakeMinute)
+
+    val ageBrackets = listOf(
+        R.string.sleep_age_children_title to R.string.sleep_age_children_range,
+        R.string.sleep_age_teens_title to R.string.sleep_age_teens_range,
+        R.string.sleep_age_young_title to R.string.sleep_age_young_range,
+        R.string.sleep_age_adults_title to R.string.sleep_age_adults_range,
+        R.string.sleep_age_older_title to R.string.sleep_age_older_range,
+    )
+
+    val tips = listOf(
+        Triple(Icons.Outlined.Thermostat, R.string.sleep_tip_1_title, R.string.sleep_tip_1_body),
+        Triple(Icons.Outlined.WbSunny, R.string.sleep_tip_2_title, R.string.sleep_tip_2_body),
+        Triple(Icons.Outlined.Coffee, R.string.sleep_tip_3_title, R.string.sleep_tip_3_body),
+        Triple(Icons.Outlined.Schedule, R.string.sleep_tip_4_title, R.string.sleep_tip_4_body),
+        Triple(Icons.Outlined.EditNote, R.string.sleep_tip_5_title, R.string.sleep_tip_5_body),
+        Triple(Icons.Outlined.Bedtime, R.string.sleep_tip_6_title, R.string.sleep_tip_6_body),
+        Triple(Icons.Outlined.NoDrinks, R.string.sleep_tip_7_title, R.string.sleep_tip_7_body),
+    )
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = appString(R.string.cd_back))
+                    }
+                },
+                title = { Text(appString(R.string.section_sleep_cycles)) },
+            )
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Card principal com horários de deitar calculados
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            SunMoonAnimatedIcon(hour = wakeHour, size = 48.dp)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = appResources.getString(R.string.sleep_wake_target, wakeText),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = appString(R.string.sleep_intro_science),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+
+                        sleepCycles.forEach { (cycles, h, m) ->
+                            val isOptimal = cycles == 5 || cycles == 6
+                            val totalHoursText = if ((cycles * 90) % 60 == 0) {
+                                "${(cycles * 90) / 60}h"
+                            } else {
+                                "${(cycles * 90) / 60}h30"
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                border = BorderStroke(
+                                    width = if (isOptimal) 1.5.dp else 1.dp,
+                                    color = if (isOptimal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = appResources.getString(
+                                                R.string.sleep_cycle_row_detail,
+                                                cycles,
+                                                totalHoursText,
+                                                "%02d:%02d".format(h, m),
+                                            ),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        if (isOptimal) {
+                                            Text(
+                                                text = appString(R.string.sleep_cycle_optimal),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Outlined.Bedtime,
+                                        contentDescription = null,
+                                        tint = if (isOptimal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Sono recomendado por faixa etária (consenso científico)
+            item {
+                KrillionSectionHeader(title = appString(R.string.sleep_age_section_title))
+            }
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = appString(R.string.sleep_age_science_source),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        ageBrackets.forEach { (titleRes, rangeRes) ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = appString(titleRes),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        text = appString(rangeRes),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
+                        }
+                        Text(
+                            text = appString(R.string.sleep_meta_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            // Dicas baseadas em evidência para dormir melhor e mais rápido
+            item {
+                KrillionSectionHeader(title = appString(R.string.sleep_tips_section_title))
+            }
+            items(tips) { (icon, titleRes, bodyRes) ->
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp).padding(top = 2.dp),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = appString(titleRes),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = appString(bodyRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
