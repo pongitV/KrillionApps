@@ -62,6 +62,22 @@ class MessagesRepository(context: Context) {
         }
     }
 
+    /**
+     * Marca uma conversa como excluída localmente e remove estados de fixada/arquivada.
+     */
+    fun markThreadDeleted(threadId: Long, address: String) {
+        update { db ->
+            val nextDeletedIds = if (threadId > 0L) (db.deletedThreadIds + threadId).distinct() else db.deletedThreadIds
+            val nextDeletedAddrs = if (threadId <= 0L && address.isNotBlank()) (db.deletedAddresses + address).distinct() else db.deletedAddresses
+            db.copy(
+                deletedThreadIds = nextDeletedIds,
+                deletedAddresses = nextDeletedAddrs,
+                pinnedAddresses = db.pinnedAddresses - address,
+                archivedThreads = db.archivedThreads - threadId,
+            )
+        }
+    }
+
     fun addSpamRule(label: String, pattern: String, isRegex: Boolean) {
         val clean = pattern.trim()
         if (clean.isEmpty()) return

@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -52,13 +53,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -188,6 +189,29 @@ fun MessagesApp(
                 },
             )
         },
+        bottomBar = {
+            if (!showSettingsScreen) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    MessagesTab.entries.forEach { tab ->
+                        val selected = tab == selectedTab
+                        val label = appString(tab.labelRes)
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { onSelectTab(tab) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = label,
+                                )
+                            },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            }
+        },
         floatingActionButton = {
             if (!showSettingsScreen) {
                 FloatingActionButton(onClick = { onToggleComposeDialog(true) }) {
@@ -220,23 +244,11 @@ fun MessagesApp(
             )
             return@Scaffold
         }
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            PrimaryTabRow(selectedTabIndex = selectedTab.ordinal) {
-                MessagesTab.entries.forEach { tab ->
-                    val selected = tab == selectedTab
-                    Tab(
-                        selected = selected,
-                        onClick = { onSelectTab(tab) },
-                        text = { Text(stringResource(tab.labelRes)) },
-                        icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = null) },
-                    )
-                }
-            }
-
             when (selectedTab) {
                 MessagesTab.INBOX -> InboxTab(
                     database = database,
@@ -274,6 +286,17 @@ fun MessagesApp(
                     },
                     onTogglePin = repository::togglePinned,
                     onToggleArchive = repository::toggleArchived,
+                    onDeleteThread = { thread ->
+                        val removedFromSystem = SmsStoreBridge.deleteThread(context, thread.threadId, thread.address)
+                        repository.markThreadDeleted(thread.threadId, thread.address)
+                        if (openThreadAddress == thread.address) onOpenThread(null)
+                        onRefresh()
+                        Toast.makeText(
+                            context,
+                            if (removedFromSystem) R.string.thread_deleted_msg else R.string.thread_removed_local_msg,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    },
                     onArchiveExpiredOtps = { ids ->
                         repository.archiveThreads(ids)
                         Toast.makeText(
@@ -390,21 +413,28 @@ private fun InboxTab(
     onCopyOtp: (String) -> Unit,
     onTogglePin: (String) -> Unit,
     onToggleArchive: (Long) -> Unit,
+    onDeleteThread: (SmsThreadSummary) -> Unit,
     onArchiveExpiredOtps: (List<Long>) -> Unit,
 ) {
     val activeFilter = database.filters.firstOrNull { it.id == selectedFilterId }
-    val expiredOtpIds = remember(threads, database.archivedThreads, database.pinnedAddresses) {
+    val visibleThreads = remember(threads, database.deletedThreadIds, database.deletedAddresses) {
+        threads.filterNot { thread ->
+            (thread.threadId > 0L && thread.threadId in database.deletedThreadIds) ||
+                (thread.threadId <= 0L && thread.address in database.deletedAddresses)
+        }
+    }
+    val expiredOtpIds = remember(visibleThreads, database.archivedThreads, database.pinnedAddresses) {
         OtpAndSpamEngine.findExpiredOtpThreadIds(
-            threads = threads,
+            threads = visibleThreads,
             archivedThreadIds = database.archivedThreads.toSet(),
             pinnedAddresses = database.pinnedAddresses.toSet(),
             nowMillis = System.currentTimeMillis(),
             maxAgeHours = 24,
         )
     }
-    val filteredThreads = remember(threads, database, activeFilter, searchQuery) {
+    val filteredThreads = remember(visibleThreads, database, activeFilter, searchQuery) {
         val q = searchQuery.trim().lowercase()
-        threads.filter { thread ->
+        visibleThreads.filter { thread ->
             val isPinned = thread.address in database.pinnedAddresses
             val isArchived = thread.threadId in database.archivedThreads
             val isSpam = OtpAndSpamEngine.matchesSpam(thread.address, thread.lastBody, database.spamRules) != null
@@ -425,6 +455,7 @@ private fun InboxTab(
     }
 
     var showSearchDialog by remember { mutableStateOf(false) }
+    var confirmDeleteThread by remember { mutableStateOf<SmsThreadSummary?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -508,7 +539,11 @@ private fun InboxTab(
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { onOpenThread(thread.address) },
                         shape = RoundedCornerShape(16.dp),
-                        border = if (isPinned) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        border = BorderStroke(
+                            if (isPinned) 1.5.dp else 1.dp,
+                            if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                        ),
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(
@@ -566,14 +601,21 @@ private fun InboxTab(
                                     IconButton(onClick = { onTogglePin(thread.address) }) {
                                         Icon(
                                             Icons.Outlined.PushPin,
-                                            contentDescription = stringResource(if (isPinned) R.string.unpin_label else R.string.pin_label),
+                                            contentDescription = appString(if (isPinned) R.string.unpin_label else R.string.pin_label),
                                             tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    IconButton(onClick = { confirmDeleteThread = thread }) {
+                                        Icon(
+                                            Icons.Outlined.DeleteOutline,
+                                            contentDescription = appString(R.string.delete_thread_cd),
+                                            tint = MaterialTheme.colorScheme.error,
                                         )
                                     }
                                     IconButton(onClick = { onToggleArchive(thread.threadId) }) {
                                         Icon(
                                             Icons.Outlined.Archive,
-                                            contentDescription = stringResource(if (isArchived) R.string.unarchive_label else R.string.archive_label),
+                                            contentDescription = appString(if (isArchived) R.string.unarchive_label else R.string.archive_label),
                                             tint = if (isArchived) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
@@ -598,6 +640,42 @@ private fun InboxTab(
             onQueryChange = onSearchChange,
             placeholder = stringResource(R.string.search_hint),
             onDismiss = { showSearchDialog = false },
+        )
+    }
+
+    val targetDelete = confirmDeleteThread
+    if (targetDelete != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteThread = null },
+            title = { Text(appString(R.string.confirm_delete_thread_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.confirm_delete_thread_msg,
+                        targetDelete.displayName,
+                        targetDelete.messageCount,
+                    ),
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmDeleteThread = null
+                        onDeleteThread(targetDelete)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) {
+                    Text(appString(R.string.btn_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteThread = null }) {
+                    Text(stringResource(DesignR.string.krillion_btn_cancel))
+                }
+            },
         )
     }
 }
@@ -629,7 +707,7 @@ private fun ScheduledAndTemplatesTab(
     var newTemplate by remember { mutableStateOf("") }
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -646,7 +724,11 @@ private fun ScheduledAndTemplatesTab(
         } else {
             items(database.scheduledMessages, key = { it.id }) { item ->
                 val remainingMin = ((item.scheduledAtMillis - System.currentTimeMillis()) / 60_000L).toInt()
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(item.recipient, fontWeight = FontWeight.SemiBold)
@@ -723,13 +805,17 @@ private fun SpamBlockerTab(
     val detectedOtp = remember(testBody) { OtpAndSpamEngine.extractOtpCode(testBody) }
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { KrillionSectionHeader(title = stringResource(R.string.spam_section_title)) }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = ruleLabel,
@@ -773,7 +859,11 @@ private fun SpamBlockerTab(
             }
         } else {
             items(database.spamRules, key = { it.id }) { rule ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
                     Row(
                         modifier = Modifier.padding(12.dp).fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -802,7 +892,11 @@ private fun SpamBlockerTab(
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = testSender,

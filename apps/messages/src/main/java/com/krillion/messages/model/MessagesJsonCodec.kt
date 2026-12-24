@@ -15,7 +15,10 @@ object MessagesJsonCodec {
         sb.append(",\n  \"quickTemplates\": "); KrillionJson.appendStringList(sb, db.quickTemplates)
         sb.append(",\n  \"archivedThreads\": [")
         db.archivedThreads.forEachIndexed { idx, id -> if (idx > 0) sb.append(','); sb.append(id) }
-        sb.append("],\n  \"spamRules\": [\n")
+        sb.append("],\n  \"deletedThreadIds\": [")
+        db.deletedThreadIds.forEachIndexed { idx, id -> if (idx > 0) sb.append(','); sb.append(id) }
+        sb.append("],\n  \"deletedAddresses\": "); KrillionJson.appendStringList(sb, db.deletedAddresses)
+        sb.append(",\n  \"spamRules\": [\n")
         db.spamRules.forEachIndexed { idx, r ->
             if (idx > 0) sb.append(",\n")
             sb.append("    {\"id\": "); KrillionJson.appendQuoted(sb, r.id)
@@ -45,6 +48,8 @@ object MessagesJsonCodec {
             val templates = (root["quickTemplates"] as? List<*>)?.mapNotNull { it as? String }.orEmpty()
                 .ifEmpty { listOf("On my way.", "I'll call you back soon.", "OK, thanks!") }
             val archived = (root["archivedThreads"] as? List<*>)?.mapNotNull { (it as? Number)?.toLong() }.orEmpty()
+            val deletedThreadIds = (root["deletedThreadIds"] as? List<*>)?.mapNotNull { (it as? Number)?.toLong() }.orEmpty()
+            val deletedAddresses = (root["deletedAddresses"] as? List<*>)?.mapNotNull { it as? String }.orEmpty()
             val spamRules = (root["spamRules"] as? List<*>)?.mapNotNull { item ->
                 val o = item as? Map<*, *> ?: return@mapNotNull null
                 SpamRuleItem(
@@ -68,6 +73,8 @@ object MessagesJsonCodec {
                 filters = filters,
                 pinnedAddresses = pinned,
                 archivedThreads = archived,
+                deletedThreadIds = deletedThreadIds,
+                deletedAddresses = deletedAddresses,
                 spamRules = spamRules,
                 scheduledMessages = scheduled,
                 quickTemplates = templates,

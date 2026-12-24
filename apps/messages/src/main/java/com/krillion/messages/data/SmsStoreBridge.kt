@@ -135,4 +135,26 @@ object SmsStoreBridge {
             true
         }.getOrDefault(false)
     }
+
+    /**
+     * Tenta remover a conversa do provedor SMS do sistema (requer ser o app SMS padrão no Android).
+     */
+    fun deleteThread(context: Context, threadId: Long, address: String): Boolean = runCatching {
+        val rows = if (threadId > 0L) {
+            context.contentResolver.delete(
+                Telephony.Sms.CONTENT_URI,
+                "${Telephony.Sms.THREAD_ID} = ?",
+                arrayOf(threadId.toString()),
+            )
+        } else if (address.isNotBlank()) {
+            context.contentResolver.delete(
+                Telephony.Sms.CONTENT_URI,
+                "${Telephony.Sms.ADDRESS} = ?",
+                arrayOf(address),
+            )
+        } else {
+            0
+        }
+        rows > 0
+    }.getOrDefault(false)
 }

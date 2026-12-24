@@ -72,4 +72,9 @@
     <string name="otp_cleanup_banner_fmt">%1$d conversas OTP com mais de 24h</string>
     <string name="btn_archive_expired_otps">Arquivar</string>
     <string name="msg_otps_archived_fmt">%1$d conversas OTP arquivadas</string>
+    <string name="delete_thread_cd">Apagar conversa</string>
+    <string name="confirm_delete_thread_title">Apagar conversa?</string>
+    <string name="confirm_delete_thread_msg">Apagar a conversa com %1$s (%2$d mensagem(ns))?</string>
+    <string name="thread_deleted_msg">Conversa apagada</string>
+    <string name="thread_removed_local_msg">Conversa removida (defina como app de SMS padrão para apagar do sistema)</string>
 </resources>

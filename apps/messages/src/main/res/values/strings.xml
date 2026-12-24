@@ -72,4 +72,9 @@
     <string name="otp_cleanup_banner_fmt">%1$d OTP threads older than 24h</string>
     <string name="btn_archive_expired_otps">Archive</string>
     <string name="msg_otps_archived_fmt">Archived %1$d OTP threads</string>
+    <string name="delete_thread_cd">Delete conversation</string>
+    <string name="confirm_delete_thread_title">Delete conversation?</string>
+    <string name="confirm_delete_thread_msg">Delete conversation with %1$s (%2$d message(s))?</string>
+    <string name="thread_deleted_msg">Conversation deleted</string>
+    <string name="thread_removed_local_msg">Conversation removed (set as default SMS app to erase from system)</string>
 </resources>

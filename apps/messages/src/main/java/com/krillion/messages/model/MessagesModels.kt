@@ -42,6 +42,8 @@ data class MessagesDatabase(
     val filters: List<KrillionFilterItem> = defaultMessagesFilters(),
     val pinnedAddresses: List<String> = emptyList(),
     val archivedThreads: List<Long> = emptyList(),
+    val deletedThreadIds: List<Long> = emptyList(),
+    val deletedAddresses: List<String> = emptyList(),
     val spamRules: List<SpamRuleItem> = emptyList(),
     val scheduledMessages: List<ScheduledSmsItem> = emptyList(),
     val quickTemplates: List<String> = listOf("On my way.", "I'll call you back soon.", "OK, thanks!"),

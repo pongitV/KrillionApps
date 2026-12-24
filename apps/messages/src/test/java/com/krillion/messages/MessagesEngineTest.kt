@@ -61,6 +61,8 @@ class MessagesEngineTest {
         val db = MessagesDatabase(
             pinnedAddresses = listOf("+551199999"),
             archivedThreads = listOf(42L),
+            deletedThreadIds = listOf(99L),
+            deletedAddresses = listOf("+55117777"),
             spamRules = listOf(SpamRuleItem("r1", "Promo", "win", isRegex = false, enabled = true)),
             scheduledMessages = listOf(ScheduledSmsItem("s1", "+55118888", "Hello later", 999999L)),
             quickTemplates = listOf("On my way."),
@@ -69,6 +71,8 @@ class MessagesEngineTest {
         assertNotNull(decoded)
         assertEquals(listOf("+551199999"), decoded?.pinnedAddresses)
         assertEquals(listOf(42L), decoded?.archivedThreads)
+        assertEquals(listOf(99L), decoded?.deletedThreadIds)
+        assertEquals(listOf("+55117777"), decoded?.deletedAddresses)
         assertEquals("Promo", decoded?.spamRules?.firstOrNull()?.label)
         assertEquals("+55118888", decoded?.scheduledMessages?.firstOrNull()?.recipient)
     }
