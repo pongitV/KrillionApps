@@ -175,7 +175,7 @@
     <string name="search_regex_invalid">Invalid regex</string>
     <string name="search_matches_fmt">%1$d matches</string>
     <string name="cd_graph_view">Wikilink graph view</string>
-    <string name="graph_title">Knowledge Graph</string>
+    <string name="graph_title">Graph</string>
     <string name="graph_summary_fmt">%1$d notes • %2$d links</string>
     <string name="graph_empty">No notes available to graph.</string>
 </resources>

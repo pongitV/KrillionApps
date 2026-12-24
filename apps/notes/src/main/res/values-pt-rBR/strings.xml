@@ -175,7 +175,7 @@
     <string name="search_regex_invalid">Regex inválida</string>
     <string name="search_matches_fmt">%1$d ocorrências</string>
     <string name="cd_graph_view">Grafo de wikilinks</string>
-    <string name="graph_title">Grafo de Notas</string>
+    <string name="graph_title">Grafo</string>
     <string name="graph_summary_fmt">%1$d notas • %2$d links</string>
     <string name="graph_empty">Nenhuma nota disponível para o grafo.</string>
 </resources>

@@ -1,13 +1,22 @@
 package com.krillion.notes
 
+import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,9 +27,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -29,7 +39,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.components.KrillionGridSortConfig
 import com.krillion.core.designsystem.components.KrillionGridSortDialog
@@ -44,23 +60,24 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Lock
@@ -71,7 +88,6 @@ import androidx.compose.material.icons.outlined.RestorePage
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -82,6 +98,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -168,8 +185,8 @@ enum class NotesTab(
     ),
     FOLDERS(
         labelRes = R.string.tab_folders,
-        selectedIcon = Icons.Rounded.Folder,
-        unselectedIcon = Icons.Outlined.Folder,
+        selectedIcon = Icons.AutoMirrored.Rounded.MenuBook,
+        unselectedIcon = Icons.AutoMirrored.Outlined.MenuBook,
     ),
     GRAPH(
         labelRes = R.string.graph_title,
@@ -325,7 +342,6 @@ fun NotesApp(
     var unlockingNote by remember { mutableStateOf<NoteItem?>(null) }
     var showDefaultTemplateDialog by remember { mutableStateOf(false) }
     var useRegexSearch by remember { mutableStateOf(false) }
-    var showGraphDialog by remember { mutableStateOf(false) }
 
     fun showMessage(message: String) {
         scope.launch {
@@ -376,6 +392,10 @@ fun NotesApp(
                 }
             }
         }
+    }
+
+    BackHandler(enabled = fabExpanded) {
+        fabExpanded = false
     }
 
     BackHandler(enabled = showSettingsScreen) {
@@ -534,6 +554,10 @@ fun NotesApp(
                         onClick = { fabExpanded = !fabExpanded },
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
+                        elevation = FloatingActionButtonDefaults.elevation(
+                            defaultElevation = 8.dp,
+                            pressedElevation = 12.dp,
+                        ),
                     ) {
                         Icon(
                             imageVector = if (fabExpanded) Icons.Outlined.Close else Icons.Outlined.Add,
@@ -546,9 +570,13 @@ fun NotesApp(
                     onClick = { showCreateFolderDialog = true },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 8.dp,
+                        pressedElevation = 12.dp,
+                    ),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.CreateNewFolder,
+                        imageVector = Icons.Outlined.BookmarkAdd,
                         contentDescription = appString(R.string.filter_new_folder),
                     )
                 }
@@ -795,11 +823,33 @@ fun NotesApp(
                     }
                 }
                 }
-                KrillionFloatingSearchFab(
-                    hasActiveQuery = searchQuery.isNotBlank(),
-                    onClick = { onSearchActiveChange(true) },
+                AnimatedVisibility(
+                    visible = !fabExpanded,
+                    enter = fadeIn(tween(150)) + scaleIn(tween(150)),
+                    exit = fadeOut(tween(120)) + scaleOut(tween(120)),
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
-                )
+                ) {
+                    KrillionFloatingSearchFab(
+                        hasActiveQuery = searchQuery.isNotBlank(),
+                        onClick = { onSearchActiveChange(true) },
+                    )
+                }
+                AnimatedVisibility(
+                    visible = fabExpanded,
+                    enter = fadeIn(tween(150)),
+                    exit = fadeOut(tween(120)),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.52f))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) { fabExpanded = false },
+                    )
+                }
             }
         }
     }
@@ -826,94 +876,6 @@ fun NotesApp(
             onQueryChange = onSearchQueryChange,
             placeholder = appString(R.string.search_hint),
             onDismiss = { onSearchActiveChange(false) },
-        )
-    }
-
-    if (showGraphDialog) {
-        val graph = remember(database.notes) { NoteGraphEngine.buildGraph(database.notes) }
-        val edgeColor = MaterialTheme.colorScheme.outlineVariant
-        val nodeColor = MaterialTheme.colorScheme.primary
-        val hubColor = MaterialTheme.colorScheme.tertiary
-        AlertDialog(
-            onDismissRequest = { showGraphDialog = false },
-            title = { Text(appString(R.string.graph_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (graph.nodes.isEmpty()) {
-                        Text(appString(R.string.graph_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        Text(
-                            text = appResources.getString(R.string.graph_summary_fmt, graph.nodes.size, graph.edges.size),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Canvas(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(260.dp)
-                                .pointerInput(graph) {
-                                    detectTapGestures { tap ->
-                                        val hit = graph.nodes.minByOrNull { node ->
-                                            val nx = node.xNorm * size.width
-                                            val ny = node.yNorm * size.height
-                                            (tap.x - nx) * (tap.x - nx) + (tap.y - ny) * (tap.y - ny)
-                                        }
-                                        if (hit != null) {
-                                            val nx = hit.xNorm * size.width
-                                            val ny = hit.yNorm * size.height
-                                            val distSq = (tap.x - nx) * (tap.x - nx) + (tap.y - ny) * (tap.y - ny)
-                                            if (distSq <= 48f * 48f * 4f) {
-                                                database.notes.firstOrNull { it.id == hit.noteId }?.let { note ->
-                                                    showGraphDialog = false
-                                                    onOpenNote(note, EditorMode.TEXT)
-                                                }
-                                            }
-                                        }
-                                    }
-                                },
-                        ) {
-                            graph.edges.forEach { edge ->
-                                val a = graph.nodes[edge.fromIndex]
-                                val b = graph.nodes[edge.toIndex]
-                                drawLine(
-                                    color = edgeColor,
-                                    start = Offset(a.xNorm * size.width, a.yNorm * size.height),
-                                    end = Offset(b.xNorm * size.width, b.yNorm * size.height),
-                                    strokeWidth = 3f,
-                                )
-                            }
-                            graph.nodes.forEach { node ->
-                                val r = (10f + node.degree * 4f).coerceAtMost(24f)
-                                drawCircle(
-                                    color = if (node.degree > 0) hubColor else nodeColor,
-                                    radius = r,
-                                    center = Offset(node.xNorm * size.width, node.yNorm * size.height),
-                                )
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            graph.nodes.sortedByDescending { it.degree }.take(6).forEach { node ->
-                                Text(
-                                    text = "${node.label} (${node.degree})",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.clickable {
-                                        database.notes.firstOrNull { it.id == node.noteId }?.let { note ->
-                                            showGraphDialog = false
-                                            onOpenNote(note, EditorMode.TEXT)
-                                        }
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showGraphDialog = false }) {
-                    Text(appString(R.string.cd_close))
-                }
-            },
         )
     }
 
@@ -1166,7 +1128,7 @@ private fun FiltersTopBar(
                 InputChip(
                     selected = true,
                     onClick = onClearFolder,
-                    leadingIcon = { Icon(Icons.Outlined.Folder, null, modifier = Modifier.size(16.dp)) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, null, modifier = Modifier.size(16.dp)) },
                     label = { Text(activeFolder.name) },
                     trailingIcon = { Icon(Icons.Outlined.Close, null, modifier = Modifier.size(16.dp)) },
                 )
@@ -1226,7 +1188,7 @@ private fun FoldersListScreen(
                 ) {
                     KrillionSectionHeader(title = appString(R.string.folders_my_folders))
                     TextButton(onClick = onCreateFolder) {
-                        Icon(Icons.Outlined.CreateNewFolder, null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.BookmarkAdd, null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(appString(R.string.filter_new_folder))
                     }
@@ -1236,7 +1198,7 @@ private fun FoldersListScreen(
             if (folders.isEmpty()) {
                 item(key = "folders_empty") {
                     KrillionEmptyState(
-                        icon = Icons.Outlined.Folder,
+                        icon = Icons.AutoMirrored.Outlined.MenuBook,
                         title = appString(R.string.folders_empty_title),
                         subtitle = appString(R.string.folders_empty_sub),
                         modifier = Modifier
@@ -1270,7 +1232,7 @@ private fun FoldersListScreen(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Folder,
+                                    imageVector = Icons.AutoMirrored.Outlined.MenuBook,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(22.dp),
@@ -1544,7 +1506,9 @@ private fun QuickCreateMiniFab(
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = RoundedCornerShape(8.dp),
-            shadowElevation = 2.dp,
+            shadowElevation = 8.dp,
+            tonalElevation = 4.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
         ) {
             Text(
                 text = label,
@@ -1556,6 +1520,10 @@ private fun QuickCreateMiniFab(
             onClick = onClick,
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            elevation = FloatingActionButtonDefaults.elevation(
+                defaultElevation = 8.dp,
+                pressedElevation = 12.dp,
+            ),
         ) {
             Icon(imageVector = icon, contentDescription = label)
         }
@@ -1946,9 +1914,9 @@ private fun NoteSortOrder.labelRes(): Int = when (this) {
 }
 
 /**
- * Aba dedicada de Knowledge Graph estilo Obsidian:
- * - Pinch zoom in/out e pan no canvas
- * - Nós arrastáveis mantendo todas as conexões atualizadas em tempo real
+ * Aba dedicada de Grafo estilo Obsidian:
+ * - Nós em coordenadas de mundo em pixels com espaçamento anti-colisão dinâmico
+ * - Pinch zoom in/out, pan no canvas, arraste de nós com ajuste em tempo real dos vizinhos
  * - Toque em um nó abre popup com título, trecho e botão para abrir a nota
  */
 @Composable
@@ -1958,20 +1926,65 @@ private fun ObsidianGraphTab(
     modifier: Modifier = Modifier,
 ) {
     val graph = remember(notes) { NoteGraphEngine.buildGraph(notes) }
-    val nodePositions = remember(graph) {
-        mutableStateMapOf<String, Offset>().apply {
-            graph.nodes.forEach { n -> put(n.noteId, Offset(n.xNorm, n.yNorm)) }
+    val radiiMap = remember(graph) {
+        graph.nodes.associate { node ->
+            node.noteId to (16f + node.degree * 4.5f).coerceAtMost(32f)
         }
     }
+    val edgePairs = remember(graph) {
+        graph.edges.map { e -> graph.nodes[e.fromIndex].noteId to graph.nodes[e.toIndex].noteId }
+    }
+
+    val nodePositions = remember(graph) { mutableStateMapOf<String, Offset>() }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var panOffset by remember { mutableStateOf(Offset.Zero) }
     var draggingNodeId by remember { mutableStateOf<String?>(null) }
     var previewNote by remember { mutableStateOf<NoteItem?>(null) }
 
+    fun initializeWorldPositions(size: IntSize) {
+        if (size.width <= 0 || size.height <= 0 || graph.nodes.isEmpty()) return
+        val count = graph.nodes.size
+        val minWorld = kotlin.math.sqrt(count.toFloat()) * 160f
+        val worldW = maxOf(size.width.toFloat(), minWorld)
+        val worldH = maxOf(size.height.toFloat(), minWorld)
+        val offsetX = (size.width.toFloat() - worldW) / 2f
+        val offsetY = (size.height.toFloat() - worldH) / 2f
+        val rawMap = LinkedHashMap<String, Pair<Float, Float>>(count)
+        graph.nodes.forEach { n ->
+            rawMap[n.noteId] = (offsetX + n.xNorm * worldW) to (offsetY + n.yNorm * worldH)
+        }
+        val resolved = NoteGraphEngine.resolvePixelCollisions(
+            positions = rawMap,
+            radii = radiiMap,
+            pinnedId = null,
+            edges = edgePairs,
+            minGapPx = 28f,
+            iterations = 32,
+        )
+        nodePositions.clear()
+        resolved.forEach { (id, pt) -> nodePositions[id] = Offset(pt.first, pt.second) }
+    }
+
+    LaunchedEffect(graph, canvasSize) {
+        if (canvasSize.width > 0 && canvasSize.height > 0 && graph.nodes.isNotEmpty()) {
+            initializeWorldPositions(canvasSize)
+        }
+    }
+
     val edgeColor = MaterialTheme.colorScheme.outlineVariant
     val nodeColor = MaterialTheme.colorScheme.primary
     val hubColor = MaterialTheme.colorScheme.tertiary
+    val ringColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.65f)
     val labelColor = MaterialTheme.colorScheme.onSurface
+    val labelPaint = remember(labelColor) {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = labelColor.toArgb()
+            textAlign = Paint.Align.CENTER
+            textSize = 28f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         if (graph.nodes.isEmpty()) {
@@ -1985,65 +1998,95 @@ private fun ObsidianGraphTab(
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(graph) {
-                        detectTransformGestures { _, pan, z, _ ->
-                            if (draggingNodeId == null) {
-                                zoom = (zoom * z).coerceIn(0.4f, 3.0f)
-                                panOffset += pan
-                            }
-                        }
-                    }
-                    .pointerInput(graph, zoom, panOffset) {
-                        detectDragGestures(
-                            onDragStart = { start ->
-                                val w = size.width.toFloat().coerceAtLeast(1f)
-                                val h = size.height.toFloat().coerceAtLeast(1f)
-                                val hit = graph.nodes.minByOrNull { n ->
-                                    val p = nodePositions[n.noteId] ?: Offset(n.xNorm, n.yNorm)
-                                    val sx = (p.x * w - w / 2f) * zoom + w / 2f + panOffset.x
-                                    val sy = (p.y * h - h / 2f) * zoom + h / 2f + panOffset.y
-                                    (start.x - sx) * (start.x - sx) + (start.y - sy) * (start.y - sy)
-                                }
-                                if (hit != null) {
-                                    val p = nodePositions[hit.noteId] ?: Offset(hit.xNorm, hit.yNorm)
-                                    val sx = (p.x * w - w / 2f) * zoom + w / 2f + panOffset.x
-                                    val sy = (p.y * h - h / 2f) * zoom + h / 2f + panOffset.y
-                                    val dSq = (start.x - sx) * (start.x - sx) + (start.y - sy) * (start.y - sy)
-                                    if (dSq <= 54f * 54f) draggingNodeId = hit.noteId
-                                }
-                            },
-                            onDragEnd = { draggingNodeId = null },
-                            onDragCancel = { draggingNodeId = null },
-                        ) { change, drag ->
-                            val activeId = draggingNodeId ?: return@detectDragGestures
-                            change.consume()
+                    .onSizeChanged { canvasSize = it }
+                    .pointerInput(graph, edgePairs, radiiMap) {
+                        awaitEachGesture {
+                            val firstDown = awaitFirstDown(requireUnconsumed = false)
+                            val startPos = firstDown.position
                             val w = size.width.toFloat().coerceAtLeast(1f)
                             val h = size.height.toFloat().coerceAtLeast(1f)
-                            val cur = nodePositions[activeId] ?: Offset(0.5f, 0.5f)
-                            nodePositions[activeId] = Offset(
-                                x = (cur.x + drag.x / (w * zoom)).coerceIn(0.05f, 0.95f),
-                                y = (cur.y + drag.y / (h * zoom)).coerceIn(0.05f, 0.95f),
-                            )
-                        }
-                    }
-                    .pointerInput(graph, zoom, panOffset) {
-                        detectTapGestures { tap ->
-                            val w = size.width.toFloat().coerceAtLeast(1f)
-                            val h = size.height.toFloat().coerceAtLeast(1f)
-                            val hit = graph.nodes.minByOrNull { n ->
-                                val p = nodePositions[n.noteId] ?: Offset(n.xNorm, n.yNorm)
-                                val sx = (p.x * w - w / 2f) * zoom + w / 2f + panOffset.x
-                                val sy = (p.y * h - h / 2f) * zoom + h / 2f + panOffset.y
-                                (tap.x - sx) * (tap.x - sx) + (tap.y - sy) * (tap.y - sy)
+
+                            // Detecta se o primeiro toque atingiu algum nó
+                            val hitNode = graph.nodes.minByOrNull { n ->
+                                val wp = nodePositions[n.noteId] ?: Offset(w / 2f, h / 2f)
+                                val sx = (wp.x - w / 2f) * zoom + w / 2f + panOffset.x
+                                val sy = (wp.y - h / 2f) * zoom + h / 2f + panOffset.y
+                                (startPos.x - sx) * (startPos.x - sx) + (startPos.y - sy) * (startPos.y - sy)
                             }
-                            if (hit != null) {
-                                val p = nodePositions[hit.noteId] ?: Offset(hit.xNorm, hit.yNorm)
-                                val sx = (p.x * w - w / 2f) * zoom + w / 2f + panOffset.x
-                                val sy = (p.y * h - h / 2f) * zoom + h / 2f + panOffset.y
-                                val dSq = (tap.x - sx) * (tap.x - sx) + (tap.y - sy) * (tap.y - sy)
-                                if (dSq <= 54f * 54f) {
-                                    previewNote = notes.firstOrNull { it.id == hit.noteId }
+                            val pickedNodeId = if (hitNode != null) {
+                                val wp = nodePositions[hitNode.noteId] ?: Offset(w / 2f, h / 2f)
+                                val sx = (wp.x - w / 2f) * zoom + w / 2f + panOffset.x
+                                val sy = (wp.y - h / 2f) * zoom + h / 2f + panOffset.y
+                                val rPx = (radiiMap[hitNode.noteId] ?: 18f) * zoom.coerceIn(0.6f, 1.5f)
+                                val hitRadius = (rPx + 24f).coerceAtLeast(48f)
+                                val dSq = (startPos.x - sx) * (startPos.x - sx) + (startPos.y - sy) * (startPos.y - sy)
+                                if (dSq <= hitRadius * hitRadius) hitNode.noteId else null
+                            } else {
+                                null
+                            }
+
+                            var maxPointers = 1
+                            var totalDrag = 0f
+                            var lastSinglePos = startPos
+                            if (pickedNodeId != null) draggingNodeId = pickedNodeId
+
+                            try {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val pressed = event.changes.filter { it.pressed }
+                                    if (pressed.size > maxPointers) maxPointers = pressed.size
+
+                                    if (pressed.size >= 2) {
+                                        draggingNodeId = null
+                                        val deltaZoom = event.calculateZoom()
+                                        val deltaPan = event.calculatePan()
+                                        zoom = (zoom * deltaZoom).coerceIn(0.35f, 3.0f)
+                                        panOffset += deltaPan
+                                        totalDrag += deltaPan.getDistance()
+                                        event.changes.forEach { it.consume() }
+                                    } else if (pressed.size == 1) {
+                                        val ch = pressed.first()
+                                        val delta = ch.position - lastSinglePos
+                                        lastSinglePos = ch.position
+                                        totalDrag += delta.getDistance()
+
+                                        if (delta.getDistance() > 0f) {
+                                            if (maxPointers == 1 && pickedNodeId != null) {
+                                                val cur = nodePositions[pickedNodeId] ?: Offset(w / 2f, h / 2f)
+                                                val moved = Offset(
+                                                    x = cur.x + delta.x / zoom,
+                                                    y = cur.y + delta.y / zoom,
+                                                )
+                                                val raw = LinkedHashMap<String, Pair<Float, Float>>(nodePositions.size)
+                                                nodePositions.forEach { (id, pt) ->
+                                                    raw[id] = if (id == pickedNodeId) (moved.x to moved.y) else (pt.x to pt.y)
+                                                }
+                                                val adjusted = NoteGraphEngine.resolvePixelCollisions(
+                                                    positions = raw,
+                                                    radii = radiiMap,
+                                                    pinnedId = pickedNodeId,
+                                                    edges = edgePairs,
+                                                    minGapPx = 28f,
+                                                    iterations = 8,
+                                                )
+                                                adjusted.forEach { (id, pt) -> nodePositions[id] = Offset(pt.first, pt.second) }
+                                                ch.consume()
+                                            } else if (maxPointers == 1) {
+                                                panOffset += delta
+                                                ch.consume()
+                                            }
+                                        }
+                                    }
+
+                                    if (pressed.isEmpty()) {
+                                        if (maxPointers == 1 && totalDrag < 18f && pickedNodeId != null) {
+                                            previewNote = notes.firstOrNull { it.id == pickedNodeId }
+                                        }
+                                        break
+                                    }
                                 }
+                            } finally {
+                                draggingNodeId = null
                             }
                         }
                     },
@@ -2051,24 +2094,51 @@ private fun ObsidianGraphTab(
                 val w = size.width
                 val h = size.height
                 fun toScreen(n: com.krillion.notes.model.GraphNode): Offset {
-                    val p = nodePositions[n.noteId] ?: Offset(n.xNorm, n.yNorm)
+                    val wp = nodePositions[n.noteId] ?: Offset(n.xNorm * w, n.yNorm * h)
                     return Offset(
-                        x = (p.x * w - w / 2f) * zoom + w / 2f + panOffset.x,
-                        y = (p.y * h - h / 2f) * zoom + h / 2f + panOffset.y,
+                        x = (wp.x - w / 2f) * zoom + w / 2f + panOffset.x,
+                        y = (wp.y - h / 2f) * zoom + h / 2f + panOffset.y,
                     )
                 }
+
                 graph.edges.forEach { edge ->
                     val a = toScreen(graph.nodes[edge.fromIndex])
                     val b = toScreen(graph.nodes[edge.toIndex])
                     drawLine(color = edgeColor, start = a, end = b, strokeWidth = 2.5f)
                 }
+
+                labelPaint.textSize = (24f * zoom.coerceIn(0.65f, 1.35f)).coerceIn(16f, 32f)
                 graph.nodes.forEach { node ->
                     val center = toScreen(node)
-                    val r = ((12f + node.degree * 4f).coerceAtMost(28f)) * zoom.coerceIn(0.6f, 1.5f)
+                    val baseR = radiiMap[node.noteId] ?: 18f
+                    val r = baseR * zoom.coerceIn(0.6f, 1.5f)
+                    val isDragged = draggingNodeId == node.noteId
+                    val fill = if (node.degree > 0) hubColor else nodeColor
+
+                    if (isDragged) {
+                        drawCircle(
+                            color = fill.copy(alpha = 0.28f),
+                            radius = r + 10f,
+                            center = center,
+                        )
+                    }
                     drawCircle(
-                        color = if (node.degree > 0) hubColor else nodeColor,
+                        color = fill,
                         radius = r,
                         center = center,
+                    )
+                    drawCircle(
+                        color = ringColor,
+                        radius = r,
+                        center = center,
+                        style = Stroke(width = if (isDragged) 3.5f else 1.5f),
+                    )
+                    val shortTitle = if (node.label.length > 16) node.label.take(15) + "…" else node.label
+                    drawContext.canvas.nativeCanvas.drawText(
+                        shortTitle,
+                        center.x,
+                        center.y + r + labelPaint.textSize + 4f,
+                        labelPaint,
                     )
                 }
             }
@@ -2090,7 +2160,7 @@ private fun ObsidianGraphTab(
                 onClick = {
                     zoom = 1f
                     panOffset = Offset.Zero
-                    graph.nodes.forEach { n -> nodePositions[n.noteId] = Offset(n.xNorm, n.yNorm) }
+                    initializeWorldPositions(canvasSize)
                 },
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
             ) {
