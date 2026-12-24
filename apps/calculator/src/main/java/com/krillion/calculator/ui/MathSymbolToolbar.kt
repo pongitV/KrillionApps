@@ -1,5 +1,7 @@
 package com.krillion.calculator.ui
 
+import androidx.compose.ui.graphics.TransformOrigin
+import com.krillion.core.designsystem.components.KrillionOriginMenu
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,9 +95,10 @@ fun ScientificDropdownBar(
                 onClick = { showTrigMenu = true },
                 modifier = Modifier.fillMaxWidth(),
             )
-            DropdownMenu(
+            KrillionOriginMenu(
                 expanded = showTrigMenu,
                 onDismissRequest = { showTrigMenu = false },
+                transformOrigin = TransformOrigin(0.5f, 0f),
             ) {
                 TRIG_ITEMS.forEach { (token, display) ->
                     DropdownMenuItem(
@@ -115,9 +118,10 @@ fun ScientificDropdownBar(
                 onClick = { showFuncMenu = true },
                 modifier = Modifier.fillMaxWidth(),
             )
-            DropdownMenu(
+            KrillionOriginMenu(
                 expanded = showFuncMenu,
                 onDismissRequest = { showFuncMenu = false },
+                transformOrigin = TransformOrigin(0.5f, 0f),
             ) {
                 funcItems.forEach { (token, display) ->
                     DropdownMenuItem(

@@ -155,6 +155,10 @@ import com.krillion.camera.model.CameraSettingsState
 import com.krillion.camera.model.CameraWbMode
 import com.krillion.camera.model.VideoProfilePreset
 import com.krillion.core.designsystem.app.KrillionAppState
+import androidx.compose.ui.graphics.TransformOrigin
+import com.krillion.core.designsystem.components.krillionMagneticPress
+import com.krillion.core.designsystem.components.KrillionOriginMenu
+import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.components.KrillionDefaultAppConfig
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
@@ -429,7 +433,7 @@ fun CameraApp(
                         icon = Icons.Outlined.Straighten,
                         onClick = { onUpdateSettings { it.copy(showLevel = !it.showLevel) } },
                         trailingContent = {
-                            Switch(
+                            KrillionSwitch(
                                 checked = s.showLevel,
                                 onCheckedChange = { v -> onUpdateSettings { it.copy(showLevel = v) } },
                             )
@@ -440,7 +444,7 @@ fun CameraApp(
                         icon = Icons.Outlined.PrivacyTip,
                         onClick = { onUpdateSettings { it.copy(stripExif = !it.stripExif) } },
                         trailingContent = {
-                            Switch(
+                            KrillionSwitch(
                                 checked = s.stripExif,
                                 onCheckedChange = { v -> onUpdateSettings { it.copy(stripExif = v) } },
                             )
@@ -458,7 +462,7 @@ fun CameraApp(
                             }
                         },
                         trailingContent = {
-                            Switch(
+                            KrillionSwitch(
                                 checked = s.recordAudioInVideo,
                                 onCheckedChange = { wantMic ->
                                     if (wantMic && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -642,9 +646,10 @@ fun CameraApp(
                                 )
                             }
                         }
-                        DropdownMenu(
+                        KrillionOriginMenu(
                             expanded = showGridMenu,
                             onDismissRequest = { showGridMenu = false },
+                            transformOrigin = TransformOrigin(0.5f, 0f),
                         ) {
                             CameraGridMode.entries.forEach { gm ->
                                 val selected = s.gridMode == gm
@@ -698,9 +703,10 @@ fun CameraApp(
                                     }
                                 }
                             }
-                            DropdownMenu(
+                            KrillionOriginMenu(
                                 expanded = showTimerMenu,
                                 onDismissRequest = { showTimerMenu = false },
+                                transformOrigin = TransformOrigin(0.5f, 0f),
                             ) {
                                 listOf(0, 3, 5, 10).forEach { sec ->
                                     val label = if (sec == 0) appString(R.string.timer_off) else "${sec}s"
@@ -773,9 +779,10 @@ fun CameraApp(
                                     )
                                 }
                             }
-                            DropdownMenu(
+                            KrillionOriginMenu(
                                 expanded = showQualityMenu,
                                 onDismissRequest = { showQualityMenu = false },
+                                transformOrigin = TransformOrigin(0.5f, 0f),
                             ) {
                                 VideoProfilePreset.entries.forEach { vp ->
                                     DropdownMenuItem(
@@ -1176,7 +1183,7 @@ fun CameraApp(
                                             color = Color.White.copy(alpha = 0.9f),
                                             style = MaterialTheme.typography.bodySmall,
                                         )
-                                        Switch(
+                                        KrillionSwitch(
                                             checked = s.showLevel,
                                             onCheckedChange = { v -> onUpdateSettings { it.copy(showLevel = v) } },
                                         )
@@ -1322,9 +1329,10 @@ fun CameraApp(
                                             )
                                         }
                                     }
-                                    DropdownMenu(
+                                    KrillionOriginMenu(
                                         expanded = showPhotoModeMenu,
                                         onDismissRequest = { showPhotoModeMenu = false },
+                                        transformOrigin = TransformOrigin(0.5f, 1f),
                                     ) {
                                         CameraPhotoMode.entries.forEach { pm ->
                                             val selected = s.photoMode == pm
@@ -1515,6 +1523,7 @@ fun CameraApp(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .size(76.dp)
+                                    .krillionMagneticPress(maxPullDp = 4.dp)
                                     .border(3.dp, outerBorderColor, CircleShape)
                                     .clip(CircleShape)
                                     .clickable {

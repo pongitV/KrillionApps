@@ -97,6 +97,15 @@ import androidx.compose.ui.unit.dp
 import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionSwitch
+import androidx.compose.ui.graphics.TransformOrigin
+import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
+import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
+import com.krillion.core.designsystem.components.krillionMagneticPress
+import com.krillion.core.designsystem.components.KrillionOriginMenu
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActionInputBar
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionBackupSection
@@ -311,30 +320,24 @@ fun MessagesApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {
-                    MessagesTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = label,
-                                )
-                            },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = MessagesTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(MessagesTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         floatingActionButton = {
             if (!showSettingsScreen) {
-                FloatingActionButton(onClick = { onToggleComposeDialog(true) }) {
+                FloatingActionButton(
+                    onClick = { onToggleComposeDialog(true) },
+                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
+                ) {
                     Icon(Icons.Outlined.Edit, contentDescription = appString(R.string.btn_compose))
                 }
             }
@@ -645,13 +648,15 @@ private fun InboxTab(
                                                 leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp)) },
                                             )
                                         }
-                                        IconButton(onClick = { onTogglePin(thread.address) }) {
-                                            Icon(
-                                                Icons.Outlined.PushPin,
-                                                contentDescription = appString(if (isPinned) R.string.unpin_label else R.string.pin_label),
-                                                tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
+                                        KrillionLiquidToggleIcon(
+                                            checked = isPinned,
+                                            onCheckedChange = { onTogglePin(thread.address) },
+                                            checkedIcon = Icons.Outlined.PushPin,
+                                            uncheckedIcon = Icons.Outlined.PushPin,
+                                            contentDescription = appString(if (isPinned) R.string.unpin_label else R.string.pin_label),
+                                            checkedTint = MaterialTheme.colorScheme.primary,
+                                            uncheckedTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
                                         IconButton(onClick = { confirmDeleteThread = thread }) {
                                             Icon(
                                                 Icons.Outlined.DeleteOutline,
@@ -674,19 +679,13 @@ private fun InboxTab(
                 }
             }
         }
-        KrillionFloatingSearchFab(
-            hasActiveQuery = searchQuery.isNotBlank(),
-            onClick = { showSearchDialog = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
-        )
-    }
-
-    if (showSearchDialog) {
-        KrillionSearchDialog(
+        KrillionExpandableSearchFab(
+            expanded = showSearchDialog,
             query = searchQuery,
-            onQueryChange = onSearchChange,
             placeholder = stringResource(R.string.search_hint),
-            onDismiss = { showSearchDialog = false },
+            onExpandedChange = { showSearchDialog = it },
+            onQueryChange = onSearchChange,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
         )
     }
 
@@ -705,18 +704,14 @@ private fun InboxTab(
                 )
             },
             confirmButton = {
-                Button(
-                    onClick = {
+                KrillionHoldToConfirmButton(
+                    label = appString(R.string.btn_delete),
+                    onConfirmed = {
                         confirmDeleteThread = null
                         onDeleteThread(targetDelete)
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-                ) {
-                    Text(appString(R.string.btn_delete))
-                }
+                    icon = Icons.Outlined.DeleteOutline,
+                )
             },
             dismissButton = {
                 TextButton(onClick = { confirmDeleteThread = null }) {
@@ -911,7 +906,7 @@ private fun SpamBlockerTab(
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.spam_regex_switch))
-                        Switch(checked = isRegex, onCheckedChange = { isRegex = it })
+                        KrillionSwitch(checked = isRegex, onCheckedChange = { isRegex = it })
                     }
                     Button(
                         onClick = {
@@ -955,7 +950,7 @@ private fun SpamBlockerTab(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Switch(checked = rule.enabled, onCheckedChange = { onToggleRule(rule.id) })
+                        KrillionSwitch(checked = rule.enabled, onCheckedChange = { onToggleRule(rule.id) })
                         IconButton(onClick = { onDeleteRule(rule.id) }) {
                             Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.btn_delete))
                         }
@@ -1040,9 +1035,10 @@ private fun QuickRepliesMenuButton(
                 )
             }
         }
-        DropdownMenu(
+        KrillionOriginMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            transformOrigin = TransformOrigin(0.1f, 0f),
         ) {
             if (templates.isEmpty()) {
                 DropdownMenuItem(
@@ -1319,7 +1315,7 @@ private fun ComposeSmsScreen(
                             Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(20.dp))
                             Text(appString(R.string.schedule_toggle), style = MaterialTheme.typography.bodyLarge)
                         }
-                        Switch(checked = scheduleEnabled, onCheckedChange = { scheduleEnabled = it })
+                        KrillionSwitch(checked = scheduleEnabled, onCheckedChange = { scheduleEnabled = it })
                     }
                     if (scheduleEnabled) {
                         OutlinedTextField(
@@ -1487,13 +1483,15 @@ private fun ThreadDetailScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onTogglePin) {
-                        Icon(
-                            Icons.Outlined.PushPin,
-                            contentDescription = appString(if (isPinned) R.string.unpin_label else R.string.pin_label),
-                            tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    KrillionLiquidToggleIcon(
+                        checked = isPinned,
+                        onCheckedChange = { onTogglePin() },
+                        checkedIcon = Icons.Outlined.PushPin,
+                        uncheckedIcon = Icons.Outlined.PushPin,
+                        contentDescription = appString(if (isPinned) R.string.unpin_label else R.string.pin_label),
+                        checkedTint = MaterialTheme.colorScheme.primary,
+                        uncheckedTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     if (canDelete) {
                         IconButton(onClick = { confirmDelete = true }) {
                             Icon(

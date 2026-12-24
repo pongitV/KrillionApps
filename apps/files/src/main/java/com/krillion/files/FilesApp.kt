@@ -127,6 +127,12 @@ import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import androidx.compose.ui.graphics.TransformOrigin
+import com.krillion.core.designsystem.components.krillionMagneticPress
+import com.krillion.core.designsystem.components.KrillionOriginMenu
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionDefaultAppConfig
@@ -420,23 +426,16 @@ fun FilesApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    FilesTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = label,
-                                )
-                            },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = FilesTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(FilesTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         floatingActionButton = {
@@ -445,6 +444,7 @@ fun FilesApp(
                     onClick = { showCreateFolderDialog = true },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
                 ) {
                     Icon(Icons.Outlined.CreateNewFolder, contentDescription = appString(R.string.cd_new_folder))
                 }
@@ -1214,7 +1214,11 @@ private fun BrowseTab(
                                 IconButton(onClick = { menuExpanded = true }) {
                                     Icon(Icons.Outlined.MoreVert, contentDescription = appString(DesignR.string.krillion_filter_manage))
                                 }
-                                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                                KrillionOriginMenu(
+                                    expanded = menuExpanded,
+                                    onDismissRequest = { menuExpanded = false },
+                                    transformOrigin = TransformOrigin(0.92f, 0f),
+                                ) {
                                     if (!entry.isDirectory) {
                                         DropdownMenuItem(
                                             text = { Text(appString(R.string.menu_sha256)) },
@@ -1292,19 +1296,13 @@ private fun BrowseTab(
             }
         }
         }
-        KrillionFloatingSearchFab(
-            hasActiveQuery = searchQuery.isNotBlank(),
-            onClick = { showSearchDialog = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
-        )
-    }
-
-    if (showSearchDialog) {
-        KrillionSearchDialog(
+        KrillionExpandableSearchFab(
+            expanded = showSearchDialog,
             query = searchQuery,
-            onQueryChange = onSearchQueryChange,
             placeholder = appString(R.string.hint_search_files),
-            onDismiss = { showSearchDialog = false },
+            onExpandedChange = { showSearchDialog = it },
+            onQueryChange = onSearchQueryChange,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
         )
     }
 

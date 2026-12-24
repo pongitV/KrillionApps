@@ -2,6 +2,9 @@ package com.krillion.notes.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.TransformOrigin
+import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
+import com.krillion.core.designsystem.components.KrillionOriginMenu
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -376,19 +379,17 @@ fun NoteEditorScreen(
                                 )
                             }
                         }
-                        IconButton(onClick = { updateDraft { it.copy(isPinned = !it.isPinned) } }) {
-                            Icon(
-                                imageVector = if (draft.isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
-                                contentDescription = appString(
-                                    if (draft.isPinned) R.string.cd_unpin else R.string.cd_pin,
-                                ),
-                                tint = if (draft.isPinned) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
-                            )
-                        }
+                        KrillionLiquidToggleIcon(
+                            checked = draft.isPinned,
+                            onCheckedChange = { next -> updateDraft { it.copy(isPinned = next) } },
+                            checkedIcon = Icons.Rounded.PushPin,
+                            uncheckedIcon = Icons.Outlined.PushPin,
+                            contentDescription = appString(
+                                if (draft.isPinned) R.string.cd_unpin else R.string.cd_pin,
+                            ),
+                            checkedTint = MaterialTheme.colorScheme.primary,
+                            uncheckedTint = MaterialTheme.colorScheme.onSurface,
+                        )
                         Box {
                             IconButton(onClick = { showMoreMenu = true }) {
                                 Icon(
@@ -396,9 +397,10 @@ fun NoteEditorScreen(
                                     contentDescription = appString(R.string.cd_more),
                                 )
                             }
-                            DropdownMenu(
+                            KrillionOriginMenu(
                                 expanded = showMoreMenu,
                                 onDismissRequest = { showMoreMenu = false },
+                                transformOrigin = TransformOrigin(0.92f, 0f),
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(appString(R.string.menu_templates)) },

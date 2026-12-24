@@ -110,6 +110,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.krillion.core.designsystem.R as DesignR
+import com.krillion.core.designsystem.components.KrillionProgressButton
+import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
@@ -1333,7 +1335,7 @@ private fun AudioInspectorPanel(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(appString(R.string.editor_mute_all), style = MaterialTheme.typography.bodyMedium)
-        Switch(
+        KrillionSwitch(
             checked = project.muteAllAudio,
             onCheckedChange = { onChange(project.copy(muteAllAudio = it)) },
         )
@@ -1562,7 +1564,7 @@ private fun ExportVideoDialog(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(appString(R.string.editor_mute_all))
-                            Switch(checked = project.muteAllAudio, onCheckedChange = onToggleMute)
+                            KrillionSwitch(checked = project.muteAllAudio, onCheckedChange = onToggleMute)
                         }
                         errorMessage?.let { err ->
                             Text(appString(R.string.editor_export_failed, err), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -1572,20 +1574,21 @@ private fun ExportVideoDialog(
             }
         },
         confirmButton = {
-            when {
-                isExporting -> {
-                    TextButton(onClick = onCancelExport) { Text(appString(DesignR.string.krillion_btn_cancel)) }
-                }
-                exportedUri != null -> {
-                    Button(onClick = { onOpenExported(exportedUri) }) { Text(appString(R.string.editor_export_open)) }
-                }
-                else -> {
-                    Button(onClick = onStartExport) { Text(appString(R.string.editor_export_start)) }
-                }
+            if (exportedUri != null) {
+                Button(onClick = { onOpenExported(exportedUri) }) { Text(appString(R.string.editor_export_open)) }
+            } else {
+                KrillionProgressButton(
+                    text = appString(R.string.editor_export_start),
+                    loading = isExporting,
+                    progress = progress,
+                    onClick = onStartExport,
+                )
             }
         },
         dismissButton = {
-            if (!isExporting) {
+            if (isExporting) {
+                TextButton(onClick = onCancelExport) { Text(appString(DesignR.string.krillion_btn_cancel)) }
+            } else {
                 TextButton(onClick = onDismiss) { Text(appString(DesignR.string.krillion_btn_close)) }
             }
         },

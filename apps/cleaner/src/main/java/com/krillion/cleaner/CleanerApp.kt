@@ -83,6 +83,10 @@ import com.krillion.core.common.KrillionFilterMutations
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionBadge
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
@@ -244,39 +248,31 @@ fun CleanerApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    NavigationBarItem(
-                        selected = selectedTab == CleanerTab.OVERVIEW,
-                        onClick = { selectedTab = CleanerTab.OVERVIEW; viewPrefsRepo.saveTab(selectedTab.name) },
-                        icon = { Icon(if (selectedTab == CleanerTab.OVERVIEW) Icons.Rounded.CleaningServices else Icons.Outlined.CleaningServices, contentDescription = null) },
-                        label = { Text(appString(R.string.tab_overview)) },
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == CleanerTab.JUNK,
-                        onClick = { selectedTab = CleanerTab.JUNK; viewPrefsRepo.saveTab(selectedTab.name) },
-                        icon = { Icon(if (selectedTab == CleanerTab.JUNK) Icons.Rounded.DeleteOutline else Icons.Outlined.DeleteOutline, contentDescription = null) },
-                        label = { Text(appString(R.string.tab_junk)) },
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == CleanerTab.DUPLICATES,
-                        onClick = { selectedTab = CleanerTab.DUPLICATES; viewPrefsRepo.saveTab(selectedTab.name) },
-                        icon = { Icon(if (selectedTab == CleanerTab.DUPLICATES) Icons.Rounded.FileCopy else Icons.Outlined.FileCopy, contentDescription = null) },
-                        label = { Text(appString(R.string.tab_duplicates)) },
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == CleanerTab.STORAGE,
-                        onClick = { selectedTab = CleanerTab.STORAGE; viewPrefsRepo.saveTab(selectedTab.name) },
-                        icon = { Icon(if (selectedTab == CleanerTab.STORAGE) Icons.Rounded.PieChart else Icons.Outlined.PieChart, contentDescription = null) },
-                        label = { Text(appString(R.string.tab_storage)) },
-                    )
-                }
+                val navTabs = listOf(
+                    CleanerTab.OVERVIEW to KrillionNavItem(appString(R.string.tab_overview), Icons.Outlined.CleaningServices, Icons.Rounded.CleaningServices),
+                    CleanerTab.JUNK to KrillionNavItem(appString(R.string.tab_junk), Icons.Outlined.DeleteOutline, Icons.Rounded.DeleteOutline),
+                    CleanerTab.DUPLICATES to KrillionNavItem(appString(R.string.tab_duplicates), Icons.Outlined.FileCopy, Icons.Rounded.FileCopy),
+                    CleanerTab.STORAGE to KrillionNavItem(appString(R.string.tab_storage), Icons.Outlined.PieChart, Icons.Rounded.PieChart),
+                )
+                KrillionGlideNavigationBar(
+                    items = navTabs.map { it.second },
+                    selectedIndex = navTabs.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0),
+                    onSelect = { idx ->
+                        selectedTab = navTabs[idx].first
+                        viewPrefsRepo.saveTab(selectedTab.name)
+                    },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         floatingActionButton = {
             if (!showSettingsScreen && selectedTab != CleanerTab.OVERVIEW) {
-                KrillionFloatingSearchFab(
-                    hasActiveQuery = searchQuery.isNotBlank(),
-                    onClick = { showSearchDialog = true },
+                KrillionExpandableSearchFab(
+                    expanded = showSearchDialog,
+                    query = searchQuery,
+                    placeholder = appString(DesignR.string.krillion_search_title),
+                    onExpandedChange = { showSearchDialog = it },
+                    onQueryChange = { searchQuery = it },
                 )
             }
         },
@@ -737,24 +733,34 @@ fun CleanerApp(
         )
     }
 
-    if (showSearchDialog) {
-        KrillionSearchDialog(
-            query = searchQuery,
-            onQueryChange = { searchQuery = it },
-            placeholder = appString(DesignR.string.krillion_search_title),
-            onDismiss = { showSearchDialog = false },
-        )
-    }
-
     pendingConfirmDelete?.let { targets ->
         val total = (scanResult.allJunk.filter { it.path in targets }.sumOf { it.sizeBytes }) +
             (scanResult.duplicateGroups.flatMap { it.files }.filter { it.path in targets }.sumOf { it.sizeBytes }) +
             (scanResult.largestFiles.filter { it.path in targets }.sumOf { it.sizeBytes })
-        KrillionConfirmDialog(
-            title = appString(R.string.confirm_clean_title),
-            message = appResources.getString(R.string.confirm_clean_msg, targets.size, CleanerRulesEngine.formatBytes(total)),
-            onConfirm = { executeDelete(targets) },
-            onDismiss = { pendingConfirmDelete = null },
+        AlertDialog(
+            onDismissRequest = { pendingConfirmDelete = null },
+            title = { Text(appString(R.string.confirm_clean_title)) },
+            text = {
+                Text(
+                    appResources.getString(
+                        R.string.confirm_clean_msg,
+                        targets.size,
+                        CleanerRulesEngine.formatBytes(total),
+                    ),
+                )
+            },
+            confirmButton = {
+                KrillionHoldToConfirmButton(
+                    label = appString(R.string.swiper_delete),
+                    onConfirmed = { executeDelete(targets) },
+                    icon = Icons.Outlined.DeleteOutline,
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingConfirmDelete = null }) {
+                    Text(appString(DesignR.string.krillion_btn_cancel))
+                }
+            },
         )
     }
 

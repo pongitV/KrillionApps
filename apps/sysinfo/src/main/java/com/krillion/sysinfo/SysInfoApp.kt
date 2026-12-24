@@ -92,6 +92,9 @@ import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
@@ -242,23 +245,16 @@ fun SysInfoApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    SysInfoTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = label,
-                                )
-                            },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = SysInfoTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(SysInfoTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -1047,19 +1043,13 @@ private fun SensorsTab(
             }
         }
         }
-        KrillionFloatingSearchFab(
-            hasActiveQuery = query.isNotBlank(),
-            onClick = { showSearchDialog = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        )
-    }
-
-    if (showSearchDialog) {
-        KrillionSearchDialog(
+        KrillionExpandableSearchFab(
+            expanded = showSearchDialog,
             query = query,
-            onQueryChange = onQueryChange,
             placeholder = appResources.getString(R.string.hint_search_sensors, sensors.size),
-            onDismiss = { showSearchDialog = false },
+            onExpandedChange = { showSearchDialog = it },
+            onQueryChange = onQueryChange,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
     }
 }

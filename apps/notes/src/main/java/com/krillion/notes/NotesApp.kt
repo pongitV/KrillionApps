@@ -47,6 +47,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import com.krillion.core.common.KrillionViewPrefsRepository
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
+import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
+import com.krillion.core.designsystem.components.krillionMagneticPress
+import com.krillion.core.designsystem.components.krillionScrollVelocityTilt
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionGridSortConfig
 import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionSortOption
@@ -467,28 +474,19 @@ fun NotesApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {
-                    NotesTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                fabExpanded = false
-                                onSelectTab(tab)
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = label,
-                                )
-                            },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = NotesTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx ->
+                        fabExpanded = false
+                        onSelectTab(NotesTab.entries[idx])
+                    },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         floatingActionButton = {
@@ -558,6 +556,7 @@ fun NotesApp(
                             defaultElevation = 8.dp,
                             pressedElevation = 12.dp,
                         ),
+                        modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
                     ) {
                         Icon(
                             imageVector = if (fabExpanded) Icons.Outlined.Close else Icons.Outlined.Add,
@@ -574,6 +573,7 @@ fun NotesApp(
                         defaultElevation = 8.dp,
                         pressedElevation = 12.dp,
                     ),
+                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.BookmarkAdd,
@@ -745,11 +745,11 @@ fun NotesApp(
                             .padding(horizontal = 16.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        OutlinedButton(onClick = { confirmEmptyTrash = true }) {
-                            Icon(Icons.Outlined.DeleteSweep, null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(appString(R.string.btn_empty_trash))
-                        }
+                        KrillionHoldToConfirmButton(
+                            label = appString(R.string.btn_empty_trash),
+                            onConfirmed = onEmptyTrash,
+                            icon = Icons.Outlined.DeleteSweep,
+                        )
                     }
                 }
 
@@ -773,7 +773,9 @@ fun NotesApp(
                         contentPadding = KrillionTokens.ListPaddingWithDualFab,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalItemSpacing = 10.dp,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .krillionScrollVelocityTilt(maxDegrees = 2.4f),
                     ) {
                         items(filteredNotes, key = { it.id }) { note ->
                             NoteSummaryCard(
@@ -799,7 +801,9 @@ fun NotesApp(
                     LazyColumn(
                         contentPadding = KrillionTokens.ListPaddingWithDualFab,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .krillionScrollVelocityTilt(maxDegrees = 2.4f),
                     ) {
                         items(filteredNotes, key = { it.id }) { note ->
                             NoteSummaryCard(
@@ -829,9 +833,12 @@ fun NotesApp(
                     exit = fadeOut(tween(120)) + scaleOut(tween(120)),
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
                 ) {
-                    KrillionFloatingSearchFab(
-                        hasActiveQuery = searchQuery.isNotBlank(),
-                        onClick = { onSearchActiveChange(true) },
+                    KrillionExpandableSearchFab(
+                        expanded = searchActive,
+                        query = searchQuery,
+                        placeholder = appString(R.string.search_hint),
+                        onExpandedChange = onSearchActiveChange,
+                        onQueryChange = onSearchQueryChange,
                     )
                 }
                 AnimatedVisibility(
@@ -867,15 +874,6 @@ fun NotesApp(
                 runCatching { NoteSortOrder.valueOf(next.sortFieldId) }.getOrNull()?.let(onSortOrderChange)
             },
             onDismiss = { showGridSortDialog = false },
-        )
-    }
-
-    if (searchActive) {
-        KrillionSearchDialog(
-            query = searchQuery,
-            onQueryChange = onSearchQueryChange,
-            placeholder = appString(R.string.search_hint),
-            onDismiss = { onSearchActiveChange(false) },
         )
     }
 
@@ -1709,13 +1707,16 @@ private fun NoteSummaryCard(
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         if (!note.isPinned && !note.isLocked) {
-                            IconButton(onClick = onTogglePin, modifier = Modifier.size(44.dp)) {
-                                Icon(
-                                    Icons.Outlined.PushPin,
-                                    contentDescription = appString(R.string.cd_pin),
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
+                            KrillionLiquidToggleIcon(
+                                checked = note.isPinned,
+                                onCheckedChange = { onTogglePin() },
+                                checkedIcon = Icons.Rounded.PushPin,
+                                uncheckedIcon = Icons.Outlined.PushPin,
+                                contentDescription = appString(R.string.cd_pin),
+                                checkedTint = MaterialTheme.colorScheme.primary,
+                                uncheckedTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                iconSize = 18.dp,
+                            )
                         }
                         IconButton(onClick = onMoveToTrash, modifier = Modifier.size(44.dp)) {
                             Icon(

@@ -11,7 +11,7 @@ Offline storage cleaner inspired by SD Maid SE / Pro for removing leftovers, emp
 </div>
 
 - **Package:** `com.krillion.cleaner`
-- **Version:** `0.2.1`
+- **Version:** `0.2.2`
 - **Permissions:** `MANAGE_EXTERNAL_STORAGE` and `QUERY_ALL_PACKAGES` (zero network access, zero telemetry)
 - **Backup / Export:** Permanent deletion only after explicit user confirmation
 

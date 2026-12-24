@@ -8,6 +8,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.widget.Toast
+import com.krillion.core.designsystem.components.KrillionSkeletonBox
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -386,7 +387,12 @@ fun PhotoEditorScreen(
             contentAlignment = Alignment.Center,
         ) {
             if (isLoading || previewBitmap == null) {
-                CircularProgressIndicator()
+                KrillionSkeletonBox(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    shape = RoundedCornerShape(14.dp),
+                )
             } else {
                 val bmp = previewBitmap!!
                 val imgAspect = bmp.width.toFloat() / bmp.height.coerceAtLeast(1).toFloat()

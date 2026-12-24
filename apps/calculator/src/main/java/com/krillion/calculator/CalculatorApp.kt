@@ -84,6 +84,8 @@ import com.krillion.calculator.ui.labelRes
 import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTopAppBar
@@ -210,25 +212,16 @@ fun CalculatorApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {
-                    CalculatorTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = label,
-                                )
-                            },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = CalculatorTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(CalculatorTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },

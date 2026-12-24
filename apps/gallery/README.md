@@ -11,7 +11,7 @@ Galeria offline de fotos e vídeos com timeline unificada, capas de álbum em mo
 </div>
 
 - **Pacote:** `com.krillion.gallery`
-- **Versão:** `0.2.1`
+- **Versão:** `0.2.2`
 - **Permissões:** `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` e `READ_MEDIA_VISUAL_USER_SELECTED` (zero acesso à rede)
 - **Backup / Exportação:** Compartilhamento e gravação JPEG limpa sem metadados EXIF/GPS
 

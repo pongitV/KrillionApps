@@ -1,5 +1,7 @@
 package com.krillion.core.designsystem.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,8 +26,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 
 // Seletor dropdown generico e compacto para substituir tiras horizontais de filtros e opcoes
@@ -41,7 +46,13 @@ fun <T> KrillionDropdownSelector(
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val chevronRotationState = animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(180),
+        label = "dropdown_chevron_rot",
+    )
     val selectedText = itemLabel(selectedItem)
+    val menuOffsetY = with(LocalDensity.current) { 44.dp.roundToPx() }
     val triggerText = if (prefixLabel != null) "$prefixLabel: $selectedText" else selectedText
 
     Box(modifier = modifier) {
@@ -80,15 +91,19 @@ fun <T> KrillionDropdownSelector(
                     imageVector = Icons.Outlined.ArrowDropDown,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier
+                        .size(18.dp)
+                        .graphicsLayer { rotationZ = chevronRotationState.value },
                 )
             }
         }
 
-        DropdownMenu(
+        KrillionOriginMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.widthIn(min = 180.dp)
+            transformOrigin = TransformOrigin(0.12f, 0f),
+            offset = IntOffset(0, menuOffsetY),
+            modifier = Modifier.widthIn(min = 180.dp),
         ) {
             items.forEach { item ->
                 val isSelected = item == selectedItem

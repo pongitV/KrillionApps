@@ -11,7 +11,7 @@ Reprodutor de vídeo offline com motor **Media3 ExoPlayer**, Picture-in-Picture,
 </div>
 
 - **Pacote:** `com.krillion.video`
-- **Versão:** `0.2.1`
+- **Versão:** `0.2.2`
 - **Permissões:** `READ_MEDIA_VIDEO` (opcional com abertura via SAF; zero rede)
 - **Backup / Exportação:** Posições de retomada, favoritos e preferências locais em JSON; vídeos editados exportados via Media3 Transformer
 

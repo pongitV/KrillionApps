@@ -11,7 +11,7 @@ Inspetor offline de sistema com **amostragem contínua em tempo real**, gráfico
 </div>
 
 - **Pacote:** `com.krillion.sysinfo`
-- **Versão:** `0.2.1`
+- **Versão:** `0.2.2`
 - **Permissões:** Nenhuma permissão de rede ou sensível
 - **Backup / Exportação:** Relatório técnico completo em Markdown (`.md`) via SAF ou compartilhamento
 

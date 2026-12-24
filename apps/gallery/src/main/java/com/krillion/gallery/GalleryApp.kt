@@ -124,6 +124,10 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionDefaultAppConfig
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
@@ -311,18 +315,16 @@ fun GalleryApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    GalleryTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = label) },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = GalleryTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(GalleryTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -617,19 +619,13 @@ private fun TimelineScreen(
             }
         }
         }
-        KrillionFloatingSearchFab(
-            hasActiveQuery = searchQuery.isNotBlank(),
-            onClick = { showSearchDialog = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        )
-    }
-
-    if (showSearchDialog) {
-        KrillionSearchDialog(
+        KrillionExpandableSearchFab(
+            expanded = showSearchDialog,
             query = searchQuery,
-            onQueryChange = onSearchQueryChange,
             placeholder = appResources.getString(R.string.hint_search_media, mediaItems.size),
-            onDismiss = { showSearchDialog = false },
+            onExpandedChange = { showSearchDialog = it },
+            onQueryChange = onSearchQueryChange,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
     }
 }
@@ -1158,13 +1154,16 @@ private fun FullscreenMediaDialog(
                     modifier = Modifier.padding(8.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    IconButton(onClick = { onToggleFavorite(item.uriString) }) {
-                        Icon(
-                            if (annotation.tags.contains("fav")) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                            contentDescription = null,
-                            tint = if (annotation.tags.contains("fav")) Color(0xFFFFA726) else Color.White,
-                        )
-                    }
+                    val isFav = annotation.tags.contains("fav")
+                    KrillionLiquidToggleIcon(
+                        checked = isFav,
+                        onCheckedChange = { onToggleFavorite(item.uriString) },
+                        checkedIcon = Icons.Outlined.Star,
+                        uncheckedIcon = Icons.Outlined.StarBorder,
+                        contentDescription = item.displayName,
+                        checkedTint = Color(0xFFFFA726),
+                        uncheckedTint = Color.White,
+                    )
                     IconButton(onClick = { rotation = (rotation + 90f) % 360f }) {
                         Icon(Icons.AutoMirrored.Outlined.RotateRight, contentDescription = appString(R.string.btn_rotate), tint = Color.White)
                     }

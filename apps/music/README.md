@@ -11,7 +11,7 @@ Reprodutor de música local com motor **Hi-Res Float32**, **USB DAC Bit-Perfect 
 </div>
 
 - **Pacote:** `com.krillion.music`
-- **Versão:** `0.2.1`
+- **Versão:** `0.2.2`
 - **Permissões:** `READ_MEDIA_AUDIO`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS` e `INTERNET` (somente sob demanda para letras no LRCLIB e tags/capas no MusicBrainz / Cover Art Archive; zero telemetria)
 - **Backup / Exportação:** Backup JSON de posições, letras e ajustes de DSP via SAF
 

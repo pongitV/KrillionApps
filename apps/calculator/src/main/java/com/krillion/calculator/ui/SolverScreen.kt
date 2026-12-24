@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.graphics.TransformOrigin
+import com.krillion.core.designsystem.components.KrillionOriginMenu
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -351,9 +353,10 @@ fun SolverScreen(
                                 )
                             },
                         )
-                        DropdownMenu(
+                        KrillionOriginMenu(
                             expanded = showModeMenu,
                             onDismissRequest = { showModeMenu = false },
+                            transformOrigin = TransformOrigin(0.1f, 0f),
                         ) {
                             SolverMode.entries.forEach { itemMode ->
                                 DropdownMenuItem(

@@ -11,7 +11,7 @@ Offline silent-aware T9 dialer with Dual SIM, integrated **Contacts** tab (merge
 </div>
 
 - **Package:** `com.krillion.phone`
-- **Version:** `0.2.1`
+- **Version:** `0.2.2`
 - **Permissions:** `CALL_PHONE`, `READ_CALL_LOG`, `READ_CONTACTS`, `WRITE_CONTACTS`, and `READ_PHONE_STATE` (zero network access)
 - **Backup / Export:** JSON backup of block rules and speed dial via SAF, plus contact notes synced to the `contacts` folder in **Krillion Notes**
 

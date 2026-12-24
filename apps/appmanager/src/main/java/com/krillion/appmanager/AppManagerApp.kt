@@ -99,6 +99,10 @@ import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionSwitch
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionAppIcon
 import com.krillion.core.designsystem.components.KrillionBadge
@@ -249,18 +253,16 @@ fun AppManagerApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    AppManagerTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = label) },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = AppManagerTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(AppManagerTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -589,19 +591,13 @@ private fun PackagesScreen(
             }
         }
         }
-        KrillionFloatingSearchFab(
-            hasActiveQuery = searchQuery.isNotBlank(),
-            onClick = { showSearchDialog = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        )
-    }
-
-    if (showSearchDialog) {
-        KrillionSearchDialog(
+        KrillionExpandableSearchFab(
+            expanded = showSearchDialog,
             query = searchQuery,
-            onQueryChange = onSearchQueryChange,
             placeholder = appResources.getString(R.string.hint_search_packages, packages.size),
-            onDismiss = { showSearchDialog = false },
+            onExpandedChange = { showSearchDialog = it },
+            onQueryChange = onSearchQueryChange,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
     }
 }
@@ -835,7 +831,7 @@ private fun AppOpsExplorerScreen(
                                 Text(app.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(app.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             }
-                            androidx.compose.material3.Switch(
+                            KrillionSwitch(
                                 checked = granted,
                                 onCheckedChange = { allow ->
                                     if (rootAvailable && fullPerm.isNotBlank()) {
@@ -1003,7 +999,7 @@ private fun PackageInspectorSheet(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }
-                                    androidx.compose.material3.Switch(
+                                    KrillionSwitch(
                                         checked = granted,
                                         onCheckedChange = { allow ->
                                             if (rootAvailable) {

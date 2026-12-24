@@ -12,6 +12,11 @@ import androidx.core.content.ContextCompat
 import com.krillion.calendar.data.DeviceCalendarReader
 import com.krillion.calendar.model.WorldHolidayEngine
 import com.krillion.core.common.KrillionViewPrefsRepository
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionSwitch
+import com.krillion.core.designsystem.components.krillionMagneticPress
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionPermissionCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -345,23 +350,16 @@ fun CalendarApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    CalendarTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = label,
-                                )
-                            },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = CalendarTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(CalendarTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         floatingActionButton = {
@@ -376,6 +374,7 @@ fun CalendarApp(
                     },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
@@ -1075,19 +1074,13 @@ private fun AgendaTab(
             }
         }
         }
-        KrillionFloatingSearchFab(
-            hasActiveQuery = query.isNotBlank(),
-            onClick = { showSearchDialog = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
-        )
-    }
-
-    if (showSearchDialog) {
-        KrillionSearchDialog(
+        KrillionExpandableSearchFab(
+            expanded = showSearchDialog,
             query = query,
-            onQueryChange = onQueryChange,
             placeholder = appString(R.string.search_agenda_hint),
-            onDismiss = { showSearchDialog = false },
+            onExpandedChange = { showSearchDialog = it },
+            onQueryChange = onQueryChange,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
         )
     }
 }
@@ -1243,7 +1236,7 @@ private fun EventEditorDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(appString(R.string.field_all_day))
-                    Switch(checked = allDay, onCheckedChange = { allDay = it })
+                    KrillionSwitch(checked = allDay, onCheckedChange = { allDay = it })
                 }
                 if (!allDay) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

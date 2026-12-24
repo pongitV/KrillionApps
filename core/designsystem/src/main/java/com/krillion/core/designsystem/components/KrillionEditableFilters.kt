@@ -1,5 +1,7 @@
 package com.krillion.core.designsystem.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +32,6 @@ import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,8 +48,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.designsystem.R
@@ -78,10 +83,16 @@ fun KrillionEditableFilterBar(
     var showManageDialog by remember { mutableStateOf(false) }
     var showFilterMenu by remember { mutableStateOf(false) }
     var editingFilter by remember { mutableStateOf<KrillionFilterItem?>(null) }
+    val chevronRotState = animateFloatAsState(
+        targetValue = if (showFilterMenu) 180f else 0f,
+        animationSpec = tween(180),
+        label = "filter_chevron_rot",
+    )
 
     val activeFilter = remember(filters, selectedFilterId) {
         filters.firstOrNull { it.id == selectedFilterId }
     }
+    val menuOffsetY = with(LocalDensity.current) { 44.dp.roundToPx() }
     val triggerLabel = activeFilter?.label ?: allLabel
 
     Row(
@@ -154,14 +165,18 @@ fun KrillionEditableFilterBar(
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier
+                            .size(18.dp)
+                            .graphicsLayer { rotationZ = chevronRotState.value },
                     )
                 }
             }
 
-            DropdownMenu(
+            KrillionOriginMenu(
                 expanded = showFilterMenu,
                 onDismissRequest = { showFilterMenu = false },
+                transformOrigin = TransformOrigin(0.12f, 0f),
+                offset = IntOffset(0, menuOffsetY),
                 modifier = Modifier.widthIn(min = 210.dp),
             ) {
                 val allSelected = selectedFilterId == null

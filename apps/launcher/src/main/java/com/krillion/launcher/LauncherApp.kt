@@ -127,6 +127,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
+import com.krillion.core.designsystem.components.krillionScrollVelocityTilt
 import com.krillion.core.designsystem.components.KrillionActionInputBar
 import com.krillion.core.designsystem.components.KrillionAppIcon
 import com.krillion.core.designsystem.components.KrillionBackupSection
@@ -821,7 +823,9 @@ fun LauncherApp(
                                                 contentPadding = drawerContentPadding,
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                                                modifier = Modifier.fillMaxSize(),
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .krillionScrollVelocityTilt(maxDegrees = 2.6f),
                                             ) {
                                                 items(items = drawerApps, key = { it.packageName }) { app ->
                                                     val label = database.customLabels[app.packageName] ?: app.label
@@ -903,7 +907,9 @@ fun LauncherApp(
                                                 state = drawerListState,
                                                 contentPadding = drawerContentPadding,
                                                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                                                modifier = Modifier.fillMaxSize(),
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .krillionScrollVelocityTilt(maxDegrees = 2.6f),
                                             ) {
                                                 if (showAlphaHeadersInList) {
                                                     items(items = drawerListEntries, key = { it.key }) { entry ->
@@ -3068,12 +3074,11 @@ private fun LauncherSettingsContent(
                     previewColor = previewAccent,
                     onSelectHex = { hex -> repository.updateAppearance { it.copy(accentColorHex = hex) } },
                 )
-                OutlinedButton(
-                    onClick = repository::resetAppearance,
+                KrillionHoldToConfirmButton(
+                    label = appString(R.string.btn_reset_appearance),
+                    onConfirmed = repository::resetAppearance,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(appString(R.string.btn_reset_appearance))
-                }
+                )
             }
 
             // Home Screen (Nova Launcher)

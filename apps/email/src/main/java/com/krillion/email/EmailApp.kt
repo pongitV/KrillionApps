@@ -77,6 +77,12 @@ import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionSwitch
+import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
+import com.krillion.core.designsystem.components.krillionMagneticPress
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionBackupSection
 import com.krillion.core.designsystem.components.KrillionBadge
@@ -239,30 +245,24 @@ fun EmailApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {
-                    EmailTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = label,
-                                )
-                            },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = EmailTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(EmailTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         floatingActionButton = {
             if (!showSettingsScreen) {
-                FloatingActionButton(onClick = { onStartCompose("", "") }) {
+                FloatingActionButton(
+                    onClick = { onStartCompose("", "") },
+                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
+                ) {
                     Icon(Icons.Outlined.Edit, contentDescription = appString(R.string.btn_compose))
                 }
             }
@@ -603,13 +603,15 @@ private fun MailInboxTab(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
                                 )
-                                IconButton(onClick = { onToggleStar(msg.id) }) {
-                                    Icon(
-                                        if (msg.isStarred) Icons.Rounded.Star else Icons.Outlined.StarOutline,
-                                        contentDescription = null,
-                                        tint = if (msg.isStarred) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
+                                KrillionLiquidToggleIcon(
+                                    checked = msg.isStarred,
+                                    onCheckedChange = { onToggleStar(msg.id) },
+                                    checkedIcon = Icons.Rounded.Star,
+                                    uncheckedIcon = Icons.Outlined.StarOutline,
+                                    contentDescription = msg.subject,
+                                    checkedTint = MaterialTheme.colorScheme.primary,
+                                    uncheckedTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                             Text(
                                 text = msg.subject,
@@ -652,19 +654,13 @@ private fun MailInboxTab(
             }
         }
         }
-        KrillionFloatingSearchFab(
-            hasActiveQuery = searchQuery.isNotBlank(),
-            onClick = { showSearchDialog = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
-        )
-    }
-
-    if (showSearchDialog) {
-        KrillionSearchDialog(
+        KrillionExpandableSearchFab(
+            expanded = showSearchDialog,
             query = searchQuery,
-            onQueryChange = onSearchChange,
             placeholder = appString(R.string.search_hint),
-            onDismiss = { showSearchDialog = false },
+            onExpandedChange = { showSearchDialog = it },
+            onQueryChange = onSearchChange,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
         )
     }
 }
@@ -779,7 +775,7 @@ private fun AccountsTab(
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(appString(R.string.smtp_ssl_label))
-                        Switch(checked = smtpUseSsl, onCheckedChange = { smtpUseSsl = it })
+                        KrillionSwitch(checked = smtpUseSsl, onCheckedChange = { smtpUseSsl = it })
                     }
                     OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(appString(R.string.username_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(appString(R.string.password_label)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
@@ -873,12 +869,12 @@ private fun PrivacyAndBackupTab(
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(appString(R.string.block_remote_images), modifier = Modifier.weight(1f))
-                        Switch(checked = database.blockRemoteImages, onCheckedChange = onToggleBlockRemote)
+                        KrillionSwitch(checked = database.blockRemoteImages, onCheckedChange = onToggleBlockRemote)
                     }
                     HorizontalDivider()
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(appString(R.string.strip_url_trackers), modifier = Modifier.weight(1f))
-                        Switch(checked = database.autoStripUrlTrackers, onCheckedChange = onToggleStripTrackers)
+                        KrillionSwitch(checked = database.autoStripUrlTrackers, onCheckedChange = onToggleStripTrackers)
                     }
                 }
             }

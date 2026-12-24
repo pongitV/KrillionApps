@@ -11,7 +11,7 @@ Offline photo and video gallery with unified timeline, 4-thumbnail album covers,
 </div>
 
 - **Package:** `com.krillion.gallery`
-- **Version:** `0.2.1`
+- **Version:** `0.2.2`
 - **Permissions:** `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, and `READ_MEDIA_VISUAL_USER_SELECTED` (zero network access)
 - **Backup / Export:** Clean JPEG sharing and saving stripped of EXIF/GPS metadata
 

@@ -111,6 +111,10 @@ import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.krillionMagneticPress
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.components.KrillionBackupSection
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionDirectNumberInput
@@ -297,23 +301,16 @@ fun ClockApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    ClockTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = label,
-                                )
-                            },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = ClockTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(ClockTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         floatingActionButton = {
@@ -329,6 +326,7 @@ fun ClockApp(
                     },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
@@ -357,7 +355,7 @@ fun ClockApp(
                         icon = Icons.Outlined.AccessTime,
                         onClick = { onSetUse24HourFormat(!database.use24HourFormat) },
                         trailingContent = {
-                            Switch(
+                            KrillionSwitch(
                                 checked = database.use24HourFormat,
                                 onCheckedChange = onSetUse24HourFormat,
                             )
@@ -910,7 +908,7 @@ private fun AlarmsTab(
                                     )
                                 }
                             }
-                            Switch(
+                            KrillionSwitch(
                                 checked = alarm.enabled,
                                 onCheckedChange = {
                                     if (alarm.enabled && alarm.requireMathChallenge) {
@@ -1585,7 +1583,7 @@ private fun AlarmEditorDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(appString(R.string.field_math_challenge), modifier = Modifier.weight(1f))
-                    Switch(checked = requireMathChallenge, onCheckedChange = { requireMathChallenge = it })
+                    KrillionSwitch(checked = requireMathChallenge, onCheckedChange = { requireMathChallenge = it })
                 }
             }
         },

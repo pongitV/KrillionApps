@@ -98,6 +98,13 @@ import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import androidx.compose.ui.graphics.TransformOrigin
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
+import com.krillion.core.designsystem.components.krillionMagneticPress
+import com.krillion.core.designsystem.components.krillionScrollVelocityTilt
+import com.krillion.core.designsystem.components.KrillionOriginMenu
 import com.krillion.core.designsystem.components.KrillionActionInputBar
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionBackupSection
@@ -353,25 +360,16 @@ fun TasksApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {
-                    TasksTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = label,
-                                )
-                            },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = TasksTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(TasksTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         floatingActionButton = {
@@ -387,6 +385,7 @@ fun TasksApp(
                     },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
@@ -473,9 +472,10 @@ fun TasksApp(
                                             )
                                         },
                                     )
-                                    DropdownMenu(
+                                    KrillionOriginMenu(
                                         expanded = showTagsMenu,
                                         onDismissRequest = { showTagsMenu = false },
+                                        transformOrigin = TransformOrigin(0.15f, 0f),
                                     ) {
                                         DropdownMenuItem(
                                             text = { Text(appString(R.string.filter_all_tags)) },
@@ -555,6 +555,7 @@ fun TasksApp(
                             LazyColumn(
                                 contentPadding = KrillionTokens.ListPaddingWithDualFab,
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.krillionScrollVelocityTilt(maxDegrees = 2.4f),
                             ) {
                                 items(items = database.lists, key = { it.id }) { list ->
                                     val count = database.tasks.count { !it.completed && it.listId == list.id }
@@ -636,9 +637,12 @@ fun TasksApp(
                 }
                 }
                 if (selectedTab != TasksTab.LISTS) {
-                    KrillionFloatingSearchFab(
-                        hasActiveQuery = searchQuery.isNotBlank(),
-                        onClick = { onSearchActiveChange(true) },
+                    KrillionExpandableSearchFab(
+                        expanded = searchActive,
+                        query = searchQuery,
+                        placeholder = appString(R.string.search_placeholder),
+                        onExpandedChange = onSearchActiveChange,
+                        onQueryChange = onSearchQueryChange,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
                     )
                 }
@@ -665,15 +669,6 @@ fun TasksApp(
                 showGridSortDialog = false
             },
             onDismiss = { showGridSortDialog = false },
-        )
-    }
-
-    if (searchActive && selectedTab != TasksTab.LISTS) {
-        KrillionSearchDialog(
-            query = searchQuery,
-            onQueryChange = onSearchQueryChange,
-            placeholder = appString(R.string.search_placeholder),
-            onDismiss = { onSearchActiveChange(false) },
         )
     }
 

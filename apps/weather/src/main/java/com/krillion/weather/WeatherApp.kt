@@ -49,6 +49,11 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.input.pointer.pointerInput
+import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
+import com.krillion.core.designsystem.components.KrillionSkeletonBox
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.weather.data.OfficialWeatherAlert
 import com.krillion.weather.data.WeatherRiskClient
@@ -282,23 +287,16 @@ fun WeatherApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    WeatherTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = label,
-                                )
-                            },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = WeatherTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(WeatherTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -917,13 +915,15 @@ private fun LocationsScreen(
                             modifier = Modifier.padding(end = 4.dp),
                         )
                     }
-                    IconButton(onClick = { onToggleFav(loc) }) {
-                        Icon(
-                            imageVector = if (isFav) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                            contentDescription = appString(R.string.btn_toggle_fav),
-                            tint = if (isFav) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    KrillionLiquidToggleIcon(
+                        checked = isFav,
+                        onCheckedChange = { onToggleFav(loc) },
+                        checkedIcon = Icons.Outlined.Star,
+                        uncheckedIcon = Icons.Outlined.StarBorder,
+                        contentDescription = appString(R.string.btn_toggle_fav),
+                        checkedTint = MaterialTheme.colorScheme.primary,
+                        uncheckedTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     IconButton(onClick = { onEditTags(loc) }) {
                         Icon(Icons.Outlined.Edit, contentDescription = null)
                     }
@@ -1043,7 +1043,10 @@ private fun WeatherRiskMapScreen(
                     }
 
                     if (loading) {
-                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                        KrillionSkeletonBox(
+                            modifier = Modifier.fillMaxSize(),
+                            shape = RoundedCornerShape(12.dp),
+                        )
                     }
                 }
             }
@@ -1194,7 +1197,7 @@ private fun LayoutAndUnitsScreen(
                     IconButton(onClick = { onMoveBlock(block.id, 1) }, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Outlined.ArrowDownward, contentDescription = appString(DesignR.string.krillion_cd_move_down), modifier = Modifier.size(18.dp))
                     }
-                    Switch(checked = block.enabled, onCheckedChange = { onToggleBlock(block.id) })
+                    KrillionSwitch(checked = block.enabled, onCheckedChange = { onToggleBlock(block.id) })
                 }
             }
         }

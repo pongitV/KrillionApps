@@ -11,7 +11,7 @@ FOSS weather client via Open-Meteo (with MET Norway fallback), animated ocean sh
 </div>
 
 - **Package:** `com.krillion.weather`
-- **Version:** `0.2.1-WEATHER1`
+- **Version:** `0.2.2`
 - **Permissions:** `INTERNET` (used on demand only for weather queries)
 - **Backup / Export:** JSON backup via SAF and Markdown summary share to **Notes**
 

@@ -11,7 +11,7 @@ Congelador offline de aplicativos estilo Hail com abas `Unfrozen`, `Frozen` e `P
 </div>
 
 - **Pacote:** `com.krillion.freezer`
-- **Versão:** `0.2.1`
+- **Versão:** `0.2.2`
 - **Permissões:** `QUERY_ALL_PACKAGES` (zero acesso à rede)
 - **Backup / Exportação:** Backup JSON de regras e lista branca via SAF, scripts `.sh` e relatório em Markdown para **Notes**
 

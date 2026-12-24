@@ -114,6 +114,13 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionSwitch
+import androidx.compose.ui.graphics.TransformOrigin
+import com.krillion.core.designsystem.components.KrillionSkeletonBox
+import com.krillion.core.designsystem.components.KrillionOriginMenu
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActionInputBar
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionBackupSection
@@ -469,18 +476,16 @@ fun MusicApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    MusicTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = label) },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = MusicTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(MusicTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -1259,21 +1264,15 @@ private fun LibraryScreen(
         }
         }
         if (browseMode == LibraryBrowseMode.TRACKS) {
-            KrillionFloatingSearchFab(
-                hasActiveQuery = searchQuery.isNotBlank(),
-                onClick = { showSearchDialog = true },
+            KrillionExpandableSearchFab(
+                expanded = showSearchDialog,
+                query = searchQuery,
+                placeholder = appString(R.string.hint_search_all_music),
+                onExpandedChange = { showSearchDialog = it },
+                onQueryChange = onSearchQueryChange,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
         }
-    }
-
-    if (showSearchDialog) {
-        KrillionSearchDialog(
-            query = searchQuery,
-            onQueryChange = onSearchQueryChange,
-            placeholder = appString(R.string.hint_search_all_music),
-            onDismiss = { showSearchDialog = false },
-        )
     }
 }
 
@@ -1372,7 +1371,11 @@ private fun TrackRowCard(
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(Icons.Outlined.MoreVert, contentDescription = null)
                 }
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                KrillionOriginMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    transformOrigin = TransformOrigin(0.92f, 0f),
+                ) {
                     DropdownMenuItem(text = { Text(appString(R.string.btn_add_to_playlist)) }, onClick = { menuExpanded = false; onPickPlaylist() })
                     DropdownMenuItem(text = { Text(appString(R.string.btn_edit_tags)) }, onClick = { menuExpanded = false; onEditTags() })
                 }
@@ -1611,11 +1614,18 @@ private fun NowPlayingScreen(
                                     when {
                                         isFetchingLyrics && rawLrc.isBlank() -> {
                                             Column(
-                                                modifier = Modifier.align(Alignment.Center),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .padding(vertical = 12.dp),
+                                                verticalArrangement = Arrangement.spacedBy(12.dp),
                                             ) {
-                                                CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
+                                                listOf(0.72f, 0.88f, 0.62f, 0.80f, 0.56f, 0.76f).forEach { frac ->
+                                                    KrillionSkeletonBox(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth(frac)
+                                                            .height(16.dp),
+                                                    )
+                                                }
                                                 Text(
                                                     text = appString(R.string.msg_lyrics_searching),
                                                     style = MaterialTheme.typography.bodySmall,
@@ -2061,19 +2071,13 @@ private fun TaggingScreen(
                     }
                 }
             }
-            KrillionFloatingSearchFab(
-                hasActiveQuery = trackFilter.isNotBlank(),
-                onClick = { showSearchDialog = true },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            )
-        }
-
-        if (showSearchDialog) {
-            KrillionSearchDialog(
+            KrillionExpandableSearchFab(
+                expanded = showSearchDialog,
                 query = trackFilter,
-                onQueryChange = { trackFilter = it },
                 placeholder = appString(R.string.tagging_search_hint),
-                onDismiss = { showSearchDialog = false },
+                onExpandedChange = { showSearchDialog = it },
+                onQueryChange = { trackFilter = it },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
         }
         return
@@ -2373,7 +2377,10 @@ private fun ConfirmMetadataReplaceDialog(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     when {
-                                        loadingPreview -> CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
+                                        loadingPreview -> KrillionSkeletonBox(
+                                            modifier = Modifier.fillMaxSize(),
+                                            shape = RoundedCornerShape(10.dp),
+                                        )
                                         previewBitmap != null -> Image(
                                             bitmap = previewBitmap!!.asImageBitmap(),
                                             contentDescription = appString(R.string.tag_preview_after),
@@ -2610,7 +2617,7 @@ private fun DspScreen(
             KrillionSectionHeader(title = appString(R.string.section_dsp_eq))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(appString(R.string.eq_enable_label), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Switch(checked = database.eqEnabled, onCheckedChange = onSetEnabled)
+                KrillionSwitch(checked = database.eqEnabled, onCheckedChange = onSetEnabled)
             }
             if (database.parametricBands.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
@@ -2784,7 +2791,7 @@ private fun SwitchSettingRow(
             Text(title, fontWeight = FontWeight.Medium)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        KrillionSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

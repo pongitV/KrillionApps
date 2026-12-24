@@ -1,11 +1,25 @@
 package com.krillion.core.designsystem.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -19,14 +33,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,13 +74,183 @@ fun KrillionFloatingSearchFab(
         } else {
             MaterialTheme.colorScheme.onSecondaryContainer
         },
-        modifier = modifier.size(60.dp),
+        modifier = modifier
+            .size(60.dp)
+            .krillionMagneticPress(maxPullDp = 5.dp),
     ) {
         Icon(
             imageVector = Icons.Outlined.Search,
             contentDescription = appString(R.string.krillion_search_title),
             modifier = Modifier.size(28.dp),
         )
+    }
+}
+
+/**
+ * #8 Search Expand: lupa flutuante que se expande suavemente no próprio lugar
+ * em uma pílula ativa de pesquisa com foco automático e recolhimento fluido.
+ */
+@Composable
+fun KrillionExpandableSearchFab(
+    expanded: Boolean,
+    query: String,
+    placeholder: String,
+    onExpandedChange: (Boolean) -> Unit,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val reducedMotion = rememberReducedMotion()
+    val cornerRadius by animateDpAsState(
+        targetValue = if (expanded) 28.dp else 30.dp,
+        animationSpec = tween(220),
+        label = "expand_search_corner",
+    )
+    val containerColor = if (expanded) {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    } else if (query.isNotBlank()) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer
+    }
+    val contentColor = if (expanded) {
+        MaterialTheme.colorScheme.onSurface
+    } else if (query.isNotBlank()) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    }
+
+    Surface(
+        shape = RoundedCornerShape(cornerRadius),
+        color = containerColor,
+        contentColor = contentColor,
+        shadowElevation = 6.dp,
+        tonalElevation = 4.dp,
+        border = if (expanded) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+        } else {
+            null
+        },
+        modifier = modifier
+            .animateContentSize(
+                animationSpec = if (reducedMotion) {
+                    snap()
+                } else {
+                    spring(dampingRatio = 0.78f, stiffness = 420f)
+                },
+            )
+            .then(
+                if (expanded) {
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 24.dp)
+                        .height(56.dp)
+                } else {
+                    Modifier
+                        .size(60.dp)
+                        .krillionMagneticPress(maxPullDp = 5.dp)
+                },
+            ),
+    ) {
+        AnimatedContent(
+            targetState = expanded,
+            transitionSpec = {
+                if (reducedMotion) {
+                    fadeIn(tween(100)) togetherWith fadeOut(tween(80))
+                } else {
+                    fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+                }
+            },
+            label = "expand_search_content",
+        ) { isOpen ->
+            if (isOpen) {
+                val focusRequester = remember { FocusRequester() }
+                LaunchedEffect(Unit) {
+                    runCatching { focusRequester.requestFocus() }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .size(22.dp),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 6.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = placeholder,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        BasicTextField(
+                            value = query,
+                            onValueChange = onQueryChange,
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { onExpandedChange(false) }),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusRequester),
+                        )
+                    }
+                    if (query.isNotEmpty()) {
+                        IconButton(
+                            onClick = { onQueryChange("") },
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = appString(R.string.krillion_search_clear),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = { onExpandedChange(false) },
+                        modifier = Modifier.padding(end = 2.dp),
+                    ) {
+                        Text(appString(R.string.krillion_search_done))
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier.size(60.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    IconButton(
+                        onClick = { onExpandedChange(true) },
+                        modifier = Modifier.size(60.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = appString(R.string.krillion_search_title),
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

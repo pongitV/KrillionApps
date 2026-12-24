@@ -111,6 +111,12 @@ import com.krillion.core.common.KrillionFilterMutations
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionSwitch
+import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
+import com.krillion.core.designsystem.components.krillionMagneticPress
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionBackupSection
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
@@ -380,18 +386,16 @@ fun PhoneApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    PhoneTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val label = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = label) },
-                            label = { Text(label) },
-                        )
-                    }
+                val navItems = PhoneTab.entries.map { tab ->
+                    val label = appString(tab.labelRes)
+                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(PhoneTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -753,7 +757,7 @@ private fun BlockerScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(appString(R.string.block_unknown_label), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(end = 12.dp))
-                    Switch(checked = database.blockUnknownNumbers, onCheckedChange = onSetBlockUnknown)
+                    KrillionSwitch(checked = database.blockUnknownNumbers, onCheckedChange = onSetBlockUnknown)
                 }
             }
         }
@@ -904,7 +908,7 @@ private fun BlockerScreen(
                         Text(rule.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${rule.kind.name}: ${rule.pattern}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Switch(checked = rule.enabled, onCheckedChange = { onToggleRule(rule.id) })
+                    KrillionSwitch(checked = rule.enabled, onCheckedChange = { onToggleRule(rule.id) })
                     IconButton(onClick = { pendingDeleteId = rule.id to rule.label }) {
                         Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                     }
@@ -1306,31 +1310,28 @@ private fun ContactsMergedScreen(
                 }
             }
         }
-        KrillionFloatingSearchFab(
-            hasActiveQuery = searchQuery.isNotBlank(),
-            onClick = { showSearchDialog = true },
+        KrillionExpandableSearchFab(
+            expanded = showSearchDialog,
+            query = searchQuery,
+            placeholder = appString(R.string.tab_contacts),
+            onExpandedChange = { showSearchDialog = it },
+            onQueryChange = { searchQuery = it },
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
         )
         FloatingActionButton(
             onClick = onAddContact,
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+                .krillionMagneticPress(maxPullDp = 5.dp),
         ) {
             Icon(
                 imageVector = Icons.Outlined.Add,
                 contentDescription = appString(R.string.cd_add_contact),
             )
         }
-    }
-
-    if (showSearchDialog) {
-        KrillionSearchDialog(
-            query = searchQuery,
-            onQueryChange = { searchQuery = it },
-            placeholder = appString(R.string.tab_contacts),
-            onDismiss = { showSearchDialog = false },
-        )
     }
 
     detailContact?.let { contact ->
@@ -1347,13 +1348,15 @@ private fun ContactsMergedScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(contact.displayName, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    IconButton(onClick = { togglePin(contact.contactId) }) {
-                        Icon(
-                            if (isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
-                            contentDescription = appString(if (isPinned) R.string.btn_unpin else R.string.btn_pin),
-                            tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    KrillionLiquidToggleIcon(
+                        checked = isPinned,
+                        onCheckedChange = { togglePin(contact.contactId) },
+                        checkedIcon = Icons.Rounded.PushPin,
+                        uncheckedIcon = Icons.Outlined.PushPin,
+                        contentDescription = appString(if (isPinned) R.string.btn_unpin else R.string.btn_pin),
+                        checkedTint = MaterialTheme.colorScheme.primary,
+                        uncheckedTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             },
             text = {
@@ -1452,14 +1455,16 @@ private fun ContactRowItem(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onTogglePin, modifier = Modifier.size(44.dp)) {
-                Icon(
-                    if (isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
-                    contentDescription = contact.displayName,
-                    tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+            KrillionLiquidToggleIcon(
+                checked = isPinned,
+                onCheckedChange = { onTogglePin() },
+                checkedIcon = Icons.Rounded.PushPin,
+                uncheckedIcon = Icons.Outlined.PushPin,
+                contentDescription = contact.displayName,
+                checkedTint = MaterialTheme.colorScheme.primary,
+                uncheckedTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                iconSize = 18.dp,
+            )
             Spacer(Modifier.width(6.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(contact.displayName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

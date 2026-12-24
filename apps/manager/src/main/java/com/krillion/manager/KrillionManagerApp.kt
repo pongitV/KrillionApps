@@ -97,6 +97,11 @@ import androidx.compose.ui.unit.dp
 import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionSwitch
+import com.krillion.core.designsystem.components.KrillionProgressButton
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
@@ -322,40 +327,22 @@ fun KrillionManagerApp(
         },
         bottomBar = {
             if (!showSettingsScreen) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {
-                    ManagerTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val tabLabel = appString(tab.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { onSelectTab(tab) },
-                            icon = {
-                                if (tab == ManagerTab.UPDATES && availableUpdateCount > 0) {
-                                    BadgedBox(
-                                        badge = {
-                                            Badge {
-                                                Text(availableUpdateCount.toString())
-                                            }
-                                        },
-                                    ) {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = tabLabel,
-                                        )
-                                    }
-                                } else {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tabLabel,
-                                    )
-                                }
-                            },
-                            label = { Text(tabLabel) },
-                        )
-                    }
+                val navItems = ManagerTab.entries.map { tab ->
+                    val tabLabel = appString(tab.labelRes)
+                    KrillionNavItem(
+                        label = tabLabel,
+                        icon = tab.unselectedIcon,
+                        selectedIcon = tab.selectedIcon,
+                        badgeCount = if (tab == ManagerTab.UPDATES) availableUpdateCount else 0,
+                        contentDescription = tabLabel,
+                    )
                 }
+                KrillionGlideNavigationBar(
+                    items = navItems,
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { idx -> onSelectTab(ManagerTab.entries[idx]) },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -392,7 +379,7 @@ fun KrillionManagerApp(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Switch(
+                        KrillionSwitch(
                             checked = bgUpdatesEnabled,
                             onCheckedChange = { enable ->
                                 if (enable) {
@@ -419,7 +406,7 @@ fun KrillionManagerApp(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Switch(
+                        KrillionSwitch(
                             checked = autoDeleteApkAfterInstall,
                             onCheckedChange = onSetAutoDeleteApk,
                         )
@@ -810,19 +797,13 @@ private fun AppsCatalogScreen(
             }
         }
         }
-        KrillionFloatingSearchFab(
-            hasActiveQuery = searchQuery.isNotBlank(),
-            onClick = { showSearchDialog = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        )
-    }
-
-    if (showSearchDialog) {
-        KrillionSearchDialog(
+        KrillionExpandableSearchFab(
+            expanded = showSearchDialog,
             query = searchQuery,
-            onQueryChange = { searchQuery = it },
             placeholder = appString(R.string.hint_search_apps),
-            onDismiss = { showSearchDialog = false },
+            onExpandedChange = { showSearchDialog = it },
+            onQueryChange = { searchQuery = it },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
     }
 }
@@ -1375,18 +1356,12 @@ private fun UpdatesScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Button(
+                    KrillionProgressButton(
+                        text = appString(R.string.btn_check_now),
+                        loading = updateResult is UpdateCheckResult.Loading,
                         onClick = onCheckUpdates,
-                        enabled = updateResult !is UpdateCheckResult.Loading,
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                    ) {
-                        Text(
-                            text = appString(R.string.btn_check_now),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    )
                     OutlinedButton(
                         onClick = onConfigureRepo,
                         modifier = Modifier.weight(1f),
