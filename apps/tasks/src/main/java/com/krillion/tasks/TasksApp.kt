@@ -114,8 +114,6 @@ import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.tasks.data.TasksUserPreferences
-import com.krillion.tasks.model.KanbanColumn
-import com.krillion.tasks.model.KanbanEngine
 import com.krillion.tasks.model.NaturalDateParser
 import com.krillion.tasks.model.TaskItem
 import com.krillion.tasks.model.TaskList
@@ -216,8 +214,6 @@ fun TasksApp(
     var pendingDeleteTask by remember { mutableStateOf<TaskItem?>(null) }
     var pendingDeleteList by remember { mutableStateOf<TaskList?>(null) }
     var pendingClearCompleted by remember { mutableStateOf(false) }
-    var kanbanView by remember { mutableStateOf(false) }
-    var selectedKanbanColumn by remember { mutableStateOf(KanbanColumn.FOCUS) }
     val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "tasks") }
     val initialPrefs = remember { viewPrefsRepo.load() }
     var gridSort by remember {
@@ -510,96 +506,7 @@ fun TasksApp(
                                 },
                                 onFocusTask = { focusTargetTask = it },
                             )
-                        } else if (kanbanView) {
-                            val board = remember(database.tasks, todayEpochDay) {
-                                KanbanEngine.buildBoard(database.tasks, todayEpochDay)
-                            }
-                            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    KrillionDropdownSelector(
-                                        items = KanbanColumn.entries,
-                                        selectedItem = selectedKanbanColumn,
-                                        itemLabel = { col ->
-                                            val lbl = when (col) {
-                                                KanbanColumn.BACKLOG -> appString(R.string.kanban_backlog)
-                                                KanbanColumn.FOCUS -> appString(R.string.kanban_focus)
-                                                KanbanColumn.DONE -> appString(R.string.kanban_done)
-                                            }
-                                            "$lbl (${board.itemsIn(col).size})"
-                                        },
-                                        onSelect = { selectedKanbanColumn = it },
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    TextButton(onClick = { kanbanView = false }) {
-                                        Text(appString(R.string.view_mode_list))
-                                    }
-                                }
-                                LazyColumn(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(bottom = 92.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    val colItems = board.itemsIn(selectedKanbanColumn)
-                                    if (colItems.isEmpty()) {
-                                        item {
-                                            Box(modifier = Modifier.height(180.dp)) {
-                                                KrillionEmptyState(
-                                                    icon = Icons.Outlined.TaskAlt,
-                                                    title = appString(R.string.empty_tasks_title),
-                                                    subtitle = appString(R.string.empty_tasks_sub),
-                                                )
-                                            }
-                                        }
-                                    } else {
-                                        items(items = colItems, key = { "kb_${it.id}" }) { task ->
-                                            Surface(
-                                                shape = RoundedCornerShape(14.dp),
-                                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                                modifier = Modifier.fillMaxWidth().clickable {
-                                                    editingTask = task
-                                                    showTaskDialog = true
-                                                },
-                                            ) {
-                                                Column(
-                                                    modifier = Modifier.padding(12.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                                ) {
-                                                    Text(task.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                        KanbanColumn.entries.filter { it != selectedKanbanColumn }.forEach { target ->
-                                                            val tLabel = when (target) {
-                                                                KanbanColumn.BACKLOG -> appString(R.string.kanban_backlog)
-                                                                KanbanColumn.FOCUS -> appString(R.string.kanban_focus)
-                                                                KanbanColumn.DONE -> appString(R.string.kanban_done)
-                                                            }
-                                                            OutlinedButton(
-                                                                onClick = { onUpsertTask(KanbanEngine.moveToColumn(task, target)) },
-                                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                                            ) {
-                                                                Text(tLabel, style = MaterialTheme.typography.labelSmall)
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
                         } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.End,
-                            ) {
-                                TextButton(onClick = { kanbanView = true }) {
-                                    Text(appString(R.string.view_mode_kanban))
-                                }
-                            }
                             TaskListFeed(
                                 tasks = if (gridSort.sortAscending) filteredTasks else filteredTasks.reversed(),
                                 lists = database.lists,
