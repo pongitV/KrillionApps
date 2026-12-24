@@ -95,28 +95,34 @@ object GitHubUpdateChecker {
             return@withContext UpdateCheckResult.Error(UpdateError.InvalidFormat)
         }
 
-        val url = URL("https://api.github.com/repos/$cleanSlug/releases?per_page=10")
-        val connection = (url.openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            instanceFollowRedirects = true
-            connectTimeout = 15_000
-            readTimeout = 15_000
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "KrillionManager/${com.krillion.manager.BuildConfig.VERSION_NAME}")
-        }
+        val allReleases = mutableListOf<GitHubRelease>()
+        val perPage = 100
+        val maxPages = 3
 
-        try {
-            val code = connection.responseCode
-            if (code == HttpURLConnection.HTTP_NOT_FOUND) {
-                return@withContext UpdateCheckResult.Error(UpdateError.NotFound(cleanSlug))
-            }
-            if (code !in 200..299) {
-                return@withContext UpdateCheckResult.Error(UpdateError.HttpError(code))
+        for (page in 1..maxPages) {
+            val url = URL("https://api.github.com/repos/$cleanSlug/releases?per_page=$perPage&page=$page")
+            val connection = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                instanceFollowRedirects = true
+                connectTimeout = 15_000
+                readTimeout = 15_000
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("User-Agent", "KrillionManager/${com.krillion.manager.BuildConfig.VERSION_NAME}")
             }
 
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
-            val jsonArray = JSONArray(body)
-            val releases = buildList {
+            try {
+                val code = connection.responseCode
+                if (code == HttpURLConnection.HTTP_NOT_FOUND) {
+                    if (page == 1) return@withContext UpdateCheckResult.Error(UpdateError.NotFound(cleanSlug))
+                    break
+                }
+                if (code !in 200..299) {
+                    if (page == 1) return@withContext UpdateCheckResult.Error(UpdateError.HttpError(code))
+                    break
+                }
+
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                val jsonArray = JSONArray(body)
                 for (i in 0 until jsonArray.length()) {
                     val obj = jsonArray.getJSONObject(i)
                     if (obj.optBoolean("draft", false)) continue
@@ -136,23 +142,23 @@ object GitHubUpdateChecker {
                             }
                         }
                     }
-                    add(
-                        GitHubRelease(
-                            tagName = obj.optString("tag_name"),
-                            title = obj.optString("name").ifBlank { obj.optString("tag_name") },
-                            publishedAt = obj.optString("published_at").take(10),
-                            htmlUrl = obj.optString("html_url"),
-                            isPrerelease = obj.optBoolean("prerelease", false),
-                            apkAssets = apkAssets,
-                        ),
+                    allReleases += GitHubRelease(
+                        tagName = obj.optString("tag_name"),
+                        title = obj.optString("name").ifBlank { obj.optString("tag_name") },
+                        publishedAt = obj.optString("published_at").take(10),
+                        htmlUrl = obj.optString("html_url"),
+                        isPrerelease = obj.optBoolean("prerelease", false),
+                        apkAssets = apkAssets,
                     )
                 }
+                if (jsonArray.length() < perPage) break
+            } catch (e: Exception) {
+                if (page == 1) return@withContext UpdateCheckResult.Error(UpdateError.NetworkError(e.localizedMessage))
+                break
+            } finally {
+                connection.disconnect()
             }
-            UpdateCheckResult.Success(releases)
-        } catch (e: Exception) {
-            UpdateCheckResult.Error(UpdateError.NetworkError(e.localizedMessage))
-        } finally {
-            connection.disconnect()
         }
+        UpdateCheckResult.Success(allReleases)
     }
 }

@@ -221,4 +221,50 @@ class ReleaseUpdateMatcherTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun matchesAllTwentyAppsWhenSuiteReleaseIsBehindTenPlusHotfixReleases() {
+        val apps = KrillionAppCatalog.allApps
+        val hotfixLetters = ('L' downTo 'A').toList()
+        val hotfixes = hotfixLetters.mapIndexed { idx, letter ->
+            val targetId = when (idx % 4) {
+                0 -> "gallery"
+                1 -> "video"
+                2 -> "music"
+                else -> "manager"
+            }
+            GitHubRelease(
+                tagName = "v0.1.1.$letter",
+                title = "KrillionApps v0.1.1.$letter",
+                publishedAt = "2026-12-23",
+                htmlUrl = "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.$letter",
+                isPrerelease = false,
+                apkAssets = listOf(
+                    GitHubReleaseAsset("krillion-$targetId-debug.apk", "https://example.com/$targetId-$letter.apk", 10_000_000L),
+                ),
+            )
+        }
+        val suiteRelease = GitHubRelease(
+            tagName = "v0.1.1",
+            title = "KrillionApps v0.1.1",
+            publishedAt = "2026-12-23",
+            htmlUrl = "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1",
+            isPrerelease = false,
+            apkAssets = apps.map { app ->
+                GitHubReleaseAsset("krillion-${app.id}-debug.apk", "https://example.com/${app.id}-suite.apk", 10_000_000L)
+            },
+        )
+        val matched = ReleaseUpdateMatcher.computeMatchedUpdates(
+            apps = apps,
+            installedMap = emptyMap(),
+            releases = hotfixes + suiteRelease,
+        )
+        assertEquals(20, matched.size)
+        assertEquals("v0.1.1.L", matched["gallery"]?.releaseTag)
+        assertEquals("v0.1.1.K", matched["video"]?.releaseTag)
+        assertEquals("v0.1.1", matched["notes"]?.releaseTag)
+        assertEquals("v0.1.1", matched["cleaner"]?.releaseTag)
+        assertEquals("v0.1.1", matched["launcher"]?.releaseTag)
+        assertEquals("v0.1.1", matched["calendar"]?.releaseTag)
+    }
 }

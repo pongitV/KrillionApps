@@ -11,8 +11,8 @@ android {
         applicationId = "com.krillion.manager"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.1.C"
+        versionCode = 5
+        versionName = "0.1.1.K"
     }
 
     buildTypes {
