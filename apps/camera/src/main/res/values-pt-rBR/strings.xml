@@ -3,18 +3,79 @@
     <string name="app_name">Câmera</string>
 
     <string name="cd_settings">Configurações</string>
+    <string name="cd_flash">Flash</string>
+    <string name="cd_torch">Lanterna</string>
+    <string name="cd_grid">Grade de enquadramento</string>
+    <string name="cd_timer">Temporizador</string>
+    <string name="cd_presets">Presets</string>
+    <string name="cd_gallery">Abrir galeria</string>
+    <string name="cd_switch_camera">Trocar câmera</string>
+    <string name="cd_mic">Microfone</string>
+    <string name="cd_photo_mode">Modo de foto</string>
+    <string name="cd_video_quality">Qualidade do vídeo</string>
+    <string name="cd_capture_photo">Tirar foto</string>
+    <string name="cd_record_video">Gravar vídeo</string>
+    <string name="cd_stop_video">Parar gravação</string>
+
     <string name="perm_camera_title">Permissão de câmera necessária</string>
     <string name="perm_camera_sub">Permita o acesso à câmera para abrir o visor privado. Sem permissões de rede ou localização.</string>
     <string name="btn_grant_camera">Ativar Câmera</string>
     <string name="btn_open_settings">Abrir Configurações</string>
 
-    <string name="camera_preset_hint">mode:photo,grid:thirds,strip_exif:true,timer:3,iso:400</string>
+    <string name="camera_preset_hint">mode:photo,photo_mode:pro,grid:thirds,strip_exif:true,timer:3,iso:400</string>
     <string name="mode_photo">Foto</string>
     <string name="mode_video">Vídeo</string>
+
+    <string name="photo_mode_auto">Auto</string>
+    <string name="photo_mode_auto_sub">Captura automática equilibrada</string>
+    <string name="photo_mode_pro">Pro</string>
+    <string name="photo_mode_pro_sub">EV, ISO, obturador e foco manuais</string>
+    <string name="photo_mode_night">Noite</string>
+    <string name="photo_mode_night_sub">Exposição otimizada para pouca luz</string>
+    <string name="photo_mode_hdr">HDR</string>
+    <string name="photo_mode_hdr_sub">Modo de cena com alto alcance dinâmico</string>
+    <string name="photo_mode_portrait">Retrato</string>
+    <string name="photo_mode_portrait_sub">Ajuste de cena para retratos</string>
+    <string name="photo_mode_burst">Sequência</string>
+    <string name="photo_mode_burst_sub">Captura várias fotos seguidas</string>
+
+    <string name="grid_off">Desligada</string>
+    <string name="grid_off_short">Off</string>
+    <string name="grid_thirds">Regra dos Terços (3x3)</string>
+    <string name="grid_thirds_short">3x3</string>
+    <string name="grid_golden">Proporção Áurea</string>
+    <string name="grid_golden_short">Phi</string>
+    <string name="grid_crosshair">Mira Central</string>
+    <string name="grid_crosshair_short">+</string>
+    <string name="grid_square">Quadrado (1:1)</string>
+    <string name="grid_square_short">1:1</string>
+
+    <string name="timer_off">Desligado</string>
+    <string name="timer_custom">Personalizar...</string>
+    <string name="timer_dialog_title">Temporizador (segundos)</string>
+    <string name="timer_dialog_hint">0 a 60</string>
+
+    <string name="burst_dialog_title">Disparo em Série (fotos)</string>
+    <string name="burst_dialog_hint">1 a 10</string>
+
+    <string name="presets_dialog_title">Presets da Câmera</string>
+    <string name="btn_close">Fechar</string>
+    <string name="btn_save">Salvar</string>
+    <string name="btn_cancel">Cancelar</string>
+    <string name="btn_reset">Restaurar</string>
+
     <string name="exif_stripped_on">EXIF Limpo</string>
     <string name="exif_stripped_off">EXIF Bruto</string>
-    <string name="pro_controls">Pro</string>
+    <string name="msg_exif_on">Remoção de EXIF/GPS ativada</string>
+    <string name="msg_exif_off">Remoção de EXIF/GPS desativada</string>
 
+    <string name="hud_rec">REC</string>
+    <string name="hud_mic_on">MIC LIGADO</string>
+    <string name="hud_mic_off">MIC MUDO</string>
+    <string name="hud_burst">SÉRIE %1$dx</string>
+    <string name="hud_timer">TIMER %1$ds</string>
+
+    <string name="pro_controls">Pro</string>
     <string name="label_ev">Exposição (EV %1$+d)</string>
     <string name="label_iso">Sensibilidade ISO</string>
     <string name="label_wb">Balanço de Branco</string>
@@ -22,15 +83,23 @@
     <string name="label_timer">Temporizador</string>
     <string name="label_burst">Disparo em Série</string>
     <string name="label_zoom">Zoom</string>
-    <string name="toggle_histogram">Histograma ao Vivo</string>
     <string name="toggle_level">Nível de Horizonte</string>
     <string name="toggle_mic">Gravar Áudio no Vídeo</string>
+    <string name="toggle_exif">Limpar EXIF/GPS ao capturar</string>
+
+    <string name="settings_section_camera">Controles da Câmera</string>
+    <string name="settings_timer_sub">Atual: %1$ds</string>
+    <string name="settings_burst_sub">Atual: %1$dx</string>
+    <string name="settings_reset_presets">Restaurar Presets</string>
+    <string name="settings_reset_presets_sub">Voltar aos presets padrão de captura</string>
+    <string name="default_camera_title">Câmera Padrão</string>
+    <string name="default_camera_sub">Escolha o Krillion Camera como app de câmera nas configurações do sistema</string>
 
     <string name="msg_photo_saved">Foto salva em Pictures/KrillionCamera</string>
     <string name="msg_photo_failed">Falha ao salvar foto</string>
     <string name="msg_video_saved">Vídeo salvo em Movies/KrillionCamera</string>
     <string name="msg_video_failed">Falha ao gravar vídeo</string>
+    <string name="msg_presets_reset">Presets restaurados</string>
 
-    <string name="pref_privacy_sub">Offline • Remoção de EXIF/GPS, vídeo mudo opcional, zero rede</string>
-    <string name="histogram_clip_warn">CLIP %1$d%%</string>
+    <string name="pref_privacy_sub">Local • Remoção de EXIF/GPS, vídeo mudo opcional, zero rede</string>
 </resources>

@@ -7,6 +7,15 @@ enum class CameraCaptureMode {
     VIDEO,
 }
 
+enum class CameraPhotoMode {
+    AUTO,
+    PRO,
+    NIGHT,
+    HDR,
+    PORTRAIT,
+    BURST,
+}
+
 enum class CameraGridMode {
     OFF,
     THIRDS,
@@ -32,6 +41,7 @@ enum class CameraWbMode {
 
 data class CameraSettingsState(
     val mode: CameraCaptureMode = CameraCaptureMode.PHOTO,
+    val photoMode: CameraPhotoMode = CameraPhotoMode.AUTO,
     val lensFacingBack: Boolean = true,
     val flashMode: CameraFlashMode = CameraFlashMode.AUTO,
     val gridMode: CameraGridMode = CameraGridMode.THIRDS,
@@ -67,7 +77,7 @@ fun defaultCameraPresets(): List<KrillionFilterItem> = listOf(
     KrillionFilterItem(
         id = "pro_manual",
         label = "Pro Manual",
-        rule = "mode:photo,grid:golden,histogram:true,level:true,iso:400",
+        rule = "mode:photo,photo_mode:pro,grid:golden,histogram:true,level:true,iso:400",
     ),
     KrillionFilterItem(
         id = "selfie_3s",

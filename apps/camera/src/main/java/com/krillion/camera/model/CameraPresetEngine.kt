@@ -1,8 +1,11 @@
 package com.krillion.camera.model
 
 import com.krillion.core.common.KrillionFilterItem
+import java.util.Locale
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.roundToInt
 
 /**
  * Motor puro para aplicar presets editáveis, calcular histograma de luminância e nível de horizonte.
@@ -17,6 +20,16 @@ object CameraPresetEngine {
             if (value.isEmpty()) continue
             next = when (key) {
                 "mode" -> next.copy(mode = if (value == "video") CameraCaptureMode.VIDEO else CameraCaptureMode.PHOTO)
+                "photo_mode" -> next.copy(
+                    photoMode = when (value) {
+                        "pro" -> CameraPhotoMode.PRO
+                        "night" -> CameraPhotoMode.NIGHT
+                        "hdr" -> CameraPhotoMode.HDR
+                        "portrait" -> CameraPhotoMode.PORTRAIT
+                        "burst" -> CameraPhotoMode.BURST
+                        else -> CameraPhotoMode.AUTO
+                    },
+                )
                 "lens" -> next.copy(lensFacingBack = value != "front")
                 "grid" -> next.copy(
                     gridMode = when (value) {
@@ -74,5 +87,50 @@ object CameraPresetEngine {
     fun computeRollAngleDegrees(ax: Float, ay: Float): Float {
         if (ax == 0f && ay == 0f) return 0f
         return ((atan2(ax.toDouble(), ay.toDouble()) * 180.0) / PI).toFloat()
+    }
+
+    /**
+     * Gera de 2 a 4 passos rápidos de zoom adaptados ao intervalo real do sensor.
+     */
+    fun buildZoomPresets(minZoom: Float, maxZoom: Float): List<Float> {
+        val safeMin = minZoom.coerceAtLeast(0.1f)
+        val safeMax = maxZoom.coerceAtLeast(safeMin)
+        val roundedMin = (safeMin * 10f).roundToInt() / 10f
+        val roundedMax = (safeMax * 10f).roundToInt() / 10f
+        val steps = mutableListOf<Float>()
+
+        if (roundedMin < 0.95f) {
+            steps.add(roundedMin)
+        }
+        val base = 1.0f.coerceIn(safeMin, safeMax)
+        steps.add((base * 10f).roundToInt() / 10f)
+
+        if (safeMax >= 2.0f) {
+            steps.add(2.0f)
+        }
+        when {
+            safeMax >= 5.0f -> steps.add(5.0f)
+            safeMax >= 4.0f -> steps.add(4.0f)
+            safeMax >= 3.0f -> steps.add(3.0f)
+            safeMax >= 1.5f -> {
+                if (steps.none { abs(it - roundedMax) < 0.1f }) {
+                    steps.add(roundedMax)
+                }
+            }
+        }
+        return steps.map { it.coerceIn(roundedMin, roundedMax) }.distinct().sorted()
+    }
+
+    /**
+     * Formata o nível de zoom em formato curto ("1x", "2x", "0.6x", "1.5x").
+     */
+    fun formatZoomLabel(zoom: Float): String {
+        val rounded = (zoom.coerceAtLeast(0.1f) * 10f).roundToInt() / 10f
+        val intVal = rounded.roundToInt()
+        return if (abs(rounded - intVal) < 0.05f) {
+            "${intVal}x"
+        } else {
+            String.format(Locale.US, "%.1fx", rounded)
+        }
     }
 }

@@ -19,7 +19,8 @@ import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 
 /**
- * Activity principal do Krillion Camera com visor Camera2, histograma ao vivo, nível e limpeza EXIF/GPS.
+ * Activity principal do Krillion Camera com visor Camera2 em tela cheia, modos Foto/Vídeo distintos,
+ * zoom real, grade alternável, nível de horizonte e limpeza EXIF/GPS.
  */
 class MainActivity : KrillionActivity() {
     private lateinit var cameraController: Camera2Controller
@@ -41,7 +42,6 @@ class MainActivity : KrillionActivity() {
         val controller = remember { Camera2Controller(applicationContext).also { cameraController = it } }
 
         var selectedPresetId by rememberSaveable { mutableStateOf<String?>(null) }
-        var showProDrawer by rememberSaveable { mutableStateOf(false) }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
         var isRecording by remember { mutableStateOf(false) }
         var countdownSec by remember { mutableIntStateOf(0) }
@@ -82,8 +82,6 @@ class MainActivity : KrillionActivity() {
                     repository.resetPresets()
                 },
                 onUpdateSettings = repository::updateSettings,
-                showProDrawer = showProDrawer,
-                onShowProDrawer = { showProDrawer = it },
                 isRecording = isRecording,
                 onRecordingChange = { isRecording = it },
                 countdownSec = countdownSec,

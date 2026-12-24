@@ -3,18 +3,79 @@
     <string name="app_name">Camera</string>
 
     <string name="cd_settings">Settings</string>
+    <string name="cd_flash">Flash</string>
+    <string name="cd_torch">Torch</string>
+    <string name="cd_grid">Framing grid</string>
+    <string name="cd_timer">Timer</string>
+    <string name="cd_presets">Presets</string>
+    <string name="cd_gallery">Open gallery</string>
+    <string name="cd_switch_camera">Switch camera</string>
+    <string name="cd_mic">Microphone</string>
+    <string name="cd_photo_mode">Photo mode</string>
+    <string name="cd_video_quality">Video quality</string>
+    <string name="cd_capture_photo">Take photo</string>
+    <string name="cd_record_video">Record video</string>
+    <string name="cd_stop_video">Stop recording</string>
+
     <string name="perm_camera_title">Camera permission required</string>
     <string name="perm_camera_sub">Grant camera access to use the private viewfinder. No network or location permissions exist.</string>
     <string name="btn_grant_camera">Enable Camera</string>
     <string name="btn_open_settings">Open App Settings</string>
 
-    <string name="camera_preset_hint">mode:photo,grid:thirds,strip_exif:true,timer:3,iso:400</string>
+    <string name="camera_preset_hint">mode:photo,photo_mode:pro,grid:thirds,strip_exif:true,timer:3,iso:400</string>
     <string name="mode_photo">Photo</string>
     <string name="mode_video">Video</string>
+
+    <string name="photo_mode_auto">Auto</string>
+    <string name="photo_mode_auto_sub">Balanced automatic capture</string>
+    <string name="photo_mode_pro">Pro</string>
+    <string name="photo_mode_pro_sub">Manual EV, ISO, shutter and focus</string>
+    <string name="photo_mode_night">Night</string>
+    <string name="photo_mode_night_sub">Brighter low-light exposure</string>
+    <string name="photo_mode_hdr">HDR</string>
+    <string name="photo_mode_hdr_sub">Wide dynamic range scene mode</string>
+    <string name="photo_mode_portrait">Portrait</string>
+    <string name="photo_mode_portrait_sub">Soft portrait scene tuning</string>
+    <string name="photo_mode_burst">Burst</string>
+    <string name="photo_mode_burst_sub">Capture multiple shots in sequence</string>
+
+    <string name="grid_off">Off</string>
+    <string name="grid_off_short">Off</string>
+    <string name="grid_thirds">Rule of Thirds (3x3)</string>
+    <string name="grid_thirds_short">3x3</string>
+    <string name="grid_golden">Golden Ratio</string>
+    <string name="grid_golden_short">Phi</string>
+    <string name="grid_crosshair">Crosshair</string>
+    <string name="grid_crosshair_short">+</string>
+    <string name="grid_square">Square (1:1)</string>
+    <string name="grid_square_short">1:1</string>
+
+    <string name="timer_off">Off</string>
+    <string name="timer_custom">Custom...</string>
+    <string name="timer_dialog_title">Custom Timer (seconds)</string>
+    <string name="timer_dialog_hint">0 to 60</string>
+
+    <string name="burst_dialog_title">Burst Count (shots)</string>
+    <string name="burst_dialog_hint">1 to 10</string>
+
+    <string name="presets_dialog_title">Camera Presets</string>
+    <string name="btn_close">Close</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_reset">Reset</string>
+
     <string name="exif_stripped_on">EXIF Clean</string>
     <string name="exif_stripped_off">EXIF Raw</string>
-    <string name="pro_controls">Pro</string>
+    <string name="msg_exif_on">EXIF/GPS stripping enabled</string>
+    <string name="msg_exif_off">EXIF/GPS stripping disabled</string>
 
+    <string name="hud_rec">REC</string>
+    <string name="hud_mic_on">MIC ON</string>
+    <string name="hud_mic_off">MIC OFF</string>
+    <string name="hud_burst">BURST %1$dx</string>
+    <string name="hud_timer">TIMER %1$ds</string>
+
+    <string name="pro_controls">Pro</string>
     <string name="label_ev">Exposure (EV %1$+d)</string>
     <string name="label_iso">ISO Sensitivity</string>
     <string name="label_wb">White Balance</string>
@@ -22,15 +83,23 @@
     <string name="label_timer">Timer</string>
     <string name="label_burst">Burst</string>
     <string name="label_zoom">Zoom</string>
-    <string name="toggle_histogram">Live Histogram</string>
     <string name="toggle_level">Spirit Level</string>
     <string name="toggle_mic">Record Video Audio</string>
+    <string name="toggle_exif">Strip EXIF/GPS on capture</string>
+
+    <string name="settings_section_camera">Camera Controls</string>
+    <string name="settings_timer_sub">Current: %1$ds</string>
+    <string name="settings_burst_sub">Current: %1$dx</string>
+    <string name="settings_reset_presets">Reset Camera Presets</string>
+    <string name="settings_reset_presets_sub">Restore default capture presets</string>
+    <string name="default_camera_title">Default Camera</string>
+    <string name="default_camera_sub">Choose Krillion Camera as your camera app in system settings</string>
 
     <string name="msg_photo_saved">Photo saved to Pictures/KrillionCamera</string>
     <string name="msg_photo_failed">Could not save photo</string>
     <string name="msg_video_saved">Video saved to Movies/KrillionCamera</string>
     <string name="msg_video_failed">Could not record video</string>
+    <string name="msg_presets_reset">Presets restored</string>
 
-    <string name="pref_privacy_sub">Offline • EXIF/GPS strip on capture, silent video toggle, zero network</string>
-    <string name="histogram_clip_warn">CLIP %1$d%%</string>
+    <string name="pref_privacy_sub">Local • EXIF/GPS strip on capture, silent video toggle, zero network</string>
 </resources>
