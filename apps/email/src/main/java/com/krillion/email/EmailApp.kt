@@ -50,13 +50,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -237,6 +237,29 @@ fun EmailApp(
                 },
             )
         },
+        bottomBar = {
+            if (!showSettingsScreen) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    EmailTab.entries.forEach { tab ->
+                        val selected = tab == selectedTab
+                        val label = appString(tab.labelRes)
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { onSelectTab(tab) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = label,
+                                )
+                            },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            }
+        },
         floatingActionButton = {
             if (!showSettingsScreen) {
                 FloatingActionButton(onClick = { onStartCompose("", "") }) {
@@ -268,23 +291,11 @@ fun EmailApp(
             return@Scaffold
         }
 
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            PrimaryTabRow(selectedTabIndex = selectedTab.ordinal) {
-                EmailTab.entries.forEach { tab ->
-                    val selected = tab == selectedTab
-                    Tab(
-                        selected = selected,
-                        onClick = { onSelectTab(tab) },
-                        text = { Text(appString(tab.labelRes)) },
-                        icon = { Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = null) },
-                    )
-                }
-            }
-
             when (selectedTab) {
                 EmailTab.INBOX -> MailInboxTab(
                     database = database,
@@ -703,7 +714,7 @@ private fun AccountsTab(
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { KrillionSectionHeader(title = appString(R.string.add_account_title)) }
@@ -851,7 +862,7 @@ private fun PrivacyAndBackupTab(
     val cleanedUrl = remember(rawUrlInput) { EmailPrivacyEngine.cleanTrackingUrl(rawUrlInput) }
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { KrillionSectionHeader(title = appString(R.string.privacy_controls_title)) }
