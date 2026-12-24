@@ -19,9 +19,17 @@
     <string name="shape_rounded">Rounded Square</string>
     <string name="shape_teardrop">Teardrop</string>
 
+    <string name="sort_custom">Custom order</string>
     <string name="sort_alpha">A to Z</string>
     <string name="sort_most_used">Most used</string>
     <string name="sort_recent">Newest</string>
+    <string name="label_home_grid_cols">Home columns</string>
+    <string name="label_home_grid_rows">Home rows</string>
+    <string name="toggle_snap_grid">Snap icons to grid</string>
+    <string name="btn_reorder_apps">Reorder</string>
+    <string name="btn_done_reorder">Done</string>
+    <string name="hint_reorder_drawer">Tap arrows or tap two apps to move</string>
+    <string name="hint_drag_home">Hold and drag any app to move across the grid</string>
 
     <string name="gesture_none">None</string>
     <string name="gesture_drawer">Open app drawer</string>

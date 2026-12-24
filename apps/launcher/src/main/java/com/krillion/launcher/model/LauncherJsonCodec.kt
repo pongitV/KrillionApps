@@ -12,6 +12,9 @@ object LauncherJsonCodec {
         append(",\"iconShape\":"); KrillionJson.appendQuoted(this, db.iconShape.name)
         append(",\"drawerSort\":"); KrillionJson.appendQuoted(this, db.drawerSort.name)
         append(",\"gridColumns\":").append(db.gridColumns)
+        append(",\"homeGridColumns\":").append(db.homeGridColumns)
+        append(",\"homeGridRows\":").append(db.homeGridRows)
+        append(",\"snapToGrid\":").append(db.snapToGrid)
         append(",\"iconSizeDp\":").append(db.iconSizeDp)
         append(",\"dockSlots\":").append(db.dockSlots)
         append(",\"pageCount\":").append(db.pageCount)
@@ -23,6 +26,7 @@ object LauncherJsonCodec {
         append(",\"lockDesktop\":").append(db.lockDesktop)
         append(",\"homePackages\":"); KrillionJson.appendStringList(this, db.homePackages)
         append(",\"dockPackages\":"); KrillionJson.appendStringList(this, db.dockPackages)
+        append(",\"drawerCustomOrder\":"); KrillionJson.appendStringList(this, db.drawerCustomOrder)
         append(",\"freeformPlacements\":[")
         db.freeformPlacements.forEachIndexed { idx, p ->
             if (idx > 0) append(',')
@@ -109,6 +113,9 @@ object LauncherJsonCodec {
                 iconShape = enumOrDefault(root["iconShape"], IconShapeMode.SQUIRCLE),
                 drawerSort = enumOrDefault(root["drawerSort"], DrawerSortMode.ALPHA_ASC),
                 gridColumns = ((root["gridColumns"] as? Number)?.toInt() ?: 4).coerceIn(3, 7),
+                homeGridColumns = ((root["homeGridColumns"] as? Number)?.toInt() ?: 4).coerceIn(2, 10),
+                homeGridRows = ((root["homeGridRows"] as? Number)?.toInt() ?: 6).coerceIn(3, 12),
+                snapToGrid = (root["snapToGrid"] as? Boolean) ?: true,
                 iconSizeDp = ((root["iconSizeDp"] as? Number)?.toInt() ?: 52).coerceIn(36, 72),
                 dockSlots = ((root["dockSlots"] as? Number)?.toInt() ?: 5).coerceIn(0, 7),
                 pageCount = ((root["pageCount"] as? Number)?.toInt() ?: 2).coerceIn(1, 8),
@@ -120,6 +127,7 @@ object LauncherJsonCodec {
                 lockDesktop = (root["lockDesktop"] as? Boolean) ?: false,
                 homePackages = (root["homePackages"] as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
                 dockPackages = (root["dockPackages"] as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
+                drawerCustomOrder = (root["drawerCustomOrder"] as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
                 freeformPlacements = placements,
                 folders = folders,
                 hiddenPackages = (root["hiddenPackages"] as? List<*>)?.mapNotNull { it as? String }.orEmpty(),

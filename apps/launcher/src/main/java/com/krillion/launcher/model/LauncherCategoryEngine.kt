@@ -1,6 +1,7 @@
 package com.krillion.launcher.model
 
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Motor puro para categorização automática (Smart Launcher 5), ordenação, busca universal e cálculo rápido inline.
@@ -47,6 +48,7 @@ object LauncherCategoryEngine {
         categoryOverrides: Map<String, String>,
         usageCounts: Map<String, Int>,
         query: String,
+        customOrder: List<String> = emptyList(),
     ): List<LauncherAppItem> {
         val q = query.trim().lowercase(Locale.US)
         val filtered = apps.filter { app ->
@@ -59,6 +61,13 @@ object LauncherCategoryEngine {
             okQuery && okCategory
         }
         return when (sortMode) {
+            DrawerSortMode.CUSTOM -> {
+                val orderMap = customOrder.withIndex().associate { (i, pkg) -> pkg to i }
+                filtered.sortedWith(
+                    compareBy<LauncherAppItem> { orderMap[it.packageName] ?: Int.MAX_VALUE }
+                        .thenBy { (customLabels[it.packageName]?.takeIf { lbl -> lbl.isNotBlank() } ?: it.label).lowercase(Locale.US) },
+                )
+            }
             DrawerSortMode.ALPHA_ASC -> filtered.sortedBy {
                 (customLabels[it.packageName]?.takeIf { lbl -> lbl.isNotBlank() } ?: it.label).lowercase(Locale.US)
             }
@@ -68,6 +77,22 @@ object LauncherCategoryEngine {
             )
             DrawerSortMode.RECENTLY_INSTALLED -> filtered.sortedByDescending { it.installedAtMillis }
         }
+    }
+
+    /**
+     * Alinha uma posição normalizada (0..1) à grade customizada da tela inicial.
+     */
+    fun snapToHomeGrid(
+        xFraction: Float,
+        yFraction: Float,
+        columns: Int,
+        rows: Int,
+    ): Pair<Float, Float> {
+        val cols = columns.coerceIn(2, 10)
+        val safeRows = rows.coerceIn(3, 12)
+        val col = (xFraction * cols).roundToInt().coerceIn(0, cols - 1)
+        val row = (yFraction * safeRows).roundToInt().coerceIn(0, safeRows - 1)
+        return (col.toFloat() / cols.toFloat()) to (row.toFloat() / safeRows.toFloat())
     }
 
     /**

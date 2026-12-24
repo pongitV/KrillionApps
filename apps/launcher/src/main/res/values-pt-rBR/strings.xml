@@ -19,9 +19,17 @@
     <string name="shape_rounded">Quadrado Arredondado</string>
     <string name="shape_teardrop">Gota</string>
 
+    <string name="sort_custom">Ordem personalizada</string>
     <string name="sort_alpha">A até Z</string>
     <string name="sort_most_used">Mais usados</string>
     <string name="sort_recent">Recentes</string>
+    <string name="label_home_grid_cols">Colunas da tela inicial</string>
+    <string name="label_home_grid_rows">Linhas da tela inicial</string>
+    <string name="toggle_snap_grid">Alinhar ícones à grade</string>
+    <string name="btn_reorder_apps">Reordenar</string>
+    <string name="btn_done_reorder">Concluir</string>
+    <string name="hint_reorder_drawer">Use as setas ou toque em dois apps para mover</string>
+    <string name="hint_drag_home">Segure e arraste qualquer app para mover na grade</string>
 
     <string name="gesture_none">Nenhum</string>
     <string name="gesture_drawer">Abrir gaveta de apps</string>

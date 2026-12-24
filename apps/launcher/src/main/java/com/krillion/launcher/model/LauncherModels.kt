@@ -41,6 +41,7 @@ enum class IconShapeMode {
 }
 
 enum class DrawerSortMode {
+    CUSTOM,
     ALPHA_ASC,
     MOST_USED,
     RECENTLY_INSTALLED,
@@ -79,6 +80,9 @@ data class LauncherDatabase(
     val iconShape: IconShapeMode = IconShapeMode.SQUIRCLE,
     val drawerSort: DrawerSortMode = DrawerSortMode.ALPHA_ASC,
     val gridColumns: Int = 4,
+    val homeGridColumns: Int = 4,
+    val homeGridRows: Int = 6,
+    val snapToGrid: Boolean = true,
     val iconSizeDp: Int = 52,
     val dockSlots: Int = 5,
     val pageCount: Int = 2,
@@ -90,6 +94,7 @@ data class LauncherDatabase(
     val lockDesktop: Boolean = false,
     val homePackages: List<String> = emptyList(),
     val dockPackages: List<String> = emptyList(),
+    val drawerCustomOrder: List<String> = emptyList(),
     val freeformPlacements: List<LauncherHomePlacement> = emptyList(),
     val folders: List<LauncherFolder> = emptyList(),
     val hiddenPackages: List<String> = emptyList(),

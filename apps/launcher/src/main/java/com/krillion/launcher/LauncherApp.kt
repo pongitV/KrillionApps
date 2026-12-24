@@ -7,12 +7,23 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +61,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.AlertDialog
@@ -76,8 +88,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -180,6 +194,15 @@ fun LauncherApp(
     var editingPlacement by remember { mutableStateOf<LauncherHomePlacement?>(null) }
     var dismissDefaultBanner by remember { mutableStateOf(false) }
     var currentHomePage by remember { mutableStateOf(0) }
+    var drawerReorderMode by remember { mutableStateOf(false) }
+    var selectedReorderPkg by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(showDrawer) {
+        if (!showDrawer) {
+            drawerReorderMode = false
+            selectedReorderPkg = null
+        }
+    }
 
     val roleLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -243,43 +266,67 @@ fun LauncherApp(
     val iconShape = remember(database.iconShape) { resolveIconShape(database.iconShape) }
 
     BackHandler(enabled = showSettingsScreen || showDrawer) {
-        if (showSettingsScreen) onShowSettingsScreen(false)
-        else onShowDrawer(false)
+        if (showSettingsScreen) {
+            onShowSettingsScreen(false)
+        } else if (drawerReorderMode) {
+            drawerReorderMode = false
+            selectedReorderPkg = null
+        } else {
+            onShowDrawer(false)
+        }
     }
 
-    Scaffold(
-        containerColor = if (showSettingsScreen || showDrawer) MaterialTheme.colorScheme.background else Color.Transparent,
-        topBar = {
-            if (showSettingsScreen || showDrawer) {
+    val homeScale by animateFloatAsState(
+        targetValue = if (showDrawer) 0.96f else 1f,
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "home_scale",
+    )
+    val drawerScrimAlpha by animateFloatAsState(
+        targetValue = if (showDrawer) 0.55f else 0f,
+        animationSpec = tween(220),
+        label = "drawer_scrim",
+    )
+
+    val drawerApps = remember(
+        apps,
+        selectedCategoryId,
+        database.drawerSort,
+        hiddenSet,
+        database.customLabels,
+        database.categoryOverrides,
+        database.usageCounts,
+        database.drawerCustomOrder,
+        searchQuery,
+        gridSort.sortAscending,
+    ) {
+        val list = LauncherCategoryEngine.filterAndSortDrawer(
+            apps = apps,
+            categoryId = selectedCategoryId,
+            sortMode = database.drawerSort,
+            hiddenPackages = hiddenSet,
+            customLabels = database.customLabels,
+            categoryOverrides = database.categoryOverrides,
+            usageCounts = database.usageCounts,
+            query = searchQuery,
+            customOrder = database.drawerCustomOrder,
+        )
+        if (!gridSort.sortAscending && database.drawerSort != DrawerSortMode.CUSTOM) list.reversed() else list
+    }
+
+    if (showSettingsScreen) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
                 KrillionTopAppBar(
-                    title = if (showSettingsScreen) {
-                        appString(DesignR.string.krillion_settings_title)
-                    } else {
-                        appString(R.string.tab_drawer)
-                    },
-                    showSettingsScreen = showSettingsScreen,
+                    title = appString(DesignR.string.krillion_settings_title),
+                    showSettingsScreen = true,
                     themeTransitionState = appState.themeTransitionState,
                     onOpenSettings = { onShowSettingsScreen(true) },
                     onBackFromSettings = { onShowSettingsScreen(false) },
-                    onOpenGridSort = if (showDrawer) {
-                        { showGridSortDialog = true }
-                    } else {
-                        null
-                    },
                 )
-            }
-        },
-        floatingActionButton = {
-            if (showDrawer && !showSettingsScreen) {
-                KrillionFloatingSearchFab(
-                    hasActiveQuery = searchQuery.isNotBlank(),
-                    onClick = { showSearchDialog = true },
-                )
-            }
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-    ) { innerPadding ->
-        if (showSettingsScreen) {
+            },
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        ) { innerPadding ->
             LauncherSettingsContent(
                 appState = appState,
                 database = database,
@@ -290,147 +337,371 @@ fun LauncherApp(
                 onOpenDockEditor = { showDockEditorDialog = true },
                 modifier = Modifier.padding(innerPadding),
             )
-        } else if (showDrawer) {
-            val drawerApps = remember(
-                apps,
-                selectedCategoryId,
-                database.drawerSort,
-                hiddenSet,
-                database.customLabels,
-                database.categoryOverrides,
-                database.usageCounts,
-                searchQuery,
-                gridSort.sortAscending,
-            ) {
-                val list = LauncherCategoryEngine.filterAndSortDrawer(
-                    apps = apps,
-                    categoryId = selectedCategoryId,
-                    sortMode = database.drawerSort,
-                    hiddenPackages = hiddenSet,
-                    customLabels = database.customLabels,
-                    categoryOverrides = database.categoryOverrides,
-                    usageCounts = database.usageCounts,
-                    query = searchQuery,
-                )
-                if (gridSort.sortAscending) list else list.reversed()
-            }
-            Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                KrillionEditableFilterBar(
-                    filters = database.categories,
-                    selectedFilterId = selectedCategoryId,
-                    onSelectFilter = { selectedCategoryId = it },
-                    onCreateFilter = repository::addCategory,
-                    onUpdateFilter = repository::updateCategory,
-                    onDeleteFilter = { id ->
-                        if (selectedCategoryId == id) selectedCategoryId = null
-                        repository.deleteCategory(id)
-                    },
-                    onMoveFilter = repository::moveCategory,
-                    onResetDefaults = {
-                        selectedCategoryId = null
-                        repository.resetCategories()
-                    },
-                )
-                if (drawerApps.isEmpty()) {
-                    KrillionEmptyState(
-                        icon = Icons.Outlined.Apps,
-                        title = appString(R.string.empty_apps),
-                        subtitle = "",
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else if (gridSort.isGrid) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(database.gridColumns.coerceIn(3, 7)),
-                        contentPadding = KrillionTokens.ListPaddingWithFab,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        items(items = drawerApps, key = { it.packageName }) { app ->
-                            val label = database.customLabels[app.packageName] ?: app.label
-                            LauncherIconTile(
-                                packageName = app.packageName,
-                                label = label,
-                                iconSizeDp = database.iconSizeDp,
-                                shape = iconShape,
-                                showLabel = database.showDrawerLabels,
-                                onClick = { launchWithTracking(app) },
-                                onLongClick = { actionTargetApp = app },
-                            )
+        }
+    } else {
+        Scaffold(
+            containerColor = Color.Transparent,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        ) { innerPadding ->
+            Box(modifier = Modifier.fillMaxSize()) {
+                HomeSurface(
+                    database = database,
+                    appMap = appMap,
+                    hiddenSet = hiddenSet,
+                    iconShape = iconShape,
+                    appWidgetHost = appWidgetHost,
+                    appWidgetManager = appWidgetManager,
+                    showDefaultPrompt = !isDefaultHome && !dismissDefaultBanner,
+                    onRequestDefaultHome = {
+                        InstalledLauncherAppsLoader.requestDefaultHomeLauncher(context) { roleIntent ->
+                            runCatching { roleLauncher.launch(roleIntent) }
                         }
-                    }
-                } else {
-                    LazyColumn(
-                        contentPadding = KrillionTokens.ListPaddingWithFab,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxSize(),
+                    },
+                    onDismissDefaultPrompt = { dismissDefaultBanner = true },
+                    onLaunchApp = ::launchWithTracking,
+                    onLongPressApp = { actionTargetApp = it },
+                    onOpenFolder = { openFolder = it },
+                    onOpenDrawer = { onShowDrawer(true) },
+                    onOpenHomeMenu = { page ->
+                        currentHomePage = page
+                        showHomeEditDialog = true
+                    },
+                    onMovePlacement = { id, x, y, snap ->
+                        if (database.lockDesktop) {
+                            showMessage(appResources.getString(R.string.msg_layout_locked))
+                        } else {
+                            repository.movePlacementWithGrid(id, x, y, snap)
+                        }
+                    },
+                    onMovePlacementToPage = { id, targetPage ->
+                        if (!database.lockDesktop) {
+                            repository.movePlacementToPage(id, targetPage)
+                        }
+                    },
+                    onLongPressPlacement = { placement ->
+                        if (database.lockDesktop) {
+                            showMessage(appResources.getString(R.string.msg_layout_locked))
+                        } else {
+                            editingPlacement = placement
+                        }
+                    },
+                    onTriggerGesture = ::triggerGesture,
+                    onPageChanged = { currentHomePage = it },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .graphicsLayer {
+                            scaleX = homeScale
+                            scaleY = homeScale
+                        },
+                )
+
+                if (drawerScrimAlpha > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = drawerScrimAlpha))
+                            .clickable(enabled = showDrawer) { onShowDrawer(false) },
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = showDrawer,
+                    enter = slideInVertically(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    ) { it } + fadeIn(tween(180)),
+                    exit = slideOutVertically(
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                    ) { it } + fadeOut(tween(160)),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    var drawerDismissDrag by remember { mutableFloatStateOf(0f) }
+                    val visiblePkgs = remember(drawerApps) { drawerApps.map { it.packageName } }
+                    Surface(
+                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                        color = MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = innerPadding.calculateTopPadding()),
                     ) {
-                        items(items = drawerApps, key = { it.packageName }) { app ->
-                            val label = database.customLabels[app.packageName] ?: app.label
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .combinedClickable(
-                                        onClick = { launchWithTracking(app) },
-                                        onLongClick = { actionTargetApp = app },
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                // Barra superior para arrastar e fechar a gaveta
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .pointerInput(Unit) {
+                                            detectVerticalDragGestures(
+                                                onDragStart = { drawerDismissDrag = 0f },
+                                                onVerticalDrag = { _, dragAmount ->
+                                                    if (dragAmount > 0f) drawerDismissDrag += dragAmount
+                                                },
+                                                onDragEnd = {
+                                                    if (drawerDismissDrag > 120f) onShowDrawer(false)
+                                                    drawerDismissDrag = 0f
+                                                },
+                                                onDragCancel = { drawerDismissDrag = 0f },
+                                            )
+                                        }
+                                        .padding(top = 8.dp, bottom = 2.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(42.dp)
+                                            .height(4.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
                                     )
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                KrillionAppIcon(
-                                    packageName = app.packageName,
-                                    contentDescription = label,
-                                    modifier = Modifier.size(40.dp).clip(iconShape),
+                                }
+
+                                KrillionTopAppBar(
+                                    title = appString(R.string.tab_drawer),
+                                    showSettingsScreen = false,
+                                    themeTransitionState = appState.themeTransitionState,
+                                    onOpenSettings = { onShowSettingsScreen(true) },
+                                    onBackFromSettings = {},
+                                    onOpenGridSort = { showGridSortDialog = true },
+                                    actions = {
+                                        IconButton(
+                                            onClick = {
+                                                drawerReorderMode = !drawerReorderMode
+                                                selectedReorderPkg = null
+                                                if (drawerReorderMode) {
+                                                    repository.setDrawerSort(DrawerSortMode.CUSTOM)
+                                                    gridSort = gridSort.copy(sortFieldId = DrawerSortMode.CUSTOM.name)
+                                                }
+                                            },
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.SwapVert,
+                                                contentDescription = appString(R.string.btn_reorder_apps),
+                                                tint = if (drawerReorderMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        }
+                                    },
                                 )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+                                if (drawerReorderMode) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 4.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = appString(R.string.hint_reorder_drawer),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            TextButton(
+                                                onClick = {
+                                                    drawerReorderMode = false
+                                                    selectedReorderPkg = null
+                                                },
+                                            ) {
+                                                Text(appString(R.string.btn_done_reorder))
+                                            }
+                                        }
+                                    }
+                                }
+
+                                KrillionEditableFilterBar(
+                                    filters = database.categories,
+                                    selectedFilterId = selectedCategoryId,
+                                    onSelectFilter = { selectedCategoryId = it },
+                                    onCreateFilter = repository::addCategory,
+                                    onUpdateFilter = repository::updateCategory,
+                                    onDeleteFilter = { id ->
+                                        if (selectedCategoryId == id) selectedCategoryId = null
+                                        repository.deleteCategory(id)
+                                    },
+                                    onMoveFilter = repository::moveCategory,
+                                    onResetDefaults = {
+                                        selectedCategoryId = null
+                                        repository.resetCategories()
+                                    },
+                                )
+
+                                if (drawerApps.isEmpty()) {
+                                    KrillionEmptyState(
+                                        icon = Icons.Outlined.Apps,
+                                        title = appString(R.string.empty_apps),
+                                        subtitle = "",
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else if (gridSort.isGrid) {
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Fixed(database.gridColumns.coerceIn(3, 7)),
+                                        contentPadding = KrillionTokens.ListPaddingWithFab,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier.fillMaxSize(),
+                                    ) {
+                                        items(items = drawerApps, key = { it.packageName }) { app ->
+                                            val label = database.customLabels[app.packageName] ?: app.label
+                                            val isSelectedForMove = selectedReorderPkg == app.packageName
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                modifier = Modifier
+                                                    .animateItem()
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .then(
+                                                        if (isSelectedForMove) {
+                                                            Modifier.border(
+                                                                1.5.dp,
+                                                                MaterialTheme.colorScheme.primary,
+                                                                RoundedCornerShape(14.dp),
+                                                            )
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    ),
+                                            ) {
+                                                LauncherIconTile(
+                                                    packageName = app.packageName,
+                                                    label = label,
+                                                    iconSizeDp = database.iconSizeDp,
+                                                    shape = iconShape,
+                                                    showLabel = database.showDrawerLabels,
+                                                    onClick = {
+                                                        if (drawerReorderMode) {
+                                                            val src = selectedReorderPkg
+                                                            if (src == null) {
+                                                                selectedReorderPkg = app.packageName
+                                                            } else if (src == app.packageName) {
+                                                                selectedReorderPkg = null
+                                                            } else {
+                                                                repository.moveDrawerAppToTarget(src, app.packageName, visiblePkgs)
+                                                                selectedReorderPkg = null
+                                                            }
+                                                        } else {
+                                                            launchWithTracking(app)
+                                                        }
+                                                    },
+                                                    onLongClick = { actionTargetApp = app },
+                                                )
+                                                if (drawerReorderMode) {
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                        IconButton(
+                                                            onClick = { repository.shiftDrawerApp(app.packageName, -1, visiblePkgs) },
+                                                            modifier = Modifier.size(26.dp),
+                                                        ) {
+                                                            Icon(Icons.Outlined.ArrowBack, null, modifier = Modifier.size(14.dp))
+                                                        }
+                                                        IconButton(
+                                                            onClick = { repository.shiftDrawerApp(app.packageName, 1, visiblePkgs) },
+                                                            modifier = Modifier.size(26.dp),
+                                                        ) {
+                                                            Icon(Icons.Outlined.ArrowForward, null, modifier = Modifier.size(14.dp))
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    LazyColumn(
+                                        contentPadding = KrillionTokens.ListPaddingWithFab,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.fillMaxSize(),
+                                    ) {
+                                        items(items = drawerApps, key = { it.packageName }) { app ->
+                                            val label = database.customLabels[app.packageName] ?: app.label
+                                            val isSelectedForMove = selectedReorderPkg == app.packageName
+                                            Row(
+                                                modifier = Modifier
+                                                    .animateItem()
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .then(
+                                                        if (isSelectedForMove) {
+                                                            Modifier.border(
+                                                                1.5.dp,
+                                                                MaterialTheme.colorScheme.primary,
+                                                                RoundedCornerShape(12.dp),
+                                                            )
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    )
+                                                    .combinedClickable(
+                                                        onClick = {
+                                                            if (drawerReorderMode) {
+                                                                val src = selectedReorderPkg
+                                                                if (src == null) {
+                                                                    selectedReorderPkg = app.packageName
+                                                                } else if (src == app.packageName) {
+                                                                    selectedReorderPkg = null
+                                                                } else {
+                                                                    repository.moveDrawerAppToTarget(src, app.packageName, visiblePkgs)
+                                                                    selectedReorderPkg = null
+                                                                }
+                                                            } else {
+                                                                launchWithTracking(app)
+                                                            }
+                                                        },
+                                                        onLongClick = { actionTargetApp = app },
+                                                    )
+                                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                KrillionAppIcon(
+                                                    packageName = app.packageName,
+                                                    contentDescription = label,
+                                                    modifier = Modifier.size(40.dp).clip(iconShape),
+                                                )
+                                                Spacer(modifier = Modifier.width(12.dp))
+                                                Text(
+                                                    text = label,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                if (drawerReorderMode) {
+                                                    IconButton(
+                                                        onClick = { repository.shiftDrawerApp(app.packageName, -1, visiblePkgs) },
+                                                        modifier = Modifier.size(32.dp),
+                                                    ) {
+                                                        Icon(Icons.Outlined.ArrowBack, null, modifier = Modifier.size(16.dp))
+                                                    }
+                                                    IconButton(
+                                                        onClick = { repository.shiftDrawerApp(app.packageName, 1, visiblePkgs) },
+                                                        modifier = Modifier.size(32.dp),
+                                                    ) {
+                                                        Icon(Icons.Outlined.ArrowForward, null, modifier = Modifier.size(16.dp))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
+
+                            KrillionFloatingSearchFab(
+                                hasActiveQuery = searchQuery.isNotBlank(),
+                                onClick = { showSearchDialog = true },
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(
+                                        end = 16.dp,
+                                        bottom = 16.dp + innerPadding.calculateBottomPadding(),
+                                    ),
+                            )
                         }
                     }
                 }
             }
-        } else {
-            HomeSurface(
-                database = database,
-                appMap = appMap,
-                hiddenSet = hiddenSet,
-                iconShape = iconShape,
-                appWidgetHost = appWidgetHost,
-                appWidgetManager = appWidgetManager,
-                showDefaultPrompt = !isDefaultHome && !dismissDefaultBanner,
-                onRequestDefaultHome = {
-                    InstalledLauncherAppsLoader.requestDefaultHomeLauncher(context) { roleIntent ->
-                        runCatching { roleLauncher.launch(roleIntent) }
-                    }
-                },
-                onDismissDefaultPrompt = { dismissDefaultBanner = true },
-                onLaunchApp = ::launchWithTracking,
-                onLongPressApp = { actionTargetApp = it },
-                onOpenFolder = { openFolder = it },
-                onOpenDrawer = { onShowDrawer(true) },
-                onOpenHomeMenu = { page ->
-                    currentHomePage = page
-                    showHomeEditDialog = true
-                },
-                onMovePlacement = { id, x, y ->
-                    if (database.lockDesktop) {
-                        showMessage(appResources.getString(R.string.msg_layout_locked))
-                    } else {
-                        repository.movePlacement(id, x, y)
-                    }
-                },
-                onLongPressPlacement = { placement ->
-                    if (database.lockDesktop) {
-                        showMessage(appResources.getString(R.string.msg_layout_locked))
-                    } else {
-                        editingPlacement = placement
-                    }
-                },
-                onTriggerGesture = ::triggerGesture,
-                onPageChanged = { currentHomePage = it },
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
-            )
         }
     }
 
@@ -439,6 +710,7 @@ fun LauncherApp(
             config = gridSort,
             sortOptions = DrawerSortMode.entries.map { mode ->
                 val labelRes = when (mode) {
+                    DrawerSortMode.CUSTOM -> R.string.sort_custom
                     DrawerSortMode.ALPHA_ASC -> R.string.sort_alpha
                     DrawerSortMode.MOST_USED -> R.string.sort_most_used
                     DrawerSortMode.RECENTLY_INSTALLED -> R.string.sort_recent
@@ -458,11 +730,41 @@ fun LauncherApp(
     }
 
     if (showHomeEditDialog) {
+        var homeColsInput by remember(database.homeGridColumns) { mutableStateOf(database.homeGridColumns.toString()) }
+        var homeRowsInput by remember(database.homeGridRows) { mutableStateOf(database.homeGridRows.toString()) }
         AlertDialog(
             onDismissRequest = { showHomeEditDialog = false },
             title = { Text(appString(R.string.home_edit_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = appString(R.string.hint_drag_home),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        KrillionDirectNumberInput(
+                            value = homeColsInput,
+                            onValueChange = { raw ->
+                                homeColsInput = raw.filter(Char::isDigit).take(2)
+                                homeColsInput.toIntOrNull()?.let { repository.setHomeGridColumns(it) }
+                            },
+                            label = appString(R.string.label_home_grid_cols),
+                            suffix = "",
+                            modifier = Modifier.weight(1f),
+                        )
+                        KrillionDirectNumberInput(
+                            value = homeRowsInput,
+                            onValueChange = { raw ->
+                                homeRowsInput = raw.filter(Char::isDigit).take(2)
+                                homeRowsInput.toIntOrNull()?.let { repository.setHomeGridRows(it) }
+                            },
+                            label = appString(R.string.label_home_grid_rows),
+                            suffix = "",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    ToggleRow(appString(R.string.toggle_snap_grid), database.snapToGrid, repository::setSnapToGrid)
                     OutlinedButton(
                         onClick = {
                             showHomeEditDialog = false
@@ -688,7 +990,8 @@ private fun HomeSurface(
     onOpenFolder: (LauncherFolder) -> Unit,
     onOpenDrawer: () -> Unit,
     onOpenHomeMenu: (Int) -> Unit,
-    onMovePlacement: (String, Float, Float) -> Unit,
+    onMovePlacement: (String, Float, Float, Boolean) -> Unit,
+    onMovePlacementToPage: (String, Int) -> Unit,
     onLongPressPlacement: (LauncherHomePlacement) -> Unit,
     onTriggerGesture: (GestureAction) -> Unit,
     onPageChanged: (Int) -> Unit,
@@ -696,6 +999,8 @@ private fun HomeSurface(
 ) {
     val pageCount = database.pageCount.coerceIn(1, 8)
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { pageCount })
+    val pagerScope = rememberCoroutineScope()
+    var activeDragId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(pagerState.currentPage) {
         onPageChanged(pagerState.currentPage)
     }
@@ -761,20 +1066,30 @@ private fun HomeSurface(
 
         HorizontalPager(
             state = pagerState,
+            userScrollEnabled = activeDragId == null,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) { page ->
-            if (database.homeLayout == HomeLayoutMode.FREEFORM_MILLIMETRIC) {
+            if (database.homeLayout == HomeLayoutMode.FREEFORM_MILLIMETRIC || database.homeLayout == HomeLayoutMode.GRID) {
                 FreeformHomePage(
                     page = page,
+                    pageCount = pageCount,
                     database = database,
                     appMap = appMap,
                     hiddenSet = hiddenSet,
                     iconShape = iconShape,
                     appWidgetHost = appWidgetHost,
                     appWidgetManager = appWidgetManager,
+                    activeDragId = activeDragId,
+                    onActiveDragChange = { activeDragId = it },
                     onLaunchApp = onLaunchApp,
                     onOpenFolder = onOpenFolder,
                     onMovePlacement = onMovePlacement,
+                    onFlipPageWhileDragging = { placementId, targetPage ->
+                        if (targetPage in 0 until pageCount) {
+                            onMovePlacementToPage(placementId, targetPage)
+                            pagerScope.launch { pagerState.animateScrollToPage(targetPage) }
+                        }
+                    },
                     onLongPressPlacement = onLongPressPlacement,
                     onOpenHomeMenu = { onOpenHomeMenu(page) },
                 )
@@ -869,25 +1184,44 @@ private fun HomeSurface(
 @Composable
 private fun FreeformHomePage(
     page: Int,
+    pageCount: Int,
     database: LauncherDatabase,
     appMap: Map<String, LauncherAppItem>,
     hiddenSet: Set<String>,
     iconShape: Shape,
     appWidgetHost: AppWidgetHost,
     appWidgetManager: AppWidgetManager,
+    activeDragId: String?,
+    onActiveDragChange: (String?) -> Unit,
     onLaunchApp: (LauncherAppItem) -> Unit,
     onOpenFolder: (LauncherFolder) -> Unit,
-    onMovePlacement: (String, Float, Float) -> Unit,
+    onMovePlacement: (String, Float, Float, Boolean) -> Unit,
+    onFlipPageWhileDragging: (String, Int) -> Unit,
     onLongPressPlacement: (LauncherHomePlacement) -> Unit,
     onOpenHomeMenu: () -> Unit,
 ) {
     val density = LocalDensity.current
+    val effectiveSnapToGrid = database.homeLayout == HomeLayoutMode.GRID || database.snapToGrid
+    val cols = database.homeGridColumns.coerceIn(2, 10)
+    val rows = database.homeGridRows.coerceIn(3, 12)
     val items = remember(database.freeformPlacements, page, database.showClockWidget, hiddenSet) {
         database.freeformPlacements.filter { p ->
             p.page == page &&
                 (p.kind != HomeItemKind.CLOCK || database.showClockWidget) &&
                 (p.kind != HomeItemKind.APP || p.packageName !in hiddenSet)
         }
+    }
+    var hoverCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var edgeFlipDirection by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(activeDragId, edgeFlipDirection, page) {
+        val dir = edgeFlipDirection ?: return@LaunchedEffect
+        val dragId = activeDragId ?: return@LaunchedEffect
+        delay(550L)
+        val targetPage = page + dir
+        if (targetPage in 0 until pageCount) {
+            onFlipPageWhileDragging(dragId, targetPage)
+        }
+        edgeFlipDirection = null
     }
 
     BoxWithConstraints(
@@ -899,6 +1233,38 @@ private fun FreeformHomePage(
     ) {
         val parentWidthPx = with(density) { maxWidth.toPx().coerceAtLeast(1f) }
         val parentHeightPx = with(density) { maxHeight.toPx().coerceAtLeast(1f) }
+        val cellWidthDp = maxWidth / cols
+        val cellHeightDp = maxHeight / rows
+
+        // Grade guia sutil enquanto um ícone/widget está sendo arrastado
+        if (activeDragId != null) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                for (r in 0 until rows) {
+                    Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        for (c in 0 until cols) {
+                            val isTarget = hoverCell == (c to r)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxSize()
+                                    .padding(2.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (isTarget) MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
+                                        else Color.White.copy(alpha = 0.05f),
+                                    )
+                                    .border(
+                                        width = if (isTarget) 1.5.dp else 1.dp,
+                                        color = if (isTarget) MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                                        else Color.White.copy(alpha = 0.14f),
+                                        shape = RoundedCornerShape(10.dp),
+                                    ),
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         if (items.isEmpty() && page == 0) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -921,48 +1287,110 @@ private fun FreeformHomePage(
         items.forEach { placement ->
             var dragX by remember(placement.id, placement.xFraction) { mutableFloatStateOf(placement.xFraction) }
             var dragY by remember(placement.id, placement.yFraction) { mutableFloatStateOf(placement.yFraction) }
+            var totalDragPx by remember(placement.id) { mutableFloatStateOf(0f) }
+            val isDragging = activeDragId == placement.id
+            val scale by animateFloatAsState(
+                targetValue = if (isDragging) 1.12f else 1f,
+                animationSpec = tween(140),
+                label = "drag_scale",
+            )
             val xPx = (dragX * parentWidthPx).roundToInt()
             val yPx = (dragY * parentHeightPx).roundToInt()
-            val itemW = maxWidth * placement.widthFraction.coerceIn(0.14f, 1f)
-            val itemH = maxHeight * placement.heightFraction.coerceIn(0.08f, 0.85f)
+            val itemW = if (placement.kind == HomeItemKind.WIDGET || placement.kind == HomeItemKind.CLOCK) {
+                maxWidth * placement.widthFraction.coerceIn(0.14f, 1f)
+            } else {
+                cellWidthDp
+            }
+            val itemH = if (placement.kind == HomeItemKind.WIDGET || placement.kind == HomeItemKind.CLOCK) {
+                maxHeight * placement.heightFraction.coerceIn(0.08f, 0.85f)
+            } else {
+                cellHeightDp
+            }
 
+            val dragSlopPx = with(density) { 12.dp.toPx() }
             Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .offset { IntOffset(xPx, yPx) }
-                    .then(
-                        if (placement.kind == HomeItemKind.WIDGET || placement.kind == HomeItemKind.CLOCK) {
-                            Modifier.width(itemW).height(itemH)
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .pointerInput(placement.id, database.lockDesktop) {
-                        if (!database.lockDesktop) {
-                            detectDragGestures(
-                                onDragEnd = { onMovePlacement(placement.id, dragX, dragY) },
-                            ) { change, dragAmount ->
+                    .width(itemW)
+                    .height(itemH)
+                    .scale(scale)
+                    .pointerInput(placement.id, placement.kind, placement.packageName, placement.folderId) {
+                        detectTapGestures(
+                            onTap = {
+                                when (placement.kind) {
+                                    HomeItemKind.APP -> appMap[placement.packageName]?.let(onLaunchApp)
+                                    HomeItemKind.FOLDER -> database.folders.firstOrNull { it.id == placement.folderId }?.let(onOpenFolder)
+                                    else -> Unit
+                                }
+                            },
+                        )
+                    }
+                    .pointerInput(placement.id, database.lockDesktop, cols, rows, effectiveSnapToGrid, page, pageCount) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                totalDragPx = 0f
+                                if (database.lockDesktop) {
+                                    onLongPressPlacement(placement)
+                                } else {
+                                    onActiveDragChange(placement.id)
+                                    if (effectiveSnapToGrid && (placement.kind == HomeItemKind.APP || placement.kind == HomeItemKind.FOLDER)) {
+                                        val (sx, sy) = LauncherCategoryEngine.snapToHomeGrid(dragX, dragY, cols, rows)
+                                        hoverCell = (sx * cols).roundToInt() to (sy * rows).roundToInt()
+                                    }
+                                }
+                            },
+                            onDrag = { change, dragAmount ->
+                                if (database.lockDesktop) return@detectDragGesturesAfterLongPress
                                 change.consume()
-                                dragX = (dragX + dragAmount.x / parentWidthPx).coerceIn(0f, 0.92f)
-                                dragY = (dragY + dragAmount.y / parentHeightPx).coerceIn(0f, 0.92f)
-                            }
-                        }
+                                totalDragPx += dragAmount.getDistance()
+                                dragX = (dragX + dragAmount.x / parentWidthPx).coerceIn(0f, 0.94f)
+                                dragY = (dragY + dragAmount.y / parentHeightPx).coerceIn(0f, 0.94f)
+                                if (effectiveSnapToGrid && (placement.kind == HomeItemKind.APP || placement.kind == HomeItemKind.FOLDER)) {
+                                    val (sx, sy) = LauncherCategoryEngine.snapToHomeGrid(dragX, dragY, cols, rows)
+                                    hoverCell = (sx * cols).roundToInt() to (sy * rows).roundToInt()
+                                }
+                                edgeFlipDirection = when {
+                                    dragX < 0.03f && page > 0 -> -1
+                                    dragX > 0.87f && page < pageCount - 1 -> 1
+                                    else -> null
+                                }
+                            },
+                            onDragEnd = {
+                                edgeFlipDirection = null
+                                hoverCell = null
+                                onActiveDragChange(null)
+                                if (!database.lockDesktop) {
+                                    if (totalDragPx < dragSlopPx) {
+                                        dragX = placement.xFraction
+                                        dragY = placement.yFraction
+                                        onLongPressPlacement(placement)
+                                    } else {
+                                        onMovePlacement(placement.id, dragX, dragY, effectiveSnapToGrid)
+                                    }
+                                }
+                            },
+                            onDragCancel = {
+                                edgeFlipDirection = null
+                                hoverCell = null
+                                dragX = placement.xFraction
+                                dragY = placement.yFraction
+                                onActiveDragChange(null)
+                            },
+                        )
                     },
             ) {
                 when (placement.kind) {
-                    HomeItemKind.CLOCK -> RemovableClockWidget(
-                        onLongPress = { onLongPressPlacement(placement) },
-                    )
+                    HomeItemKind.CLOCK -> RemovableClockWidgetVisual()
                     HomeItemKind.APP -> {
                         val app = appMap[placement.packageName]
                         if (app != null) {
-                            LauncherIconTile(
+                            LauncherIconTileVisual(
                                 packageName = app.packageName,
                                 label = database.customLabels[app.packageName] ?: app.label,
                                 iconSizeDp = database.iconSizeDp,
                                 shape = iconShape,
                                 showLabel = database.showHomeLabels,
-                                onClick = { onLaunchApp(app) },
-                                onLongClick = { onLongPressPlacement(placement) },
                                 textColor = Color.White,
                             )
                         }
@@ -970,21 +1398,18 @@ private fun FreeformHomePage(
                     HomeItemKind.FOLDER -> {
                         val folder = database.folders.firstOrNull { it.id == placement.folderId }
                         if (folder != null) {
-                            FolderTile(
+                            FolderTileVisual(
                                 folder = folder,
                                 iconSizeDp = database.iconSizeDp,
                                 iconShape = iconShape,
                                 showLabel = database.showHomeLabels,
-                                onClick = { onOpenFolder(folder) },
-                                onLongClick = { onLongPressPlacement(placement) },
                             )
                         }
                     }
-                    HomeItemKind.WIDGET -> AndroidAppWidgetTile(
+                    HomeItemKind.WIDGET -> AndroidAppWidgetTileVisual(
                         appWidgetId = placement.appWidgetId,
                         appWidgetHost = appWidgetHost,
                         appWidgetManager = appWidgetManager,
-                        onLongPress = { onLongPressPlacement(placement) },
                     )
                 }
             }
@@ -1071,7 +1496,7 @@ private fun StructuredHomePage(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RemovableClockWidget(onLongPress: () -> Unit) {
+private fun RemovableClockWidgetVisual() {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -1085,7 +1510,6 @@ private fun RemovableClockWidget(onLongPress: () -> Unit) {
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
-            .combinedClickable(onClick = {}, onLongClick = onLongPress)
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
         Text(
@@ -1102,22 +1526,27 @@ private fun RemovableClockWidget(onLongPress: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AndroidAppWidgetTile(
+private fun RemovableClockWidget(onLongPress: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(onClick = {}, onLongClick = onLongPress),
+    ) {
+        RemovableClockWidgetVisual()
+    }
+}
+
+@Composable
+private fun AndroidAppWidgetTileVisual(
     appWidgetId: Int,
     appWidgetHost: AppWidgetHost,
     appWidgetManager: AppWidgetManager,
-    onLongPress: () -> Unit,
 ) {
     val context = LocalContext.current
     val info = remember(appWidgetId) { runCatching { appWidgetManager.getAppWidgetInfo(appWidgetId) }.getOrNull() }
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .pointerInput(appWidgetId) {
-                detectTapGestures(onLongPress = { onLongPress() })
-            },
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         if (info != null) {
             AndroidView(
                 factory = {
@@ -1146,22 +1575,16 @@ private fun AndroidAppWidgetTile(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FolderTile(
+private fun FolderTileVisual(
     folder: LauncherFolder,
     iconSizeDp: Int,
     iconShape: Shape,
     showLabel: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(vertical = 4.dp),
+        modifier = Modifier.padding(vertical = 4.dp),
     ) {
         Surface(
             shape = iconShape,
@@ -1188,22 +1611,35 @@ private fun FolderTile(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LauncherIconTile(
+private fun FolderTile(
+    folder: LauncherFolder,
+    iconSizeDp: Int,
+    iconShape: Shape,
+    showLabel: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+    ) {
+        FolderTileVisual(folder, iconSizeDp, iconShape, showLabel)
+    }
+}
+
+@Composable
+private fun LauncherIconTileVisual(
     packageName: String,
     label: String,
     iconSizeDp: Int,
     shape: Shape,
     showLabel: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(vertical = 4.dp, horizontal = 2.dp),
+        modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp),
     ) {
         KrillionAppIcon(
             packageName = packageName,
@@ -1221,6 +1657,27 @@ private fun LauncherIconTile(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun LauncherIconTile(
+    packageName: String,
+    label: String,
+    iconSizeDp: Int,
+    shape: Shape,
+    showLabel: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+    ) {
+        LauncherIconTileVisual(packageName, label, iconSizeDp, shape, showLabel, textColor)
     }
 }
 
@@ -1529,6 +1986,8 @@ private fun LauncherSettingsContent(
     modifier: Modifier = Modifier,
 ) {
     var colsText by remember(database.gridColumns) { mutableStateOf(database.gridColumns.toString()) }
+    var homeColsText by remember(database.homeGridColumns) { mutableStateOf(database.homeGridColumns.toString()) }
+    var homeRowsText by remember(database.homeGridRows) { mutableStateOf(database.homeGridRows.toString()) }
     var iconSizeText by remember(database.iconSizeDp) { mutableStateOf(database.iconSizeDp.toString()) }
     var dockSlotsText by remember(database.dockSlots) { mutableStateOf(database.dockSlots.toString()) }
     var pageCountText by remember(database.pageCount) { mutableStateOf(database.pageCount.toString()) }
@@ -1580,6 +2039,29 @@ private fun LauncherSettingsContent(
                     onSelect = repository::setIconShape,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KrillionDirectNumberInput(
+                        value = homeColsText,
+                        onValueChange = { raw ->
+                            homeColsText = raw.filter(Char::isDigit).take(2)
+                            homeColsText.toIntOrNull()?.let { repository.setHomeGridColumns(it) }
+                        },
+                        label = appString(R.string.label_home_grid_cols),
+                        suffix = "",
+                        modifier = Modifier.weight(1f),
+                    )
+                    KrillionDirectNumberInput(
+                        value = homeRowsText,
+                        onValueChange = { raw ->
+                            homeRowsText = raw.filter(Char::isDigit).take(2)
+                            homeRowsText.toIntOrNull()?.let { repository.setHomeGridRows(it) }
+                        },
+                        label = appString(R.string.label_home_grid_rows),
+                        suffix = "",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                ToggleRow(appString(R.string.toggle_snap_grid), database.snapToGrid, repository::setSnapToGrid)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KrillionDirectNumberInput(
                         value = colsText,

@@ -68,6 +68,9 @@ class LauncherEngineTest {
             iconShape = IconShapeMode.TEARDROP,
             drawerSort = DrawerSortMode.MOST_USED,
             gridColumns = 5,
+            homeGridColumns = 6,
+            homeGridRows = 8,
+            snapToGrid = true,
             iconSizeDp = 48,
             dockSlots = 4,
             pageCount = 3,
@@ -79,6 +82,7 @@ class LauncherEngineTest {
             lockDesktop = true,
             homePackages = listOf("com.krillion.music"),
             dockPackages = listOf("com.krillion.phone"),
+            drawerCustomOrder = listOf("com.krillion.notes", "com.krillion.music"),
             freeformPlacements = listOf(
                 LauncherHomePlacement(
                     id = "p1",
@@ -115,5 +119,34 @@ class LauncherEngineTest {
         assertEquals(false, decoded.showDockBackground)
         assertEquals(1, decoded.freeformPlacements.size)
         assertEquals(0.33f, decoded.freeformPlacements.first().xFraction, 0.001f)
+        assertEquals(6, decoded.homeGridColumns)
+        assertEquals(8, decoded.homeGridRows)
+        assertEquals(true, decoded.snapToGrid)
+        assertEquals(listOf("com.krillion.notes", "com.krillion.music"), decoded.drawerCustomOrder)
+    }
+
+    @Test
+    fun customDrawerOrderAndGridSnapWorkAccurately() {
+        val a = LauncherAppItem("pkg.a", "Main", "Alpha")
+        val b = LauncherAppItem("pkg.b", "Main", "Beta")
+        val c = LauncherAppItem("pkg.c", "Main", "Charlie")
+        val d = LauncherAppItem("pkg.d", "Main", "Delta")
+
+        val customSorted = LauncherCategoryEngine.filterAndSortDrawer(
+            apps = listOf(a, b, c, d),
+            categoryId = null,
+            sortMode = DrawerSortMode.CUSTOM,
+            hiddenPackages = emptySet(),
+            customLabels = emptyMap(),
+            categoryOverrides = emptyMap(),
+            usageCounts = emptyMap(),
+            query = "",
+            customOrder = listOf("pkg.c", "pkg.a"),
+        )
+        assertEquals(listOf("pkg.c", "pkg.a", "pkg.b", "pkg.d"), customSorted.map { it.packageName })
+
+        val (sx, sy) = LauncherCategoryEngine.snapToHomeGrid(0.42f, 0.31f, columns = 5, rows = 7)
+        assertEquals(0.40f, sx, 0.001f)
+        assertEquals(2f / 7f, sy, 0.001f)
     }
 }

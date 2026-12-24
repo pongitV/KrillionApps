@@ -8,6 +8,7 @@ import com.krillion.launcher.model.GestureAction
 import com.krillion.launcher.model.HomeItemKind
 import com.krillion.launcher.model.HomeLayoutMode
 import com.krillion.launcher.model.IconShapeMode
+import com.krillion.launcher.model.LauncherCategoryEngine
 import com.krillion.launcher.model.LauncherDatabase
 import com.krillion.launcher.model.LauncherFolder
 import com.krillion.launcher.model.LauncherHomePlacement
@@ -29,6 +30,9 @@ class LauncherRepository(context: Context) {
     fun setIconShape(shape: IconShapeMode) = update { it.copy(iconShape = shape) }
     fun setDrawerSort(sort: DrawerSortMode) = update { it.copy(drawerSort = sort) }
     fun setGridColumns(cols: Int) = update { it.copy(gridColumns = cols.coerceIn(3, 7)) }
+    fun setHomeGridColumns(cols: Int) = update { it.copy(homeGridColumns = cols.coerceIn(2, 10)) }
+    fun setHomeGridRows(rows: Int) = update { it.copy(homeGridRows = rows.coerceIn(3, 12)) }
+    fun setSnapToGrid(snap: Boolean) = update { it.copy(snapToGrid = snap) }
     fun setIconSizeDp(dp: Int) = update { it.copy(iconSizeDp = dp.coerceIn(36, 72)) }
     fun setDockSlots(slots: Int) = update { it.copy(dockSlots = slots.coerceIn(0, 7)) }
     fun setPageCount(count: Int) = update { it.copy(pageCount = count.coerceIn(1, 8)) }
@@ -65,21 +69,63 @@ class LauncherRepository(context: Context) {
         db.copy(freeformPlacements = next)
     }
 
-    fun movePlacement(id: String, xFraction: Float, yFraction: Float) = update { db ->
+    fun movePlacement(id: String, xFraction: Float, yFraction: Float) =
+        movePlacementWithGrid(id, xFraction, yFraction, snap = false)
+
+    fun movePlacementWithGrid(id: String, xFraction: Float, yFraction: Float, snap: Boolean) = update { db ->
         if (db.lockDesktop) return@update db
+        val source = db.freeformPlacements.firstOrNull { it.id == id } ?: return@update db
+        val isGridSnap = snap && (source.kind == HomeItemKind.APP || source.kind == HomeItemKind.FOLDER)
+        val (targetX, targetY) = if (isGridSnap) {
+            LauncherCategoryEngine.snapToHomeGrid(xFraction, yFraction, db.homeGridColumns, db.homeGridRows)
+        } else {
+            xFraction.coerceIn(0f, 0.92f) to yFraction.coerceIn(0f, 0.92f)
+        }
+        val occupant = if (isGridSnap) {
+            db.freeformPlacements.firstOrNull { p ->
+                p.id != source.id &&
+                    p.page == source.page &&
+                    (p.kind == HomeItemKind.APP || p.kind == HomeItemKind.FOLDER) &&
+                    kotlin.math.abs(p.xFraction - targetX) < 0.01f &&
+                    kotlin.math.abs(p.yFraction - targetY) < 0.01f
+            }
+        } else {
+            null
+        }
         db.copy(
             freeformPlacements = db.freeformPlacements.map { p ->
-                if (p.id == id) {
-                    p.copy(
-                        xFraction = xFraction.coerceIn(0f, 0.92f),
-                        yFraction = yFraction.coerceIn(0f, 0.92f),
-                    )
-                } else {
-                    p
+                when (p.id) {
+                    source.id -> p.copy(xFraction = targetX, yFraction = targetY)
+                    occupant?.id -> p.copy(xFraction = source.xFraction, yFraction = source.yFraction)
+                    else -> p
                 }
             },
         )
     }
+
+    fun shiftDrawerApp(packageName: String, delta: Int, visibleOrder: List<String>) = update { db ->
+        val merged = (visibleOrder + db.drawerCustomOrder.filterNot { it in visibleOrder }).distinct().toMutableList()
+        val idx = merged.indexOf(packageName)
+        if (idx < 0) return@update db
+        val targetIdx = (idx + delta).coerceIn(0, merged.lastIndex)
+        if (idx == targetIdx) return@update db.copy(drawerSort = DrawerSortMode.CUSTOM, drawerCustomOrder = merged)
+        val moved = merged.removeAt(idx)
+        merged.add(targetIdx, moved)
+        db.copy(drawerSort = DrawerSortMode.CUSTOM, drawerCustomOrder = merged)
+    }
+
+    fun moveDrawerAppToTarget(sourcePkg: String, targetPkg: String, visibleOrder: List<String>) = update { db ->
+        if (sourcePkg == targetPkg) return@update db
+        val merged = (visibleOrder + db.drawerCustomOrder.filterNot { it in visibleOrder }).distinct().toMutableList()
+        val srcIdx = merged.indexOf(sourcePkg)
+        val dstIdx = merged.indexOf(targetPkg)
+        if (srcIdx < 0 || dstIdx < 0) return@update db
+        val moved = merged.removeAt(srcIdx)
+        merged.add(dstIdx, moved)
+        db.copy(drawerSort = DrawerSortMode.CUSTOM, drawerCustomOrder = merged)
+    }
+
+    fun resetDrawerCustomOrder() = update { db -> db.copy(drawerCustomOrder = emptyList()) }
 
     fun resizePlacement(id: String, widthFraction: Float, heightFraction: Float) = update { db ->
         if (db.lockDesktop) return@update db
@@ -159,7 +205,7 @@ class LauncherRepository(context: Context) {
         db.copy(usageCounts = db.usageCounts + (packageName to nextCount))
     }
 
-    fun toggleHomePackage(packageName: String) = update { db ->
+    fun toggleHomePackage(packageName: String, targetPage: Int = 0) = update { db ->
         if (db.lockDesktop) return@update db
         val removing = packageName in db.homePackages
         val next = if (removing) {
@@ -170,18 +216,35 @@ class LauncherRepository(context: Context) {
         val nextPlacements = if (removing) {
             db.freeformPlacements.filterNot { it.kind == HomeItemKind.APP && it.packageName == packageName }
         } else if (db.freeformPlacements.none { it.kind == HomeItemKind.APP && it.packageName == packageName }) {
-            val count = db.freeformPlacements.count { it.kind == HomeItemKind.APP && it.page == 0 }
-            val col = count % db.gridColumns.coerceAtLeast(3)
-            val row = count / db.gridColumns.coerceAtLeast(3)
+            val cols = db.homeGridColumns.coerceIn(2, 10)
+            val rows = db.homeGridRows.coerceIn(3, 12)
+            val safePage = targetPage.coerceIn(0, (db.pageCount - 1).coerceAtLeast(0))
+            val usedCells = db.freeformPlacements
+                .filter { it.page == safePage && (it.kind == HomeItemKind.APP || it.kind == HomeItemKind.FOLDER) }
+                .map { p ->
+                    val c = (p.xFraction * cols).toInt().coerceIn(0, cols - 1)
+                    val r = (p.yFraction * rows).toInt().coerceIn(0, rows - 1)
+                    c to r
+                }.toSet()
+            var picked = 0 to 1
+            outer@ for (r in 0 until rows) {
+                for (c in 0 until cols) {
+                    if (safePage == 0 && db.showClockWidget && r == 0) continue
+                    if ((c to r) !in usedCells) {
+                        picked = c to r
+                        break@outer
+                    }
+                }
+            }
             db.freeformPlacements + LauncherHomePlacement(
                 id = "app_$packageName",
                 kind = HomeItemKind.APP,
-                page = 0,
+                page = safePage,
                 packageName = packageName,
-                xFraction = (0.04f + col * (0.90f / db.gridColumns.coerceAtLeast(3))).coerceIn(0f, 0.85f),
-                yFraction = (0.28f + row * 0.14f).coerceIn(0.05f, 0.85f),
-                widthFraction = 0.20f,
-                heightFraction = 0.12f,
+                xFraction = picked.first.toFloat() / cols.toFloat(),
+                yFraction = picked.second.toFloat() / rows.toFloat(),
+                widthFraction = 1f / cols.toFloat(),
+                heightFraction = 1f / rows.toFloat(),
             )
         } else {
             db.freeformPlacements
