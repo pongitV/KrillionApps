@@ -72,8 +72,10 @@
     <string name="btn_set_default_short">Set</string>
     <string name="home_edit_title">Edit Home Screen</string>
     <string name="btn_add_widget">Add Android Widget</string>
-    <string name="btn_hide_clock">Remove clock widget</string>
-    <string name="btn_show_clock">Show clock widget</string>
+    <string name="btn_configure_widget">Configure widget</string>
+    <string name="btn_resize_widget">Resize on screen</string>
+    <string name="btn_remove_widget">Remove widget</string>
+    <string name="hint_resize_widget">Drag border handles to resize</string>
     <string name="btn_add_page">Add page</string>
     <string name="btn_remove_page">Remove page</string>
     <string name="btn_lock_layout">Lock layout</string>
@@ -84,7 +86,9 @@
     <string name="label_width_pct">Width</string>
     <string name="label_height_pct">Height</string>
     <string name="label_page_count">Home pages</string>
-    <string name="toggle_show_clock">Show clock widget</string>
+    <string name="label_dock_rows">Dock rows</string>
+    <string name="toggle_drawer_suggestions">Show app suggestions in Drawer</string>
+    <string name="label_suggested_apps">Suggested</string>
     <string name="toggle_show_dock">Show Dock</string>
     <string name="toggle_dock_bg">Dock translucent background</string>
 </resources>

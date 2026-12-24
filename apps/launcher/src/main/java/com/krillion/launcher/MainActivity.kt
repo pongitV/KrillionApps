@@ -112,6 +112,36 @@ class MainActivity : KrillionActivity() {
         }
     }
 
+    private val reconfigureWidgetLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        // Nao remove widget existente se o usuario cancelar a reconfiguracao
+    }
+
+    private fun reconfigureWidget(appWidgetId: Int) {
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        val info = runCatching { appWidgetManager.getAppWidgetInfo(appWidgetId) }.getOrNull() ?: return
+        if (info.configure != null) {
+            runCatching {
+                appWidgetHost.startAppWidgetConfigureActivityForResult(
+                    this,
+                    appWidgetId,
+                    0,
+                    REQUEST_RECONFIGURE_WIDGET,
+                    null,
+                )
+            }.onFailure {
+                val cfgIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
+                    component = info.configure
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                }
+                runCatching { reconfigureWidgetLauncher.launch(cfgIntent) }
+            }
+        } else {
+            InstalledLauncherAppsLoader.launchApp(applicationContext, info.provider.packageName)
+        }
+    }
+
     private fun deleteWidgetId(widgetId: Int) {
         if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
             runCatching { appWidgetHost.deleteAppWidgetId(widgetId) }
@@ -178,6 +208,7 @@ class MainActivity : KrillionActivity() {
                 appWidgetManager = appWidgetManager,
                 isDefaultHome = isDefaultHome,
                 onPickWidget = ::startWidgetPicker,
+                onConfigureWidget = ::reconfigureWidget,
                 onDeleteWidgetId = ::deleteWidgetId,
                 showDrawer = showDrawer,
                 onShowDrawer = { showDrawer = it },
@@ -190,5 +221,6 @@ class MainActivity : KrillionActivity() {
 
     companion object {
         private const val APP_WIDGET_HOST_ID = 1024
+        private const val REQUEST_RECONFIGURE_WIDGET = 1042
     }
 }

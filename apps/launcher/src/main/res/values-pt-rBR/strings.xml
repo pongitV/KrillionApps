@@ -72,8 +72,10 @@
     <string name="btn_set_default_short">Definir</string>
     <string name="home_edit_title">Editar Tela Inicial</string>
     <string name="btn_add_widget">Adicionar Widget Android</string>
-    <string name="btn_hide_clock">Remover widget de relógio</string>
-    <string name="btn_show_clock">Mostrar widget de relógio</string>
+    <string name="btn_configure_widget">Configurar widget</string>
+    <string name="btn_resize_widget">Redimensionar na tela</string>
+    <string name="btn_remove_widget">Remover widget</string>
+    <string name="hint_resize_widget">Arraste as bordas para redimensionar</string>
     <string name="btn_add_page">Adicionar página</string>
     <string name="btn_remove_page">Remover página</string>
     <string name="btn_lock_layout">Travar layout</string>
@@ -84,7 +86,9 @@
     <string name="label_width_pct">Largura</string>
     <string name="label_height_pct">Altura</string>
     <string name="label_page_count">Páginas iniciais</string>
-    <string name="toggle_show_clock">Mostrar widget de relógio</string>
+    <string name="label_dock_rows">Linhas do Dock</string>
+    <string name="toggle_drawer_suggestions">Mostrar sugestões na Gaveta</string>
+    <string name="label_suggested_apps">Sugeridos</string>
     <string name="toggle_show_dock">Mostrar Dock</string>
     <string name="toggle_dock_bg">Fundo translúcido do Dock</string>
 </resources>

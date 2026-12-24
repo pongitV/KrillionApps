@@ -35,23 +35,9 @@ class LauncherRepository(context: Context) {
     fun setSnapToGrid(snap: Boolean) = update { it.copy(snapToGrid = snap) }
     fun setIconSizeDp(dp: Int) = update { it.copy(iconSizeDp = dp.coerceIn(36, 72)) }
     fun setDockSlots(slots: Int) = update { it.copy(dockSlots = slots.coerceIn(0, 7)) }
+    fun setDockRows(rows: Int) = update { it.copy(dockRows = rows.coerceIn(1, 2)) }
     fun setPageCount(count: Int) = update { it.copy(pageCount = count.coerceIn(1, 8)) }
-    fun setShowClockWidget(show: Boolean) = update { db ->
-        val nextPlacements = if (show && db.freeformPlacements.none { it.kind == HomeItemKind.CLOCK }) {
-            db.freeformPlacements + LauncherHomePlacement(
-                id = "builtin_clock",
-                kind = HomeItemKind.CLOCK,
-                page = 0,
-                xFraction = 0.06f,
-                yFraction = 0.05f,
-                widthFraction = 0.62f,
-                heightFraction = 0.14f,
-            )
-        } else {
-            db.freeformPlacements
-        }
-        db.copy(showClockWidget = show, freeformPlacements = nextPlacements)
-    }
+    fun setShowDrawerSuggestions(show: Boolean) = update { it.copy(showDrawerSuggestions = show) }
     fun setShowDock(show: Boolean) = update { it.copy(showDock = show) }
     fun setShowDockBackground(show: Boolean) = update { it.copy(showDockBackground = show) }
     fun setShowHomeLabels(show: Boolean) = update { it.copy(showHomeLabels = show) }
@@ -143,6 +129,32 @@ class LauncherRepository(context: Context) {
         )
     }
 
+    fun updatePlacementBounds(
+        id: String,
+        xFraction: Float,
+        yFraction: Float,
+        widthFraction: Float,
+        heightFraction: Float,
+    ) = update { db ->
+        if (db.lockDesktop) return@update db
+        db.copy(
+            freeformPlacements = db.freeformPlacements.map { p ->
+                if (p.id == id) {
+                    val w = widthFraction.coerceIn(0.14f, 1.0f)
+                    val h = heightFraction.coerceIn(0.08f, 0.85f)
+                    p.copy(
+                        xFraction = xFraction.coerceIn(0f, (1f - w).coerceAtLeast(0f)),
+                        yFraction = yFraction.coerceIn(0f, (1f - h).coerceAtLeast(0f)),
+                        widthFraction = w,
+                        heightFraction = h,
+                    )
+                } else {
+                    p
+                }
+            },
+        )
+    }
+
     fun movePlacementToPage(id: String, page: Int) = update { db ->
         if (db.lockDesktop) return@update db
         val target = page.coerceIn(0, (db.pageCount - 1).coerceAtLeast(0))
@@ -156,14 +168,13 @@ class LauncherRepository(context: Context) {
     fun removePlacement(id: String) = update { db ->
         if (db.lockDesktop) return@update db
         val removed = db.freeformPlacements.firstOrNull { it.id == id }
-        val hideClock = removed?.kind == HomeItemKind.CLOCK
         val nextHomePkgs = if (removed?.kind == HomeItemKind.APP && removed.packageName.isNotBlank()) {
             db.homePackages - removed.packageName
         } else {
             db.homePackages
         }
         db.copy(
-            showClockWidget = if (hideClock) false else db.showClockWidget,
+            showClockWidget = false,
             homePackages = nextHomePkgs,
             freeformPlacements = db.freeformPlacements.filterNot { it.id == id },
         )
@@ -171,8 +182,10 @@ class LauncherRepository(context: Context) {
 
     fun addWidgetPlacement(page: Int, appWidgetId: Int) = update { db ->
         if (db.lockDesktop) return@update db
+        val widgetPlacementId = "widget_$appWidgetId"
+        if (db.freeformPlacements.any { it.id == widgetPlacementId }) return@update db
         val placement = LauncherHomePlacement(
-            id = "widget_$appWidgetId",
+            id = widgetPlacementId,
             kind = HomeItemKind.WIDGET,
             page = page.coerceIn(0, (db.pageCount - 1).coerceAtLeast(0)),
             appWidgetId = appWidgetId,
@@ -226,10 +239,9 @@ class LauncherRepository(context: Context) {
                     val r = (p.yFraction * rows).toInt().coerceIn(0, rows - 1)
                     c to r
                 }.toSet()
-            var picked = 0 to 1
+            var picked = 0 to 0
             outer@ for (r in 0 until rows) {
                 for (c in 0 until cols) {
-                    if (safePage == 0 && db.showClockWidget && r == 0) continue
                     if ((c to r) !in usedCells) {
                         picked = c to r
                         break@outer
@@ -254,10 +266,11 @@ class LauncherRepository(context: Context) {
 
     fun toggleDockPackage(packageName: String) = update { db ->
         if (db.lockDesktop) return@update db
+        val maxDockApps = (db.dockSlots.coerceAtLeast(1) * db.dockRows.coerceIn(1, 2))
         val next = if (packageName in db.dockPackages) {
             db.dockPackages - packageName
         } else {
-            (db.dockPackages + packageName).take(db.dockSlots.coerceAtLeast(1))
+            (db.dockPackages + packageName).take(maxDockApps)
         }
         db.copy(dockPackages = next)
     }
@@ -335,19 +348,6 @@ class LauncherRepository(context: Context) {
                 val dock = availablePackages.take(db.dockSlots.coerceAtMost(5))
                 val home = availablePackages.drop(dock.size).take(8)
                 val placements = buildList {
-                    if (db.showClockWidget) {
-                        add(
-                            LauncherHomePlacement(
-                                id = "builtin_clock",
-                                kind = HomeItemKind.CLOCK,
-                                page = 0,
-                                xFraction = 0.06f,
-                                yFraction = 0.05f,
-                                widthFraction = 0.62f,
-                                heightFraction = 0.14f,
-                            ),
-                        )
-                    }
                     home.forEachIndexed { idx, pkg ->
                         val cols = db.gridColumns.coerceAtLeast(4)
                         val col = idx % cols
@@ -371,19 +371,6 @@ class LauncherRepository(context: Context) {
         } else if (_database.value.freeformPlacements.isEmpty()) {
             update { db ->
                 val seeded = buildList {
-                    if (db.showClockWidget) {
-                        add(
-                            LauncherHomePlacement(
-                                id = "builtin_clock",
-                                kind = HomeItemKind.CLOCK,
-                                page = 0,
-                                xFraction = 0.06f,
-                                yFraction = 0.05f,
-                                widthFraction = 0.62f,
-                                heightFraction = 0.14f,
-                            ),
-                        )
-                    }
                     db.homePackages.forEachIndexed { idx, pkg ->
                         val cols = db.gridColumns.coerceAtLeast(4)
                         val col = idx % cols
@@ -424,6 +411,10 @@ class LauncherRepository(context: Context) {
 
     private fun loadInitial(): LauncherDatabase {
         val raw = AtomicFileStore.readTextOrNull(file).orEmpty()
-        return LauncherJsonCodec.decode(raw) ?: LauncherDatabase()
+        val decoded = LauncherJsonCodec.decode(raw) ?: LauncherDatabase()
+        return decoded.copy(
+            showClockWidget = false,
+            freeformPlacements = decoded.freeformPlacements.filterNot { it.kind == HomeItemKind.CLOCK },
+        )
     }
 }

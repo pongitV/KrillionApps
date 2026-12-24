@@ -11,8 +11,8 @@ android {
         applicationId = "com.krillion.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.1.A4"
+        versionCode = 4
+        versionName = "0.1.1.A5"
     }
 
     buildTypes {

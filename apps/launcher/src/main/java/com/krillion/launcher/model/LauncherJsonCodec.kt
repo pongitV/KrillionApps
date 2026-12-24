@@ -17,8 +17,10 @@ object LauncherJsonCodec {
         append(",\"snapToGrid\":").append(db.snapToGrid)
         append(",\"iconSizeDp\":").append(db.iconSizeDp)
         append(",\"dockSlots\":").append(db.dockSlots)
+        append(",\"dockRows\":").append(db.dockRows)
         append(",\"pageCount\":").append(db.pageCount)
         append(",\"showClockWidget\":").append(db.showClockWidget)
+        append(",\"showDrawerSuggestions\":").append(db.showDrawerSuggestions)
         append(",\"showDock\":").append(db.showDock)
         append(",\"showDockBackground\":").append(db.showDockBackground)
         append(",\"showHomeLabels\":").append(db.showHomeLabels)
@@ -107,7 +109,7 @@ object LauncherJsonCodec {
                     widthFraction = ((o["widthFraction"] as? Number)?.toFloat() ?: 0.22f).coerceIn(0.10f, 1f),
                     heightFraction = ((o["heightFraction"] as? Number)?.toFloat() ?: 0.12f).coerceIn(0.06f, 0.9f),
                 )
-            }.orEmpty()
+            }.orEmpty().filterNot { it.kind == HomeItemKind.CLOCK }
             LauncherDatabase(
                 homeLayout = enumOrDefault(root["homeLayout"], HomeLayoutMode.FREEFORM_MILLIMETRIC),
                 iconShape = enumOrDefault(root["iconShape"], IconShapeMode.SQUIRCLE),
@@ -118,8 +120,10 @@ object LauncherJsonCodec {
                 snapToGrid = (root["snapToGrid"] as? Boolean) ?: true,
                 iconSizeDp = ((root["iconSizeDp"] as? Number)?.toInt() ?: 52).coerceIn(36, 72),
                 dockSlots = ((root["dockSlots"] as? Number)?.toInt() ?: 5).coerceIn(0, 7),
+                dockRows = ((root["dockRows"] as? Number)?.toInt() ?: 1).coerceIn(1, 2),
                 pageCount = ((root["pageCount"] as? Number)?.toInt() ?: 2).coerceIn(1, 8),
-                showClockWidget = (root["showClockWidget"] as? Boolean) ?: true,
+                showClockWidget = false,
+                showDrawerSuggestions = (root["showDrawerSuggestions"] as? Boolean) ?: true,
                 showDock = (root["showDock"] as? Boolean) ?: true,
                 showDockBackground = (root["showDockBackground"] as? Boolean) ?: true,
                 showHomeLabels = (root["showHomeLabels"] as? Boolean) ?: true,

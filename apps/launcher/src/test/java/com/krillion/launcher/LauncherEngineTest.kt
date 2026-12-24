@@ -149,4 +149,33 @@ class LauncherEngineTest {
         assertEquals(0.40f, sx, 0.001f)
         assertEquals(2f / 7f, sy, 0.001f)
     }
+
+    @Test
+    fun jsonCodecRoundTripsLawnchairFieldsAndStripsLegacyClock() {
+        val db = LauncherDatabase(
+            dockRows = 2,
+            showDrawerSuggestions = false,
+            showClockWidget = true,
+            freeformPlacements = listOf(
+                LauncherHomePlacement(
+                    id = "builtin_clock",
+                    kind = HomeItemKind.CLOCK,
+                    page = 0,
+                ),
+                LauncherHomePlacement(
+                    id = "app_music",
+                    kind = HomeItemKind.APP,
+                    page = 0,
+                    packageName = "com.krillion.music",
+                ),
+            ),
+        )
+        val decoded = LauncherJsonCodec.decode(LauncherJsonCodec.encode(db))
+        assertNotNull(decoded)
+        assertEquals(2, decoded!!.dockRows)
+        assertEquals(false, decoded.showDrawerSuggestions)
+        assertEquals(false, decoded.showClockWidget)
+        assertEquals(1, decoded.freeformPlacements.size)
+        assertEquals("app_music", decoded.freeformPlacements.first().id)
+    }
 }
