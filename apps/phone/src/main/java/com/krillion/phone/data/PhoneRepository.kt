@@ -54,6 +54,45 @@ class PhoneRepository(context: Context) {
         update { db -> db.copy(blockRules = listOf(rule) + db.blockRules) }
     }
 
+    /**
+     * Adiciona múltiplas regras de bloqueio de uma vez evitando padrões duplicados.
+     */
+    fun addBlockRulesBatch(entries: List<Triple<String, BlockRuleKind, String>>): Int {
+        var addedCount = 0
+        update { db ->
+            val existingPatterns = db.blockRules.mapTo(HashSet()) { "${it.kind.name}|${it.pattern.trim().lowercase()}" }
+            val newRules = mutableListOf<CallBlockRule>()
+            for ((rawPattern, kind, rawLabel) in entries) {
+                val clean = rawPattern.trim()
+                if (clean.isEmpty()) continue
+                val key = "${kind.name}|${clean.lowercase()}"
+                if (existingPatterns.add(key)) {
+                    newRules += CallBlockRule(
+                        id = UUID.randomUUID().toString(),
+                        pattern = clean,
+                        kind = kind,
+                        label = rawLabel.trim().ifBlank { clean },
+                    )
+                }
+            }
+            addedCount = newRules.size
+            if (newRules.isEmpty()) db else db.copy(blockRules = newRules + db.blockRules)
+        }
+        return addedCount
+    }
+
+    fun dismissSpamSuggestion(normalizedKey: String) {
+        val clean = normalizedKey.trim()
+        if (clean.isEmpty()) return
+        update { db ->
+            db.copy(dismissedSpamNumbers = (db.dismissedSpamNumbers + clean).distinct())
+        }
+    }
+
+    fun clearDismissedSpamSuggestions() {
+        update { db -> db.copy(dismissedSpamNumbers = emptyList()) }
+    }
+
     fun toggleBlockRule(id: String) {
         update { db ->
             db.copy(

@@ -57,4 +57,16 @@
     <string name="pref_privacy_sub">Offline • T9 search, Dual SIM &amp; local regex call blocker, zero network</string>
     <string name="btn_import_spam_list">Import spam list (.txt / .csv)</string>
     <string name="msg_spam_imported_fmt">Imported %1$d spam rule(s)</string>
+
+    <string name="spam_suggestions_title">Suggested Spam to Block</string>
+    <string name="spam_suggestions_sub">Detected from numbers you decline most often</string>
+    <string name="spam_suggestions_empty">No frequently declined numbers detected yet.</string>
+    <string name="spam_stats_fmt">%1$d declined • %2$d missed</string>
+    <string name="btn_block_prefix_fmt">Block %1$s</string>
+    <string name="btn_block_all_fmt">Block All (%1$d)</string>
+    <string name="confirm_block_all_title">Block all suggested numbers?</string>
+    <string name="confirm_block_all_msg">Add %1$d frequently declined number(s) to your block list?</string>
+    <string name="msg_block_all_added_fmt">Added %1$d number(s) to call blocker</string>
+    <string name="btn_restore_dismissed">Restore ignored suggestions</string>
+    <string name="cd_dismiss_suggestion">Ignore suggestion</string>
 </resources>

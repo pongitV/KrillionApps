@@ -39,12 +39,15 @@ import androidx.compose.material.icons.automirrored.outlined.CallMissed
 import androidx.compose.material.icons.automirrored.outlined.CallReceived
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Dialpad
+import androidx.compose.material.icons.outlined.GppMaybe
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PhoneDisabled
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Sms
@@ -121,6 +124,7 @@ import com.krillion.phone.model.CallLogEntry
 import com.krillion.phone.model.DialContactEntry
 import com.krillion.phone.model.PhoneDatabase
 import com.krillion.phone.model.PhoneFilterEngine
+import com.krillion.phone.model.SpamBlockSuggestion
 import com.krillion.phone.model.SpamListCodec
 import com.krillion.phone.model.T9DialerEngine
 import kotlinx.coroutines.Dispatchers
@@ -374,10 +378,21 @@ fun PhoneApp(
 
                 PhoneTab.BLOCKER -> BlockerScreen(
                     database = database,
+                    callLogs = callLogs,
+                    richContacts = richContacts,
+                    hasPermissions = hasPermissions,
+                    onRequestPerms = ::requestAllPhonePerms,
                     onSetBlockUnknown = repository::setBlockUnknown,
                     onAddRule = repository::addBlockRule,
+                    onAddRulesBatch = { rules ->
+                        val added = repository.addBlockRulesBatch(rules)
+                        showMessage(appResources.getString(R.string.msg_block_all_added_fmt, added))
+                    },
+                    onDismissSuggestion = repository::dismissSpamSuggestion,
+                    onRestoreDismissed = repository::clearDismissedSpamSuggestions,
                     onToggleRule = repository::toggleBlockRule,
                     onDeleteRule = repository::deleteBlockRule,
+                    onMessage = ::showMessage,
                     modifier = contentModifier,
                 )
             }
@@ -574,9 +589,15 @@ private fun RecentsScreen(
             items(items = filtered, key = { "${it.id}_${it.dateMillis}" }) { entry ->
                 val icon = when (entry.direction) {
                     CallDirection.MISSED -> Icons.AutoMirrored.Outlined.CallMissed
+                    CallDirection.REJECTED -> Icons.Outlined.PhoneDisabled
                     CallDirection.OUTGOING -> Icons.AutoMirrored.Outlined.CallMade
                     CallDirection.BLOCKED -> Icons.Outlined.Block
                     else -> Icons.AutoMirrored.Outlined.CallReceived
+                }
+                val iconTint = if (entry.direction == CallDirection.REJECTED || entry.direction == CallDirection.BLOCKED) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.primary
                 }
                 Surface(
                     shape = RoundedCornerShape(14.dp),
@@ -585,7 +606,7 @@ private fun RecentsScreen(
                     modifier = Modifier.fillMaxWidth().clickable { onCallNumber(entry.number) },
                 ) {
                     Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(icon, contentDescription = null, tint = iconTint)
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(entry.cachedName.ifBlank { entry.number.ifBlank { "Unknown" } }, fontWeight = FontWeight.SemiBold)
@@ -604,10 +625,18 @@ private fun RecentsScreen(
 @Composable
 private fun BlockerScreen(
     database: PhoneDatabase,
+    callLogs: List<CallLogEntry>,
+    richContacts: List<RichContactEntry>,
+    hasPermissions: Boolean,
+    onRequestPerms: () -> Unit,
     onSetBlockUnknown: (Boolean) -> Unit,
     onAddRule: (String, BlockRuleKind, String) -> Unit,
+    onAddRulesBatch: (List<Triple<String, BlockRuleKind, String>>) -> Unit,
+    onDismissSuggestion: (String) -> Unit,
+    onRestoreDismissed: () -> Unit,
     onToggleRule: (String) -> Unit,
     onDeleteRule: (String) -> Unit,
+    onMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val appResources = LocalAppResources.current
@@ -616,6 +645,27 @@ private fun BlockerScreen(
     var kind by remember { mutableStateOf(BlockRuleKind.WILDCARD) }
     var testInput by remember { mutableStateOf("") }
     var pendingDeleteId by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var confirmBlockAll by remember { mutableStateOf(false) }
+
+    val savedContactNumbers = remember(richContacts) {
+        richContacts.flatMap { rc -> rc.phones.map { it.first } }.toSet()
+    }
+    val suggestions = remember(
+        callLogs,
+        database.blockRules,
+        database.blockUnknownNumbers,
+        savedContactNumbers,
+        database.dismissedSpamNumbers,
+    ) {
+        CallBlockerEngine.suggestSpamBlockList(
+            callLogs = callLogs,
+            existingRules = database.blockRules,
+            blockUnknownNumbers = database.blockUnknownNumbers,
+            savedContactNumbers = savedContactNumbers,
+            dismissedKeys = database.dismissedSpamNumbers.toSet(),
+        )
+    }
+
     val testMatch = remember(testInput, database.blockRules, database.blockUnknownNumbers) {
         if (testInput.isBlank()) null else CallBlockerEngine.findMatchingRule(testInput, database.blockRules, database.blockUnknownNumbers)
     }
@@ -638,6 +688,93 @@ private fun BlockerScreen(
                 ) {
                     Text(appString(R.string.block_unknown_label), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(end = 12.dp))
                     Switch(checked = database.blockUnknownNumbers, onCheckedChange = onSetBlockUnknown)
+                }
+            }
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.GppMaybe,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = appString(R.string.spam_suggestions_title),
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = appString(R.string.spam_suggestions_sub),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    if (!hasPermissions) {
+                        OutlinedButton(
+                            onClick = onRequestPerms,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(appString(R.string.btn_grant_perm))
+                        }
+                    } else if (suggestions.isEmpty()) {
+                        Text(
+                            text = appString(R.string.spam_suggestions_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        if (suggestions.size >= 2) {
+                            OutlinedButton(
+                                onClick = { confirmBlockAll = true },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.Outlined.Block, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(appResources.getString(R.string.btn_block_all_fmt, suggestions.size))
+                            }
+                        }
+
+                        suggestions.forEach { item ->
+                            SpamSuggestionRow(
+                                suggestion = item,
+                                onBlockExact = {
+                                    val ruleLabel = "Auto Spam: ${item.displayName.ifBlank { item.number }}"
+                                    onAddRule(item.number, BlockRuleKind.EXACT, ruleLabel)
+                                    onMessage(appResources.getString(R.string.msg_blocked_added))
+                                },
+                                onBlockPrefix = { prefix ->
+                                    onAddRule(prefix, BlockRuleKind.WILDCARD, "Auto Prefix: $prefix")
+                                    onMessage(appResources.getString(R.string.msg_blocked_added))
+                                },
+                                onDismiss = { onDismissSuggestion(item.normalizedKey) },
+                            )
+                        }
+                    }
+
+                    if (database.dismissedSpamNumbers.isNotEmpty()) {
+                        TextButton(
+                            onClick = onRestoreDismissed,
+                            modifier = Modifier.align(Alignment.End),
+                        ) {
+                            Text(appString(R.string.btn_restore_dismissed))
+                        }
+                    }
                 }
             }
         }
@@ -735,6 +872,21 @@ private fun BlockerScreen(
         }
     }
 
+    if (confirmBlockAll) {
+        KrillionConfirmDialog(
+            title = appString(R.string.confirm_block_all_title),
+            message = appResources.getString(R.string.confirm_block_all_msg, suggestions.size),
+            onConfirm = {
+                val batch = suggestions.map { s ->
+                    Triple(s.number, BlockRuleKind.EXACT, "Auto Spam: ${s.displayName.ifBlank { s.number }}")
+                }
+                onAddRulesBatch(batch)
+                confirmBlockAll = false
+            },
+            onDismiss = { confirmBlockAll = false },
+        )
+    }
+
     pendingDeleteId?.let { (id, ruleLabel) ->
         KrillionConfirmDialog(
             title = appString(R.string.confirm_delete_rule_title),
@@ -745,6 +897,99 @@ private fun BlockerScreen(
             },
             onDismiss = { pendingDeleteId = null },
         )
+    }
+}
+
+@Composable
+private fun SpamSuggestionRow(
+    suggestion: SpamBlockSuggestion,
+    onBlockExact: () -> Unit,
+    onBlockPrefix: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val appResources = LocalAppResources.current
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.PhoneDisabled,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    val primaryTitle = suggestion.displayName.ifBlank { suggestion.number }
+                    Text(
+                        text = primaryTitle,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (suggestion.displayName.isNotBlank() && suggestion.displayName != suggestion.number) {
+                        Text(
+                            text = suggestion.number,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        text = appResources.getString(R.string.spam_stats_fmt, suggestion.rejectedCount, suggestion.missedCount),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = appString(R.string.cd_dismiss_suggestion),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = onBlockExact,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(Icons.Outlined.Block, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(appString(R.string.btn_block), maxLines = 1)
+                }
+                suggestion.suggestedPrefix?.let { prefix ->
+                    OutlinedButton(
+                        onClick = { onBlockPrefix(prefix) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = appResources.getString(R.string.btn_block_prefix_fmt, prefix),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

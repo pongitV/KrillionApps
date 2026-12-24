@@ -57,4 +57,16 @@
     <string name="pref_privacy_sub">Offline • Busca T9, Dual SIM e bloqueio local por regex, sem rede</string>
     <string name="btn_import_spam_list">Importar lista anti-spam (.txt / .csv)</string>
     <string name="msg_spam_imported_fmt">%1$d regra(s) anti-spam importada(s)</string>
+
+    <string name="spam_suggestions_title">Sugestões de Bloqueio (Spam)</string>
+    <string name="spam_suggestions_sub">Detectado pelos números que você mais recusa</string>
+    <string name="spam_suggestions_empty">Nenhum número recusado com frequência detectado ainda.</string>
+    <string name="spam_stats_fmt">%1$d recusada(s) • %2$d perdida(s)</string>
+    <string name="btn_block_prefix_fmt">Bloquear %1$s</string>
+    <string name="btn_block_all_fmt">Bloquear Todos (%1$d)</string>
+    <string name="confirm_block_all_title">Bloquear todos os números sugeridos?</string>
+    <string name="confirm_block_all_msg">Adicionar %1$d número(s) recusado(s) com frequência à lista de bloqueio?</string>
+    <string name="msg_block_all_added_fmt">%1$d número(s) adicionado(s) ao bloqueador</string>
+    <string name="btn_restore_dismissed">Restaurar sugestões ignoradas</string>
+    <string name="cd_dismiss_suggestion">Ignorar sugestão</string>
 </resources>

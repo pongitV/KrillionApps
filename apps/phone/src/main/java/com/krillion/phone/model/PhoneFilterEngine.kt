@@ -18,6 +18,7 @@ object PhoneFilterEngine {
         return tokens.any { token ->
             when {
                 token == "type:missed" -> entry.direction == CallDirection.MISSED
+                token == "type:rejected" -> entry.direction == CallDirection.REJECTED
                 token == "type:incoming" -> entry.direction == CallDirection.INCOMING
                 token == "type:outgoing" -> entry.direction == CallDirection.OUTGOING
                 token == "state:blocked" -> isBlocked || entry.direction == CallDirection.BLOCKED

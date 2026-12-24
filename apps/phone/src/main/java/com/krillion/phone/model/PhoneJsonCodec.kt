@@ -11,6 +11,7 @@ object PhoneJsonCodec {
         val sb = StringBuilder()
         sb.append("{\n")
         sb.append("  \"blockUnknownNumbers\": ").append(db.blockUnknownNumbers)
+        sb.append(",\n  \"dismissedSpamNumbers\": "); KrillionJson.appendStringList(sb, db.dismissedSpamNumbers)
         sb.append(",\n  \"filters\": "); KrillionFilterJson.appendFilterList(sb, db.filters)
         sb.append(",\n  \"blockRules\": [\n")
         db.blockRules.forEachIndexed { idx, r ->
@@ -59,11 +60,13 @@ object PhoneJsonCodec {
                     number = (o["number"] as? String).orEmpty(),
                 )
             }.orEmpty()
+            val dismissed = (root["dismissedSpamNumbers"] as? List<*>)?.mapNotNull { it as? String }.orEmpty()
             PhoneDatabase(
                 filters = filters,
                 blockRules = rules,
                 blockUnknownNumbers = (root["blockUnknownNumbers"] as? Boolean) ?: false,
                 speedDials = speeds,
+                dismissedSpamNumbers = dismissed,
             )
         }.getOrNull()
     }

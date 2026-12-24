@@ -67,11 +67,12 @@ object PhoneSystemBridge {
                 val dateCol = c.getColumnIndex(CallLog.Calls.DATE)
                 val durCol = c.getColumnIndex(CallLog.Calls.DURATION)
                 var count = 0
-                while (c.moveToNext() && count < 250) {
+                while (c.moveToNext() && count < 500) {
                     val dir = when (if (typeCol >= 0) c.getInt(typeCol) else 0) {
                         CallLog.Calls.INCOMING_TYPE -> CallDirection.INCOMING
                         CallLog.Calls.OUTGOING_TYPE -> CallDirection.OUTGOING
                         CallLog.Calls.MISSED_TYPE -> CallDirection.MISSED
+                        CallLog.Calls.REJECTED_TYPE -> CallDirection.REJECTED
                         CallLog.Calls.BLOCKED_TYPE -> CallDirection.BLOCKED
                         else -> CallDirection.UNKNOWN
                     }

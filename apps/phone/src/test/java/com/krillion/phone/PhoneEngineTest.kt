@@ -52,10 +52,61 @@ class PhoneEngineTest {
         assertTrue(PhoneFilterEngine.matches(log, isBlocked = true, filters.first { it.id == "long" }))
         assertTrue(PhoneFilterEngine.matches(log, isBlocked = true, filters.first { it.id == "unknown" }))
 
-        val db = PhoneDatabase(blockRules = rules, blockUnknownNumbers = true, speedDials = listOf(SpeedDialSlot(1, "Voicemail", "*86")))
+        val db = PhoneDatabase(
+            blockRules = rules,
+            blockUnknownNumbers = true,
+            speedDials = listOf(SpeedDialSlot(1, "Voicemail", "*86")),
+            dismissedSpamNumbers = listOf("1130301111"),
+        )
         val decoded = PhoneJsonCodec.decode(PhoneJsonCodec.encode(db))
         assertNotNull(decoded)
         assertEquals(2, decoded?.blockRules?.size)
         assertEquals("*86", decoded?.speedDials?.first()?.number)
+        assertEquals(listOf("1130301111"), decoded?.dismissedSpamNumbers)
+    }
+
+    @Test
+    fun suggestsFrequentlyRejectedNumbersAndDetectsSharedPrefixes() {
+        val logs = listOf(
+            // Telemarketing prefix 113030* (2 números desconhecidos recusados)
+            CallLogEntry("1", "1130301111", "", CallDirection.REJECTED, 5000L, 0L),
+            CallLogEntry("2", "1130301111", "", CallDirection.REJECTED, 4000L, 0L),
+            CallLogEntry("3", "1130301111", "", CallDirection.MISSED, 3000L, 0L),
+            CallLogEntry("4", "1130302222", "", CallDirection.INCOMING, 4500L, 0L),
+            // Contato atendido normalmente (não deve ser sugerido)
+            CallLogEntry("5", "+5511999991111", "João Silva", CallDirection.INCOMING, 4000L, 120L),
+            CallLogEntry("6", "+5511999991111", "João Silva", CallDirection.REJECTED, 3000L, 0L),
+            CallLogEntry("7", "+5511999991111", "João Silva", CallDirection.OUTGOING, 2000L, 90L),
+            // Número já bloqueado (não deve aparecer)
+            CallLogEntry("8", "0800123456", "", CallDirection.REJECTED, 6000L, 0L),
+            CallLogEntry("9", "0800123456", "", CallDirection.REJECTED, 5500L, 0L),
+            // Número ignorado pelo usuário (não deve aparecer)
+            CallLogEntry("10", "1140409999", "", CallDirection.REJECTED, 5000L, 0L),
+            // Desconhecido com 3 perdidas sem atendimento (deve aparecer)
+            CallLogEntry("11", "1155550001", "", CallDirection.MISSED, 4000L, 0L),
+            CallLogEntry("12", "1155550001", "", CallDirection.MISSED, 3500L, 0L),
+            CallLogEntry("13", "1155550001", "", CallDirection.MISSED, 3000L, 0L),
+        )
+        val existingRules = listOf(CallBlockRule("r1", "^0800\\d+$", BlockRuleKind.REGEX, "Blocked 0800"))
+        val suggestions = CallBlockerEngine.suggestSpamBlockList(
+            callLogs = logs,
+            existingRules = existingRules,
+            blockUnknownNumbers = false,
+            savedContactNumbers = setOf("+55 (11) 99999-1111"),
+            dismissedKeys = setOf(CallBlockerEngine.normalizeNumberKey("1140409999")),
+        )
+
+        assertEquals(3, suggestions.size)
+        assertEquals("1130301111", suggestions[0].number)
+        assertEquals(2, suggestions[0].rejectedCount)
+        assertEquals(1, suggestions[0].missedCount)
+        assertEquals("113030*", suggestions[0].suggestedPrefix)
+
+        val second = suggestions.first { it.number == "1130302222" }
+        assertEquals("113030*", second.suggestedPrefix)
+
+        val missedOnly = suggestions.first { it.number == "1155550001" }
+        assertEquals(3, missedOnly.missedCount)
+        assertNull(missedOnly.suggestedPrefix)
     }
 }

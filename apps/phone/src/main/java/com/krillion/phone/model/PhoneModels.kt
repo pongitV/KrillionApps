@@ -6,6 +6,7 @@ enum class CallDirection {
     INCOMING,
     OUTGOING,
     MISSED,
+    REJECTED,
     BLOCKED,
     UNKNOWN,
 }
@@ -45,11 +46,26 @@ data class SpeedDialSlot(
     val number: String,
 )
 
+data class SpamBlockSuggestion(
+    val number: String,
+    val normalizedKey: String,
+    val displayName: String,
+    val rejectedCount: Int,
+    val missedCount: Int,
+    val totalCalls: Int,
+    val answeredCount: Int,
+    val lastCallMillis: Long,
+    val isSavedContact: Boolean,
+    val suggestedPrefix: String? = null,
+    val score: Int = 0,
+)
+
 data class PhoneDatabase(
     val filters: List<KrillionFilterItem> = defaultPhoneFilters(),
     val blockRules: List<CallBlockRule> = emptyList(),
     val blockUnknownNumbers: Boolean = false,
     val speedDials: List<SpeedDialSlot> = emptyList(),
+    val dismissedSpamNumbers: List<String> = emptyList(),
 )
 
 /**
