@@ -1,6 +1,6 @@
 package com.krillion.appmanager.model
 
-import java.util.Locale
+import com.krillion.core.common.KrillionFormatters
 
 enum class PackageCommandAction {
     UNINSTALL_USER,
@@ -41,9 +41,5 @@ object DebloatScriptGenerator {
         appendLine("- Permissions (${entry.requestedPermissions.size})")
     }
 
-    fun formatSize(bytes: Long): String = when {
-        bytes < 1024L -> "$bytes B"
-        bytes < 1024L * 1024L -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
-        else -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
-    }
+    fun formatSize(bytes: Long): String = KrillionFormatters.formatBytes(bytes)
 }

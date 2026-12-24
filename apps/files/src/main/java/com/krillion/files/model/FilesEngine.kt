@@ -1,5 +1,7 @@
 package com.krillion.files.model
 
+import com.krillion.core.common.KrillionFormatters
+
 import com.krillion.core.common.KrillionFilterItem
 import java.io.InputStream
 import java.security.MessageDigest
@@ -190,16 +192,7 @@ object FilesEngine {
             .map { it.sorted() }
     }
 
-    fun formatSize(bytes: Long): String {
-        val safe = bytes.coerceAtLeast(0L)
-        if (safe < 1024L) return "$safe B"
-        val kb = safe / 1024.0
-        if (kb < 1024.0) return String.format(Locale.US, "%.1f KB", kb)
-        val mb = kb / 1024.0
-        if (mb < 1024.0) return String.format(Locale.US, "%.1f MB", mb)
-        val gb = mb / 1024.0
-        return String.format(Locale.US, "%.2f GB", gb)
-    }
+    fun formatSize(bytes: Long): String = KrillionFormatters.formatBytes(bytes)
 
     fun sha256Hex(input: InputStream): String {
         val digest = MessageDigest.getInstance("SHA-256")

@@ -1147,14 +1147,14 @@ private fun OverlayPanel(
                     val m = state.imageLayers.toMutableList()
                     val item = m.removeAt(idx); m.add(idx - 1, item)
                     onCommit(state.copy(imageLayers = m))
-                }, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.ArrowUpward, null, modifier = Modifier.size(16.dp)) }
+                }, modifier = Modifier.size(44.dp)) { Icon(Icons.Outlined.ArrowUpward, contentDescription = appString(DesignR.string.krillion_cd_move_up), modifier = Modifier.size(18.dp)) }
                 IconButton(enabled = idx < state.imageLayers.lastIndex, onClick = {
                     val m = state.imageLayers.toMutableList()
                     val item = m.removeAt(idx); m.add(idx + 1, item)
                     onCommit(state.copy(imageLayers = m))
-                }, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.ArrowDownward, null, modifier = Modifier.size(16.dp)) }
-                IconButton(onClick = { onDeleteOverlay(layer.id) }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Outlined.DeleteOutline, null, modifier = Modifier.size(16.dp))
+                }, modifier = Modifier.size(44.dp)) { Icon(Icons.Outlined.ArrowDownward, contentDescription = appString(DesignR.string.krillion_cd_move_down), modifier = Modifier.size(18.dp)) }
+                IconButton(onClick = { onDeleteOverlay(layer.id) }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_filter_delete), modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -1220,9 +1220,9 @@ private fun TextPanel(
         ) {
             Row(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(layer.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                IconButton(onClick = { onEditText(layer) }, modifier = Modifier.size(34.dp)) { Icon(Icons.Outlined.Edit, null, modifier = Modifier.size(16.dp)) }
-                IconButton(onClick = { onCommit(state.copy(textLayers = state.textLayers.filterNot { it.id == layer.id })) }, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Outlined.DeleteOutline, null, modifier = Modifier.size(16.dp))
+                IconButton(onClick = { onEditText(layer) }, modifier = Modifier.size(44.dp)) { Icon(Icons.Outlined.Edit, contentDescription = appString(DesignR.string.krillion_filter_edit), modifier = Modifier.size(18.dp)) }
+                IconButton(onClick = { onCommit(state.copy(textLayers = state.textLayers.filterNot { it.id == layer.id })) }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_filter_delete), modifier = Modifier.size(18.dp))
                 }
             }
         }

@@ -30,7 +30,6 @@
     <string name="btn_clear_selection">Limpar</string>
     <string name="btn_copy_adb">Copiar ADB</string>
     <string name="btn_export_sh">Exportar .sh</string>
-    <string name="btn_run_root">Executar Root</string>
     <string name="btn_queue_toggle">Fila</string>
     <string name="btn_export_apk">Exportar APK</string>
     <string name="btn_open_app">Abrir</string>
@@ -46,21 +45,9 @@
     <string name="label_apk_size">Tamanho do APK</string>
     <string name="label_installer">Instalador</string>
     <string name="label_sha256">SHA-256 do APK (toque para copiar)</string>
-    <string name="label_exported">Exportado</string>
-    <string name="label_granted">Concedida</string>
-    <string name="label_denied">Negada</string>
     <string name="no_trackers_title">Sem assinaturas conhecidas</string>
     <string name="no_trackers_sub">Nenhum componente de análise ou anúncio conhecido detectado offline.</string>
 
-    <string name="scripts_root_status">Status do shell Root: %1$s</string>
-    <string name="root_ready">Disponível (su detectado)</string>
-    <string name="root_missing">Não detectado (modo script ADB / Shizuku)</string>
-    <string name="scripts_action_uninstall">Desinstalar (--user 0)</string>
-    <string name="scripts_action_restore">Restaurar app do sistema</string>
-    <string name="scripts_action_disable">Desativar (--user 0)</string>
-    <string name="scripts_action_enable">Ativar</string>
-    <string name="scripts_empty">Selecione apps nas abas Pacotes ou Debloat para gerar scripts.</string>
-    <string name="session_restorable_title">Histórico da Sessão para Restauração</string>
 
     <string name="msg_copied">Copiado para a área de transferência</string>
     <string name="msg_exported_ok">Exportado com sucesso</string>

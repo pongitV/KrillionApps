@@ -4,7 +4,6 @@
 
     <string name="tab_library">Library</string>
     <string name="tab_now_playing">Player</string>
-    <string name="tab_queues">Queues</string>
     <string name="tab_dsp">DSP / EQ</string>
 
     <string name="cd_refresh">Refresh library</string>
@@ -13,7 +12,6 @@
     <string name="perm_title">Local audio access optional</string>
     <string name="perm_sub">Allow audio scanning to list device music, or open files directly via SAF.</string>
 
-    <string name="hint_search_tracks">Filter %1$d tracks, artists, folders…</string>
     <string name="music_filter_rule_hint">tag:fav, dur_min:&gt;5, ext:flac, folder:rock, state:resumable</string>
 
     <string name="no_track_title">No track selected</string>
@@ -25,24 +23,15 @@
     <string name="btn_bookmark">Bookmark</string>
     <string name="btn_import_lrc">Load .lrc</string>
     <string name="btn_edit_lrc">Edit Lyrics</string>
-    <string name="label_speed">Speed %1$.2fx</string>
     <string name="label_sleep">Sleep timer</string>
-    <string name="sleep_off">Off</string>
-    <string name="sleep_remaining">%1$d min left</string>
     <string name="section_lyrics">Synced Lyrics (.lrc)</string>
     <string name="lyrics_empty">No lyrics loaded. Import a .lrc file or paste synced lines.</string>
 
-    <string name="btn_new_queue">New Queue</string>
-    <string name="hint_queue_name">Queue name</string>
     <string name="queue_tracks_count">%1$d tracks</string>
-    <string name="btn_export_backup">Export JSON backup</string>
-    <string name="btn_import_backup">Restore JSON backup</string>
 
     <string name="eq_enable_label">Enable 10-band Parametric Biquad EQ</string>
-    <string name="eq_bass_label">Legacy Bass Boost (%1$d%%)</string>
     <string name="signal_path_title">Active Audio Signal Path</string>
     <string name="signal_path_idle">Start a track to inspect codec, sample rate, bit depth, and ReplayGain.</string>
-    <string name="section_hires_engine">Hi-Res Float32 Engine</string>
     <string name="hires_enable_label">Hi-Res Float32 Pipeline</string>
     <string name="hires_enable_sub">MediaCodec to AudioTrack PCM Float32 at native sample rate (speed 1.0x)</string>
     <string name="bit_perfect_label">USB DAC Bit-Perfect (Android 14+)</string>
@@ -53,9 +42,6 @@
     <string name="limiter_sub">Prevents digital harshness above -0.7 dBFS when EQ boosts are active</string>
     <string name="crossfeed_label">Headphone Crossfeed</string>
     <string name="crossfeed_sub">Subtle Bauer low-pass stereo blend for natural headphone imaging</string>
-    <string name="preamp_label">Pre-Amp Gain</string>
-    <string name="balance_label">Stereo Balance</string>
-    <string name="balance_center">Center</string>
     <string name="preset_flat">Flat</string>
     <string name="preset_bass">Bass</string>
     <string name="preset_vocal">Vocal</string>
@@ -64,7 +50,6 @@
     <string name="preset_harman">Harman</string>
     <string name="preset_custom">Custom</string>
 
-    <string name="msg_added_queue">Added to queue: %1$s</string>
     <string name="msg_bookmark_saved">Playback position bookmarked</string>
     <string name="msg_backup_saved">Music backup saved</string>
     <string name="msg_backup_restored">Music backup restored</string>
@@ -89,11 +74,9 @@
     <string name="browse_playlists">Playlists</string>
     <string name="btn_play_all">Play All</string>
     <string name="btn_back">Back</string>
-    <string name="btn_play_next">Play Next</string>
     <string name="btn_add_to_playlist">Add to Playlist</string>
     <string name="btn_edit_tags">Edit Tags</string>
     <string name="btn_reset_tags">Reset Tags</string>
-    <string name="btn_save">Save</string>
     <string name="btn_cancel">Cancel</string>
 
     <string name="tag_title_label">Title</string>
@@ -103,7 +86,6 @@
     <string name="tag_year_label">Year</string>
     <string name="tag_number_label">Track Number</string>
     <string name="msg_tags_saved">Tags saved locally</string>
-    <string name="msg_play_next">Queued to play next: %1$s</string>
 
     <string name="hint_playlist_name">Playlist name</string>
     <string name="btn_new_playlist">New Playlist</string>
@@ -125,7 +107,6 @@
 
     <string name="btn_autotag">Auto-Tag (MusicBrainz)</string>
     <string name="msg_autotag_searching">Searching MusicBrainz...</string>
-    <string name="msg_autotag_found">Metadata loaded from MusicBrainz</string>
     <string name="msg_autotag_found_with_cover">Metadata and cover art loaded</string>
     <string name="msg_autotag_not_found">No MusicBrainz match found</string>
 
@@ -184,7 +165,6 @@
     <string name="rg_mode_universal">Universal</string>
     <string name="rg_mode_track">By Track</string>
     <string name="rg_mode_album">By Album</string>
-    <string name="rg_mode_label">ReplayGain Mode</string>
     <string name="section_dsp_top">Level &amp; Gain</string>
     <string name="section_dsp_eq">Equalizers</string>
     <string name="section_dsp_engine">Engine &amp; Output</string>

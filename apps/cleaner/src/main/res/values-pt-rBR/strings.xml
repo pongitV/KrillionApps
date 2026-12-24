@@ -28,8 +28,6 @@
     <string name="card_cache_sub">Caches acessíveis e miniaturas descartáveis de apps</string>
     <string name="card_dup_title">Deduplicator</string>
     <string name="card_dup_sub">Fotos, vídeos, áudios e arquivos idênticos (SHA-256)</string>
-    <string name="card_storage_title">StorageAnalyzer</string>
-    <string name="card_storage_sub">Maiores arquivos e divisão por categoria</string>
 
     <string name="label_total_reclaimable">Espaço Recuperável</string>
     <string name="label_items_found">%1$d itens encontrados</string>

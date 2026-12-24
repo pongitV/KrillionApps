@@ -43,7 +43,6 @@
 
     <string name="accounts_section">Contas IMAP / SMTP</string>
     <string name="add_account_title">Adicionar Conta de E-mail</string>
-    <string name="preset_label">Provedor predefinido</string>
     <string name="display_name_label">Nome de exibição</string>
     <string name="email_address_label">Endereço de e-mail</string>
     <string name="imap_host_label">Servidor IMAP</string>
@@ -66,8 +65,6 @@
     <string name="url_cleaner_hint">Cole uma URL com parâmetros de rastreamento</string>
     <string name="cleaned_url_output">URL limpa: %1$s</string>
 
-    <string name="backup_export">Exportar Backup Seguro (Sem Senhas)</string>
-    <string name="backup_import">Restaurar Backup de E-mail (JSON)</string>
     <string name="backup_saved_msg">Backup exportado com senhas removidas</string>
     <string name="backup_restored_msg">Backup restaurado</string>
     <string name="backup_invalid_msg">Arquivo JSON inválido</string>

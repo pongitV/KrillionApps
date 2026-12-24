@@ -8,7 +8,9 @@ import com.krillion.launcher.model.GestureAction
 import com.krillion.launcher.model.HomeItemKind
 import com.krillion.launcher.model.HomeLayoutMode
 import com.krillion.launcher.model.IconShapeMode
+import com.krillion.launcher.model.LauncherAppearanceConfig
 import com.krillion.launcher.model.LauncherCategoryEngine
+import com.krillion.launcher.model.LauncherColorUtils
 import com.krillion.launcher.model.LauncherDatabase
 import com.krillion.launcher.model.LauncherFolder
 import com.krillion.launcher.model.LauncherHomePlacement
@@ -33,7 +35,41 @@ class LauncherRepository(context: Context) {
     fun setHomeGridColumns(cols: Int) = update { it.copy(homeGridColumns = cols.coerceIn(2, 10)) }
     fun setHomeGridRows(rows: Int) = update { it.copy(homeGridRows = rows.coerceIn(3, 12)) }
     fun setSnapToGrid(snap: Boolean) = update { it.copy(snapToGrid = snap) }
-    fun setIconSizeDp(dp: Int) = update { it.copy(iconSizeDp = dp.coerceIn(36, 72)) }
+    fun setIconSizeDp(dp: Int) = update { db ->
+        val clamped = dp.coerceIn(28, 88)
+        db.copy(iconSizeDp = clamped, appearance = db.appearance.copy(homeIconSizeDp = clamped))
+    }
+
+    fun updateAppearance(transform: (LauncherAppearanceConfig) -> LauncherAppearanceConfig) = update { db ->
+        val raw = transform(db.appearance)
+        val clamped = raw.copy(
+            homeIconSizeDp = raw.homeIconSizeDp.coerceIn(28, 88),
+            drawerIconSizeDp = raw.drawerIconSizeDp.coerceIn(28, 88),
+            dockIconSizeDp = raw.dockIconSizeDp.coerceIn(28, 80),
+            homeLabelSizeSp = raw.homeLabelSizeSp.coerceIn(8, 20),
+            drawerLabelSizeSp = raw.drawerLabelSizeSp.coerceIn(8, 20),
+            dockCornerRadiusDp = raw.dockCornerRadiusDp.coerceIn(0, 36),
+            iconPaddingDp = raw.iconPaddingDp.coerceIn(0, 16),
+            drawerBgOpacityPct = raw.drawerBgOpacityPct.coerceIn(0, 100),
+            dockBgOpacityPct = raw.dockBgOpacityPct.coerceIn(0, 100),
+            folderBgOpacityPct = raw.folderBgOpacityPct.coerceIn(0, 100),
+            accentColorHex = raw.accentColorHex.takeIf { it.isNotBlank() }?.let { LauncherColorUtils.normalizeHex(it).orEmpty() }.orEmpty(),
+            homeLabelColorHex = LauncherColorUtils.normalizeHex(raw.homeLabelColorHex) ?: "#FFFFFF",
+            drawerBgColorHex = raw.drawerBgColorHex.takeIf { it.isNotBlank() }?.let { LauncherColorUtils.normalizeHex(it).orEmpty() }.orEmpty(),
+            drawerLabelColorHex = raw.drawerLabelColorHex.takeIf { it.isNotBlank() }?.let { LauncherColorUtils.normalizeHex(it).orEmpty() }.orEmpty(),
+            dockBgColorHex = raw.dockBgColorHex.takeIf { it.isNotBlank() }?.let { LauncherColorUtils.normalizeHex(it).orEmpty() }.orEmpty(),
+            folderBgColorHex = raw.folderBgColorHex.takeIf { it.isNotBlank() }?.let { LauncherColorUtils.normalizeHex(it).orEmpty() }.orEmpty(),
+            folderLabelColorHex = LauncherColorUtils.normalizeHex(raw.folderLabelColorHex) ?: "#FFFFFF",
+            alphabetColorHex = raw.alphabetColorHex.takeIf { it.isNotBlank() }?.let { LauncherColorUtils.normalizeHex(it).orEmpty() }.orEmpty(),
+            pageIndicatorColorHex = LauncherColorUtils.normalizeHex(raw.pageIndicatorColorHex) ?: "#FFFFFF",
+        )
+        db.copy(iconSizeDp = clamped.homeIconSizeDp, appearance = clamped)
+    }
+
+    fun resetAppearance() = update { db ->
+        val defaults = LauncherAppearanceConfig()
+        db.copy(iconSizeDp = defaults.homeIconSizeDp, appearance = defaults)
+    }
     fun setDockSlots(slots: Int) = update { it.copy(dockSlots = slots.coerceIn(0, 7)) }
     fun setDockRows(rows: Int) = update { it.copy(dockRows = rows.coerceIn(1, 2)) }
     fun setPageCount(count: Int) = update { it.copy(pageCount = count.coerceIn(1, 8)) }

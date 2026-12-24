@@ -13,7 +13,6 @@
     <string name="mode_disable">Desativar</string>
     <string name="mode_suspend">Suspender</string>
     <string name="mode_hide">Ocultar</string>
-    <string name="active_mode_label">Modo: %1$s</string>
 
     <string name="status_frozen">Congelado</string>
     <string name="status_active">Ativo</string>
@@ -29,16 +28,11 @@
     <string name="btn_copy_cmd">Copiar comando</string>
     <string name="btn_export_script">Exportar script .sh</string>
     <string name="btn_toggle_whitelist">Lista branca protegida</string>
-    <string name="btn_export_backup">Exportar backup JSON</string>
-    <string name="btn_import_backup">Restaurar backup JSON</string>
     <string name="btn_remove">Remover</string>
 
-    <string name="group_summary">%1$d apps • %2$d congelados</string>
-    <string name="section_groups">Grupos por Tag</string>
     <string name="section_freeze_mode">Mecanismo de Restrição</string>
     <string name="section_auto_policy">Política de Congelamento Automático</string>
     <string name="section_whitelist">Lista Branca Protegida (%1$d)</string>
-    <string name="section_backup">Backup e Restauração</string>
 
     <string name="policy_screen_off">Congelar grupos marcados ao apagar a tela</string>
     <string name="policy_skip_charging">Pausar congelamento automático ao carregar</string>

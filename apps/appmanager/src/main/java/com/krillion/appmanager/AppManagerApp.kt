@@ -803,7 +803,7 @@ private fun AppOpsExplorerScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = { selectedPermission = null }) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null)
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = appString(DesignR.string.krillion_cd_back))
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(activeGroup.shortName, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -921,7 +921,7 @@ private fun PackageInspectorSheet(
             Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = appString(DesignR.string.krillion_cd_back))
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(entry.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)

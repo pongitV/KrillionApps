@@ -6,10 +6,6 @@
     <string name="tab_notes">Notes</string>
     <string name="tab_folders">Books</string>
     <string name="tab_trash">Trash</string>
-    <string name="cd_search">Search</string>
-    <string name="cd_view_grid">Grid view</string>
-    <string name="cd_view_list">List view</string>
-    <string name="cd_sort">Sort notes</string>
     <string name="cd_back">Back</string>
     <string name="cd_delete">Delete</string>
     <string name="cd_more">More options</string>
@@ -28,7 +24,6 @@
     <string name="search_hint">Search notes, tags, checklists…</string>
     <string name="filter_all">All</string>
     <string name="filter_pinned">Pinned</string>
-    <string name="filter_trash">Trash</string>
     <string name="filter_new_folder">New book</string>
     <string name="folders_my_folders">My books</string>
     <string name="folders_note_count">%1$d chapter(s)</string>
@@ -37,10 +32,6 @@
     <string name="cd_edit_folder">Edit folder</string>
     <string name="cd_delete_folder">Delete folder</string>
     <string name="cd_folder_filters">Assign filters</string>
-    <string name="filter_dropdown_label">Filters</string>
-    <string name="filter_create">Create filter</string>
-    <string name="filter_manage">Edit filters</string>
-    <string name="filter_clear">Clear filter</string>
     <string name="empty_notes_title">No notes yet</string>
     <string name="empty_notes_sub">Tap + to create a rich note, checklist, or freehand sketch.</string>
     <string name="empty_trash_title">Trash is empty</string>
@@ -66,7 +57,6 @@
     <string name="mode_preview">Read</string>
     <string name="editor_title_hint">Title</string>
     <string name="editor_body_hint">Start writing your note (supports Markdown)…</string>
-    <string name="editor_words_chars">%1$d words • %2$d chars</string>
     <string name="editor_add_checklist_item">Add checklist item</string>
     <string name="editor_checklist_item_hint">To-do item…</string>
     <string name="editor_checklist_section">Checklist</string>
@@ -105,7 +95,6 @@
     <!-- Dialogs & Feedback -->
     <string name="dialog_new_folder">New folder</string>
     <string name="dialog_rename_folder">Rename folder</string>
-    <string name="dialog_folder_actions">Folder options</string>
     <string name="dialog_folder_name">Folder name</string>
     <string name="dialog_move_folder">Choose folder</string>
     <string name="folder_none">No folder</string>
@@ -139,7 +128,6 @@
     <string name="msg_wrong_pin">Incorrect PIN.</string>
     <string name="msg_note_locked">Note locked</string>
     <string name="msg_note_unlocked">Lock removed</string>
-    <string name="msg_moved_trash">Moved to trash</string>
     <string name="msg_note_duplicated">Note duplicated</string>
     <string name="msg_export_success">Exported successfully</string>
     <string name="msg_export_error">Could not export file</string>
@@ -174,8 +162,6 @@
     <string name="search_regex_mode">Regex</string>
     <string name="search_regex_invalid">Invalid regex</string>
     <string name="search_matches_fmt">%1$d matches</string>
-    <string name="cd_graph_view">Wikilink graph view</string>
     <string name="graph_title">Graph</string>
-    <string name="graph_summary_fmt">%1$d notes • %2$d links</string>
     <string name="graph_empty">No notes available to graph.</string>
 </resources>

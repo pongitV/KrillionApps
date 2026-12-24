@@ -11,7 +11,7 @@ Offline system inspector with **continuous real-time sampling**, animated sparkl
 </div>
 
 - **Package:** `com.krillion.sysinfo`
-- **Version:** `0.2.0`
+- **Version:** `0.2.1`
 - **Permissions:** No network or sensitive permissions
 - **Backup / Export:** Full technical report in Markdown (`.md`) via SAF or share
 

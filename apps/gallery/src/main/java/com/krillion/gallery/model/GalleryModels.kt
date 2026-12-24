@@ -1,5 +1,6 @@
 package com.krillion.gallery.model
 
+import androidx.compose.runtime.Immutable
 import com.krillion.core.common.KrillionFilterItem
 
 enum class MediaKind {
@@ -7,6 +8,7 @@ enum class MediaKind {
     VIDEO,
 }
 
+@Immutable
 data class GalleryMediaItem(
     val uriString: String,
     val displayName: String,
@@ -41,6 +43,7 @@ data class MediaAnnotation(
     val rating: Int = 0,
 )
 
+@Immutable
 data class VaultMediaEntry(
     val id: String,
     val fileName: String,

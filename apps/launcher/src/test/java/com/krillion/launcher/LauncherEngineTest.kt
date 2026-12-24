@@ -6,7 +6,9 @@ import com.krillion.launcher.model.HomeItemKind
 import com.krillion.launcher.model.HomeLayoutMode
 import com.krillion.launcher.model.IconShapeMode
 import com.krillion.launcher.model.LauncherAppItem
+import com.krillion.launcher.model.LauncherAppearanceConfig
 import com.krillion.launcher.model.LauncherCategoryEngine
+import com.krillion.launcher.model.LauncherColorUtils
 import com.krillion.launcher.model.LauncherDatabase
 import com.krillion.launcher.model.LauncherFolder
 import com.krillion.launcher.model.LauncherGestureConfig
@@ -209,5 +211,52 @@ class LauncherEngineTest {
         assertEquals(nearLeft, nearRight, 0.0001f)
         assertEquals(true, nearLeft < peak && nearLeft > far)
         assertEquals(true, far < 0.05f)
+    }
+
+    @Test
+    fun colorUtilsAndAppearanceConfigRoundTripAndLegacyFallback() {
+        assertEquals("#FF6D1A", LauncherColorUtils.normalizeHex("ff6d1a"))
+        assertEquals("#AABBCC", LauncherColorUtils.normalizeHex("#abc"))
+        assertNull(LauncherColorUtils.normalizeHex("not-a-hex"))
+        assertEquals(Triple(255, 109, 26), LauncherColorUtils.parseHexRgb("#FF6D1A"))
+        assertEquals("#00FF80", LauncherColorUtils.toHexRgb(-4, 300, 128))
+        assertEquals(true, LauncherColorUtils.isDarkRgb(10, 10, 10))
+        assertEquals(false, LauncherColorUtils.isDarkRgb(245, 245, 245))
+
+        val db = LauncherDatabase(
+            appearance = LauncherAppearanceConfig(
+                homeIconSizeDp = 64,
+                drawerIconSizeDp = 46,
+                dockIconSizeDp = 44,
+                homeLabelSizeSp = 14,
+                drawerLabelSizeSp = 13,
+                dockCornerRadiusDp = 16,
+                showDockLabels = true,
+                iconPaddingDp = 8,
+                accentColorHex = "#00C853",
+                homeLabelColorHex = "#FFE082",
+                drawerBgColorHex = "#0A0E14",
+                drawerBgOpacityPct = 88,
+                drawerLabelColorHex = "#E0F7FA",
+                dockBgColorHex = "#101820",
+                dockBgOpacityPct = 65,
+                folderBgColorHex = "#1A237E",
+                folderBgOpacityPct = 90,
+                folderLabelColorHex = "#FFF8E1",
+                alphabetColorHex = "#FF6D1A",
+                pageIndicatorColorHex = "#64FFDA",
+            ),
+        )
+        val decoded = LauncherJsonCodec.decode(LauncherJsonCodec.encode(db))
+        assertNotNull(decoded)
+        assertEquals(db.appearance, decoded!!.appearance)
+        assertEquals(64, decoded.iconSizeDp)
+
+        val legacy = LauncherJsonCodec.decode("{\"iconSizeDp\":60,\"dockSlots\":4}")
+        assertNotNull(legacy)
+        assertEquals(60, legacy!!.appearance.homeIconSizeDp)
+        assertEquals(60, legacy.appearance.drawerIconSizeDp)
+        assertEquals(56, legacy.appearance.dockIconSizeDp)
+        assertEquals(100, legacy.appearance.drawerBgOpacityPct)
     }
 }

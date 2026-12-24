@@ -1,5 +1,7 @@
 package com.krillion.manager.data
 
+import com.krillion.core.common.KrillionFormatters
+
 import com.krillion.manager.model.KrillionAppSpec
 import java.util.Locale
 
@@ -136,11 +138,5 @@ object ReleaseUpdateMatcher {
     /**
      * Formata tamanhos de APK em KB ou MB para exibição limpa na interface.
      */
-    fun formatSize(bytes: Long): String {
-        val safe = bytes.coerceAtLeast(0L)
-        if (safe < 1024L * 1024L) {
-            return String.format(Locale.US, "%.0f KB", safe / 1024.0)
-        }
-        return String.format(Locale.US, "%.1f MB", safe / (1024.0 * 1024.0))
-    }
+    fun formatSize(bytes: Long): String = KrillionFormatters.formatKilobytesOrMegabytes(bytes)
 }

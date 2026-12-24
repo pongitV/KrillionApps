@@ -91,7 +91,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -106,10 +105,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -117,7 +120,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
@@ -136,6 +141,7 @@ import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
+import com.krillion.core.designsystem.components.KrillionToggleRow
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
@@ -152,7 +158,10 @@ import com.krillion.launcher.model.LauncherCategoryEngine
 import com.krillion.launcher.model.LauncherDatabase
 import com.krillion.launcher.model.LauncherFolder
 import com.krillion.launcher.model.LauncherHomePlacement
+import com.krillion.launcher.ui.LauncherColorPickerRow
 import com.krillion.launcher.ui.NiagaraAlphabetScroller
+import com.krillion.launcher.ui.resolveAutoContentColor
+import com.krillion.launcher.ui.resolveHexColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -291,6 +300,19 @@ fun LauncherApp(
     val appMap = remember(apps) { apps.associateBy { it.packageName } }
     val hiddenSet = remember(database.hiddenPackages) { database.hiddenPackages.toSet() }
     val iconShape = remember(database.iconShape) { resolveIconShape(database.iconShape) }
+    val appearance = database.appearance
+    val effectiveAccent = resolveHexColor(appearance.accentColorHex, MaterialTheme.colorScheme.primary)
+    val homeLabelColor = resolveHexColor(appearance.homeLabelColorHex, Color.White)
+    val drawerBaseBg = resolveHexColor(appearance.drawerBgColorHex, MaterialTheme.colorScheme.background)
+    val drawerBgColor = drawerBaseBg.copy(alpha = appearance.drawerBgOpacityPct.coerceIn(0, 100) / 100f)
+    val drawerTextColor = resolveHexColor(appearance.drawerLabelColorHex, resolveAutoContentColor(drawerBaseBg))
+    val dockBaseBg = resolveHexColor(appearance.dockBgColorHex, MaterialTheme.colorScheme.surfaceContainerLow)
+    val dockBgColor = dockBaseBg.copy(alpha = appearance.dockBgOpacityPct.coerceIn(0, 100) / 100f)
+    val folderBaseBg = resolveHexColor(appearance.folderBgColorHex, MaterialTheme.colorScheme.surfaceContainerHigh)
+    val folderBgColor = folderBaseBg.copy(alpha = appearance.folderBgOpacityPct.coerceIn(0, 100) / 100f)
+    val folderLabelColor = resolveHexColor(appearance.folderLabelColorHex, Color.White)
+    val alphabetColor = resolveHexColor(appearance.alphabetColorHex, effectiveAccent)
+    val pageIndicatorColor = resolveHexColor(appearance.pageIndicatorColorHex, Color.White)
 
     BackHandler(enabled = showSettingsScreen || showDrawer || resizingWidgetId != null) {
         when {
@@ -515,7 +537,81 @@ fun LauncherApp(
                     ) { it } + fadeOut(tween(160)),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    var drawerDismissDrag by remember { mutableFloatStateOf(0f) }
+                    val density = LocalDensity.current
+                    val dismissThresholdPx = with(density) { 96.dp.toPx() }
+                    var drawerDragOffsetY by remember { mutableFloatStateOf(0f) }
+                    var drawerDragging by remember { mutableStateOf(false) }
+                    val animatedDrawerOffsetY by animateFloatAsState(
+                        targetValue = drawerDragOffsetY,
+                        animationSpec = if (drawerDragging) tween(0) else spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMedium,
+                        ),
+                        label = "drawer_drag_y",
+                    )
+                    LaunchedEffect(showDrawer) {
+                        if (showDrawer) {
+                            drawerDragOffsetY = 0f
+                            drawerDragging = false
+                        }
+                    }
+
+                    val drawerNestedScroll = remember(gridSort.isGrid, dismissThresholdPx) {
+                        object : NestedScrollConnection {
+                            private fun isAtTop(): Boolean = if (gridSort.isGrid) {
+                                drawerGridState.firstVisibleItemIndex == 0 && drawerGridState.firstVisibleItemScrollOffset == 0
+                            } else {
+                                drawerListState.firstVisibleItemIndex == 0 && drawerListState.firstVisibleItemScrollOffset == 0
+                            }
+
+                            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                                if (drawerDragOffsetY > 0f && available.y < 0f) {
+                                    drawerDragging = true
+                                    val consumedY = maxOf(available.y, -drawerDragOffsetY)
+                                    drawerDragOffsetY = (drawerDragOffsetY + consumedY).coerceAtLeast(0f)
+                                    return Offset(0f, consumedY)
+                                }
+                                return Offset.Zero
+                            }
+
+                            override fun onPostScroll(
+                                consumed: Offset,
+                                available: Offset,
+                                source: NestedScrollSource,
+                            ): Offset {
+                                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                                if (available.y > 0f && isAtTop()) {
+                                    drawerDragging = true
+                                    drawerDragOffsetY = (drawerDragOffsetY + available.y).coerceAtLeast(0f)
+                                    return Offset(0f, available.y)
+                                }
+                                return Offset.Zero
+                            }
+
+                            override suspend fun onPreFling(available: Velocity): Velocity {
+                                if (drawerDragOffsetY > 0f) {
+                                    drawerDragging = false
+                                    if (drawerDragOffsetY > dismissThresholdPx || available.y > 500f) {
+                                        onShowDrawer(false)
+                                    }
+                                    drawerDragOffsetY = 0f
+                                    return available
+                                }
+                                return Velocity.Zero
+                            }
+
+                            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                                drawerDragging = false
+                                if (drawerDragOffsetY > dismissThresholdPx) {
+                                    onShowDrawer(false)
+                                }
+                                drawerDragOffsetY = 0f
+                                return Velocity.Zero
+                            }
+                        }
+                    }
+
                     val visiblePkgs = remember(drawerApps) { drawerApps.map { it.packageName } }
                     val showAlphabetStrip = !drawerReorderMode && drawerApps.isNotEmpty()
                     val drawerContentPadding = PaddingValues(
@@ -526,76 +622,90 @@ fun LauncherApp(
                     )
                     Surface(
                         shape = RectangleShape,
-                        color = MaterialTheme.colorScheme.background,
-                        contentColor = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.fillMaxSize(),
+                        color = drawerBgColor,
+                        contentColor = drawerTextColor,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { translationY = animatedDrawerOffsetY },
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(top = innerPadding.calculateTopPadding()),
+                                modifier = Modifier.fillMaxSize(),
                             ) {
-                                // Barra superior para arrastar e fechar a gaveta
-                                Box(
+                                // Região superior inteira (TopAppBar + pílula + filtros + sugeridos) fecha a gaveta ao deslizar para baixo
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .pointerInput(Unit) {
+                                        .pointerInput(dismissThresholdPx) {
                                             detectVerticalDragGestures(
-                                                onDragStart = { drawerDismissDrag = 0f },
+                                                onDragStart = {
+                                                    drawerDragging = true
+                                                    drawerDragOffsetY = 0f
+                                                },
                                                 onVerticalDrag = { _, dragAmount ->
-                                                    if (dragAmount > 0f) drawerDismissDrag += dragAmount
+                                                    drawerDragOffsetY = (drawerDragOffsetY + dragAmount).coerceAtLeast(0f)
                                                 },
                                                 onDragEnd = {
-                                                    if (drawerDismissDrag > 120f) onShowDrawer(false)
-                                                    drawerDismissDrag = 0f
+                                                    drawerDragging = false
+                                                    if (drawerDragOffsetY > dismissThresholdPx) {
+                                                        onShowDrawer(false)
+                                                    }
+                                                    drawerDragOffsetY = 0f
                                                 },
-                                                onDragCancel = { drawerDismissDrag = 0f },
+                                                onDragCancel = {
+                                                    drawerDragging = false
+                                                    drawerDragOffsetY = 0f
+                                                },
                                             )
-                                        }
-                                        .padding(top = 8.dp, bottom = 2.dp),
-                                    contentAlignment = Alignment.Center,
+                                        },
                                 ) {
+                                    KrillionTopAppBar(
+                                        title = appString(R.string.tab_drawer),
+                                        showSettingsScreen = false,
+                                        themeTransitionState = appState.themeTransitionState,
+                                        onOpenSettings = { onShowSettingsScreen(true) },
+                                        onBackFromSettings = {},
+                                        onOpenGridSort = { showGridSortDialog = true },
+                                        actions = {
+                                            IconButton(
+                                                onClick = {
+                                                    drawerReorderMode = !drawerReorderMode
+                                                    selectedReorderPkg = null
+                                                    if (drawerReorderMode) {
+                                                        repository.setDrawerSort(DrawerSortMode.CUSTOM)
+                                                        gridSort = gridSort.copy(sortFieldId = DrawerSortMode.CUSTOM.name)
+                                                    }
+                                                },
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.SwapVert,
+                                                    contentDescription = appString(R.string.btn_reorder_apps),
+                                                    tint = if (drawerReorderMode) effectiveAccent else drawerTextColor,
+                                                )
+                                            }
+                                        },
+                                    )
+
                                     Box(
                                         modifier = Modifier
-                                            .width(42.dp)
-                                            .height(4.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
-                                    )
-                                }
+                                            .fillMaxWidth()
+                                            .padding(bottom = 4.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(42.dp)
+                                                .height(4.dp)
+                                                .clip(CircleShape)
+                                                .background(drawerTextColor.copy(alpha = 0.38f)),
+                                        )
+                                    }
 
-                                KrillionTopAppBar(
-                                    title = appString(R.string.tab_drawer),
-                                    showSettingsScreen = false,
-                                    themeTransitionState = appState.themeTransitionState,
-                                    onOpenSettings = { onShowSettingsScreen(true) },
-                                    onBackFromSettings = {},
-                                    onOpenGridSort = { showGridSortDialog = true },
-                                    actions = {
-                                        IconButton(
-                                            onClick = {
-                                                drawerReorderMode = !drawerReorderMode
-                                                selectedReorderPkg = null
-                                                if (drawerReorderMode) {
-                                                    repository.setDrawerSort(DrawerSortMode.CUSTOM)
-                                                    gridSort = gridSort.copy(sortFieldId = DrawerSortMode.CUSTOM.name)
-                                                }
-                                            },
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.SwapVert,
-                                                contentDescription = appString(R.string.btn_reorder_apps),
-                                                tint = if (drawerReorderMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                            )
-                                        }
-                                    },
-                                )
-
-                                if (drawerReorderMode) {
+                                    if (drawerReorderMode) {
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
                                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = 14.dp, vertical = 4.dp),
@@ -648,6 +758,7 @@ fun LauncherApp(
                                     Surface(
                                         shape = RoundedCornerShape(16.dp),
                                         color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.78f),
+                                        contentColor = MaterialTheme.colorScheme.onSurface,
                                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -672,10 +783,12 @@ fun LauncherApp(
                                                         LauncherIconTile(
                                                             packageName = app.packageName,
                                                             label = database.customLabels[app.packageName] ?: app.label,
-                                                            iconSizeDp = (database.iconSizeDp - 4).coerceAtLeast(36),
+                                                            iconSizeDp = (appearance.drawerIconSizeDp - 4).coerceAtLeast(28),
                                                             shape = iconShape,
                                                             showLabel = database.showDrawerLabels,
-                                                            textColor = MaterialTheme.colorScheme.onBackground,
+                                                            textColor = drawerTextColor,
+                                                            labelSizeSp = appearance.drawerLabelSizeSp,
+                                                            iconPaddingDp = appearance.iconPaddingDp,
                                                             onClick = { launchWithTracking(app) },
                                                             onLongClick = { actionTargetApp = app },
                                                         )
@@ -684,6 +797,7 @@ fun LauncherApp(
                                             }
                                         }
                                     }
+                                }
                                 }
 
                                 if (drawerApps.isEmpty()) {
@@ -694,7 +808,12 @@ fun LauncherApp(
                                         modifier = Modifier.weight(1f).fillMaxWidth(),
                                     )
                                 } else {
-                                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                            .nestedScroll(drawerNestedScroll),
+                                    ) {
                                         if (gridSort.isGrid) {
                                             LazyVerticalGrid(
                                                 state = drawerGridState,
@@ -727,10 +846,12 @@ fun LauncherApp(
                                                         LauncherIconTile(
                                                             packageName = app.packageName,
                                                             label = label,
-                                                            iconSizeDp = database.iconSizeDp,
+                                                            iconSizeDp = appearance.drawerIconSizeDp,
                                                             shape = iconShape,
                                                             showLabel = database.showDrawerLabels,
-                                                            textColor = MaterialTheme.colorScheme.onBackground,
+                                                            textColor = drawerTextColor,
+                                                            labelSizeSp = appearance.drawerLabelSizeSp,
+                                                            iconPaddingDp = appearance.iconPaddingDp,
                                                             onClick = {
                                                                 if (drawerReorderMode) {
                                                                     val src = selectedReorderPkg
@@ -792,7 +913,7 @@ fun LauncherApp(
                                                                     text = entry.letter.toString(),
                                                                     style = MaterialTheme.typography.titleSmall,
                                                                     fontWeight = FontWeight.Bold,
-                                                                    color = MaterialTheme.colorScheme.primary,
+                                                                    color = effectiveAccent,
                                                                     modifier = Modifier
                                                                         .fillMaxWidth()
                                                                         .padding(start = 14.dp, top = 12.dp, bottom = 2.dp),
@@ -816,13 +937,14 @@ fun LauncherApp(
                                                                     KrillionAppIcon(
                                                                         packageName = app.packageName,
                                                                         contentDescription = label,
-                                                                        modifier = Modifier.size(40.dp).clip(iconShape),
+                                                                        modifier = Modifier.size(appearance.drawerIconSizeDp.coerceAtMost(56).dp).clip(iconShape),
                                                                     )
                                                                     Spacer(modifier = Modifier.width(12.dp))
                                                                     Text(
                                                                         text = label,
                                                                         style = MaterialTheme.typography.titleSmall,
-                                                                        color = MaterialTheme.colorScheme.onBackground,
+                                                                        fontSize = appearance.drawerLabelSizeSp.coerceIn(10, 20).sp,
+                                                                        color = drawerTextColor,
                                                                         maxLines = 1,
                                                                         overflow = TextOverflow.Ellipsis,
                                                                         modifier = Modifier.weight(1f),
@@ -920,6 +1042,8 @@ fun LauncherApp(
                                             NiagaraAlphabetScroller(
                                                 alphabet = drawerAlphabet,
                                                 populatedLetters = populatedAlphabetLetters,
+                                                accentColor = alphabetColor,
+                                                textColor = drawerTextColor,
                                                 onSelectLetter = { letter ->
                                                     if (database.drawerSort != DrawerSortMode.ALPHA_ASC || !gridSort.sortAscending) {
                                                         repository.setDrawerSort(DrawerSortMode.ALPHA_ASC)
@@ -1039,7 +1163,7 @@ fun LauncherApp(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    ToggleRow(appString(R.string.toggle_snap_grid), database.snapToGrid, repository::setSnapToGrid)
+                    KrillionToggleRow(appString(R.string.toggle_snap_grid), database.snapToGrid, repository::setSnapToGrid)
                     OutlinedButton(
                         onClick = {
                             showHomeEditDialog = false
@@ -1207,11 +1331,14 @@ fun LauncherApp(
         } else {
             AlertDialog(
                 onDismissRequest = { openFolder = null },
-                title = { Text(currentFolder.name) },
+                containerColor = folderBaseBg,
+                titleContentColor = folderLabelColor,
+                textContentColor = folderLabelColor,
+                title = { Text(currentFolder.name, color = folderLabelColor) },
                 text = {
                     val itemsInFolder = currentFolder.packageNames.mapNotNull { appMap[it] }
                     if (itemsInFolder.isEmpty()) {
-                        Text(appString(R.string.empty_apps))
+                        Text(appString(R.string.empty_apps), color = folderLabelColor.copy(alpha = 0.75f))
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(items = itemsInFolder, key = { it.packageName }) { app ->
@@ -1225,12 +1352,17 @@ fun LauncherApp(
                                     KrillionAppIcon(
                                         packageName = app.packageName,
                                         contentDescription = app.label,
-                                        modifier = Modifier.size(36.dp).clip(iconShape),
+                                        modifier = Modifier.size(appearance.homeIconSizeDp.coerceIn(32, 56).dp).clip(iconShape),
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
-                                    Text(database.customLabels[app.packageName] ?: app.label, modifier = Modifier.weight(1f))
+                                    Text(
+                                        text = database.customLabels[app.packageName] ?: app.label,
+                                        color = folderLabelColor,
+                                        fontSize = appearance.homeLabelSizeSp.sp,
+                                        modifier = Modifier.weight(1f),
+                                    )
                                     TextButton(onClick = { repository.removePackageFromFolder(currentFolder.id, app.packageName) }) {
-                                        Text(appString(R.string.action_unpin_home))
+                                        Text(appString(R.string.action_unpin_home), color = effectiveAccent)
                                     }
                                 }
                             }
@@ -1285,6 +1417,13 @@ private fun HomeSurface(
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { pageCount })
     val pagerScope = rememberCoroutineScope()
     var activeDragId by remember { mutableStateOf<String?>(null) }
+    val appearance = database.appearance
+    val effectiveAccent = resolveHexColor(appearance.accentColorHex, MaterialTheme.colorScheme.primary)
+    val homeLabelColor = resolveHexColor(appearance.homeLabelColorHex, Color.White)
+    val dockBaseBg = resolveHexColor(appearance.dockBgColorHex, MaterialTheme.colorScheme.surfaceContainerLow)
+    val dockBgColor = dockBaseBg.copy(alpha = appearance.dockBgOpacityPct.coerceIn(0, 100) / 100f)
+    val dockContentColor = resolveAutoContentColor(dockBaseBg)
+    val pageIndicatorColor = resolveHexColor(appearance.pageIndicatorColorHex, Color.White)
     LaunchedEffect(pagerState.currentPage) {
         onPageChanged(pagerState.currentPage)
     }
@@ -1331,6 +1470,7 @@ private fun HomeSurface(
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1348,8 +1488,8 @@ private fun HomeSurface(
                     TextButton(onClick = onRequestDefaultHome) {
                         Text(appString(R.string.btn_set_default_short))
                     }
-                    IconButton(onClick = onDismissDefaultPrompt, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Outlined.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                    IconButton(onClick = onDismissDefaultPrompt, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Outlined.Close, contentDescription = appString(DesignR.string.krillion_btn_close), modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -1415,7 +1555,7 @@ private fun HomeSurface(
                             .size(if (active) 7.dp else 5.dp)
                             .clip(CircleShape)
                             .background(
-                                if (active) Color.White else Color.White.copy(alpha = 0.45f),
+                                if (active) pageIndicatorColor else pageIndicatorColor.copy(alpha = 0.42f),
                             ),
                     )
                 }
@@ -1424,15 +1564,13 @@ private fun HomeSurface(
 
         // Dock personalizável sobre o wallpaper
         if (database.showDock && database.dockSlots > 0) {
-            val dockContainer = if (database.showDockBackground) {
-                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
-            } else {
-                Color.Transparent
-            }
+            val dockContainer = if (database.showDockBackground) dockBgColor else Color.Transparent
+            val dockShape = RoundedCornerShape(appearance.dockCornerRadiusDp.coerceIn(0, 36).dp)
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = dockShape,
                 color = dockContainer,
-                border = if (database.showDockBackground) BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)) else null,
+                contentColor = dockContentColor,
+                border = if (database.showDockBackground) BorderStroke(1.dp, dockContentColor.copy(alpha = 0.16f)) else null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1454,9 +1592,12 @@ private fun HomeSurface(
                                 LauncherIconTile(
                                     packageName = app.packageName,
                                     label = database.customLabels[app.packageName] ?: app.label,
-                                    iconSizeDp = (database.iconSizeDp - 4).coerceAtLeast(36),
+                                    iconSizeDp = appearance.dockIconSizeDp,
                                     shape = iconShape,
-                                    showLabel = false,
+                                    showLabel = appearance.showDockLabels,
+                                    textColor = homeLabelColor,
+                                    labelSizeSp = appearance.homeLabelSizeSp,
+                                    iconPaddingDp = appearance.iconPaddingDp,
                                     onClick = { onLaunchApp(app) },
                                     onLongClick = { onLongPressApp(app) },
                                 )
@@ -1464,9 +1605,10 @@ private fun HomeSurface(
                             if (rowIdx == 0) {
                                 Surface(
                                     shape = iconShape,
-                                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f),
+                                    color = dockBaseBg.copy(alpha = 0.85f),
+                                    contentColor = dockContentColor,
                                     modifier = Modifier
-                                        .size((database.iconSizeDp - 4).coerceAtLeast(36).dp)
+                                        .size(appearance.dockIconSizeDp.dp)
                                         .clip(iconShape)
                                         .clickable { onOpenDrawer() },
                                 ) {
@@ -1474,7 +1616,7 @@ private fun HomeSurface(
                                         Icon(
                                             Icons.Outlined.Apps,
                                             contentDescription = appString(R.string.tab_drawer),
-                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            tint = effectiveAccent,
                                         )
                                     }
                                 }
@@ -1765,21 +1907,28 @@ private fun FreeformHomePage(
                                 LauncherIconTileVisual(
                                     packageName = app.packageName,
                                     label = database.customLabels[app.packageName] ?: app.label,
-                                    iconSizeDp = database.iconSizeDp,
+                                    iconSizeDp = database.appearance.homeIconSizeDp,
                                     shape = iconShape,
                                     showLabel = database.showHomeLabels,
-                                    textColor = Color.White,
+                                    textColor = resolveHexColor(database.appearance.homeLabelColorHex, Color.White),
+                                    labelSizeSp = database.appearance.homeLabelSizeSp,
+                                    iconPaddingDp = database.appearance.iconPaddingDp,
                                 )
                             }
                         }
                         HomeItemKind.FOLDER -> {
                             val folder = database.folders.firstOrNull { it.id == placement.folderId }
                             if (folder != null) {
+                                val fBase = resolveHexColor(database.appearance.folderBgColorHex, MaterialTheme.colorScheme.surfaceContainerHigh)
                                 FolderTileVisual(
                                     folder = folder,
-                                    iconSizeDp = database.iconSizeDp,
+                                    iconSizeDp = database.appearance.homeIconSizeDp,
                                     iconShape = iconShape,
                                     showLabel = database.showHomeLabels,
+                                    bgColor = fBase.copy(alpha = database.appearance.folderBgOpacityPct.coerceIn(0, 100) / 100f),
+                                    labelColor = resolveHexColor(database.appearance.folderLabelColorHex, Color.White),
+                                    labelSizeSp = database.appearance.homeLabelSizeSp,
+                                    iconPaddingDp = database.appearance.iconPaddingDp,
                                 )
                             }
                         }
@@ -1941,11 +2090,12 @@ private fun FreeformHomePage(
                         }
                     },
             ) {
+                val resizeAccent = resolveHexColor(database.appearance.accentColorHex, MaterialTheme.colorScheme.primary)
                 val knobSize = 14.dp
                 val knobModifier = Modifier
                     .size(knobSize)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
+                    .background(resizeAccent)
                     .border(2.dp, Color.White, CircleShape)
                 Box(
                     modifier = Modifier
@@ -1957,7 +2107,7 @@ private fun FreeformHomePage(
                         }
                         .width(parentMaxWidth * live.w)
                         .height(parentMaxHeight * live.h)
-                        .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)),
+                        .border(2.dp, resizeAccent, RoundedCornerShape(14.dp)),
                 ) {
                     Box(knobModifier.align(Alignment.CenterStart).offset(x = -knobSize / 2))
                     Box(knobModifier.align(Alignment.CenterEnd).offset(x = knobSize / 2))
@@ -1973,6 +2123,7 @@ private fun FreeformHomePage(
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f),
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 12.dp),
@@ -2036,6 +2187,10 @@ private fun StructuredHomePage(
                 }
             }
         } else {
+            val homeLblColor = resolveHexColor(database.appearance.homeLabelColorHex, Color.White)
+            val fBase = resolveHexColor(database.appearance.folderBgColorHex, MaterialTheme.colorScheme.surfaceContainerHigh)
+            val fBg = fBase.copy(alpha = database.appearance.folderBgOpacityPct.coerceIn(0, 100) / 100f)
+            val fLblColor = resolveHexColor(database.appearance.folderLabelColorHex, Color.White)
             LazyVerticalGrid(
                 columns = GridCells.Fixed(database.gridColumns.coerceIn(3, 7)),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2045,9 +2200,13 @@ private fun StructuredHomePage(
                 items(items = database.folders, key = { "folder_${it.id}" }) { folder ->
                     FolderTile(
                         folder = folder,
-                        iconSizeDp = database.iconSizeDp,
+                        iconSizeDp = database.appearance.homeIconSizeDp,
                         iconShape = iconShape,
                         showLabel = database.showHomeLabels,
+                        bgColor = fBg,
+                        labelColor = fLblColor,
+                        labelSizeSp = database.appearance.homeLabelSizeSp,
+                        iconPaddingDp = database.appearance.iconPaddingDp,
                         onClick = { onOpenFolder(folder) },
                         onLongClick = {},
                     )
@@ -2056,12 +2215,14 @@ private fun StructuredHomePage(
                     LauncherIconTile(
                         packageName = app.packageName,
                         label = database.customLabels[app.packageName] ?: app.label,
-                        iconSizeDp = database.iconSizeDp,
+                        iconSizeDp = database.appearance.homeIconSizeDp,
                         shape = iconShape,
                         showLabel = database.showHomeLabels,
                         onClick = { onLaunchApp(app) },
                         onLongClick = { onLongPressApp(app) },
-                        textColor = Color.White,
+                        textColor = homeLblColor,
+                        labelSizeSp = database.appearance.homeLabelSizeSp,
+                        iconPaddingDp = database.appearance.iconPaddingDp,
                     )
                 }
             }
@@ -2352,14 +2513,19 @@ private fun FolderTileVisual(
     iconSizeDp: Int,
     iconShape: Shape,
     showLabel: Boolean,
+    bgColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.82f),
+    labelColor: Color = Color.White,
+    labelSizeSp: Int = 12,
+    iconPaddingDp: Int = 4,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(vertical = 4.dp),
+        modifier = Modifier.padding(vertical = iconPaddingDp.coerceIn(0, 16).dp),
     ) {
         Surface(
             shape = iconShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.82f),
+            color = bgColor,
+            contentColor = resolveAutoContentColor(bgColor),
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
             modifier = Modifier.size(iconSizeDp.dp),
         ) {
@@ -2401,7 +2567,8 @@ private fun FolderTileVisual(
             Text(
                 text = folder.name,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White,
+                fontSize = labelSizeSp.coerceIn(8, 20).sp,
+                color = labelColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -2418,13 +2585,17 @@ private fun FolderTile(
     showLabel: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    bgColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.82f),
+    labelColor: Color = Color.White,
+    labelSizeSp: Int = 12,
+    iconPaddingDp: Int = 4,
 ) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
-        FolderTileVisual(folder, iconSizeDp, iconShape, showLabel)
+        FolderTileVisual(folder, iconSizeDp, iconShape, showLabel, bgColor, labelColor, labelSizeSp, iconPaddingDp)
     }
 }
 
@@ -2436,10 +2607,12 @@ private fun LauncherIconTileVisual(
     shape: Shape,
     showLabel: Boolean,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
+    labelSizeSp: Int = 12,
+    iconPaddingDp: Int = 4,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp),
+        modifier = Modifier.padding(vertical = iconPaddingDp.coerceIn(0, 16).dp, horizontal = 2.dp),
     ) {
         KrillionAppIcon(
             packageName = packageName,
@@ -2451,6 +2624,7 @@ private fun LauncherIconTileVisual(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
+                fontSize = labelSizeSp.coerceIn(8, 20).sp,
                 color = textColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -2471,13 +2645,15 @@ private fun LauncherIconTile(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
+    labelSizeSp: Int = 12,
+    iconPaddingDp: Int = 4,
 ) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
-        LauncherIconTileVisual(packageName, label, iconSizeDp, shape, showLabel, textColor)
+        LauncherIconTileVisual(packageName, label, iconSizeDp, shape, showLabel, textColor, labelSizeSp, iconPaddingDp)
     }
 }
 
@@ -2596,8 +2772,8 @@ private fun DockEditorDialog(
         title = { Text(appString(R.string.btn_customize_dock)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ToggleRow(appString(R.string.toggle_show_dock), database.showDock, repository::setShowDock)
-                ToggleRow(appString(R.string.toggle_dock_bg), database.showDockBackground, repository::setShowDockBackground)
+                KrillionToggleRow(appString(R.string.toggle_show_dock), database.showDock, repository::setShowDock)
+                KrillionToggleRow(appString(R.string.toggle_dock_bg), database.showDockBackground, repository::setShowDockBackground)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     KrillionDirectNumberInput(
                         value = dockSlotsText,
@@ -2814,13 +2990,33 @@ private fun LauncherSettingsContent(
     onOpenDockEditor: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val ap = database.appearance
     var colsText by remember(database.gridColumns) { mutableStateOf(database.gridColumns.toString()) }
     var homeColsText by remember(database.homeGridColumns) { mutableStateOf(database.homeGridColumns.toString()) }
     var homeRowsText by remember(database.homeGridRows) { mutableStateOf(database.homeGridRows.toString()) }
-    var iconSizeText by remember(database.iconSizeDp) { mutableStateOf(database.iconSizeDp.toString()) }
+    var iconPadText by remember(ap.iconPaddingDp) { mutableStateOf(ap.iconPaddingDp.toString()) }
+    var homeIconText by remember(ap.homeIconSizeDp) { mutableStateOf(ap.homeIconSizeDp.toString()) }
+    var homeLabelText by remember(ap.homeLabelSizeSp) { mutableStateOf(ap.homeLabelSizeSp.toString()) }
+    var drawerIconText by remember(ap.drawerIconSizeDp) { mutableStateOf(ap.drawerIconSizeDp.toString()) }
+    var drawerLabelText by remember(ap.drawerLabelSizeSp) { mutableStateOf(ap.drawerLabelSizeSp.toString()) }
+    var drawerOpacityText by remember(ap.drawerBgOpacityPct) { mutableStateOf(ap.drawerBgOpacityPct.toString()) }
+    var dockIconText by remember(ap.dockIconSizeDp) { mutableStateOf(ap.dockIconSizeDp.toString()) }
+    var dockRadiusText by remember(ap.dockCornerRadiusDp) { mutableStateOf(ap.dockCornerRadiusDp.toString()) }
+    var dockOpacityText by remember(ap.dockBgOpacityPct) { mutableStateOf(ap.dockBgOpacityPct.toString()) }
+    var folderOpacityText by remember(ap.folderBgOpacityPct) { mutableStateOf(ap.folderBgOpacityPct.toString()) }
     var dockSlotsText by remember(database.dockSlots) { mutableStateOf(database.dockSlots.toString()) }
     var dockRowsText by remember(database.dockRows) { mutableStateOf(database.dockRows.toString()) }
     var pageCountText by remember(database.pageCount) { mutableStateOf(database.pageCount.toString()) }
+
+    val previewAccent = resolveHexColor(ap.accentColorHex, MaterialTheme.colorScheme.primary)
+    val previewHomeLabel = resolveHexColor(ap.homeLabelColorHex, Color.White)
+    val previewDrawerBg = resolveHexColor(ap.drawerBgColorHex, MaterialTheme.colorScheme.background)
+    val previewDrawerLabel = resolveHexColor(ap.drawerLabelColorHex, resolveAutoContentColor(previewDrawerBg))
+    val previewDockBg = resolveHexColor(ap.dockBgColorHex, MaterialTheme.colorScheme.surfaceContainerLow)
+    val previewFolderBg = resolveHexColor(ap.folderBgColorHex, MaterialTheme.colorScheme.surfaceContainerHigh)
+    val previewFolderLabel = resolveHexColor(ap.folderLabelColorHex, Color.White)
+    val previewAlphabet = resolveHexColor(ap.alphabetColorHex, previewAccent)
+    val previewIndicator = resolveHexColor(ap.pageIndicatorColorHex, Color.White)
 
     KrillionSettingsScreen(
         themePreferences = appState.themePreferences,
@@ -2836,6 +3032,51 @@ private fun LauncherSettingsContent(
         ),
         modifier = modifier,
         extraSections = {
+            // Look & Feel (Nova Launcher)
+            KrillionSectionHeader(title = appString(R.string.section_look_feel))
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                KrillionDropdownSelector(
+                    items = IconShapeMode.entries,
+                    selectedItem = database.iconShape,
+                    itemLabel = { shape ->
+                        when (shape) {
+                            IconShapeMode.CIRCLE -> appString(R.string.shape_circle)
+                            IconShapeMode.SQUIRCLE -> appString(R.string.shape_squircle)
+                            IconShapeMode.ROUNDED_SQUARE -> appString(R.string.shape_rounded)
+                            IconShapeMode.TEARDROP -> appString(R.string.shape_teardrop)
+                        }
+                    },
+                    onSelect = repository::setIconShape,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                KrillionDirectNumberInput(
+                    value = iconPadText,
+                    onValueChange = { raw ->
+                        iconPadText = raw.filter(Char::isDigit).take(2)
+                        iconPadText.toIntOrNull()?.let { v -> repository.updateAppearance { it.copy(iconPaddingDp = v) } }
+                    },
+                    label = appString(R.string.label_icon_padding),
+                    suffix = "dp",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                LauncherColorPickerRow(
+                    label = appString(R.string.label_accent_color),
+                    hexValue = ap.accentColorHex,
+                    previewColor = previewAccent,
+                    onSelectHex = { hex -> repository.updateAppearance { it.copy(accentColorHex = hex) } },
+                )
+                OutlinedButton(
+                    onClick = repository::resetAppearance,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(appString(R.string.btn_reset_appearance))
+                }
+            }
+
+            // Home Screen (Nova Launcher)
             KrillionSectionHeader(title = appString(R.string.section_home_layout))
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -2853,20 +3094,6 @@ private fun LauncherSettingsContent(
                         }
                     },
                     onSelect = repository::setHomeLayout,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                KrillionDropdownSelector(
-                    items = IconShapeMode.entries,
-                    selectedItem = database.iconShape,
-                    itemLabel = { shape ->
-                        when (shape) {
-                            IconShapeMode.CIRCLE -> appString(R.string.shape_circle)
-                            IconShapeMode.SQUIRCLE -> appString(R.string.shape_squircle)
-                            IconShapeMode.ROUNDED_SQUARE -> appString(R.string.shape_rounded)
-                            IconShapeMode.TEARDROP -> appString(R.string.shape_teardrop)
-                        }
-                    },
-                    onSelect = repository::setIconShape,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2890,8 +3117,62 @@ private fun LauncherSettingsContent(
                         suffix = "",
                         modifier = Modifier.weight(1f),
                     )
+                    KrillionDirectNumberInput(
+                        value = pageCountText,
+                        onValueChange = { raw ->
+                            pageCountText = raw.filter(Char::isDigit).take(1)
+                            pageCountText.toIntOrNull()?.let { repository.setPageCount(it) }
+                        },
+                        label = appString(R.string.label_page_count),
+                        suffix = "",
+                        modifier = Modifier.weight(1f),
+                    )
                 }
-                ToggleRow(appString(R.string.toggle_snap_grid), database.snapToGrid, repository::setSnapToGrid)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KrillionDirectNumberInput(
+                        value = homeIconText,
+                        onValueChange = { raw ->
+                            homeIconText = raw.filter(Char::isDigit).take(2)
+                            homeIconText.toIntOrNull()?.let { v -> repository.updateAppearance { it.copy(homeIconSizeDp = v) } }
+                        },
+                        label = appString(R.string.label_home_icon_size),
+                        suffix = "dp",
+                        modifier = Modifier.weight(1f),
+                    )
+                    KrillionDirectNumberInput(
+                        value = homeLabelText,
+                        onValueChange = { raw ->
+                            homeLabelText = raw.filter(Char::isDigit).take(2)
+                            homeLabelText.toIntOrNull()?.let { v -> repository.updateAppearance { it.copy(homeLabelSizeSp = v) } }
+                        },
+                        label = appString(R.string.label_home_label_size),
+                        suffix = "sp",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                KrillionToggleRow(appString(R.string.toggle_snap_grid), database.snapToGrid, repository::setSnapToGrid)
+                KrillionToggleRow(appString(R.string.toggle_home_labels), database.showHomeLabels, repository::setShowHomeLabels)
+                KrillionToggleRow(appString(R.string.toggle_lock_desktop), database.lockDesktop, repository::setLockDesktop)
+                LauncherColorPickerRow(
+                    label = appString(R.string.label_home_label_color),
+                    hexValue = ap.homeLabelColorHex,
+                    previewColor = previewHomeLabel,
+                    onSelectHex = { hex -> repository.updateAppearance { it.copy(homeLabelColorHex = hex) } },
+                )
+                LauncherColorPickerRow(
+                    label = appString(R.string.label_page_indicator_color),
+                    hexValue = ap.pageIndicatorColorHex,
+                    previewColor = previewIndicator,
+                    onSelectHex = { hex -> repository.updateAppearance { it.copy(pageIndicatorColorHex = hex) } },
+                )
+            }
+
+            // App Drawer (Nova Launcher + Niagara)
+            KrillionSectionHeader(title = appString(R.string.section_drawer_style))
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KrillionDirectNumberInput(
                         value = colsText,
@@ -2904,16 +3185,75 @@ private fun LauncherSettingsContent(
                         modifier = Modifier.weight(1f),
                     )
                     KrillionDirectNumberInput(
-                        value = iconSizeText,
+                        value = drawerIconText,
                         onValueChange = { raw ->
-                            iconSizeText = raw.filter(Char::isDigit).take(2)
-                            iconSizeText.toIntOrNull()?.let { repository.setIconSizeDp(it) }
+                            drawerIconText = raw.filter(Char::isDigit).take(2)
+                            drawerIconText.toIntOrNull()?.let { v -> repository.updateAppearance { it.copy(drawerIconSizeDp = v) } }
                         },
-                        label = appString(R.string.label_icon_size),
+                        label = appString(R.string.label_drawer_icon_size),
                         suffix = "dp",
                         modifier = Modifier.weight(1f),
                     )
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KrillionDirectNumberInput(
+                        value = drawerLabelText,
+                        onValueChange = { raw ->
+                            drawerLabelText = raw.filter(Char::isDigit).take(2)
+                            drawerLabelText.toIntOrNull()?.let { v -> repository.updateAppearance { it.copy(drawerLabelSizeSp = v) } }
+                        },
+                        label = appString(R.string.label_drawer_label_size),
+                        suffix = "sp",
+                        modifier = Modifier.weight(1f),
+                    )
+                    KrillionDirectNumberInput(
+                        value = drawerOpacityText,
+                        onValueChange = { raw ->
+                            drawerOpacityText = raw.filter(Char::isDigit).take(3)
+                            drawerOpacityText.toIntOrNull()?.let { v -> repository.updateAppearance { it.copy(drawerBgOpacityPct = v) } }
+                        },
+                        label = appString(R.string.label_drawer_bg_opacity),
+                        suffix = "%",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                KrillionToggleRow(appString(R.string.toggle_drawer_labels), database.showDrawerLabels, repository::setShowDrawerLabels)
+                KrillionToggleRow(appString(R.string.toggle_drawer_suggestions), database.showDrawerSuggestions, repository::setShowDrawerSuggestions)
+                LauncherColorPickerRow(
+                    label = appString(R.string.label_drawer_bg_color),
+                    hexValue = ap.drawerBgColorHex,
+                    previewColor = previewDrawerBg,
+                    onSelectHex = { hex -> repository.updateAppearance { it.copy(drawerBgColorHex = hex) } },
+                )
+                LauncherColorPickerRow(
+                    label = appString(R.string.label_drawer_label_color),
+                    hexValue = ap.drawerLabelColorHex,
+                    previewColor = previewDrawerLabel,
+                    onSelectHex = { hex -> repository.updateAppearance { it.copy(drawerLabelColorHex = hex) } },
+                )
+                LauncherColorPickerRow(
+                    label = appString(R.string.label_alphabet_color),
+                    hexValue = ap.alphabetColorHex,
+                    previewColor = previewAlphabet,
+                    onSelectHex = { hex -> repository.updateAppearance { it.copy(alphabetColorHex = hex) } },
+                )
+            }
+
+            // Dock (Nova Launcher)
+            KrillionSectionHeader(title = appString(R.string.section_dock_style))
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                KrillionToggleRow(appString(R.string.toggle_show_dock), database.showDock, repository::setShowDock)
+                KrillionToggleRow(appString(R.string.toggle_dock_bg), database.showDockBackground, repository::setShowDockBackground)
+                KrillionToggleRow(
+                    label = appString(R.string.toggle_dock_labels),
+                    checked = ap.showDockLabels,
+                    onCheckedChange = { show ->
+                        repository.updateAppearance { it.copy(showDockLabels = show) }
+                    },
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KrillionDirectNumberInput(
                         value = dockSlotsText,
@@ -2936,26 +3276,79 @@ private fun LauncherSettingsContent(
                         modifier = Modifier.weight(1f),
                     )
                     KrillionDirectNumberInput(
-                        value = pageCountText,
+                        value = dockIconText,
                         onValueChange = { raw ->
-                            pageCountText = raw.filter(Char::isDigit).take(1)
-                            pageCountText.toIntOrNull()?.let { repository.setPageCount(it) }
+                            dockIconText = raw.filter(Char::isDigit).take(2)
+                            dockIconText.toIntOrNull()?.let { v -> repository.updateAppearance { it.copy(dockIconSizeDp = v) } }
                         },
-                        label = appString(R.string.label_page_count),
-                        suffix = "",
+                        label = appString(R.string.label_dock_icon_size),
+                        suffix = "dp",
                         modifier = Modifier.weight(1f),
                     )
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KrillionDirectNumberInput(
+                        value = dockRadiusText,
+                        onValueChange = { raw ->
+                            dockRadiusText = raw.filter(Char::isDigit).take(2)
+                            dockRadiusText.toIntOrNull()?.let { v -> repository.updateAppearance { it.copy(dockCornerRadiusDp = v) } }
+                        },
+                        label = appString(R.string.label_dock_radius),
+                        suffix = "dp",
+                        modifier = Modifier.weight(1f),
+                    )
+                    KrillionDirectNumberInput(
+                        value = dockOpacityText,
+                        onValueChange = { raw ->
+                            dockOpacityText = raw.filter(Char::isDigit).take(3)
+                            dockOpacityText.toIntOrNull()?.let { v -> repository.updateAppearance { it.copy(dockBgOpacityPct = v) } }
+                        },
+                        label = appString(R.string.label_dock_bg_opacity),
+                        suffix = "%",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                LauncherColorPickerRow(
+                    label = appString(R.string.label_dock_bg_color),
+                    hexValue = ap.dockBgColorHex,
+                    previewColor = previewDockBg,
+                    onSelectHex = { hex -> repository.updateAppearance { it.copy(dockBgColorHex = hex) } },
+                )
                 OutlinedButton(onClick = onOpenDockEditor, modifier = Modifier.fillMaxWidth()) {
                     Text(appString(R.string.btn_customize_dock))
                 }
-                ToggleRow(appString(R.string.toggle_drawer_suggestions), database.showDrawerSuggestions, repository::setShowDrawerSuggestions)
-                ToggleRow(appString(R.string.toggle_show_dock), database.showDock, repository::setShowDock)
-                ToggleRow(appString(R.string.toggle_dock_bg), database.showDockBackground, repository::setShowDockBackground)
-                ToggleRow(appString(R.string.toggle_home_labels), database.showHomeLabels, repository::setShowHomeLabels)
-                ToggleRow(appString(R.string.toggle_drawer_labels), database.showDrawerLabels, repository::setShowDrawerLabels)
-                ToggleRow(appString(R.string.toggle_lock_desktop), database.lockDesktop, repository::setLockDesktop)
             }
+
+            // Folders (Nova Launcher)
+            KrillionSectionHeader(title = appString(R.string.section_folder_style))
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                KrillionDirectNumberInput(
+                    value = folderOpacityText,
+                    onValueChange = { raw ->
+                        folderOpacityText = raw.filter(Char::isDigit).take(3)
+                        folderOpacityText.toIntOrNull()?.let { v -> repository.updateAppearance { it.copy(folderBgOpacityPct = v) } }
+                    },
+                    label = appString(R.string.label_folder_bg_opacity),
+                    suffix = "%",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                LauncherColorPickerRow(
+                    label = appString(R.string.label_folder_bg_color),
+                    hexValue = ap.folderBgColorHex,
+                    previewColor = previewFolderBg,
+                    onSelectHex = { hex -> repository.updateAppearance { it.copy(folderBgColorHex = hex) } },
+                )
+                LauncherColorPickerRow(
+                    label = appString(R.string.label_folder_label_color),
+                    hexValue = ap.folderLabelColorHex,
+                    previewColor = previewFolderLabel,
+                    onSelectHex = { hex -> repository.updateAppearance { it.copy(folderLabelColorHex = hex) } },
+                )
+            }
+
             KrillionSectionHeader(title = appString(R.string.section_gestures))
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -2988,18 +3381,6 @@ private fun LauncherSettingsContent(
             )
         },
     )
-}
-
-@Composable
-private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
 }
 
 @Composable

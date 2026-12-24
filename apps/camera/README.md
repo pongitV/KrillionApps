@@ -11,7 +11,7 @@ Câmera privada offline via Camera2 sem permissão de localização, com remoç�
 </div>
 
 - **Pacote:** `com.krillion.camera`
-- **Versão:** `0.2.0`
+- **Versão:** `0.2.1`
 - **Permissões:** `CAMERA` (solicitada explicitamente ao abrir) e `RECORD_AUDIO` opcional apenas para gravação de vídeo com microfone (zero rede, zero GPS)
 - **Backup / Exportação:** Salvamento local direto em `Pictures/KrillionCamera` e `Movies/KrillionCamera`
 

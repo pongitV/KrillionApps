@@ -11,7 +11,7 @@ Direct IMAP/SMTP client inspired by K-9 Mail / Thunderbird with bottom navigatio
 </div>
 
 - **Package:** `com.krillion.email`
-- **Version:** `0.2.0`
+- **Version:** `0.2.1`
 - **Permissions:** `INTERNET` (used strictly on demand for direct IMAP/SMTP connections; zero telemetry)
 - **Backup / Export:** Safe JSON backup via SAF (passwords stripped automatically) and text/Markdown share
 

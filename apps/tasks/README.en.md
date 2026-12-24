@@ -11,7 +11,7 @@ Offline task and subtask manager with **semantic priority colors**, Eisenhower M
 </div>
 
 - **Package:** `com.krillion.tasks`
-- **Version:** `0.2.0`
+- **Version:** `0.2.1`
 - **Permissions:** None
 - **Backup / Export:** JSON backup via SAF and Markdown export
 

@@ -18,15 +18,9 @@
     <string name="empty_videos_title">No matching videos</string>
     <string name="empty_videos_sub">Adjust filters or open a video via SAF.</string>
 
-    <string name="btn_load_sub">Load .srt/.ass</string>
-    <string name="btn_aspect">Aspect: %1$s</string>
     <string name="btn_lock_screen">Lock</string>
     <string name="btn_unlock_screen">Unlock</string>
-    <string name="sub_delay_label">Sub delay: %1$+d ms</string>
-    <string name="sub_scale_label">Sub size</string>
     <string name="gesture_seek_hud">Seek %1$+d s</string>
-    <string name="gesture_vol_hud">Volume %1$d%%</string>
-    <string name="gesture_dim_hud">Brightness %1$d%%</string>
 
     <string name="pref_privacy_sub">Offline • Local hardware decode &amp; Media3 video editor, zero network</string>
 

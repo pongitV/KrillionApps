@@ -1264,8 +1264,8 @@ private fun ContactsMergedScreen(
                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text(c.displayName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                    IconButton(onClick = { detailContact = c }, modifier = Modifier.size(28.dp)) {
-                                        Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    IconButton(onClick = { detailContact = c }, modifier = Modifier.size(44.dp)) {
+                                        Icon(Icons.Outlined.Info, contentDescription = c.displayName, modifier = Modifier.size(18.dp))
                                     }
                                 }
                                 Text(c.phones.firstOrNull()?.first.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
@@ -1372,10 +1372,10 @@ private fun ContactsMergedScreen(
                                     Text(num, fontWeight = FontWeight.Medium)
                                     Text(typeLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                IconButton(onClick = { onCallNumber(num) }, modifier = Modifier.size(34.dp)) {
-                                    Icon(Icons.Outlined.Call, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                IconButton(onClick = { onCallNumber(num) }, modifier = Modifier.size(44.dp)) {
+                                    Icon(Icons.Outlined.Call, contentDescription = num, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                                 }
-                                IconButton(onClick = { PhoneSystemBridge.openSmsForNumber(context, num) }, modifier = Modifier.size(34.dp)) {
+                                IconButton(onClick = { PhoneSystemBridge.openSmsForNumber(context, num) }, modifier = Modifier.size(44.dp)) {
                                     Icon(Icons.Outlined.Sms, contentDescription = appString(R.string.btn_sms), modifier = Modifier.size(18.dp))
                                 }
                                 IconButton(
@@ -1383,7 +1383,7 @@ private fun ContactsMergedScreen(
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                         cm?.setPrimaryClip(ClipData.newPlainText(contact.displayName, num))
                                     },
-                                    modifier = Modifier.size(34.dp),
+                                    modifier = Modifier.size(44.dp),
                                 ) {
                                     Icon(Icons.Outlined.ContentCopy, contentDescription = appString(R.string.btn_copy), modifier = Modifier.size(18.dp))
                                 }
@@ -1452,10 +1452,10 @@ private fun ContactRowItem(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onTogglePin, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onTogglePin, modifier = Modifier.size(44.dp)) {
                 Icon(
                     if (isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
-                    contentDescription = null,
+                    contentDescription = contact.displayName,
                     tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )

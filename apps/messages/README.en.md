@@ -11,7 +11,7 @@ Private offline SMS manager with bottom tabs, full-screen thread and compose vie
 </div>
 
 - **Package:** `com.krillion.messages`
-- **Version:** `0.2.0`
+- **Version:** `0.2.1`
 - **Permissions:** `READ_SMS`, `SEND_SMS`, `RECEIVE_SMS`, and `READ_CONTACTS` (zero network access)
 - **Backup / Export:** Rules and templates in JSON via SAF and conversation sharing to **Notes**
 

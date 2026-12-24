@@ -1,6 +1,7 @@
 package com.krillion.cleaner.model
 
 import com.krillion.core.common.KrillionFilterItem
+import com.krillion.core.common.KrillionFormatters
 import java.util.Locale
 
 enum class CleanerTab {
@@ -135,15 +136,7 @@ object CleanerRulesEngine {
         return Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$").matches(name)
     }
 
-    fun formatBytes(bytes: Long): String {
-        val safe = bytes.coerceAtLeast(0L)
-        return when {
-            safe < 1024L -> "$safe B"
-            safe < 1024L * 1024L -> String.format(Locale.US, "%.1f KB", safe / 1024.0)
-            safe < 1024L * 1024L * 1024L -> String.format(Locale.US, "%.1f MB", safe / (1024.0 * 1024.0))
-            else -> String.format(Locale.US, "%.2f GB", safe / (1024.0 * 1024.0 * 1024.0))
-        }
-    }
+    fun formatBytes(bytes: Long): String = KrillionFormatters.formatBytes(bytes)
 
     fun selectDuplicatesKeepingNewest(groups: List<DuplicateGroup>): Set<String> = buildSet {
         groups.forEach { group ->

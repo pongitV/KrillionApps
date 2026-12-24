@@ -1,7 +1,7 @@
 package com.krillion.email
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,7 +22,7 @@ class MainActivity : KrillionActivity() {
         hostContent: @Composable (@Composable () -> Unit) -> Unit,
     ) {
         val repository = remember { EmailRepository(applicationContext) }
-        val db by repository.database.collectAsState()
+        val db by repository.database.collectAsStateWithLifecycle()
 
         var selectedTab by rememberSaveable { mutableStateOf(EmailTab.INBOX) }
         var selectedFolder by rememberSaveable { mutableStateOf(MailFolder.INBOX) }

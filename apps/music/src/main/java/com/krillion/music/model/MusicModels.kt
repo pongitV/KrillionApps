@@ -1,5 +1,6 @@
 package com.krillion.music.model
 
+import androidx.compose.runtime.Immutable
 import com.krillion.core.common.KrillionFilterItem
 import com.krillion.music.dsp.ParametricBand
 
@@ -33,6 +34,7 @@ enum class LibraryBrowseMode {
     PLAYLISTS,
 }
 
+@Immutable
 data class AudioTrackItem(
     val uriString: String,
     val title: String,
@@ -48,6 +50,7 @@ data class AudioTrackItem(
     val genre: String = "",
 )
 
+@Immutable
 data class TrackTagOverride(
     val title: String? = null,
     val artist: String? = null,

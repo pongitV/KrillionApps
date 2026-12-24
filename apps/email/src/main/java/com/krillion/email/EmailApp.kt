@@ -755,6 +755,7 @@ private fun AccountsTab(
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
@@ -1034,7 +1035,7 @@ private fun MailReaderDialog(
                         HorizontalDivider()
                         Text(appString(R.string.cleaned_links_title), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                     }
-                    items(cleanLinks) { link ->
+                    items(items = cleanLinks, key = { it }) { link ->
                         Text(link, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     }
                 }

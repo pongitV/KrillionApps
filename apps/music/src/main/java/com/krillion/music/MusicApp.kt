@@ -111,6 +111,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.krillion.core.common.KrillionViewPrefsRepository
+import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActionInputBar
@@ -2787,9 +2788,4 @@ private fun SwitchSettingRow(
     }
 }
 
-private fun formatTime(ms: Long): String {
-    val totalSec = (ms / 1000L).coerceAtLeast(0L)
-    val min = totalSec / 60L
-    val sec = totalSec % 60L
-    return String.format(Locale.US, "%d:%02d", min, sec)
-}
+private fun formatTime(ms: Long): String = KrillionFormatters.formatDurationMs(ms, includeHours = false)

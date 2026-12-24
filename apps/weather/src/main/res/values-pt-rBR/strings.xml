@@ -11,8 +11,6 @@
     <string name="btn_add_city">Buscar cidade</string>
     <string name="btn_add_coords">Coordenadas</string>
     <string name="btn_reset_blocks">Restaurar blocos</string>
-    <string name="btn_export_backup">Exportar backup JSON</string>
-    <string name="btn_import_backup">Restaurar backup JSON</string>
     <string name="btn_toggle_fav">Favorito</string>
 
     <string name="weather_filter_rule_hint">tag:fav, rain:true, uv:&gt;6, aqi:&gt;80, temp:&gt;30</string>
@@ -30,7 +28,6 @@
     <string name="label_high_low">Máx %1$s • Mín %2$s</string>
     <string name="label_humidity">Umidade</string>
     <string name="label_clouds">Nebulosidade</string>
-    <string name="label_rain_chance">Chance de chuva</string>
 
     <string name="block_hourly">Próximas 24 Horas</string>
     <string name="block_daily">Previsão 7 Dias</string>
@@ -102,10 +99,6 @@
 
     <string name="section_dashboard_blocks">Blocos Modulares da Tela Inicial</string>
     <string name="section_units">Unidades de Medida</string>
-    <string name="section_backup">Backup e Restauração</string>
-    <string name="unit_temp">Temperatura</string>
-    <string name="unit_wind">Velocidade do vento</string>
-    <string name="unit_pressure">Pressão</string>
 
     <string name="pref_privacy_sub">Open-Meteo FOSS • Consultas apenas sob demanda</string>
     <string name="alert_uv_extreme">UV Alto (%1$s)</string>

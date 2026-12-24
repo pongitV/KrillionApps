@@ -136,8 +136,6 @@
     <string name="app_calculator_name">Calculadora</string>
     <string name="app_calculator_desc">Calculadora científica, gráficos interativos, histórico local e resolução simbólica/numérica.</string>
 
-    <string name="app_contacts_name">Contatos</string>
-    <string name="app_contacts_desc">Contatos offline com favoritos, grupos, mesclagem de duplicados e vCard (.vcf).</string>
 
     <string name="app_email_name">Email</string>
     <string name="app_email_desc">Cliente IMAP/SMTP direto sem servidores intermediários.</string>

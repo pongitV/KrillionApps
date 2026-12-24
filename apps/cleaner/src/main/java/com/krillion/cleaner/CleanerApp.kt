@@ -707,7 +707,7 @@ fun CleanerApp(
                                                 }
                                                 Text(CleanerRulesEngine.formatBytes(item.sizeBytes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                                                 IconButton(onClick = { pendingConfirmDelete = setOf(item.path) }) {
-                                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.swiper_delete), tint = MaterialTheme.colorScheme.error)
                                                 }
                                             }
                                         }

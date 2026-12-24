@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,6 +50,8 @@ fun NiagaraAlphabetScroller(
     populatedLetters: Set<Char>,
     onSelectLetter: (Char) -> Unit,
     modifier: Modifier = Modifier,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
+    textColor: Color = MaterialTheme.colorScheme.onBackground,
 ) {
     if (alphabet.isEmpty()) return
     val density = LocalDensity.current
@@ -133,9 +136,9 @@ fun NiagaraAlphabetScroller(
                 val isActive = activeLetter == letter
                 val isPopulated = letter in populatedLetters
                 val color = when {
-                    isActive -> MaterialTheme.colorScheme.primary
-                    isPopulated -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f)
-                    else -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.30f)
+                    isActive -> accentColor
+                    isPopulated -> textColor.copy(alpha = 0.85f)
+                    else -> textColor.copy(alpha = 0.30f)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -172,7 +175,8 @@ fun NiagaraAlphabetScroller(
             val bubbleY = (rawCenterY - bubbleHalfPx).coerceIn(0f, (heightPx - bubbleHalfPx * 2f).coerceAtLeast(0f))
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
+                color = accentColor,
+                contentColor = resolveAutoContentColor(accentColor),
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -184,7 +188,7 @@ fun NiagaraAlphabetScroller(
                         text = bubbleLetter.toString(),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = resolveAutoContentColor(accentColor),
                     )
                 }
             }

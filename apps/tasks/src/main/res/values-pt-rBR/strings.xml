@@ -7,17 +7,13 @@
     <string name="tab_lists">Listas</string>
     <string name="tab_completed">Concluídas</string>
     <string name="filter_all">Todas</string>
-    <string name="filter_today">Hoje</string>
-    <string name="filter_pending">Pendentes</string>
     <string name="filter_tags_dropdown">Tags</string>
     <string name="filter_all_tags">Todas as tags</string>
-    <string name="sort_label">Ordenar</string>
     <string name="sort_priority">Prioridade</string>
     <string name="sort_due_date">Prazo</string>
     <string name="sort_updated">Atualização recente</string>
 
     <!-- Ações & Estados Vazios -->
-    <string name="cd_search">Buscar tarefas</string>
     <string name="cd_add_task">Nova tarefa</string>
     <string name="cd_add_list">Nova lista</string>
     <string name="cd_edit">Editar</string>
@@ -88,7 +84,6 @@
     <string name="field_custom_days">Intervalo (dias)</string>
     <string name="cd_view_matrix">Visão em Matriz</string>
     <string name="cd_view_list">Visão em Lista</string>
-    <string name="matrix_title">Matriz de Prioridade</string>
     <string name="cd_focus_timer">Foco Pomodoro</string>
     <string name="dialog_focus_title">Sessão de Foco</string>
     <string name="focus_work">Foco (25m)</string>

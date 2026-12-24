@@ -7,17 +7,13 @@
     <string name="tab_lists">Lists</string>
     <string name="tab_completed">Completed</string>
     <string name="filter_all">All</string>
-    <string name="filter_today">Today</string>
-    <string name="filter_pending">Pending</string>
     <string name="filter_tags_dropdown">Tags</string>
     <string name="filter_all_tags">All tags</string>
-    <string name="sort_label">Sort</string>
     <string name="sort_priority">Priority</string>
     <string name="sort_due_date">Due date</string>
     <string name="sort_updated">Recently updated</string>
 
     <!-- Actions & Empty States -->
-    <string name="cd_search">Search tasks</string>
     <string name="cd_add_task">New task</string>
     <string name="cd_add_list">New list</string>
     <string name="cd_edit">Edit</string>
@@ -88,7 +84,6 @@
     <string name="field_custom_days">Interval (days)</string>
     <string name="cd_view_matrix">Eisenhower matrix view</string>
     <string name="cd_view_list">List view</string>
-    <string name="matrix_title">Priority Matrix</string>
     <string name="cd_focus_timer">Pomodoro focus timer</string>
     <string name="dialog_focus_title">Focus Session</string>
     <string name="focus_work">Focus (25m)</string>

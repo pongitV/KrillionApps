@@ -1690,14 +1690,14 @@ private fun NoteSummaryCard(
                 )
                 if (showTrashActions) {
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        IconButton(onClick = onRestore, modifier = Modifier.size(30.dp)) {
+                        IconButton(onClick = onRestore, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 Icons.Outlined.RestoreFromTrash,
                                 contentDescription = appString(R.string.btn_restore),
                                 modifier = Modifier.size(18.dp),
                             )
                         }
-                        IconButton(onClick = onDeleteForever, modifier = Modifier.size(30.dp)) {
+                        IconButton(onClick = onDeleteForever, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 Icons.Outlined.DeleteOutline,
                                 contentDescription = appString(R.string.btn_delete_forever),
@@ -1709,15 +1709,15 @@ private fun NoteSummaryCard(
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         if (!note.isPinned && !note.isLocked) {
-                            IconButton(onClick = onTogglePin, modifier = Modifier.size(28.dp)) {
+                            IconButton(onClick = onTogglePin, modifier = Modifier.size(44.dp)) {
                                 Icon(
                                     Icons.Outlined.PushPin,
                                     contentDescription = appString(R.string.cd_pin),
-                                    modifier = Modifier.size(15.dp),
+                                    modifier = Modifier.size(16.dp),
                                 )
                             }
                         }
-                        IconButton(onClick = onMoveToTrash, modifier = Modifier.size(28.dp)) {
+                        IconButton(onClick = onMoveToTrash, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 Icons.Outlined.DeleteOutline,
                                 contentDescription = appString(R.string.menu_move_trash),
@@ -1738,6 +1738,7 @@ private fun NoteMetaPill(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         shape = RoundedCornerShape(6.dp),
     ) {
         Row(

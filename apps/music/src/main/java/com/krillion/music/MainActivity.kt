@@ -5,7 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,12 +43,12 @@ class MainActivity : KrillionActivity() {
         val viewPrefsRepo = remember { KrillionViewPrefsRepository(applicationContext, "music") }
         val initialViewPrefs = remember { viewPrefsRepo.load() }
         val shuffleDeck = remember { TrueShuffleDeck() }
-        val db by repository.database.collectAsState()
-        val pipelineInfo by MusicPlaybackController.pipelineInfo.collectAsState()
-        val currentTrack by MusicPlaybackController.currentTrack.collectAsState()
-        val isPlaying by MusicPlaybackController.isPlaying.collectAsState()
-        val positionMs by MusicPlaybackController.positionMs.collectAsState()
-        val durationMs by MusicPlaybackController.durationMs.collectAsState()
+        val db by repository.database.collectAsStateWithLifecycle()
+        val pipelineInfo by MusicPlaybackController.pipelineInfo.collectAsStateWithLifecycle()
+        val currentTrack by MusicPlaybackController.currentTrack.collectAsStateWithLifecycle()
+        val isPlaying by MusicPlaybackController.isPlaying.collectAsStateWithLifecycle()
+        val positionMs by MusicPlaybackController.positionMs.collectAsStateWithLifecycle()
+        val durationMs by MusicPlaybackController.durationMs.collectAsStateWithLifecycle()
 
         var selectedTab by rememberSaveable {
             mutableStateOf(

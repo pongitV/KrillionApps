@@ -1212,7 +1212,7 @@ private fun BrowseTab(
                             }
                             Box {
                                 IconButton(onClick = { menuExpanded = true }) {
-                                    Icon(Icons.Outlined.MoreVert, contentDescription = null)
+                                    Icon(Icons.Outlined.MoreVert, contentDescription = appString(DesignR.string.krillion_filter_manage))
                                 }
                                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                                     if (!entry.isDirectory) {

@@ -1,5 +1,6 @@
 package com.krillion.files.model
 
+import androidx.compose.runtime.Immutable
 import com.krillion.core.common.KrillionFilterItem
 import java.util.UUID
 
@@ -24,6 +25,7 @@ enum class FileSortOrder {
 /**
  * Item exibido na listagem de diretório (local em `File` ou pasta vinculada via SAF).
  */
+@Immutable
 data class FileEntry(
     val id: String,
     val name: String,
@@ -39,6 +41,7 @@ data class FileEntry(
 /**
  * Metadados de entrada contida dentro de um arquivo `.zip`.
  */
+@Immutable
 data class ZipEntryInfo(
     val name: String,
     val isDirectory: Boolean,
@@ -49,6 +52,7 @@ data class ZipEntryInfo(
 /**
  * Pasta favorita ou pasta externa autorizada via SAF persistida localmente.
  */
+@Immutable
 data class FileBookmark(
     val id: String = UUID.randomUUID().toString(),
     val label: String,

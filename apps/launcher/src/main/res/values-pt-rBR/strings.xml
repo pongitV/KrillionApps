@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Krillion Launcher</string>
-    <string name="tab_home">Início</string>
     <string name="tab_drawer">Apps</string>
     <string name="search_apps_hint">Buscar apps ou calcular (ex.: 12*8)</string>
     <string name="quick_math_result">Resultado: %1$s</string>
-    <string name="empty_home_title">Nenhum atalho fixado</string>
     <string name="empty_home_sub">Deslize para cima ou abra Apps e segure um ícone para fixar.</string>
     <string name="empty_apps">Nenhum app encontrado</string>
 
@@ -91,4 +89,32 @@
     <string name="label_suggested_apps">Sugeridos</string>
     <string name="toggle_show_dock">Mostrar Dock</string>
     <string name="toggle_dock_bg">Fundo translúcido do Dock</string>
+    <string name="section_look_feel">Visual e Estilo</string>
+    <string name="section_drawer_style">Gaveta de Apps</string>
+    <string name="section_dock_style">Dock</string>
+    <string name="section_folder_style">Pastas</string>
+    <string name="label_accent_color">Cor de destaque</string>
+    <string name="label_icon_padding">Espaçamento dos ícones</string>
+    <string name="label_home_icon_size">Tamanho ícone (Início)</string>
+    <string name="label_home_label_size">Tamanho texto (Início)</string>
+    <string name="label_home_label_color">Cor dos nomes (Início)</string>
+    <string name="label_page_indicator_color">Cor do indicador de páginas</string>
+    <string name="label_drawer_icon_size">Tamanho ícone (Gaveta)</string>
+    <string name="label_drawer_label_size">Tamanho texto (Gaveta)</string>
+    <string name="label_drawer_bg_color">Cor de fundo da Gaveta</string>
+    <string name="label_drawer_bg_opacity">Opacidade da Gaveta</string>
+    <string name="label_drawer_label_color">Cor dos nomes (Gaveta)</string>
+    <string name="label_alphabet_color">Cor do alfabeto lateral</string>
+    <string name="label_dock_icon_size">Tamanho ícone (Dock)</string>
+    <string name="label_dock_radius">Arredondamento do Dock</string>
+    <string name="label_dock_bg_color">Cor de fundo do Dock</string>
+    <string name="label_dock_bg_opacity">Opacidade do Dock</string>
+    <string name="toggle_dock_labels">Mostrar nomes no Dock</string>
+    <string name="label_folder_bg_color">Cor de fundo das Pastas</string>
+    <string name="label_folder_bg_opacity">Opacidade das Pastas</string>
+    <string name="label_folder_label_color">Cor dos nomes das Pastas</string>
+    <string name="label_color_hex">Cor hexadecimal (#RRGGBB)</string>
+    <string name="color_theme_default">Padrão do tema</string>
+    <string name="btn_use_theme_default">Usar padrão do tema</string>
+    <string name="btn_reset_appearance">Restaurar aparência</string>
 </resources>

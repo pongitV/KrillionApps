@@ -2,7 +2,7 @@ package com.krillion.appmanager
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +28,7 @@ class MainActivity : KrillionActivity() {
         hostContent: @Composable (@Composable () -> Unit) -> Unit,
     ) {
         val prefsRepository = remember { AppManagerPrefsRepository(applicationContext) }
-        val filters by prefsRepository.filters.collectAsState()
+        val filters by prefsRepository.filters.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
 
         var selectedTab by rememberSaveable { mutableStateOf(AppManagerTab.PACKAGES) }

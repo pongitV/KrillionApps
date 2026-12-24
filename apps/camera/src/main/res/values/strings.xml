@@ -14,8 +14,6 @@
     <string name="cd_photo_mode">Photo mode</string>
     <string name="cd_video_quality">Video quality</string>
     <string name="cd_capture_photo">Take photo</string>
-    <string name="cd_record_video">Record video</string>
-    <string name="cd_stop_video">Stop recording</string>
 
     <string name="perm_camera_title">Camera permission required</string>
     <string name="perm_camera_sub">Grant camera access to use the private viewfinder. No network or location permissions exist.</string>
@@ -62,7 +60,6 @@
     <string name="btn_close">Close</string>
     <string name="btn_save">Save</string>
     <string name="btn_cancel">Cancel</string>
-    <string name="btn_reset">Reset</string>
 
     <string name="exif_stripped_on">EXIF Clean</string>
     <string name="exif_stripped_off">EXIF Raw</string>
@@ -75,14 +72,8 @@
     <string name="hud_burst">BURST %1$dx</string>
     <string name="hud_timer">TIMER %1$ds</string>
 
-    <string name="pro_controls">Pro</string>
-    <string name="label_ev">Exposure (EV %1$+d)</string>
-    <string name="label_iso">ISO Sensitivity</string>
-    <string name="label_wb">White Balance</string>
-    <string name="label_grid">Framing Grid</string>
     <string name="label_timer">Timer</string>
     <string name="label_burst">Burst</string>
-    <string name="label_zoom">Zoom</string>
     <string name="toggle_level">Spirit Level</string>
     <string name="toggle_mic">Record Video Audio</string>
     <string name="toggle_exif">Strip EXIF/GPS on capture</string>

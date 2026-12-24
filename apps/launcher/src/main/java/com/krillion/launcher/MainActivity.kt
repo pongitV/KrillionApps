@@ -12,7 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -153,7 +153,7 @@ class MainActivity : KrillionActivity() {
         appState: KrillionAppState,
         hostContent: @Composable (@Composable () -> Unit) -> Unit,
     ) {
-        val database by repository.database.collectAsState()
+        val database by repository.database.collectAsStateWithLifecycle()
         var installedApps by remember { mutableStateOf<List<LauncherAppItem>>(emptyList()) }
         var refreshNonce by remember { mutableIntStateOf(0) }
         var isDefaultHome by remember { mutableStateOf(InstalledLauncherAppsLoader.isDefaultHomeLauncher(applicationContext)) }

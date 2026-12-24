@@ -58,8 +58,6 @@
     <string name="otp_detected_result">Detected OTP: %1$s</string>
     <string name="empty_spam_rules">No custom spam rules yet</string>
 
-    <string name="backup_export">Export Rules &amp; Templates (JSON)</string>
-    <string name="backup_import">Restore Rules &amp; Templates (JSON)</string>
     <string name="backup_saved_msg">Backup exported</string>
     <string name="backup_restored_msg">Backup restored</string>
     <string name="backup_invalid_msg">Invalid JSON backup file</string>

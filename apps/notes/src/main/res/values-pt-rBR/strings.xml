@@ -6,10 +6,6 @@
     <string name="tab_notes">Notas</string>
     <string name="tab_folders">Livros</string>
     <string name="tab_trash">Lixeira</string>
-    <string name="cd_search">Pesquisar</string>
-    <string name="cd_view_grid">Visualização em grade</string>
-    <string name="cd_view_list">Visualização em lista</string>
-    <string name="cd_sort">Ordenar notas</string>
     <string name="cd_back">Voltar</string>
     <string name="cd_delete">Excluir</string>
     <string name="cd_more">Mais opções</string>
@@ -28,7 +24,6 @@
     <string name="search_hint">Buscar notas, tags, checklists…</string>
     <string name="filter_all">Todas</string>
     <string name="filter_pinned">Fixadas</string>
-    <string name="filter_trash">Lixeira</string>
     <string name="filter_new_folder">Novo livro</string>
     <string name="folders_my_folders">Meus livros</string>
     <string name="folders_note_count">%1$d capítulo(s)</string>
@@ -37,10 +32,6 @@
     <string name="cd_edit_folder">Editar pasta</string>
     <string name="cd_delete_folder">Excluir pasta</string>
     <string name="cd_folder_filters">Atribuir filtros</string>
-    <string name="filter_dropdown_label">Filtros</string>
-    <string name="filter_create">Criar filtro</string>
-    <string name="filter_manage">Editar filtros</string>
-    <string name="filter_clear">Limpar filtro</string>
     <string name="empty_notes_title">Nenhuma nota ainda</string>
     <string name="empty_notes_sub">Toque em + para criar uma nota, checklist ou desenho livre.</string>
     <string name="empty_trash_title">A lixeira está vazia</string>
@@ -66,7 +57,6 @@
     <string name="mode_preview">Leitura</string>
     <string name="editor_title_hint">Título</string>
     <string name="editor_body_hint">Comece a escrever sua nota (suporta Markdown)…</string>
-    <string name="editor_words_chars">%1$d palavras • %2$d caracteres</string>
     <string name="editor_add_checklist_item">Adicionar item</string>
     <string name="editor_checklist_item_hint">Item da lista…</string>
     <string name="editor_checklist_section">Checklist</string>
@@ -105,7 +95,6 @@
     <!-- Dialogs & Feedback -->
     <string name="dialog_new_folder">Nova pasta</string>
     <string name="dialog_rename_folder">Renomear pasta</string>
-    <string name="dialog_folder_actions">Opções da pasta</string>
     <string name="dialog_folder_name">Nome da pasta</string>
     <string name="dialog_move_folder">Escolher pasta</string>
     <string name="folder_none">Sem pasta</string>
@@ -139,7 +128,6 @@
     <string name="msg_wrong_pin">PIN incorreto.</string>
     <string name="msg_note_locked">Nota bloqueada</string>
     <string name="msg_note_unlocked">Bloqueio removido</string>
-    <string name="msg_moved_trash">Movida para a lixeira</string>
     <string name="msg_note_duplicated">Nota duplicada</string>
     <string name="msg_export_success">Exportado com sucesso</string>
     <string name="msg_export_error">Não foi possível exportar o arquivo</string>
@@ -174,8 +162,6 @@
     <string name="search_regex_mode">Regex</string>
     <string name="search_regex_invalid">Regex inválida</string>
     <string name="search_matches_fmt">%1$d ocorrências</string>
-    <string name="cd_graph_view">Grafo de wikilinks</string>
     <string name="graph_title">Grafo</string>
-    <string name="graph_summary_fmt">%1$d notas • %2$d links</string>
     <string name="graph_empty">Nenhuma nota disponível para o grafo.</string>
 </resources>

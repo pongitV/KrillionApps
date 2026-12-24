@@ -5,7 +5,6 @@
     <string name="tab_keypad">Keypad</string>
     <string name="tab_recents">Recents</string>
     <string name="tab_blocker">Blocker</string>
-    <string name="tab_speed_dial">Contacts</string>
     <string name="tab_contacts">Contacts</string>
     <string name="section_pinned_contacts">Pinned</string>
     <string name="section_all_contacts">All Contacts</string>
@@ -41,13 +40,7 @@
     <string name="test_blocked_by">Matched rule: %1$s</string>
     <string name="test_allowed">Allowed (no blocking rule matched)</string>
 
-    <string name="speed_dial_slot">Slot %1$d</string>
-    <string name="speed_dial_empty">Unassigned</string>
-    <string name="dialog_speed_dial_title">Edit Speed Dial Slot %1$d</string>
-    <string name="hint_contact_label">Label</string>
     <string name="hint_phone_number">Phone number</string>
-    <string name="btn_export_backup">Export JSON backup</string>
-    <string name="btn_import_backup">Restore JSON backup</string>
 
     <string name="msg_blocked_added">Added to call blocker</string>
     <string name="msg_backup_saved">Phone backup saved</string>

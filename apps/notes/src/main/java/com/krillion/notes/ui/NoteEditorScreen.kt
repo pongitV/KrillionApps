@@ -1217,17 +1217,17 @@ private fun RichTextFormatDock(
         ) {
             TextButton(onClick = onHeading1) { Text("H1", fontWeight = FontWeight.Bold) }
             TextButton(onClick = onHeading2) { Text("H2", fontWeight = FontWeight.Bold) }
-            IconButton(onClick = onBold) { Icon(Icons.Outlined.FormatBold, null) }
-            IconButton(onClick = onItalic) { Icon(Icons.Outlined.FormatItalic, null) }
-            IconButton(onClick = onStrike) { Icon(Icons.Outlined.FormatStrikethrough, null) }
-            IconButton(onClick = onBullet) { Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, null) }
-            IconButton(onClick = onNumbered) { Icon(Icons.Outlined.FormatListNumbered, null) }
+            IconButton(onClick = onBold) { Icon(Icons.Outlined.FormatBold, contentDescription = "Bold") }
+            IconButton(onClick = onItalic) { Icon(Icons.Outlined.FormatItalic, contentDescription = "Italic") }
+            IconButton(onClick = onStrike) { Icon(Icons.Outlined.FormatStrikethrough, contentDescription = "Strikethrough") }
+            IconButton(onClick = onBullet) { Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, contentDescription = "Bullet list") }
+            IconButton(onClick = onNumbered) { Icon(Icons.Outlined.FormatListNumbered, contentDescription = "Numbered list") }
             IconButton(onClick = onAddChecklist) {
                 Icon(Icons.Outlined.CheckBox, contentDescription = appString(R.string.cd_add_checklist))
             }
-            IconButton(onClick = onQuote) { Icon(Icons.Outlined.FormatQuote, null) }
-            IconButton(onClick = onCode) { Icon(Icons.Outlined.Code, null) }
-            IconButton(onClick = onDivider) { Icon(Icons.Outlined.HorizontalRule, null) }
+            IconButton(onClick = onQuote) { Icon(Icons.Outlined.FormatQuote, contentDescription = "Quote") }
+            IconButton(onClick = onCode) { Icon(Icons.Outlined.Code, contentDescription = "Code") }
+            IconButton(onClick = onDivider) { Icon(Icons.Outlined.HorizontalRule, contentDescription = "Divider") }
             IconButton(onClick = onAttachPhoto) {
                 Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = appString(R.string.cd_attach_photo))
             }

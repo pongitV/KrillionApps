@@ -14,8 +14,6 @@
     <string name="cd_photo_mode">Modo de foto</string>
     <string name="cd_video_quality">Qualidade do vídeo</string>
     <string name="cd_capture_photo">Tirar foto</string>
-    <string name="cd_record_video">Gravar vídeo</string>
-    <string name="cd_stop_video">Parar gravação</string>
 
     <string name="perm_camera_title">Permissão de câmera necessária</string>
     <string name="perm_camera_sub">Permita o acesso à câmera para abrir o visor privado. Sem permissões de rede ou localização.</string>
@@ -62,7 +60,6 @@
     <string name="btn_close">Fechar</string>
     <string name="btn_save">Salvar</string>
     <string name="btn_cancel">Cancelar</string>
-    <string name="btn_reset">Restaurar</string>
 
     <string name="exif_stripped_on">EXIF Limpo</string>
     <string name="exif_stripped_off">EXIF Bruto</string>
@@ -75,14 +72,8 @@
     <string name="hud_burst">SÉRIE %1$dx</string>
     <string name="hud_timer">TIMER %1$ds</string>
 
-    <string name="pro_controls">Pro</string>
-    <string name="label_ev">Exposição (EV %1$+d)</string>
-    <string name="label_iso">Sensibilidade ISO</string>
-    <string name="label_wb">Balanço de Branco</string>
-    <string name="label_grid">Grade de Enquadramento</string>
     <string name="label_timer">Temporizador</string>
     <string name="label_burst">Disparo em Série</string>
-    <string name="label_zoom">Zoom</string>
     <string name="toggle_level">Nível de Horizonte</string>
     <string name="toggle_mic">Gravar Áudio no Vídeo</string>
     <string name="toggle_exif">Limpar EXIF/GPS ao capturar</string>

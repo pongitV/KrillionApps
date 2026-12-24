@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Krillion Launcher</string>
-    <string name="tab_home">Home</string>
     <string name="tab_drawer">Apps</string>
     <string name="search_apps_hint">Search apps or calculate (e.g. 12*8)</string>
     <string name="quick_math_result">Result: %1$s</string>
-    <string name="empty_home_title">No shortcuts pinned</string>
     <string name="empty_home_sub">Swipe up or open Apps, then long-press an app to pin it.</string>
     <string name="empty_apps">No matching apps</string>
 
@@ -91,4 +89,32 @@
     <string name="label_suggested_apps">Suggested</string>
     <string name="toggle_show_dock">Show Dock</string>
     <string name="toggle_dock_bg">Dock translucent background</string>
+    <string name="section_look_feel">Look &amp; Feel</string>
+    <string name="section_drawer_style">App Drawer</string>
+    <string name="section_dock_style">Dock</string>
+    <string name="section_folder_style">Folders</string>
+    <string name="label_accent_color">Accent color</string>
+    <string name="label_icon_padding">Icon padding</string>
+    <string name="label_home_icon_size">Home icon size</string>
+    <string name="label_home_label_size">Home label size</string>
+    <string name="label_home_label_color">Home label color</string>
+    <string name="label_page_indicator_color">Page indicator color</string>
+    <string name="label_drawer_icon_size">Drawer icon size</string>
+    <string name="label_drawer_label_size">Drawer label size</string>
+    <string name="label_drawer_bg_color">Drawer background color</string>
+    <string name="label_drawer_bg_opacity">Drawer opacity</string>
+    <string name="label_drawer_label_color">Drawer label color</string>
+    <string name="label_alphabet_color">Alphabet bar color</string>
+    <string name="label_dock_icon_size">Dock icon size</string>
+    <string name="label_dock_radius">Dock corner radius</string>
+    <string name="label_dock_bg_color">Dock background color</string>
+    <string name="label_dock_bg_opacity">Dock opacity</string>
+    <string name="toggle_dock_labels">Show labels in Dock</string>
+    <string name="label_folder_bg_color">Folder background color</string>
+    <string name="label_folder_bg_opacity">Folder opacity</string>
+    <string name="label_folder_label_color">Folder label color</string>
+    <string name="label_color_hex">Hex color (#RRGGBB)</string>
+    <string name="color_theme_default">Theme default</string>
+    <string name="btn_use_theme_default">Use theme default</string>
+    <string name="btn_reset_appearance">Reset appearance</string>
 </resources>

@@ -595,7 +595,7 @@ private fun FormulasPane(
                             }
                         }
                         IconButton(onClick = { editingFormula = formula }) {
-                            Icon(Icons.Outlined.Edit, contentDescription = null)
+                            Icon(Icons.Outlined.Edit, contentDescription = appString(DesignR.string.krillion_filter_edit))
                         }
                         IconButton(onClick = { onDeleteFormula(formula.id) }) {
                             Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.cd_delete))

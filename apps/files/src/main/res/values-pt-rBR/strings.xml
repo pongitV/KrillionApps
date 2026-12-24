@@ -11,11 +11,9 @@
     <!-- Ações & Busca -->
     <string name="cd_up">Pasta anterior</string>
     <string name="cd_new_folder">Nova pasta</string>
-    <string name="cd_link_folder">Vincular pasta externa (SAF)</string>
     <string name="cd_import_file">Importar arquivo para o espaço</string>
     <string name="cd_bookmark">Favoritar pasta</string>
     <string name="cd_compress_zip">Compactar selecionados (.zip)</string>
-    <string name="sort_label">Ordenar</string>
     <string name="sort_name">Nome (A-Z)</string>
     <string name="sort_size">Tamanho (maior primeiro)</string>
     <string name="sort_date">Modificação (mais recente)</string>
@@ -102,7 +100,6 @@
     <!-- LocalSend / Web Share -->
     <string name="lan_server_title">LocalSend v2 e Web Share</string>
     <string name="lan_server_sub">Transfira offline via Wi-Fi com LocalSend ou qualquer navegador.</string>
-    <string name="lan_server_toggle">Servidor LAN</string>
     <string name="lan_alias_label">Nome do dispositivo</string>
     <string name="lan_pin_label">PIN opcional</string>
     <string name="lan_quick_save">Salvamento Rápido (aceitar automático)</string>

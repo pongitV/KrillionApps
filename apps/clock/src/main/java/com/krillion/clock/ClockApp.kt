@@ -1879,7 +1879,7 @@ private fun SleepCycleGuideScreen(
             item {
                 KrillionSectionHeader(title = appString(R.string.sleep_tips_section_title))
             }
-            items(tips) { (icon, titleRes, bodyRes) ->
+            items(items = tips, key = { it.second }) { (icon, titleRes, bodyRes) ->
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,

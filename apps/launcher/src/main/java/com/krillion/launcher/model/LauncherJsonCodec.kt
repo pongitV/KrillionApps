@@ -72,6 +72,28 @@ object LauncherJsonCodec {
         append(",\"gestures\":{\"swipeUp\":"); KrillionJson.appendQuoted(this, db.gestures.swipeUp.name)
         append(",\"swipeDown\":"); KrillionJson.appendQuoted(this, db.gestures.swipeDown.name)
         append(",\"doubleTap\":"); KrillionJson.appendQuoted(this, db.gestures.doubleTap.name)
+        append('}')
+        val a = db.appearance
+        append(",\"appearance\":{\"homeIconSizeDp\":").append(a.homeIconSizeDp)
+        append(",\"drawerIconSizeDp\":").append(a.drawerIconSizeDp)
+        append(",\"dockIconSizeDp\":").append(a.dockIconSizeDp)
+        append(",\"homeLabelSizeSp\":").append(a.homeLabelSizeSp)
+        append(",\"drawerLabelSizeSp\":").append(a.drawerLabelSizeSp)
+        append(",\"dockCornerRadiusDp\":").append(a.dockCornerRadiusDp)
+        append(",\"showDockLabels\":").append(a.showDockLabels)
+        append(",\"iconPaddingDp\":").append(a.iconPaddingDp)
+        append(",\"accentColorHex\":"); KrillionJson.appendQuoted(this, a.accentColorHex)
+        append(",\"homeLabelColorHex\":"); KrillionJson.appendQuoted(this, a.homeLabelColorHex)
+        append(",\"drawerBgColorHex\":"); KrillionJson.appendQuoted(this, a.drawerBgColorHex)
+        append(",\"drawerBgOpacityPct\":").append(a.drawerBgOpacityPct)
+        append(",\"drawerLabelColorHex\":"); KrillionJson.appendQuoted(this, a.drawerLabelColorHex)
+        append(",\"dockBgColorHex\":"); KrillionJson.appendQuoted(this, a.dockBgColorHex)
+        append(",\"dockBgOpacityPct\":").append(a.dockBgOpacityPct)
+        append(",\"folderBgColorHex\":"); KrillionJson.appendQuoted(this, a.folderBgColorHex)
+        append(",\"folderBgOpacityPct\":").append(a.folderBgOpacityPct)
+        append(",\"folderLabelColorHex\":"); KrillionJson.appendQuoted(this, a.folderLabelColorHex)
+        append(",\"alphabetColorHex\":"); KrillionJson.appendQuoted(this, a.alphabetColorHex)
+        append(",\"pageIndicatorColorHex\":"); KrillionJson.appendQuoted(this, a.pageIndicatorColorHex)
         append("}}")
     }
 
@@ -110,6 +132,30 @@ object LauncherJsonCodec {
                     heightFraction = ((o["heightFraction"] as? Number)?.toFloat() ?: 0.12f).coerceIn(0.06f, 0.9f),
                 )
             }.orEmpty().filterNot { it.kind == HomeItemKind.CLOCK }
+            val legacyIconSize = ((root["iconSizeDp"] as? Number)?.toInt() ?: 52).coerceIn(28, 88)
+            val aObj = root["appearance"] as? Map<*, *>
+            val appearance = LauncherAppearanceConfig(
+                homeIconSizeDp = ((aObj?.get("homeIconSizeDp") as? Number)?.toInt() ?: legacyIconSize).coerceIn(28, 88),
+                drawerIconSizeDp = ((aObj?.get("drawerIconSizeDp") as? Number)?.toInt() ?: legacyIconSize).coerceIn(28, 88),
+                dockIconSizeDp = ((aObj?.get("dockIconSizeDp") as? Number)?.toInt() ?: (legacyIconSize - 4).coerceAtLeast(28)).coerceIn(28, 80),
+                homeLabelSizeSp = ((aObj?.get("homeLabelSizeSp") as? Number)?.toInt() ?: 12).coerceIn(8, 20),
+                drawerLabelSizeSp = ((aObj?.get("drawerLabelSizeSp") as? Number)?.toInt() ?: 12).coerceIn(8, 20),
+                dockCornerRadiusDp = ((aObj?.get("dockCornerRadiusDp") as? Number)?.toInt() ?: 24).coerceIn(0, 36),
+                showDockLabels = (aObj?.get("showDockLabels") as? Boolean) ?: false,
+                iconPaddingDp = ((aObj?.get("iconPaddingDp") as? Number)?.toInt() ?: 4).coerceIn(0, 16),
+                accentColorHex = parseHexOrEmpty(aObj?.get("accentColorHex")),
+                homeLabelColorHex = parseHexOrDefault(aObj?.get("homeLabelColorHex"), "#FFFFFF"),
+                drawerBgColorHex = parseHexOrEmpty(aObj?.get("drawerBgColorHex")),
+                drawerBgOpacityPct = ((aObj?.get("drawerBgOpacityPct") as? Number)?.toInt() ?: 100).coerceIn(0, 100),
+                drawerLabelColorHex = parseHexOrEmpty(aObj?.get("drawerLabelColorHex")),
+                dockBgColorHex = parseHexOrEmpty(aObj?.get("dockBgColorHex")),
+                dockBgOpacityPct = ((aObj?.get("dockBgOpacityPct") as? Number)?.toInt() ?: 72).coerceIn(0, 100),
+                folderBgColorHex = parseHexOrEmpty(aObj?.get("folderBgColorHex")),
+                folderBgOpacityPct = ((aObj?.get("folderBgOpacityPct") as? Number)?.toInt() ?: 82).coerceIn(0, 100),
+                folderLabelColorHex = parseHexOrDefault(aObj?.get("folderLabelColorHex"), "#FFFFFF"),
+                alphabetColorHex = parseHexOrEmpty(aObj?.get("alphabetColorHex")),
+                pageIndicatorColorHex = parseHexOrDefault(aObj?.get("pageIndicatorColorHex"), "#FFFFFF"),
+            )
             LauncherDatabase(
                 homeLayout = enumOrDefault(root["homeLayout"], HomeLayoutMode.FREEFORM_MILLIMETRIC),
                 iconShape = enumOrDefault(root["iconShape"], IconShapeMode.SQUIRCLE),
@@ -118,7 +164,7 @@ object LauncherJsonCodec {
                 homeGridColumns = ((root["homeGridColumns"] as? Number)?.toInt() ?: 4).coerceIn(2, 10),
                 homeGridRows = ((root["homeGridRows"] as? Number)?.toInt() ?: 6).coerceIn(3, 12),
                 snapToGrid = (root["snapToGrid"] as? Boolean) ?: true,
-                iconSizeDp = ((root["iconSizeDp"] as? Number)?.toInt() ?: 52).coerceIn(36, 72),
+                iconSizeDp = appearance.homeIconSizeDp,
                 dockSlots = ((root["dockSlots"] as? Number)?.toInt() ?: 5).coerceIn(0, 7),
                 dockRows = ((root["dockRows"] as? Number)?.toInt() ?: 1).coerceIn(1, 2),
                 pageCount = ((root["pageCount"] as? Number)?.toInt() ?: 2).coerceIn(1, 8),
@@ -144,6 +190,7 @@ object LauncherJsonCodec {
                     swipeDown = enumOrDefault(gObj?.get("swipeDown"), GestureAction.EXPAND_NOTIFICATIONS),
                     doubleTap = enumOrDefault(gObj?.get("doubleTap"), GestureAction.OPEN_SEARCH),
                 ),
+                appearance = appearance,
             )
         }.getOrNull()
     }
@@ -165,5 +212,15 @@ object LauncherJsonCodec {
             val vi = (v as? Number)?.toInt() ?: return@forEach
             put(ks, vi)
         }
+    }
+
+    private fun parseHexOrEmpty(raw: Any?): String {
+        val str = raw as? String ?: return ""
+        return LauncherColorUtils.normalizeHex(str).orEmpty()
+    }
+
+    private fun parseHexOrDefault(raw: Any?, fallback: String): String {
+        val str = raw as? String ?: return fallback
+        return LauncherColorUtils.normalizeHex(str) ?: fallback
     }
 }

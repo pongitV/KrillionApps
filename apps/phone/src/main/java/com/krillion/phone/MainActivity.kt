@@ -4,7 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +39,7 @@ class MainActivity : KrillionActivity() {
         val repository = remember { PhoneRepository(applicationContext) }
         val viewPrefsRepo = remember { KrillionViewPrefsRepository(applicationContext, "phone") }
         val initialPrefs = remember { viewPrefsRepo.load() }
-        val db by repository.database.collectAsState()
+        val db by repository.database.collectAsStateWithLifecycle()
 
         var selectedTab by rememberSaveable {
             mutableStateOf(

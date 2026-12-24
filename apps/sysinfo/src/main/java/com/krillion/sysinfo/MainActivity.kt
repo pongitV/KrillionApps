@@ -3,7 +3,7 @@ package com.krillion.sysinfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +33,7 @@ class MainActivity : KrillionActivity() {
         hostContent: @Composable (@Composable () -> Unit) -> Unit,
     ) {
         val prefsRepository = remember { SysInfoPrefsRepository(applicationContext) }
-        val sensorFilters by prefsRepository.filters.collectAsState()
+        val sensorFilters by prefsRepository.filters.collectAsStateWithLifecycle()
 
         var selectedTab by rememberSaveable { mutableStateOf(SysInfoTab.OVERVIEW) }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }

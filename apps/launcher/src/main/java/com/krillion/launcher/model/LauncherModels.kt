@@ -1,5 +1,6 @@
 package com.krillion.launcher.model
 
+import androidx.compose.runtime.Immutable
 import com.krillion.core.common.KrillionFilterItem
 import java.util.UUID
 
@@ -20,6 +21,7 @@ enum class HomeItemKind {
 /**
  * Posição milimétrica normalizada (0..1) de ícones, pastas, relógio ou widgets reais do Android.
  */
+@Immutable
 data class LauncherHomePlacement(
     val id: String = UUID.randomUUID().toString(),
     val kind: HomeItemKind,
@@ -55,6 +57,7 @@ enum class GestureAction {
     EXPAND_NOTIFICATIONS,
 }
 
+@Immutable
 data class LauncherAppItem(
     val packageName: String,
     val activityName: String,
@@ -69,11 +72,83 @@ data class LauncherFolder(
     val packageNames: List<String> = emptyList(),
 )
 
+@Immutable
 data class LauncherGestureConfig(
     val swipeUp: GestureAction = GestureAction.OPEN_DRAWER,
     val swipeDown: GestureAction = GestureAction.EXPAND_NOTIFICATIONS,
     val doubleTap: GestureAction = GestureAction.OPEN_SEARCH,
 )
+
+/**
+ * Configurações completas de aparência inspiradas no Nova Launcher:
+ * cores em hexadecimal (`""` = padrão do tema), opacidades, tamanhos de ícones e rótulos independentes.
+ */
+@Immutable
+data class LauncherAppearanceConfig(
+    val homeIconSizeDp: Int = 52,
+    val drawerIconSizeDp: Int = 52,
+    val dockIconSizeDp: Int = 48,
+    val homeLabelSizeSp: Int = 12,
+    val drawerLabelSizeSp: Int = 12,
+    val dockCornerRadiusDp: Int = 24,
+    val showDockLabels: Boolean = false,
+    val iconPaddingDp: Int = 4,
+    val accentColorHex: String = "",
+    val homeLabelColorHex: String = "#FFFFFF",
+    val drawerBgColorHex: String = "",
+    val drawerBgOpacityPct: Int = 100,
+    val drawerLabelColorHex: String = "",
+    val dockBgColorHex: String = "",
+    val dockBgOpacityPct: Int = 72,
+    val folderBgColorHex: String = "",
+    val folderBgOpacityPct: Int = 82,
+    val folderLabelColorHex: String = "#FFFFFF",
+    val alphabetColorHex: String = "",
+    val pageIndicatorColorHex: String = "#FFFFFF",
+)
+
+/**
+ * Utilitários puros de cor hexadecimal (testáveis em JVM sem dependências Android).
+ */
+object LauncherColorUtils {
+    private val hexRegex = Regex("^[0-9A-Fa-f]{6}$")
+    private val shortHexRegex = Regex("^[0-9A-Fa-f]{3}$")
+
+    fun normalizeHex(raw: String): String? {
+        val clean = raw.trim().removePrefix("#")
+        return when {
+            hexRegex.matches(clean) -> "#${clean.uppercase()}"
+            shortHexRegex.matches(clean) -> buildString {
+                append('#')
+                clean.forEach { ch ->
+                    append(ch.uppercaseChar())
+                    append(ch.uppercaseChar())
+                }
+            }
+            else -> null
+        }
+    }
+
+    fun parseHexRgb(hex: String): Triple<Int, Int, Int>? {
+        val normalized = normalizeHex(hex) ?: return null
+        val r = normalized.substring(1, 3).toInt(16)
+        val g = normalized.substring(3, 5).toInt(16)
+        val b = normalized.substring(5, 7).toInt(16)
+        return Triple(r, g, b)
+    }
+
+    fun toHexRgb(r: Int, g: Int, b: Int): String {
+        val rr = r.coerceIn(0, 255)
+        val gg = g.coerceIn(0, 255)
+        val bb = b.coerceIn(0, 255)
+        return String.format(java.util.Locale.US, "#%02X%02X%02X", rr, gg, bb)
+    }
+
+    fun isDarkRgb(r: Int, g: Int, b: Int): Boolean {
+        val luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        return luma < 140.0
+    }
+}
 
 data class LauncherDatabase(
     val homeLayout: HomeLayoutMode = HomeLayoutMode.FREEFORM_MILLIMETRIC,
@@ -105,6 +180,7 @@ data class LauncherDatabase(
     val usageCounts: Map<String, Int> = emptyMap(),
     val categories: List<KrillionFilterItem> = defaultLauncherCategories(),
     val gestures: LauncherGestureConfig = LauncherGestureConfig(),
+    val appearance: LauncherAppearanceConfig = LauncherAppearanceConfig(),
 )
 
 /**

@@ -136,8 +136,6 @@
     <string name="app_calculator_name">Calculator</string>
     <string name="app_calculator_desc">Scientific calculator, interactive plots, local history, and symbolic/numeric solver.</string>
 
-    <string name="app_contacts_name">Contacts</string>
-    <string name="app_contacts_desc">Offline contacts with favorites, groups, duplicate merge, and vCard (.vcf) support.</string>
 
     <string name="app_email_name">Email</string>
     <string name="app_email_desc">Direct IMAP/SMTP client with no intermediary servers.</string>

@@ -109,7 +109,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -210,8 +210,8 @@ fun CameraApp(
     val snackbarHostState = remember { SnackbarHostState() }
     val density = LocalDensity.current
 
-    val zoomRange by controller.zoomRange.collectAsState()
-    val lastCapturedUri by controller.lastCapturedUri.collectAsState()
+    val zoomRange by controller.zoomRange.collectAsStateWithLifecycle()
+    val lastCapturedUri by controller.lastCapturedUri.collectAsStateWithLifecycle()
 
     var textureViewRef by remember { mutableStateOf<TextureView?>(null) }
     var rollDegrees by remember { mutableFloatStateOf(0f) }

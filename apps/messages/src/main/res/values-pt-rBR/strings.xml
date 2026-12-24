@@ -58,8 +58,6 @@
     <string name="otp_detected_result">Código OTP detectado: %1$s</string>
     <string name="empty_spam_rules">Nenhuma regra anti-spam cadastrada</string>
 
-    <string name="backup_export">Exportar regras e modelos (JSON)</string>
-    <string name="backup_import">Restaurar regras e modelos (JSON)</string>
     <string name="backup_saved_msg">Backup exportado</string>
     <string name="backup_restored_msg">Backup restaurado</string>
     <string name="backup_invalid_msg">Arquivo JSON inválido</string>

@@ -5,7 +5,6 @@
     <string name="tab_keypad">Teclado</string>
     <string name="tab_recents">Recentes</string>
     <string name="tab_blocker">Bloqueio</string>
-    <string name="tab_speed_dial">Contatos</string>
     <string name="tab_contacts">Contatos</string>
     <string name="section_pinned_contacts">Fixados</string>
     <string name="section_all_contacts">Todos os Contatos</string>
@@ -41,13 +40,7 @@
     <string name="test_blocked_by">Bloqueado pela regra: %1$s</string>
     <string name="test_allowed">Permitido (nenhuma regra acionada)</string>
 
-    <string name="speed_dial_slot">Tecla %1$d</string>
-    <string name="speed_dial_empty">Não atribuída</string>
-    <string name="dialog_speed_dial_title">Editar Discagem Rápida %1$d</string>
-    <string name="hint_contact_label">Nome</string>
     <string name="hint_phone_number">Número</string>
-    <string name="btn_export_backup">Exportar backup JSON</string>
-    <string name="btn_import_backup">Restaurar backup JSON</string>
 
     <string name="msg_blocked_added">Adicionado à lista de bloqueio</string>
     <string name="msg_backup_saved">Backup do Telefone salvo</string>

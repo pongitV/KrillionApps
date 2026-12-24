@@ -28,8 +28,6 @@
     <string name="card_cache_sub">Accessible cache and expendable app thumbnails</string>
     <string name="card_dup_title">Deduplicator</string>
     <string name="card_dup_sub">Exact duplicate photos, videos, audio, and files (SHA-256)</string>
-    <string name="card_storage_title">StorageAnalyzer</string>
-    <string name="card_storage_sub">Largest files and category breakdown</string>
 
     <string name="label_total_reclaimable">Reclaimable Space</string>
     <string name="label_items_found">%1$d items found</string>

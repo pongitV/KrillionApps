@@ -11,7 +11,7 @@ Explorador de arquivos que abre direto na raiz do armazenamento, com seletor nat
 </div>
 
 - **Pacote:** `com.krillion.files`
-- **Versão:** `0.2.0`
+- **Versão:** `0.2.1`
 - **Permissões:** `INTERNET`, `ACCESS_WIFI_STATE` e `CHANGE_WIFI_MULTICAST_STATE` usados sob demanda apenas na aba de envio na rede local (LAN); acesso ao armazenamento via SAF e `FileProvider`
 - **Backup / Exportação:** Envio seguro por `FileProvider`, LocalSend LAN + compartilhamento web por navegador/QR e pacotes `.zip`
 

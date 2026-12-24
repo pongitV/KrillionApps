@@ -121,6 +121,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import com.krillion.core.common.KrillionViewPrefsRepository
+import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
@@ -940,10 +941,10 @@ private fun VaultScreen(
                         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(entry.originalName, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(String.format(Locale.US, "%.1f KB", entry.sizeBytes / 1024f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(KrillionFormatters.formatBytes(entry.sizeBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             IconButton(onClick = { onDeleteVaultEntry(entry) }) {
-                                Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
+                                Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_filter_delete))
                             }
                         }
                     }

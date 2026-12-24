@@ -30,7 +30,6 @@
     <string name="btn_clear_selection">Clear</string>
     <string name="btn_copy_adb">Copy ADB</string>
     <string name="btn_export_sh">Export .sh</string>
-    <string name="btn_run_root">Run Root</string>
     <string name="btn_queue_toggle">Queue</string>
     <string name="btn_export_apk">Export APK</string>
     <string name="btn_open_app">Open</string>
@@ -46,21 +45,9 @@
     <string name="label_apk_size">APK size</string>
     <string name="label_installer">Installer</string>
     <string name="label_sha256">APK SHA-256 (tap to copy)</string>
-    <string name="label_exported">Exported</string>
-    <string name="label_granted">Granted</string>
-    <string name="label_denied">Not granted</string>
     <string name="no_trackers_title">No known tracker signatures</string>
     <string name="no_trackers_sub">No analytics or ad SDK component names matched offline signatures.</string>
 
-    <string name="scripts_root_status">Root shell status: %1$s</string>
-    <string name="root_ready">Available (su detected)</string>
-    <string name="root_missing">Not detected (ADB / Shizuku script mode)</string>
-    <string name="scripts_action_uninstall">Uninstall (--user 0)</string>
-    <string name="scripts_action_restore">Restore system app</string>
-    <string name="scripts_action_disable">Disable (--user 0)</string>
-    <string name="scripts_action_enable">Enable</string>
-    <string name="scripts_empty">Select apps in Packages or Debloat tabs to generate scripts.</string>
-    <string name="session_restorable_title">Session Debloat &amp; Restore History</string>
 
     <string name="msg_copied">Copied to clipboard</string>
     <string name="msg_exported_ok">Exported successfully</string>

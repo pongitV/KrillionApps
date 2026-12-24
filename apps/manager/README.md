@@ -11,7 +11,7 @@ Gerenciador da suíte Krillion para acompanhar versões instaladas, baixar relea
 </div>
 
 - **Pacote:** `com.krillion.manager`
-- **Versão:** `0.2.0`
+- **Versão:** `0.2.1`
 - **Permissões:** `INTERNET` (sob demanda), `REQUEST_INSTALL_PACKAGES` e `POST_NOTIFICATIONS`
 - **Backup / Exportação:** Cópias locais de APKs instalados (`filesDir/backups/`) e exportação/instalação via SAF
 

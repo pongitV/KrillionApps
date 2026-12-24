@@ -11,7 +11,7 @@ Offline Hail-style app freezer with `Unfrozen`, `Frozen`, and `Policy` tabs, rea
 </div>
 
 - **Package:** `com.krillion.freezer`
-- **Version:** `0.2.0`
+- **Version:** `0.2.1`
 - **Permissions:** `QUERY_ALL_PACKAGES` (zero network access)
 - **Backup / Export:** JSON backup of rules and whitelist via SAF, `.sh` scripts, and Markdown report to **Notes**
 

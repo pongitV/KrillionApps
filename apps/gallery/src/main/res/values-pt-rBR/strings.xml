@@ -32,7 +32,6 @@
     <string name="btn_rotate">Girar</string>
     <string name="btn_exif">EXIF</string>
     <string name="btn_share_clean">Enviar Limpo</string>
-    <string name="btn_export_clean">Salvar Sem EXIF</string>
     <string name="btn_edit_tags">Tags</string>
     <string name="dialog_exif_title">Inspetor de Metadados EXIF</string>
     <string name="exif_camera">Câmera</string>
@@ -45,18 +44,14 @@
     <string name="dialog_tags_title">Tags e Nota</string>
     <string name="hint_tags_csv">Tags (separadas por vírgula, ex.: fav,viagem)</string>
 
-    <string name="msg_clean_exported">Cópia salva sem metadados EXIF ou GPS</string>
     <string name="msg_action_failed">Falha na operação</string>
     <string name="msg_vault_imported">Importado para o cofre privado</string>
 
     <string name="pref_privacy_sub">Offline • Remoção de EXIF/GPS e cofre com PIN, sem rede</string>
-    <string name="duplicates_found_fmt">%1$d grupo(s) de possíveis duplicadas</string>
     <string name="btn_edit_photo">Editar</string>
-    <string name="editor_title">Editar Foto</string>
     <string name="editor_brightness">Brilho</string>
     <string name="editor_contrast">Contraste</string>
     <string name="editor_saturation">Saturação</string>
-    <string name="btn_save_copy">Salvar Cópia</string>
     <string name="msg_edited_saved">Cópia editada salva em Pictures/KrillionGallery</string>
     <string name="section_gps_map">Locais GPS</string>
 

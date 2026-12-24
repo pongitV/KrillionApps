@@ -32,7 +32,6 @@
     <string name="btn_rotate">Rotate</string>
     <string name="btn_exif">EXIF</string>
     <string name="btn_share_clean">Share Clean</string>
-    <string name="btn_export_clean">Save Clean Copy</string>
     <string name="btn_edit_tags">Tags</string>
     <string name="dialog_exif_title">EXIF Metadata Inspector</string>
     <string name="exif_camera">Camera</string>
@@ -45,18 +44,14 @@
     <string name="dialog_tags_title">Tags &amp; Rating</string>
     <string name="hint_tags_csv">Tags (comma separated, e.g. fav,trip)</string>
 
-    <string name="msg_clean_exported">Clean copy saved without EXIF or GPS</string>
     <string name="msg_action_failed">Operation failed</string>
     <string name="msg_vault_imported">Imported into private vault</string>
 
     <string name="pref_privacy_sub">Offline • EXIF/GPS stripping &amp; salted PIN vault, zero network</string>
-    <string name="duplicates_found_fmt">%1$d potential duplicate group(s) detected</string>
     <string name="btn_edit_photo">Edit</string>
-    <string name="editor_title">Edit Photo</string>
     <string name="editor_brightness">Brightness</string>
     <string name="editor_contrast">Contrast</string>
     <string name="editor_saturation">Saturation</string>
-    <string name="btn_save_copy">Save Copy</string>
     <string name="msg_edited_saved">Edited copy saved to Pictures/KrillionGallery</string>
     <string name="section_gps_map">GPS Locations</string>
 

@@ -11,11 +11,9 @@
     <!-- Actions & Search -->
     <string name="cd_up">Parent folder</string>
     <string name="cd_new_folder">New folder</string>
-    <string name="cd_link_folder">Link external folder (SAF)</string>
     <string name="cd_import_file">Import file into workspace</string>
     <string name="cd_bookmark">Bookmark folder</string>
     <string name="cd_compress_zip">Compress selected (.zip)</string>
-    <string name="sort_label">Sort</string>
     <string name="sort_name">Name (A-Z)</string>
     <string name="sort_size">Size (largest first)</string>
     <string name="sort_date">Modified (newest first)</string>
@@ -102,7 +100,6 @@
     <!-- LocalSend / Web Share -->
     <string name="lan_server_title">LocalSend v2 &amp; Web Share</string>
     <string name="lan_server_sub">Transfer offline over Wi-Fi with LocalSend or any browser.</string>
-    <string name="lan_server_toggle">LAN Server</string>
     <string name="lan_alias_label">Device alias</string>
     <string name="lan_pin_label">Optional PIN</string>
     <string name="lan_quick_save">Quick Save (auto-accept transfers)</string>

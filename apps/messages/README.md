@@ -11,7 +11,7 @@ Gerenciador de SMS privado e offline com abas inferiores, telas cheias de conver
 </div>
 
 - **Pacote:** `com.krillion.messages`
-- **Versão:** `0.2.0`
+- **Versão:** `0.2.1`
 - **Permissões:** `READ_SMS`, `SEND_SMS`, `RECEIVE_SMS` e `READ_CONTACTS` (zero acesso à rede)
 - **Backup / Exportação:** Regras e modelos em JSON via SAF e compartilhamento da conversa em texto para **Notes**
 

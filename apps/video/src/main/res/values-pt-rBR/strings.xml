@@ -18,15 +18,9 @@
     <string name="empty_videos_title">Nenhum vídeo encontrado</string>
     <string name="empty_videos_sub">Ajuste os filtros ou abra um vídeo via SAF.</string>
 
-    <string name="btn_load_sub">Abrir .srt/.ass</string>
-    <string name="btn_aspect">Proporção: %1$s</string>
     <string name="btn_lock_screen">Bloquear</string>
     <string name="btn_unlock_screen">Desbloquear</string>
-    <string name="sub_delay_label">Atraso legenda: %1$+d ms</string>
-    <string name="sub_scale_label">Tamanho</string>
     <string name="gesture_seek_hud">Avanço %1$+d s</string>
-    <string name="gesture_vol_hud">Volume %1$d%%</string>
-    <string name="gesture_dim_hud">Brilho %1$d%%</string>
 
     <string name="pref_privacy_sub">Offline • Decodificação local por hardware e editor Media3, sem rede</string>
 

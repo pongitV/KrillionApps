@@ -2,7 +2,7 @@ package com.krillion.freezer
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +28,7 @@ class MainActivity : KrillionActivity() {
         hostContent: @Composable (@Composable () -> Unit) -> Unit,
     ) {
         val repository = remember { FreezerRepository(applicationContext) }
-        val db by repository.database.collectAsState()
+        val db by repository.database.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
 
         var selectedTab by rememberSaveable { mutableStateOf(FreezerTab.UNFROZEN) }

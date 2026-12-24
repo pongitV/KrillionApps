@@ -43,7 +43,6 @@
 
     <string name="accounts_section">IMAP / SMTP Accounts</string>
     <string name="add_account_title">Add Mail Account</string>
-    <string name="preset_label">Provider Preset</string>
     <string name="display_name_label">Display Name</string>
     <string name="email_address_label">Email Address</string>
     <string name="imap_host_label">IMAP Host</string>
@@ -66,8 +65,6 @@
     <string name="url_cleaner_hint">Paste any URL with tracking parameters</string>
     <string name="cleaned_url_output">Clean URL: %1$s</string>
 
-    <string name="backup_export">Export Safe Backup (Passwords Redacted)</string>
-    <string name="backup_import">Restore Mail Backup (JSON)</string>
     <string name="backup_saved_msg">Safe backup exported (passwords redacted)</string>
     <string name="backup_restored_msg">Backup restored</string>
     <string name="backup_invalid_msg">Invalid JSON backup file</string>

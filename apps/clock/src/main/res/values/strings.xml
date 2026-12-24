@@ -45,7 +45,6 @@
 
     <!-- Timer -->
     <string name="timer_presets_title">Quick Presets</string>
-    <string name="timer_custom">Custom</string>
     <string name="dialog_custom_timer">New Timer</string>
     <string name="field_minutes">Minutes</string>
     <string name="field_seconds">Seconds</string>
@@ -92,7 +91,6 @@
     <string name="cd_clear">Clear</string>
     <string name="section_sleep_cycles">Sleep Cycle Guide</string>
     <string name="sleep_wake_target">Target wake-up: %1$s</string>
-    <string name="sleep_cycle_row">%1$d cycles • Bedtime %2$s</string>
     <string name="sleep_cycle_row_detail">%1$d cycles (%2$s) • Bedtime %3$s</string>
     <string name="sleep_cycle_optimal">Recommended for adults</string>
     <string name="sleep_intro_science">Each NREM-REM sleep cycle averages ~90 minutes. Bedtimes add ~15 minutes of average sleep onset latency (Carskadon &amp; Dement, Principles and Practice of Sleep Medicine).</string>
@@ -124,8 +122,6 @@
     <string name="sleep_tip_6_body">Core CBT-I strategy: if awake for ~20 min, leave the bed, do something calm in dim light, and return only when sleepy so the brain pairs bed with sleep (Edinger et al., JCSM 2021, AASM Guideline).</string>
     <string name="sleep_tip_7_title">Avoid alcohol &amp; heavy meals near bedtime</string>
     <string name="sleep_tip_7_body">Alcohol may feel sedating initially but fragments the second half of the night and suppresses REM sleep. Finish heavy meals ~3h before bed (Ebrahim et al., Alcohol Clin Exp Res 2013).</string>
-    <string name="section_interval_presets">Interval / Pomodoro / HIIT</string>
-    <string name="btn_new_interval">+ New</string>
     <string name="dialog_interval_title">Interval Preset</string>
     <string name="field_interval_name">Preset name</string>
     <string name="field_work_sec">Work (sec)</string>

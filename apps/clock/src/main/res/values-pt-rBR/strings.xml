@@ -45,7 +45,6 @@
 
     <!-- Timer -->
     <string name="timer_presets_title">Atalhos Rápidos</string>
-    <string name="timer_custom">Personalizar</string>
     <string name="dialog_custom_timer">Novo Timer</string>
     <string name="field_minutes">Minutos</string>
     <string name="field_seconds">Segundos</string>
@@ -92,7 +91,6 @@
     <string name="cd_clear">Limpar</string>
     <string name="section_sleep_cycles">Guia de Ciclos do Sono</string>
     <string name="sleep_wake_target">Acordar às %1$s</string>
-    <string name="sleep_cycle_row">%1$d ciclos • Dormir às %2$s</string>
     <string name="sleep_cycle_row_detail">%1$d ciclos (%2$s) • Dormir às %3$s</string>
     <string name="sleep_cycle_optimal">Recomendado para adultos</string>
     <string name="sleep_intro_science">Cada ciclo NREM-REM dura em média ~90 minutos. Os horários abaixo somam ~15 minutos para adormecer (Carskadon &amp; Dement, Principles and Practice of Sleep Medicine).</string>
@@ -124,8 +122,6 @@
     <string name="sleep_tip_6_body">Se continuar acordado após ~20 min, saia da cama, faça algo calmo com pouca luz e volte só com sono para o cérebro associar a cama ao descanso (Edinger et al., JCSM 2021, AASM Guideline).</string>
     <string name="sleep_tip_7_title">Evite álcool e refeições pesadas perto da hora</string>
     <string name="sleep_tip_7_body">O álcool pode dar sonolência inicial, mas fragmenta a segunda metade da noite e reduz o sono REM. Faça refeições pesadas ~3h antes (Ebrahim et al., Alcohol Clin Exp Res 2013).</string>
-    <string name="section_interval_presets">Intervalos / Pomodoro / HIIT</string>
-    <string name="btn_new_interval">+ Novo</string>
     <string name="dialog_interval_title">Modelo de Intervalo</string>
     <string name="field_interval_name">Nome do modelo</string>
     <string name="field_work_sec">Foco/Treino (seg)</string>

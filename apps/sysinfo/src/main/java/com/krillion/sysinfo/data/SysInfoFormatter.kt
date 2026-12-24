@@ -1,5 +1,6 @@
 package com.krillion.sysinfo.data
 
+import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.common.KrillionShareHelper
 import java.util.Locale
 import kotlin.math.abs
@@ -13,16 +14,7 @@ object SysInfoFormatter {
     /**
      * Formata tamanhos em bytes usando múltiplos binários legíveis (B, KB, MB, GB).
      */
-    fun formatBytes(bytes: Long): String {
-        val safe = bytes.coerceAtLeast(0L)
-        if (safe < 1024L) return "$safe B"
-        val kb = safe / 1024.0
-        if (kb < 1024.0) return String.format(Locale.US, "%.1f KB", kb)
-        val mb = kb / 1024.0
-        if (mb < 1024.0) return String.format(Locale.US, "%.1f MB", mb)
-        val gb = mb / 1024.0
-        return String.format(Locale.US, "%.2f GB", gb)
-    }
+    fun formatBytes(bytes: Long): String = KrillionFormatters.formatBytes(bytes)
 
     /**
      * Formata tempo de atividade em milissegundos como `Xd Yh Zm` ou `Yh Zm`.

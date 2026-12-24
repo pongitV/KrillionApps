@@ -1031,6 +1031,7 @@ private fun WeatherRiskMapScreen(
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                     ) {
                         Text(
@@ -1187,11 +1188,11 @@ private fun LayoutAndUnitsScreen(
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                     )
-                    IconButton(onClick = { onMoveBlock(block.id, -1) }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Outlined.ArrowUpward, contentDescription = null, modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { onMoveBlock(block.id, -1) }, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Outlined.ArrowUpward, contentDescription = appString(DesignR.string.krillion_cd_move_up), modifier = Modifier.size(18.dp))
                     }
-                    IconButton(onClick = { onMoveBlock(block.id, 1) }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Outlined.ArrowDownward, contentDescription = null, modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { onMoveBlock(block.id, 1) }, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Outlined.ArrowDownward, contentDescription = appString(DesignR.string.krillion_cd_move_down), modifier = Modifier.size(18.dp))
                     }
                     Switch(checked = block.enabled, onCheckedChange = { onToggleBlock(block.id) })
                 }
