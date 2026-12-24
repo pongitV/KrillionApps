@@ -11,7 +11,7 @@ Monthly, weekly, 3-day grid, and agenda calendar with world holidays, optional G
 </div>
 
 - **Package:** `com.krillion.calendar`
-- **Version:** `0.1.1`
+- **Version:** `0.2.0`
 - **Permissions:** Optional `READ_CALENDAR` on demand (reads Google Calendar / device events and birthdays)
 - **Backup / Export:** JSON backup and `.ics` (RFC 5545) files via SAF
 

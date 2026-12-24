@@ -11,7 +11,7 @@ Customizable offline Android home screen combining **Nova Launcher**, **Smart La
 </div>
 
 - **Package:** `com.krillion.launcher`
-- **Version:** `0.1.1.A5`
+- **Version:** `0.2.0`
 - **Permissions:** `QUERY_ALL_PACKAGES`, `REQUEST_DELETE_PACKAGES`, and `EXPAND_STATUS_BAR` (zero network access)
 - **Backup / Export:** Full `.json` layout export and import centralized in `KrillionSettingsScreen`
 

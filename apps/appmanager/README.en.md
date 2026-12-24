@@ -11,7 +11,7 @@ Full-screen package inspector with AppOps tab, offline tracker scanner, and GitH
 </div>
 
 - **Package:** `com.krillion.appmanager`
-- **Version:** `0.1.1.Y`
+- **Version:** `0.2.0`
 - **Permissions:** `QUERY_ALL_PACKAGES` and `INTERNET` (on demand to refresh the GitHub Canta/UAD-NG debloat list)
 - **Backup / Export:** APK export and Markdown audit report to **Notes**
 

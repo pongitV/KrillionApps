@@ -11,7 +11,7 @@ Offline scientific calculator, function plotter, matrix engine, and symbolic/num
 </div>
 
 - **Package:** `com.krillion.calculator`
-- **Version:** `0.1.1`
+- **Version:** `0.2.0`
 - **Permissions:** None
 - **Backup / Export:** Local history and persisted preferences in DataStore, plus sharing via `ACTION_SEND`
 

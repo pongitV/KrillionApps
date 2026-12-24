@@ -11,7 +11,7 @@ Editor de notas offline estilo Obsidian com livros e capítulos em pastas reais 
 </div>
 
 - **Pacote:** `com.krillion.notes`
-- **Versão:** `0.1.1.M`
+- **Versão:** `0.2.0`
 - **Permissões:** Nenhuma (usa Photo Picker e SAF do sistema)
 - **Backup / Exportação:** Backup JSON via SAF, exportação `.md` e **PDF (A4)**
 

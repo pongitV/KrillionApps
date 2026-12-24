@@ -11,7 +11,7 @@ Inspetor profundo de pacotes em tela cheia com aba AppOps, scanner offline de ra
 </div>
 
 - **Pacote:** `com.krillion.appmanager`
-- **Versão:** `0.1.1.Y`
+- **Versão:** `0.2.0`
 - **Permissões:** `QUERY_ALL_PACKAGES` e `INTERNET` (sob demanda para atualizar a lista Canta/UAD-NG do GitHub)
 - **Backup / Exportação:** Exportação de APK e auditoria em Markdown para **Notes**
 

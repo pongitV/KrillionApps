@@ -11,7 +11,7 @@ Gerenciador de tarefas e subtarefas offline com **cores semânticas por priorida
 </div>
 
 - **Pacote:** `com.krillion.tasks`
-- **Versão:** `0.1.1.A3`
+- **Versão:** `0.2.0`
 - **Permissões:** Nenhuma
 - **Backup / Exportação:** Backup JSON via SAF e exportação Markdown
 

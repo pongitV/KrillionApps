@@ -11,7 +11,7 @@ Calculadora científica, plotadora de funções, matrizes e resolvedor simbólic
 </div>
 
 - **Pacote:** `com.krillion.calculator`
-- **Versão:** `0.1.1`
+- **Versão:** `0.2.0`
 - **Permissões:** Nenhuma
 - **Backup / Exportação:** Histórico e preferências persistidos localmente em DataStore, mais compartilhamento de contas (`ACTION_SEND`)
 

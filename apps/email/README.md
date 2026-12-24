@@ -11,7 +11,7 @@ Cliente IMAP/SMTP direto inspirado no K-9 Mail / Thunderbird com abas inferiores
 </div>
 
 - **Pacote:** `com.krillion.email`
-- **Versão:** `0.1.1.U`
+- **Versão:** `0.2.0`
 - **Permissões:** `INTERNET` (usada apenas sob demanda para conexões IMAP/SMTP diretas; zero telemetria)
 - **Backup / Exportação:** Backup JSON seguro via SAF (senhas automaticamente removidas) e compartilhamento em texto/Markdown
 

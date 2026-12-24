@@ -11,7 +11,7 @@ Offline video player powered by **Media3 ExoPlayer** with Picture-in-Picture, ex
 </div>
 
 - **Package:** `com.krillion.video`
-- **Version:** `0.1.1.G`
+- **Version:** `0.2.0`
 - **Permissions:** `READ_MEDIA_VIDEO` (optional with SAF picker; zero network)
 - **Backup / Export:** Resume positions, favorites, and local preferences in JSON; edited videos exported via Media3 Transformer
 

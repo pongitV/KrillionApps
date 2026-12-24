@@ -11,7 +11,7 @@ File explorer opening directly at device storage root, with native media chooser
 </div>
 
 - **Package:** `com.krillion.files`
-- **Version:** `0.1.1.V`
+- **Version:** `0.2.0`
 - **Permissions:** `INTERNET`, `ACCESS_WIFI_STATE`, and `CHANGE_WIFI_MULTICAST_STATE` used on demand only for local LAN sharing; storage via SAF and `FileProvider`
 - **Backup / Export:** Secure `FileProvider` intents, LocalSend LAN + browser/QR HTTP sharing, and `.zip` archives
 

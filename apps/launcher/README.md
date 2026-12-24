@@ -11,7 +11,7 @@ Tela inicial Android local e personalizável combinando **Nova Launcher**, **Sma
 </div>
 
 - **Pacote:** `com.krillion.launcher`
-- **Versão:** `0.1.1.A5`
+- **Versão:** `0.2.0`
 - **Permissões:** `QUERY_ALL_PACKAGES`, `REQUEST_DELETE_PACKAGES` e `EXPAND_STATUS_BAR` (zero acesso à rede)
 - **Backup / Exportação:** Exportação e importação completa do layout em `.json` centralizadas em `KrillionSettingsScreen`
 

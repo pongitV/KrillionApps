@@ -11,7 +11,7 @@ Discador offline silencioso com busca T9, Dual SIM, aba **Contatos** integrada (
 </div>
 
 - **Pacote:** `com.krillion.phone`
-- **Versão:** `0.1.1.T`
+- **Versão:** `0.2.0`
 - **Permissões:** `CALL_PHONE`, `READ_CALL_LOG`, `READ_CONTACTS`, `WRITE_CONTACTS` e `READ_PHONE_STATE` (zero acesso à rede)
 - **Backup / Exportação:** Backup JSON de regras de bloqueio/discagem rápida via SAF e notas de contato sincronizadas na pasta `contacts` do **Krillion Notes**
 
