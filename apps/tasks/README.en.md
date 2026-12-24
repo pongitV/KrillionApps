@@ -6,26 +6,25 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Offline task and subtask manager with recurrence, custom lists, dropdown editors, and a home screen widget.
+Offline task and subtask manager with **semantic priority colors**, Eisenhower Matrix, natural-language dates, Pomodoro stats, recurrence, and home widget.
 
 </div>
 
 - **Package:** `com.krillion.tasks`
-- **Version:** `0.1.0`
+- **Version:** `0.1.1.A3`
 - **Permissions:** None
 - **Backup / Export:** JSON backup via SAF and Markdown export
 
 ## Features
-- **Editable Filters & Dropdown Editor:** custom lists, priorities (Low to Urgent), due date with DatePicker, recurrence, and list selection via compact dropdowns, subtasks, and editable rule filters.
-- **Eisenhower Matrix & Pomodoro:** 2x2 priority grid and integrated Pomodoro focus timer tracking focused minutes per task.
-- **Recurrence:** Daily, Weekly, Monthly, or custom day intervals with automatic next-task creation upon completion.
-- **Native Widget (`TasksWidgetProvider`):** displays upcoming pending tasks directly on the home screen.
-- **Interoperability:** accepts lists via `ACTION_SEND` and exports tasks in Markdown to **Notes**.
+- **Semantic Priority Colors:** consistent color coding (`Urgent` red, `High` orange, `Medium` amber, `Low` green) across List, Grid, and Eisenhower Matrix views (Kanban board removed).
+- **Subtasks, NLP Dates & Recurrence:** quick entry with natural-language dates, DatePicker, custom lists, Daily/Weekly/Monthly/custom-interval recurrence, and editable dropdown filters.
+- **Eisenhower Matrix & Pomodoro:** 2x2 priority grid (Urgent/Important) and integrated Pomodoro focus timer with stats saved per task.
+- **Home Widget & Interoperability:** `TasksWidgetProvider` displays upcoming tasks on the home screen, accepts lists via `ACTION_SEND`, and exports Markdown to **Notes**.
 
 ## Ideal Benchmark & Roadmap
 - **Benchmark:** Tasks.org + Todoist + TickTick
-- **Already matched:** subtasks, custom lists, Eisenhower matrix, priorities, recurrence (including custom days), focus mode, editable dropdown filters, and home screen widget.
-- **Next ideal milestones:** CalDAV/Taskwarrior sync, Kanban board view, natural-language due-date parsing, and persistent notification reminders with Pomodoro stats.
+- **Already matched:** semantic priority colors (List/Grid/Eisenhower), subtasks, NLP dates, Pomodoro stats, recurrence, editable filters, customizable grid, and home widget.
+- **Next ideal milestones:** CalDAV/Taskwarrior sync and advanced persistent reminders.
 
 ## Build & Test
 

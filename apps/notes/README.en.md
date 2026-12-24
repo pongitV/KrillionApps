@@ -6,25 +6,25 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Offline note editor with Markdown, checklists, vector drawing, folders, and PIN lock.
+Offline Obsidian-style notes editor with Books and chapters over real Markdown folders, interactive **Graph** tab, vector drawing, and PIN lock.
 
 </div>
 
 - **Package:** `com.krillion.notes`
-- **Version:** `0.1.0`
+- **Version:** `0.1.1.M`
 - **Permissions:** None (uses system Photo Picker and SAF)
-- **Backup / Export:** JSON backup via SAF, `.md`, and **PDF (A4)** export
+- **Backup / Export:** JSON backup via SAF, `.md` export, and **PDF (A4)**
 
 ## Features
-- **Full Editor & Templates:** Markdown with preview, undo/redo, checklists, photo attachments, vector drawing canvas, word/reading-time stats, automatic table of contents (TOC), and custom templates.
-- **Organization, Wiki Links & Editable Filters:** editable folders, dropdown tag filters, floating search FAB, `[[Wiki Links]]` with backlinks, and Trash.
-- **Privacy:** salted SHA-256 PIN lock and zero telemetry.
-- **Interoperability:** receives text and lists via `ACTION_SEND` from Calculator, Clock, Tasks, SysInfo, and Calendar.
+- **Real Markdown Books & Chapters:** **Books** tab (with book icon) organizing books and chapters backed physically by real folders, subfolders, and `.md` files.
+- **Interactive Graph Tab:** knowledge graph with pinch zoom, **collision-free draggable nodes** that keep their edges connected, and a preview popup with a button to open the note.
+- **Full Editor, Shadowed FAB & Trash:** Markdown preview, TOC, checklists, vector sketches, photo attachments, customizable grid, shadowed expandable `+` menu, delete confirmation on **every** Trash item, and PIN lock.
+- **Interoperability:** receives text and contact notes from Calculator, Clock, Tasks, SysInfo, Calendar, and **Phone** (`contacts`).
 
 ## Ideal Benchmark & Roadmap
 - **Benchmark:** Obsidian + Saber + Standard Notes
-- **Already matched:** Markdown + preview + TOC, wikilinks and backlinks, vector drawing canvas, checklists, photo attachments, templates, PIN lock, trash, and PDF/MD/JSON export.
-- **Next ideal milestones:** wikilink graph view, full-text regex search with highlight, voice notes, and encrypted local vault sync (WebDAV/Syncthing).
+- **Already matched:** real Markdown Books/chapters, collision-free interactive Graph tab, regex search, vector canvas, checklists, templates, full Trash confirmation, PIN lock, and PDF/MD/JSON export.
+- **Next ideal milestones:** voice notes and encrypted local sync (WebDAV/Syncthing).
 
 ## Build & Test
 

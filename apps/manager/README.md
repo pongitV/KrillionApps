@@ -11,19 +11,19 @@ Gerenciador da suíte Krillion para acompanhar versões instaladas, baixar relea
 </div>
 
 - **Pacote:** `com.krillion.manager`
-- **Versão:** `0.1.0`
-- **Permissões:** `INTERNET` (sob demanda) e `REQUEST_INSTALL_PACKAGES`
+- **Versão:** `0.1.1.A2`
+- **Permissões:** `INTERNET` (sob demanda), `REQUEST_INSTALL_PACKAGES` e `POST_NOTIFICATIONS`
 - **Backup / Exportação:** Cópias locais de APKs instalados (`filesDir/backups/`) e exportação/instalação via SAF
 
 ## Recursos
-- **Catálogo (19 apps) com Filtros Editáveis:** filtros por dropdown (`status:installed`, `status:updates`, `cat:*` ou termo livre), busca flutuante e detalhes com hash SHA-256 do APK instalado.
-- **Instalador interno:** download direto das Releases do GitHub com barra de progresso, verificação SHA-256 e `FileProvider`.
-- **Manutenção de APKs:** backup individual ou em lote (sem root), restauração rápida, instalação de `.apk` local via SAF e limpeza de cache.
+- **Catálogo (20 apps) e Filtros Editáveis:** lista simplificada sem categorias legadas, filtros por dropdown (`status:installed`, `status:not_installed`, `status:updates` ou ids dos apps), busca flutuante e detalhes com hash SHA-256 do APK instalado.
+- **Instalador interno:** consulta até 300 Releases do GitHub, reconhece versões de hotfix (`v0.1.1.A`..`Z`, depois `A1`, `A2`, ...), baixa com barra de progresso, verifica SHA-256 e instala via `FileProvider`.
+- **Checagem diária e Manutenção:** verificação em segundo plano via `JobScheduler`, limpeza automática ou manual de APKs baixados, backup individual ou em lote (sem root), retenção de backups e restauração rápida via SAF.
 
 ## Referência Ideal e Comparativo
 - **Referência:** Obtainium + F-Droid + Neo Backup
-- **Já atendido:** verificador de updates via GitHub Releases, instalador de APK com SHA-256 e catálogo local de backups de APK.
-- **Próximos marcos ideais:** notificações de atualização em segundo plano, instalação de split-APKs (`APKS`/`XAPK`), backups agendados automaticamente e suporte a feeds de repositórios customizados.
+- **Já atendido:** catálogo de 20 apps sem categorias, até 300 Releases GitHub, suporte a hotfixes `A1`/`A2`, checagem diária `JobScheduler`, instalador SHA-256, limpeza automática de APKs e retenção de backups.
+- **Próximos marcos ideais:** instalação de split-APKs (`APKS`/`XAPK`), backups agendados automaticamente e suporte a feeds de repositórios customizados.
 
 ## Testes e build
 

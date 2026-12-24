@@ -1,6 +1,6 @@
 <div align="center">
   <h1>Krillion Emulator Lab</h1>
-  <p><strong>Educational Android emulator test bench for running and inspecting all 19 Krillion apps on your PC.</strong></p>
+  <p><strong>Educational Android emulator test bench for running and inspecting all 20 Krillion apps on your PC.</strong></p>
   <p><a href="README.md">Versão em Português (Brasil)</a></p>
 </div>
 
@@ -28,7 +28,7 @@ Double-click [`open-gui.bat`](open-gui.bat) or run:
 pwsh -STA -ExecutionPolicy Bypass -File .\tools\krillion-emulator\krillion-emu-gui.ps1
 ```
 
-The WPF desktop window includes emulator controls (Start, Cold Boot, Stop, Dark/Light Theme, Screenshot, Audio Audit), a vertical list of all 19 apps with APK status, an **AVD Configuration** tab (RAM, VM Heap, CPU cores, GPU mode, keyboard, Fast Boot, audio output), and a live log console.
+The WPF desktop window includes emulator controls (Start, Cold Boot, Stop, Dark/Light Theme, Screenshot, Audio Audit), a vertical list of all 20 apps with APK status, an **AVD Configuration** tab (RAM, VM Heap, CPU cores, GPU mode, keyboard, Fast Boot, audio output), and a live log console.
 
 ### Option 2: Interactive Menu (terminal)
 Double-click [`start-emulator.bat`](start-emulator.bat) or run:
@@ -46,7 +46,7 @@ Double-click [`start-emulator.bat`](start-emulator.bat) or run:
 # 2. Boot the emulator
 .\tools\krillion-emulator\krillion-emu.ps1 -Action start
 
-# 3. Install all 19 APKs (or a single app such as -App music)
+# 3. Install all 20 APKs (or a single app such as -App music)
 .\tools\krillion-emulator\krillion-emu.ps1 -Action install -App all
 
 # 4. Launch an app and save a screenshot

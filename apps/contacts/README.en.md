@@ -10,6 +10,8 @@ Offline contacts manager with favorites, editable groups, duplicate merge, and v
 
 </div>
 
+> **Merged module (starting in `v0.1.1`):** contacts features were integrated directly into **[Krillion Phone](../phone/README.en.md)**. This module remains in the repository for historical reference only.
+
 - **Package:** `com.krillion.contacts`
 - **Version:** `0.1.0`
 - **Permissions:** Optional `READ_CONTACTS` on demand only when importing system contacts

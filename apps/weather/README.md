@@ -6,24 +6,25 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Previsão do tempo FOSS via Open-Meteo sem chave de API, rastreamento ou permissão de localização.
+Previsão do tempo FOSS via Open-Meteo (com fallback MET Norway), banner animado de camarão no mar por clima, lua detalhada e mapa de risco climático da cidade.
 
 </div>
 
 - **Pacote:** `com.krillion.weather`
-- **Versão:** `0.1.0`
-- **Permissões:** `INTERNET` (usada apenas sob demanda para consultas Open-Meteo)
+- **Versão:** `0.1.1.Z`
+- **Permissões:** `INTERNET` (usada apenas sob demanda para consultas meteorológicas)
 - **Backup / Exportação:** Backup JSON via SAF e compartilhamento de resumo em Markdown para **Notes**
 
 ## Recursos
-- **Previsão Modular:** blocos reordenáveis e ativáveis para gráfico de 24h em `Canvas`, previsão de 7 dias, Qualidade do Ar (IQA/PM/Pólen), Índice UV e efemérides solares (hora dourada/azul), vento e pressão, ponto de orvalho e fase lunar calculada offline.
-- **Locais e Filtros Editáveis:** busca de cidades Open-Meteo, inserção manual por coordenadas, tags por local e dropdown editável de filtros (`tag:fav`, `rain:true`, `uv:>6`, `aqi:>80`).
-- **Unidades Flexíveis:** alternância rápida entre `°C/°F`, `km/h/mph/m/s` e `hPa/inHg` com cache local para leitura sem rede.
+- **Banner do Camarão no Mar:** ilustração animada que reage ao clima real (sol na boia com óculos escuros, chuva em tempestade e mar agitado, noite dormindo no fundo do mar com bolhas, nublado/neblina e neve).
+- **Ícones Limpos e Lua Detalhada:** animações climáticas organizadas sem sobreposição (`AnimatedWeatherIcon`) e painel lunar rico em detalhes (`DetailedMoonCanvas`: estrelas, crateras, mares lunares, terminator real e próximas luas cheia/nova).
+- **Mapa de Risco e Layout Modular:** aba dedicada com mapa da cidade selecionada e áreas de risco/afetadas conforme dados governamentais, além da aba de layout reorganizada em linhas claras e alinhadas.
+- **Dados Completos e Widget:** Open-Meteo com fallback MET Norway, alertas severos locais, widget nativo, gráfico 24h, previsão 7 dias, IQA, pólen, UV/efemérides e unidades flexíveis (`°C/°F`, `km/h/mph/m/s`, `hPa/inHg`).
 
 ## Referência Ideal e Comparativo
 - **Referência:** Breezy Weather
-- **Já atendido:** API FOSS Open-Meteo sem chave, blocos modulares reordenáveis, qualidade do ar, pólen, UV/efemérides solares, fase lunar offline e locais/tags editáveis.
-- **Próximos marcos ideais:** mapa radar interativo de chuva/vento, notificações de alertas meteorológicos severos, fallback entre provedores (MET Norway/NWS) e widgets na tela inicial.
+- **Já atendido:** banner animado do camarão no mar, ícones sem sobreposição, painel lunar detalhado, mapa de risco climático da cidade, Open-Meteo + MET Norway, alertas severos, widget, IQA, pólen e UV/efemérides.
+- **Próximos marcos ideais:** radar animado global de precipitação e vento em tempo real.
 
 ## Testes e build
 

@@ -6,24 +6,25 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Discador offline com busca T9, suporte a Dual SIM, discagem rápida (`1-9`) e bloqueador de chamadas por curinga/regex.
+Discador offline silencioso com busca T9, Dual SIM, aba **Contatos** integrada (fusão do Krillion Contacts) e bloqueador inteligente com sugestões de spam.
 
 </div>
 
 - **Pacote:** `com.krillion.phone`
-- **Versão:** `0.1.0`
-- **Permissões:** `CALL_PHONE`, `READ_CALL_LOG`, `READ_CONTACTS`, `READ_PHONE_STATE` opcionais sob demanda (zero acesso à rede)
-- **Backup / Exportação:** Backup JSON de regras de bloqueio e discagem rápida via SAF
+- **Versão:** `0.1.1.T`
+- **Permissões:** `CALL_PHONE`, `READ_CALL_LOG`, `READ_CONTACTS`, `WRITE_CONTACTS` e `READ_PHONE_STATE` (zero acesso à rede)
+- **Backup / Exportação:** Backup JSON de regras de bloqueio/discagem rápida via SAF e notas de contato sincronizadas na pasta `contacts` do **Krillion Notes**
 
 ## Recursos
-- **Teclado T9 e Dual SIM:** filtragem instantânea de contatos por dígitos T9 ou número, tons DTMF, seletor de chip e discagem rápida ao manter pressionado (`1-9`).
-- **Histórico com Filtros Editáveis:** dropdown de filtros (`perdidas`, `recebidas`, `efetuadas`, `bloqueadas`, `dur_min:>5`) ou criação de regras customizadas.
-- **Bloqueador de Chamadas:** bloqueio local de desconhecidos e regras Exatas, Curinga (`+27*`) ou Regex com testador de números em tempo real.
+- **Contatos Integrados (estilo Samsung Phone):** substitui a antiga aba de discagem rápida por uma lista completa de contatos com fixados no topo, filtros, botão **`+`** abrindo tela nativa `AddContactScreen`, múltiplos telefones e **notas por contato sincronizadas com o Notes**.
+- **Teclado T9 Silencioso e Dual SIM:** filtragem instantânea por dígitos T9 ou número, respeito ao modo silencioso do celular (sem som ao digitar no mudo) e seleção de chip Dual SIM.
+- **Bloqueador Redesenhado e Sugestões de Spam:** visual organizado com regras Exatas, Curinga (`+27*`) ou Regex, detecção automática dos números mais recusados e **botão abrindo tela dedicada de sugestões de bloqueio**.
+- **Histórico com Filtros Editáveis:** dropdown de filtros (`perdidas`, `recebidas`, `efetuadas`, `bloqueadas`, `dur_min:>5`), grade editável e opção de definir como app padrão nas Configurações.
 
 ## Referência Ideal e Comparativo
-- **Referência:** Fossify Phone + Yet Another Call Blocker
-- **Já atendido:** discador T9 offline, seleção de Dual SIM, discagem rápida, filtros editáveis de histórico e bloqueio de chamadas por regex.
-- **Próximos marcos ideais:** interface de chamada própria via `InCallService`, gravação local (onde o SO permitir), importação offline de base comunitária de spam e suporte a contas VoIP/SIP.
+- **Referência:** Fossify Phone + Samsung Phone + Yet Another Call Blocker
+- **Já atendido:** discador T9 silencioso, Dual SIM, aba Contatos integrada (fixados, `+` nativo, notas no Notes), bloqueador redesenhado com detecção/tela de sugestões de spam, filtros editáveis e regex.
+- **Próximos marcos ideais:** interface de chamada própria via `InCallService`, gravação local (onde o SO permitir) e suporte a VoIP/SIP.
 
 ## Testes e build
 

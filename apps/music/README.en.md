@@ -6,26 +6,25 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Local audio player with a **Hi-Res Float32** engine, **USB DAC Bit-Perfect (Android 14+)** passthrough, compact 10-band parametric DSP, ReplayGain, multiple queues, A-B repeat, and synced `.lrc` lyrics.
+Local music player with **Hi-Res Float32** engine, **USB DAC Bit-Perfect (Android 14+)**, animated ocean-wave shrimp spectrogram, swipeable LRCLIB lyrics, and sectioned DSP.
 
 </div>
 
 - **Package:** `com.krillion.music`
-- **Version:** `0.1.0`
-- **Permissions:** `READ_MEDIA_AUDIO` (optional with direct SAF open) and `INTERNET` (used only on explicit user tap for LRCLIB lyrics and MusicBrainz / Cover Art Archive metadata; zero telemetry)
-- **Backup / Export:** JSON backup for queues, playback positions, lyrics, and DSP settings via SAF
+- **Version:** `0.1.1.C`
+- **Permissions:** `READ_MEDIA_AUDIO`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS`, and `INTERNET` (on demand only for LRCLIB lyrics and MusicBrainz / Cover Art Archive tags/covers; zero telemetry)
+- **Backup / Export:** JSON backup of playback positions, lyrics, and DSP settings via SAF
 
 ## Features
-- **Hi-Res Float32 & Bit-Perfect Engine:** `MediaExtractor` + `MediaCodec` + `AudioTrack` pipeline in native-rate `PCM_FLOAT`, raw `MIXER_BEHAVIOR_BIT_PERFECT` passthrough on Android 14+ USB DACs, and seamless `MediaPlayer` fallback when changing speed (`0.75x` to `2.0x`).
-- **Compact Audiophile DSP & AutoEQ:** biquad parametric EQ (`31 Hz` to `16 kHz`) in a slider-free **2x5 numeric stepper grid** (`KrillionValueStepper`), with **Peaking / Low-Shelf / High-Shelf**, **AutoEQ (`.txt`)** import, **Harman** preset, dropdown preset picker, pre-amp (`-12` to `+12 dB`), **ReplayGain** (Vorbis and ID3v2 `TXXX`), crossfeed, L/R balance, and soft-knee anti-clipping limiter.
-- **Gapless & Background Playback:** seamless `AudioTrack` reuse across matching formats, `ForegroundService`, `MediaSession` (lock screen and Bluetooth/AVRCP), `AudioFocus`, noisy disconnect pause, **Shuffle**, **Repeat (Off/All/One)**, and **Play Next**.
-- **Merged Library, Playlists & Tagging:** single-row toolbar combining browse mode (`Tracks`/`Albums`/`Artists`/`Folders`/`Playlists`) and editable dropdown filters, floating search FAB, cached cover art, dedicated **Tags** tab with **Auto-Tag (MusicBrainz + Cover Art Archive)** and **diff confirmation before replacing metadata**, `.m3u8`, and local **Spotify CSV** matching.
-- **Lyrics `.lrc`, Dropdowns & A-B Loop:** local or opt-in **LRCLIB** synced lyrics (free, no API key), tap-to-seek, speed and sleep timer dropdowns, and A-B loop.
+- **Audiophile Defaults (Hi-Res Float32 / FLAC):** clean FLAC and Hi-Res playback enabled with best-quality defaults, `PCM_FLOAT` pipeline, USB DAC bit-perfect (API 34+), UAC/DSD/DoP (NDK), gapless, `MediaSession`, and **true shuffle**.
+- **Minimal Player, Lyrics & Spectrogram:** centered high-res artwork on pure black with rounded-square play/pause controls, **blue ocean-wave spectrogram with swimming shrimp**, **Spotify-style swipe-on-cover lyrics** (auto-fetched via LRCLIB), and full-width rows for **A-B Loop** (above speed), speed, and custom sleep timer.
+- **Direct Library & Full Search:** previous/next controls step straight through the library (Queue tab removed), search matches songs, artists, and albums, and edge-to-edge album art displays artist above album with format, size, quality, and duration.
+- **Sectioned DSP & Auto-Tag Preview:** Equalizers on top (10-band + AutoEQ), dedicated **universal/track/album ReplayGain** row (legacy bass boost removed), side-by-side preamp/balance, and Tags tab with **before/after preview** including artwork comparison.
 
 ## Ideal Benchmark & Roadmap
 - **Benchmark:** Neutron / USB Audio Player PRO + Poweramp + MusicBrainz Picard
-- **Already matched:** Hi-Res Float32 pipeline, USB DAC bit-perfect passthrough (Android 14+), gapless playback, background `MediaSession` service, compact 10-band numeric parametric EQ, AutoEQ `.txt` import, Harman preset, ReplayGain, crossfeed, balance, soft-knee limiter, `.m3u8` + Spotify CSV local matcher, synced `.lrc` (LRCLIB opt-in), and dedicated Tags tab (MusicBrainz/CAA opt-in with diff confirmation).
-- **Next ideal milestones:** direct USB Audio Class (UAC) driver for Android < 14 and DSD/DoP support, in-place file tag writing (FLAC/MP3/Opus), smart dynamic playlists, waveform seekbar, and Subsonic/Navidrome LAN streaming.
+- **Already matched:** clean Hi-Res Float32/FLAC defaults, USB DAC bit-perfect, UAC/DSD/DoP (NDK), shrimp spectrogram, swipeable LRCLIB lyrics, Auto-Tag before/after preview, sectioned DSP with full ReplayGain, true shuffle, and unified search.
+- **Next ideal milestones:** APE/WavPack/TTA decoding (FFmpeg) and universal in-place tag writing.
 
 ## Build & Test
 

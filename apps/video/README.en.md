@@ -6,24 +6,25 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Offline video player with mpv/Next Player style gestures, `.srt`/`.vtt`/`.ass` subtitles, subtitle delay sync, and A-B repeat.
+Offline video player powered by **Media3 ExoPlayer** with Picture-in-Picture, expanded A-B loop, and a built-in KineMaster-style **Video Editor**.
 
 </div>
 
 - **Package:** `com.krillion.video`
-- **Version:** `0.1.0`
-- **Permissions:** `READ_MEDIA_VIDEO` (optional with direct SAF open; no network access)
-- **Backup / Export:** Resume positions, favorites, and local preferences in JSON
+- **Version:** `0.1.1.G`
+- **Permissions:** `READ_MEDIA_VIDEO` (optional with SAF picker; zero network)
+- **Backup / Export:** Resume positions, favorites, and local preferences in JSON; edited videos exported via Media3 Transformer
 
 ## Features
-- **Library & Editable Filters:** local folder listing, editable dropdown filters (`res:>=1080`, `dur_min:<2`, `dur_min:>15`, `state:in_progress`, `tag:fav`), and floating search FAB.
-- **Gesture Player:** vertical drag left for brightness, right for volume, horizontal for seek, and double tap (`-10s` / `+10s`), plus touch lock and aspect ratio controls without horizontal scrolling.
-- **Subtitles & Fine Controls:** `.srt`, `.vtt`, and `.ass`/`.ssa` loading via SAF, millisecond delay sync, font scaling, playback speed (`0.5x` to `2.0x`), and A-B loop.
+- **Media3 ExoPlayer & PiP:** stable playback engine, Picture-in-Picture (PiP), variable speed, and decluttered controls (**volume/brightness swipe gestures removed**, along with redundant view/subtitle player buttons).
+- **Expanded Horizontal A-B Loop:** larger, detailed horizontal control for precise segment looping.
+- **KineMaster-Style Video Editor:** clip splitting, **drag-and-drop and quick clip reordering**, adjustments, and local export via Media3 Transformer.
+- **Music-Aligned Library:** shares the updated card layout from Krillion Music, with customizable grid, editable filters, and floating search FAB.
 
 ## Ideal Benchmark & Roadmap
-- **Benchmark:** mpv-android + VLC + Nova Video Player
-- **Already matched:** mpv-style brightness/volume/seek gestures, `.srt`/`.vtt`/`.ass` subtitles with delay and scale controls, playback speed, A-B loop, aspect modes, touch lock, and editable filters.
-- **Next ideal milestones:** FFmpeg/libmpv native backend for MKV/HEVC/AV1/EAC3/DTS software+hardware decoding, Picture-in-Picture (PiP), multi-audio/embedded subtitle track switching, and SMB/LAN streaming.
+- **Benchmark:** mpv-android + VLC + KineMaster
+- **Already matched:** stable Media3 ExoPlayer engine, updated library cards, PiP, expanded horizontal A-B loop, and Video Editor with split, drag-and-drop reorder, and export.
+- **Next ideal milestones:** libmpv/FFmpeg backend for legacy codecs (DTS/AV1), embedded multi-track switching, and SMB/LAN streaming.
 
 ## Build & Test
 

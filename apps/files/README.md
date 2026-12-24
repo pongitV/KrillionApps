@@ -6,25 +6,25 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Explorador de arquivos local, via SAF e transferência na rede local (LocalSend v2) com criptografia, renomeação em lote e análise de duplicados.
+Explorador de arquivos que abre direto na raiz do armazenamento, com seletor nativo para mídia, LocalSend v2 (LAN + HTTP/QR), criptografia `.kenc` e ferramentas em lote.
 
 </div>
 
 - **Pacote:** `com.krillion.files`
-- **Versão:** `0.1.0`
-- **Permissões:** `INTERNET`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` usados sob demanda apenas na aba de envio na rede local (LAN); acesso ao armazenamento via SAF
+- **Versão:** `0.1.1.V`
+- **Permissões:** `INTERNET`, `ACCESS_WIFI_STATE` e `CHANGE_WIFI_MULTICAST_STATE` usados sob demanda apenas na aba de envio na rede local (LAN); acesso ao armazenamento via SAF e `FileProvider`
 - **Backup / Exportação:** Envio seguro por `FileProvider`, LocalSend LAN + compartilhamento web por navegador/QR e pacotes `.zip`
 
 ## Recursos
-- **Exploração e Filtros Editáveis:** pastas locais e diretórios SAF vinculados com filtros em dropdown (criar, editar, reordenar e apagar), busca por FAB flutuante, favoritos e ordenação.
-- **LocalSend v2 e Rede Local:** descoberta multicast na LAN, recebimento/envio compatível com LocalSend v2, servidor HTTP para navegador e código QR de acesso rápido.
-- **Ferramentas em Lote e Criptografia:** renomeação em lote com expressões regulares (regex) e pré-visualização, além de cifragem/decifragem local AES-256-GCM (`.kenc`).
-- **Armazenamento e Duplicados:** gráfico de uso das pastas locais, detector de arquivos duplicados por hash SHA-256 e inspetor/extrator `.zip` com proteção Zip-Slip.
+- **Navegação Direta na Raiz:** abre diretamente na pasta raiz do armazenamento do celular (sem ícone redundante de criar pasta no topo), com filtros em dropdown, grade editável, favoritos e busca por FAB flutuante.
+- **Abertura Nativa de Imagens e Vídeos:** usa `FileProvider` com `Intent.createChooser` e `clipData` para oferecer o seletor de galeria/player ao tocar em fotos ou vídeos.
+- **LocalSend v2 e Rede Local:** descoberta multicast na LAN, recebimento/envio compatível com LocalSend v2, servidor HTTP para navegador e código QR.
+- **Ferramentas Avançadas:** treemap de espaço, visualizador Texto/Hex, renomeação em lote por regex, cifragem/decifragem AES-256-GCM (`.kenc`), detector de duplicados SHA-256 e inspetor/extrator `.zip` com proteção Zip-Slip.
 
 ## Referência Ideal e Comparativo
 - **Referência:** MiXplorer + Material Files + LocalSend
-- **Já atendido:** explorador local e SAF, descoberta/envio LocalSend v2 na LAN com servidor HTTP/QR, criptografia AES-256-GCM (`.kenc`), renomeação em lote por regex, detector SHA-256 de duplicados, inspetor/extrator `.zip` e filtros editáveis.
-- **Próximos marcos ideais:** montagens de rede SMB/SFTP/FTP/WebDAV, suporte a arquivos `7z`/`tar`/`rar`, navegador root do sistema e visualizador integrado de código/hex com treemap de disco.
+- **Já atendido:** abertura na raiz do armazenamento, chooser nativo para fotos/vídeos (`FileProvider`), LocalSend v2 LAN + HTTP/QR, treemap visual, viewer Texto/Hex, `.kenc`, regex em lote, SHA-256 e `.zip`.
+- **Próximos marcos ideais:** montagens de rede SMB/SFTP/FTP/WebDAV, suporte a arquivos `7z`/`tar`/`rar` e navegador root do sistema.
 
 ## Testes e build
 

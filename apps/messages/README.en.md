@@ -6,25 +6,25 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Private offline SMS manager with automatic OTP extraction, regex spam rules, and quick-reply templates.
+Private offline SMS manager with bottom tabs, full-screen thread and compose views with contacts picker, OTP extractor, and regex anti-spam.
 
 </div>
 
 - **Package:** `com.krillion.messages`
-- **Version:** `0.1.0`
-- **Permissions:** Optional `READ_SMS` on demand (no network access)
-- **Backup / Export:** Rules and templates in JSON via SAF and plain-text thread sharing to **Notes**
+- **Version:** `0.1.1.O`
+- **Permissions:** `READ_SMS`, `SEND_SMS`, `RECEIVE_SMS`, and `READ_CONTACTS` (zero network access)
+- **Backup / Export:** Rules and templates in JSON via SAF and conversation sharing to **Notes**
 
 ## Features
-- **Automatic OTP Extractor (EN / PT-BR):** detects 4 to 8 digit 2FA codes and displays a one-tap copy button on the thread card.
-- **Offline Anti-Spam:** keyword or regular expression (regex) blocking with a real-time rule tester.
-- **Editable Dropdown Filters:** create, rename, edit rules (`state:unread`, `otp:true`, `tag:pinned`, `has_link:true`, `state:spam`, `state:archived`, or keywords), reorder, and remove filters with floating search FAB.
-- **Local Scheduling & Templates:** scheduled SMS reminders, custom quick replies, and pinned/archived conversations.
+- **Bottom Tabs & Full-Screen Views:** bottom `NavigationBar` navigation; tapping a thread or composing opens a dedicated full-screen view with contacts picker instead of popups.
+- **Highlighted OTPs & Cleanup:** automatic 2FA code extractor (EN / PT-BR) with quick copy button, **theme-colored border** around OTP messages, and 1-tap cleanup of OTPs older than 24h.
+- **Quick Replies & Thread Controls:** quick replies collected under a single menu button, delete icon with confirmation next to pin, archive/pin controls, and customizable grid.
+- **Anti-Spam & Scheduling:** keyword/regex spam rules with live tester and local scheduled send reminders.
 
 ## Ideal Benchmark & Roadmap
 - **Benchmark:** QUIK (QKSMS) + Fossify Messages
-- **Already matched:** offline SMS inbox, automatic OTP code extractor, regex anti-spam rules, scheduled messages, quick templates, pin/archive, and editable filters.
-- **Next ideal milestones:** full MMS media attachments and group messaging, default SMS handler write/delete support, encrypted SMS/RCS bridge, and automatic cleanup of old OTPs after 24h.
+- **Already matched:** bottom tabs, full-screen thread/compose with contacts, quick-replies menu, theme-bordered OTPs with > 24h cleanup, regex anti-spam, delete confirmation, and scheduling.
+- **Next ideal milestones:** full MMS/group messaging support, complete default SMS handler role, and encrypted messaging bridge.
 
 ## Build & Test
 

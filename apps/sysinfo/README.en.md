@@ -6,26 +6,25 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Offline inspector for OS, battery health, GPU, cameras, codecs, memory, and live sensors.
+Offline system inspector with **continuous real-time sampling**, animated sparklines, battery health, CPU/GPU, Wi-Fi Analyzer, benchmark, and live sensors.
 
 </div>
 
 - **Package:** `com.krillion.sysinfo`
-- **Version:** `0.1.0`
+- **Version:** `0.1.1`
 - **Permissions:** No network or sensitive permissions
-- **Backup / Export:** Full technical report in Markdown (`.md`) via SAF or sharing
+- **Backup / Export:** Full technical report in Markdown (`.md`) via SAF or share
 
 ## Features
-- **Summary, Local Network & Charts:** device, SoC, ABI, Build ID, bootloader, baseband, WebView, deep sleep, encryption, SELinux, ADB/root, RAM/swap/heap, partitions, local interfaces, and live sparkline charts.
-- **Battery:** reported health and estimated capacity (%), thermal sparkline history, charge cycles, nominal/full/remaining mAh, current, wattage (W), temperature, voltage, and kernel thermal zones.
-- **Hardware & Display Diagnostics:** per-core CPU frequencies, clock sparkline, GPU (OpenGL ES/Vulkan), cameras, HW/SW codecs, and full-screen pixel/color/multi-touch test.
-- **Sensors & Editable Filters:** dropdown custom filters (`Motion`, `Wake-up`, `vendor:`, or keywords), floating search FAB, and live hardware readings.
-- **Interoperability:** exports or shares the full diagnostic report in Markdown directly to **Notes**.
+- **Continuous Real-Time Sampling:** while the app is open, live metrics and **animated sparklines** update automatically (even for small fluctuations) without manual refreshes.
+- **Summary, Local Network & Benchmark:** device, SoC, ABI, Build ID, bootloader, baseband, WebView, deep sleep, encryption, SELinux, ADB/root, RAM/swap/heap, partitions, Wi-Fi analyzer, and local CPU/I/O benchmark.
+- **Battery & Thermals:** reported health and estimated capacity (%), live thermal sparkline, charge cycles, mAh, current, wattage (W), voltage, and kernel thermal zones.
+- **Hardware, Display & Sensors:** per-core CPU, GPU (OpenGL ES/Vulkan), cameras, HW/SW codecs, display/multi-touch test, customizable grid, editable dropdown filters, and Markdown share to **Notes**.
 
 ## Ideal Benchmark & Roadmap
 - **Benchmark:** DevCheck + AIDA64 + Castro
-- **Already matched:** OS/security/SELinux, battery health/cycles, CPU/GPU/ABI, display/HDR, cameras, media codecs, live sensor charts with editable filters, and Markdown export.
-- **Next ideal milestones:** real-time CPU/GPU frequency and thermal overlay, storage/RAM benchmark, Wi-Fi/cellular signal analyzer, and wakelock/battery drain monitor.
+- **Already matched:** continuous live sampling with animated sparklines, OS/SELinux, battery health/cycles, CPU/GPU, Wi-Fi Analyzer, CPU/I/O benchmark, display/multi-touch, live sensors, and Markdown export.
+- **Next ideal milestones:** floating thermal/CPU/GPU clock overlay, cellular analyzer, and wakelock monitor.
 
 ## Build & Test
 

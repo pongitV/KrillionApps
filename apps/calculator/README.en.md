@@ -6,26 +6,26 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Offline scientific calculator, interactive function plotter, and symbolic/numeric solver.
+Offline scientific calculator, function plotter, matrix engine, and symbolic/numeric solver.
 
 </div>
 
 - **Package:** `com.krillion.calculator`
-- **Version:** `0.1.0`
+- **Version:** `0.1.1`
 - **Permissions:** None
-- **Backup / Export:** Local history in DataStore and expression sharing (`ACTION_SEND`)
+- **Backup / Export:** Local history and persisted preferences in DataStore, plus sharing via `ACTION_SEND`
 
 ## Features
-- **Calculations:** real-time preview, scientific dropdown bar, and locally persisted history.
-- **Graphing:** interactive `Canvas` plotting with zoom, pan, and `(x, y)` inspection.
+- **Calculations:** real-time preview, scientific dropdown bar, persisted preferences, and local history.
+- **Graphing & Matrices:** interactive `Canvas` plots with zoom, pan, and `(x, y)` inspection, plus `2x2` and `3x3` matrix operations.
 - **Solver:** symbolic derivatives, definite/indefinite integrals, ODE (RK4), Taylor series, summations, roots, and limits.
-- **Dropdown Tools:** unit converter (length, mass, temperature, data, energy, and pressure), Programmer mode (HEX/DEC/OCT/BIN + bitwise), date/duration math, and custom formulas with editable filters.
-- **Interoperability:** shares expressions and results directly to **Notes**.
+- **Dropdown Tools:** unit converter (length, mass, temperature, data, energy, and pressure), Programmer mode (HEX/DEC/OCT/BIN + bitwise), date/duration math, and custom formulas with editable filters and customizable grid.
+- **Interoperability:** shares expressions and results straight to **Notes**.
 
 ## Ideal Benchmark & Roadmap
 - **Benchmark:** GeoGebra + WolframAlpha (offline) + NumWorks
-- **Already matched:** scientific parser, interactive `Canvas` graphing, symbolic derivative/integral/ODE/Taylor solver, unit converter, programmer base/bitwise, date math, and custom formulas.
-- **Next ideal milestones:** matrix/linear algebra engine, 2D/3D implicit and polar plots, LaTeX expression rendering, and financial/statistics modes.
+- **Already matched:** scientific parser, interactive `Canvas` graphs, `2x2`/`3x3` matrices, symbolic solver (derivative/integral/ODE/Taylor), unit converter, programmer mode, dates, and custom formulas.
+- **Next ideal milestones:** polar/implicit 2D/3D plots, LaTeX expression rendering, and finance/statistics modes.
 
 ## Build & Test
 

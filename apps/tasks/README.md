@@ -6,26 +6,25 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Gerenciador de tarefas e subtarefas offline com recorrência, listas, dropdowns compactos e widget na tela inicial.
+Gerenciador de tarefas e subtarefas offline com **cores semânticas por prioridade**, Matriz de Eisenhower, datas naturais, Pomodoro, recorrência e widget nativo.
 
 </div>
 
 - **Pacote:** `com.krillion.tasks`
-- **Versão:** `0.1.0`
+- **Versão:** `0.1.1.A3`
 - **Permissões:** Nenhuma
 - **Backup / Exportação:** Backup JSON via SAF e exportação Markdown
 
 ## Recursos
-- **Filtros Editáveis e Editor em Dropdown:** listas personalizadas, prioridades (Baixa a Urgente), vencimento com DatePicker, recorrência e lista selecionados via dropdown compacto, subtarefas e filtros editáveis.
-- **Matriz de Eisenhower e Pomodoro:** grade 2x2 de prioridades (Urgente/Importante) e modo foco Pomodoro integrado com minutos focados salvos por tarefa.
-- **Recorrência:** repetição Diária, Semanal, Mensal ou intervalo customizado em dias com criação automática da próxima tarefa ao concluir.
-- **Widget nativo (`TasksWidgetProvider`):** exibe as próximas tarefas pendentes direto na tela inicial.
-- **Interoperabilidade:** aceita listas via `ACTION_SEND` e exporta tarefas em Markdown para o **Notes**.
+- **Cores por Prioridade:** destaque semântico consistente (`Urgente` vermelho, `Alta` laranja, `Média` âmbar, `Baixa` verde) aplicado em Lista, Grade e Matriz de Eisenhower (quadro Kanban removido).
+- **Subtarefas, NLP de Datas e Recorrência:** criação rápida com datas em linguagem natural, DatePicker, listas customizadas, repetição Diária/Semanal/Mensal/intervalo customizado e filtros editáveis em dropdown.
+- **Matriz de Eisenhower e Pomodoro:** grade 2x2 de prioridades (Urgente/Importante) e modo foco Pomodoro integrado com estatísticas salvas por tarefa.
+- **Widget Nativo e Interoperabilidade:** `TasksWidgetProvider` exibindo próximas tarefas na tela inicial, aceita listas via `ACTION_SEND` e exporta em Markdown para o **Notes**.
 
 ## Referência Ideal e Comparativo
 - **Referência:** Tasks.org + Todoist + TickTick
-- **Já atendido:** subtarefas, listas customizadas, matriz de Eisenhower, prioridades, recorrência (incluindo dias customizados), modo foco, filtros editáveis em dropdown e widget nativo.
-- **Próximos marcos ideais:** sincronização CalDAV/Taskwarrior, visão em quadro Kanban, interpretação de datas em linguagem natural e lembretes persistentes com estatísticas Pomodoro.
+- **Já atendido:** cores semânticas por prioridade (Lista/Grade/Eisenhower), subtarefas, NLP de datas, Pomodoro com estatísticas, recorrência, filtros editáveis, grade customizável e widget nativo.
+- **Próximos marcos ideais:** sincronização CalDAV/Taskwarrior e lembretes persistentes avançados.
 
 ## Testes e build
 

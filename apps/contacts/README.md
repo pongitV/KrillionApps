@@ -10,6 +10,8 @@ Agenda telefônica offline com favoritos, grupos, mesclagem de duplicados e impo
 
 </div>
 
+> **Módulo fundido (a partir da `v0.1.1`):** os recursos de contatos foram integrados diretamente ao **[Krillion Phone](../phone/README.md)**. Este módulo permanece no repositório apenas como referência histórica.
+
 - **Pacote:** `com.krillion.contacts`
 - **Versão:** `0.1.0`
 - **Permissões:** Opcional `READ_CONTACTS` sob demanda apenas ao importar contatos do sistema

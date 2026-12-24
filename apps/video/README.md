@@ -6,24 +6,25 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Reprodutor de vídeo offline com gestos estilo mpv/Next Player, suporte a legendas `.srt`/`.vtt`/`.ass`, atraso de legenda e repetição A-B.
+Reprodutor de vídeo offline com motor **Media3 ExoPlayer**, Picture-in-Picture, loop A-B detalhado e **Editor de Vídeo** estilo KineMaster integrado.
 
 </div>
 
 - **Pacote:** `com.krillion.video`
-- **Versão:** `0.1.0`
+- **Versão:** `0.1.1.G`
 - **Permissões:** `READ_MEDIA_VIDEO` (opcional com abertura via SAF; zero rede)
-- **Backup / Exportação:** Posições de retomada, favoritos e preferências locais em JSON
+- **Backup / Exportação:** Posições de retomada, favoritos e preferências locais em JSON; vídeos editados exportados via Media3 Transformer
 
 ## Recursos
-- **Biblioteca e Filtros Editáveis:** listagem local por pastas, dropdown de filtros editáveis (`res:>=1080`, `dur_min:<2`, `dur_min:>15`, `state:in_progress`, `tag:fav`) e busca por FAB flutuante.
-- **Player com Gestos:** arrasto vertical na esquerda para brilho, direita para volume, horizontal para avanço/recuo e toque duplo (`-10s` / `+10s`), além de bloqueio de tela e proporções de vídeo sem barras de rolagem horizontal.
-- **Legendas e Controle Fino:** carregamento de `.srt`, `.vtt` e `.ass`/`.ssa` via SAF, ajuste de atraso em milissegundos, escala da fonte, velocidade (`0.5x` a `2.0x`) e loop A-B.
+- **Motor Media3 ExoPlayer e PiP:** reprodução estável sem crashes, suporte a Picture-in-Picture (PiP), velocidade ajustável e controles limpos (**gestos de brilho/volume removidos**, assim como botões de ajuste visual e legenda sobrepostos).
+- **Loop A-B Horizontal Expandido:** marcação precisa e visual mais ampla para trechos repetidos.
+- **Editor de Vídeo Estilo KineMaster:** corte (split) de trechos, **arrastar e soltar / reordenação rápida de clipes**, ajustes e exportação local usando Media3 Transformer.
+- **Biblioteca Alinhada ao Music:** cards com o mesmo layout atualizado do Krillion Music, grade customizável, filtros editáveis e busca por FAB flutuante.
 
 ## Referência Ideal e Comparativo
-- **Referência:** mpv-android + VLC + Nova Video Player
-- **Já atendido:** gestos estilo mpv (brilho/volume/seek), legendas `.srt`/`.vtt`/`.ass` com ajuste de atraso e escala, velocidade de reprodução, loop A-B, modos de proporção, bloqueio de toque e filtros editáveis.
-- **Próximos marcos ideais:** backend nativo FFmpeg/libmpv para decodificação HW/SW de MKV/HEVC/AV1/EAC3/DTS, Picture-in-Picture (PiP), troca de múltiplas faixas de áudio/legendas embutidas e streaming SMB/LAN.
+- **Referência:** mpv-android + VLC + KineMaster
+- **Já atendido:** Media3 ExoPlayer estável, biblioteca atualizada, PiP, loop A-B horizontal expandido e Editor de Vídeo com corte, reordenação drag-and-drop e exportação.
+- **Próximos marcos ideais:** backend libmpv/FFmpeg para formatos legados (DTS/AV1), múltiplas faixas embutidas e streaming SMB/LAN.
 
 ## Testes e build
 

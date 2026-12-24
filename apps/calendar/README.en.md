@@ -6,25 +6,25 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Offline monthly, weekly, and upcoming agenda calendar with standard iCalendar (`.ics`) import/export.
+Monthly, weekly, 3-day grid, and agenda calendar with world holidays, optional Google Calendar reading, and `.ics` support.
 
 </div>
 
 - **Package:** `com.krillion.calendar`
-- **Version:** `0.1.0`
-- **Permissions:** None
+- **Version:** `0.1.1`
+- **Permissions:** Optional `READ_CALENDAR` on demand (reads Google Calendar / device events and birthdays)
 - **Backup / Export:** JSON backup and `.ics` (RFC 5545) files via SAF
 
 ## Features
-- **Month, Week & Agenda:** 42-cell monthly grid, dedicated weekly view with optional ISO week numbers, and agenda with day countdowns.
-- **Editable Categories, Dropdowns & Free Slots:** compact editor using dropdown selectors for recurrence, category, and reminder, plus automatic free-slot detection.
-- **Recurrence:** single, daily, weekly, monthly, and yearly events.
-- **Interoperability:** `.ics` import/export via SAF and Markdown sharing to **Notes** or **Tasks**.
+- **Month, Week, 3-Day & Agenda:** 42-cell month grid, ISO week view, 3-day timeline, and clean agenda countdown (free-slots indicator removed and empty-day label properly laid out).
+- **World Holidays:** built-in worldwide holidays defaulting to **Brazil** with optional state filtering.
+- **Google Calendar & Events:** optional read access for synced device events and birthdays, independent time zone per event, recurrence, and global search across occurrences.
+- **Interoperability:** `.ics` import/export via SAF and Markdown export to **Notes** or **Tasks**.
 
 ## Ideal Benchmark & Roadmap
 - **Benchmark:** Etar + Fossify Calendar + Proton Calendar
-- **Already matched:** month, ISO week, and agenda views, recurring events, custom categories, reminders, dropdown editors, and `.ics` (RFC 5545) import/export.
-- **Next ideal milestones:** week and 3-day timeline grid views, CalDAV/DAVx5 local account sync, timezone-aware events, and search across recurrence instances.
+- **Already matched:** world holidays (BR and states), Google Calendar events/birthdays read access, month/ISO week/3-day/agenda views, per-event time zones, global search, recurrence, and `.ics` (RFC 5545).
+- **Next ideal milestones:** two-way CalDAV/DAVx5 sync and direct editing of external calendars.
 
 ## Build & Test
 

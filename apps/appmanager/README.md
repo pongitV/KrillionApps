@@ -6,24 +6,25 @@
 
 <p><strong>Português (Brasil)</strong> | <a href="README.en.md">English (US)</a></p>
 
-Inspetor profundo de pacotes, scanner offline de rastreadores e ferramenta de debloat estilo Canta para Android.
+Inspetor profundo de pacotes em tela cheia com aba AppOps, scanner offline de rastreadores e debloat Canta/UAD-NG do GitHub.
 
 </div>
 
 - **Pacote:** `com.krillion.appmanager`
-- **Versão:** `0.1.0`
-- **Permissões:** `QUERY_ALL_PACKAGES` (zero acesso à rede)
-- **Backup / Exportação:** Exportação de APK e scripts `.sh` via SAF, mais auditoria em Markdown para **Notes**
+- **Versão:** `0.1.1.Y`
+- **Permissões:** `QUERY_ALL_PACKAGES` e `INTERNET` (sob demanda para atualizar a lista Canta/UAD-NG do GitHub)
+- **Backup / Exportação:** Exportação de APK e auditoria em Markdown para **Notes**
 
 ## Recursos
-- **Inspetor Completo e Barra Unificada:** lista pacotes de usuário e sistema com **ícones reais em cache**, linha única de dropdown para ordenação (`Nome`, `Tamanho`, `Atualizado`, `Rastreadores`) e filtros editáveis (`type:user`, `debloat:recommended`, `trackers:true`, `size_mb:>50`), busca flutuante, selos `KrillionBadge`, permissões, componentes exportados e SHA-256.
-- **Debloat estilo Canta e Scanner de SDKs:** base offline de classificação segura (`Recomendado`, `Avançado`, `Avançado+`, `Crítico`) e detecção automática de assinaturas de telemetria/anúncios.
-- **Scripts ADB / Shizuku / Root:** dropdown de ação (`pm uninstall`, `cmd package install-existing`, `disable`, `enable`) em lote e execução direta via `su` quando disponível.
+- **Inspetor em Tela Cheia:** ao tocar em um app, abre detalhes completos com abas deslizáveis (`Overview` e permissões), componentes exportados, SHA-256 e controle de permissões estilo AppOps.
+- **Aba AppOps:** substitui a antiga aba de scripts, agrupando pacotes pela permissão completa para consultar e alternar quem usa cada permissão.
+- **Debloat Canta / UAD-NG:** sincroniza a lista categorizada do GitHub com **ícones reais dos apps** e **badges coloridos por recomendação** (`Recommended`, `Advanced`, `Expert`, `Unsafe`).
+- **Snapshot/Diff e Rastreadores:** comparação de versões e permissões, scanner offline de SDKs de telemetria/anúncios, grade editável e filtros em dropdown.
 
 ## Referência Ideal e Comparativo
 - **Referência:** MuntashirAkon App Manager + Canta
-- **Já atendido:** ícones reais dos apps, barra unificada de ordem/filtro, scanner offline de rastreadores, níveis de debloat estilo Canta, inspetor de pacotes e gerador de scripts ADB/Shizuku/Root.
-- **Próximos marcos ideais:** execução direta via Binder IPC do Shizuku (sem copiar e colar), extrator e assinador de APKs/split-APKs, firewall/AppOps e bloqueador de componentes por app, além de diff de permissões/assinatura em updates.
+- **Já atendido:** aba AppOps agrupada por permissão, debloat Canta/UAD-NG do GitHub com ícones e badges coloridos, inspetor em tela cheia com abas deslizáveis, scanner offline de rastreadores e snapshot/diff.
+- **Próximos marcos ideais:** execução direta via Binder IPC do Shizuku, extrator e assinador de split-APKs e firewall por app.
 
 ## Testes e build
 

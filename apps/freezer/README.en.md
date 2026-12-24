@@ -6,25 +6,25 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Hail-style offline app freezer with real app icons, editable tag groups, whitelist protection, and Disable, Suspend, and Hide modes.
+Offline Hail-style app freezer with `Unfrozen`, `Frozen`, and `Policy` tabs, real icons, protection whitelist, and Disable, Suspend, and Hide modes.
 
 </div>
 
 - **Package:** `com.krillion.freezer`
-- **Version:** `0.1.0`
-- **Permissions:** `QUERY_ALL_PACKAGES` (no network access)
-- **Backup / Export:** JSON backup of groups and rules via SAF, `.sh` scripts, and Markdown report to **Notes**
+- **Version:** `0.1.1`
+- **Permissions:** `QUERY_ALL_PACKAGES` (zero network access)
+- **Backup / Export:** JSON backup of rules and whitelist via SAF, `.sh` scripts, and Markdown report to **Notes**
 
 ## Features
-- **Restriction Modes:** choose between `Disable` (`pm disable-user`), `Suspend` (`cmd package suspend`), and `Hide` (`pm hide`), with direct Root (`su`) execution or ADB/Shizuku scripts.
-- **Real Icons & Badges:** displays cached installed app icons (`KrillionAppIcon`), highlighted `Frozen` badges (`KrillionBadge`), floating search FAB, and clean bottom clearance.
-- **Editable Groups & Batching:** create, edit, reorder, or delete rule/tag groups (`group:social`, `state:frozen`, `type:user`) in a dropdown bar with batch freeze/unfreeze.
-- **Whitelist & Policy:** automatic protection for critical system packages, configurable screen-off rules, and full configuration backup.
+- **Streamlined Tabs:** clean organization across `Unfrozen`, `Frozen`, and `Policy` without extra group creation.
+- **Restriction Modes:** choose `Disable` (`pm disable-user`), `Suspend` (`cmd package suspend`), or `Hide` (`pm hide`), with direct Root (`su`) execution or ready-to-run ADB/Shizuku scripts.
+- **Real Icons & Editable Grid:** cached installed icons (`KrillionAppIcon`), `Frozen` badge (`KrillionBadge`), floating search FAB, and customizable grid/sorting.
+- **Whitelist & Policy:** automatic protection for core system packages and custom auto-freeze delay via direct numeric input (`KrillionDirectNumberInput`).
 
 ## Ideal Benchmark & Roadmap
 - **Benchmark:** Hail + Ice Box
-- **Already matched:** real app icons, editable rule/tag groups, batch freeze/unfreeze, whitelist protection, Disable/Suspend/Hide modes, Root execution, and ADB/Shizuku scripts.
-- **Next ideal milestones:** native Shizuku/Dhizuku/Device Owner execution without root, home screen shortcuts to unfreeze-and-launch, and automatic re-freeze timer after screen-off via Accessibility/UsageStats.
+- **Already matched:** `Unfrozen`/`Frozen`/`Policy` tabs, custom auto-freeze delay, real app icons, protection whitelist, `Disable`/`Suspend`/`Hide` modes, Root execution, and ADB/Shizuku scripts.
+- **Next ideal milestones:** native rootless Shizuku/Dhizuku/Device Owner execution and automatic screen-off re-freeze via Accessibility/UsageStats.
 
 ## Build & Test
 

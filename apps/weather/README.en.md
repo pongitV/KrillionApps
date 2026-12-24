@@ -6,24 +6,25 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-FOSS weather forecast client powered by Open-Meteo with no API key, tracking, or location permission.
+FOSS weather client via Open-Meteo (with MET Norway fallback), animated ocean shrimp banner reacting to weather, detailed moon phases, and city risk map.
 
 </div>
 
 - **Package:** `com.krillion.weather`
-- **Version:** `0.1.0`
-- **Permissions:** `INTERNET` (used on demand for Open-Meteo queries only)
-- **Backup / Export:** JSON backup via SAF and Markdown summary sharing to **Notes**
+- **Version:** `0.1.1.Z`
+- **Permissions:** `INTERNET` (used on demand only for weather queries)
+- **Backup / Export:** JSON backup via SAF and Markdown summary share to **Notes**
 
 ## Features
-- **Modular Forecast:** toggleable and reorderable blocks for 24h `Canvas` chart, 7-day forecast, Air Quality (AQI/PM/Pollen), UV index and solar ephemeris (golden/blue hour), wind and pressure, dew point, and offline moon phase.
-- **Locations & Editable Filters:** Open-Meteo city search, manual coordinates, location tags, and editable dropdown filters (`tag:fav`, `rain:true`, `uv:>6`, `aqi:>80`).
-- **Flexible Units:** instant switching between `°C/°F`, `km/h/mph/m/s`, and `hPa/inHg` with local caching for offline reading.
+- **Ocean Shrimp Weather Banner:** animated scene reacting to live conditions (sunny swim ring with sunglasses, stormy sea with lightning and rain, underwater sleeping shrimp at night with bubbles, cloudy/fog, and snow).
+- **Clean Icons & Detailed Moon:** clipped non-overlapping animated weather icons (`AnimatedWeatherIcon`) and a detailed moon phase canvas (`DetailedMoonCanvas`: starfield, lunar maria, craters, accurate terminator shadow, and next full/new moon).
+- **City Risk Map & Modular Layout:** dedicated tab displaying the selected city map with government-sourced weather hazard zones, plus a cleanly aligned modular layout tab.
+- **Full Data & Home Widget:** Open-Meteo with MET Norway fallback, local severe alerts, home widget, 24h chart, 7-day forecast, AQI, pollen, UV/ephemeris, and flexible units (`°C/°F`, `km/h/mph/m/s`, `hPa/inHg`).
 
 ## Ideal Benchmark & Roadmap
 - **Benchmark:** Breezy Weather
-- **Already matched:** FOSS Open-Meteo API, reorderable modular blocks, AQI, pollen, UV/solar ephemeris, offline moon phase, and editable locations and tags.
-- **Next ideal milestones:** interactive precipitation/wind radar map, severe weather alert notifications, multi-provider fallback (MET Norway/NWS), and home screen widgets.
+- **Already matched:** animated ocean shrimp banner, clean non-overlapping icons, detailed moon panel, city hazard map, Open-Meteo + MET Norway, severe alerts, home widget, AQI, pollen, and UV/ephemeris.
+- **Next ideal milestones:** global animated precipitation and wind radar.
 
 ## Build & Test
 

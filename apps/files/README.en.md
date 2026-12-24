@@ -6,25 +6,25 @@
 
 <p><a href="README.md">Português (Brasil)</a> | <strong>English (US)</strong></p>
 
-Local and SAF file explorer with LocalSend v2 LAN transfer, encryption, batch regex rename, and duplicate detection.
+File explorer opening directly at device storage root, with native media chooser, LocalSend v2 (LAN + HTTP/QR), `.kenc` encryption, and batch tools.
 
 </div>
 
 - **Package:** `com.krillion.files`
-- **Version:** `0.1.0`
-- **Permissions:** `INTERNET`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` used on demand only in the LAN transfer tab; storage access via SAF
-- **Backup / Export:** Secure sharing via `FileProvider`, LocalSend LAN + browser HTTP/QR server, and `.zip` archives
+- **Version:** `0.1.1.V`
+- **Permissions:** `INTERNET`, `ACCESS_WIFI_STATE`, and `CHANGE_WIFI_MULTICAST_STATE` used on demand only for local LAN sharing; storage via SAF and `FileProvider`
+- **Backup / Export:** Secure `FileProvider` intents, LocalSend LAN + browser/QR HTTP sharing, and `.zip` archives
 
 ## Features
-- **Explorer & Editable Filters:** local folders and linked SAF trees with dropdown filters (create, edit, reorder, and delete), floating search FAB, favorites, and sorting.
-- **LocalSend v2 & LAN:** multicast LAN discovery, LocalSend v2 compatible send/receive, embedded HTTP browser sharing server, and quick QR code access.
-- **Batch Tools & Encryption:** regex batch rename with live preview plus local AES-256-GCM encryption/decryption (`.kenc`).
-- **Storage & Duplicates:** local folder usage chart, SHA-256 duplicate finder, and `.zip` inspector/extractor with Zip-Slip protection.
+- **Direct Root Browsing:** opens directly at device storage root (redundant top folder icon removed), with editable dropdown filters, customizable grid, bookmarks, and floating search FAB.
+- **Native Image & Video Chooser:** uses `FileProvider` with `Intent.createChooser` and `clipData` to prompt gallery/player apps when tapping images or videos.
+- **LocalSend v2 & LAN Transfer:** multicast LAN discovery, LocalSend v2 send/receive, browser HTTP server, and QR code sharing.
+- **Power Tools:** storage treemap, Text/Hex viewer, regex batch rename, local AES-256-GCM encryption (`.kenc`), SHA-256 duplicate finder, and Zip-Slip-safe `.zip` inspector/extractor.
 
 ## Ideal Benchmark & Roadmap
 - **Benchmark:** MiXplorer + Material Files + LocalSend
-- **Already matched:** local and SAF explorer, LocalSend v2 LAN discovery/transfer + web HTTP/QR server, AES-256-GCM `.kenc` encryption, regex batch rename, SHA-256 duplicate finder, `.zip` inspector/extractor, and editable filters.
-- **Next ideal milestones:** SMB/SFTP/FTP/WebDAV network mounts, `7z`/`tar`/`rar` archive support, root filesystem browser, and built-in hex/text/code viewer with disk treemap.
+- **Already matched:** storage root start, native photo/video chooser (`FileProvider`), LocalSend v2 LAN + HTTP/QR, treemap, Text/Hex viewer, `.kenc`, regex batch rename, SHA-256, and `.zip`.
+- **Next ideal milestones:** SMB/SFTP/FTP/WebDAV network mounts, `7z`/`tar`/`rar` archives, and root system browser.
 
 ## Build & Test
 
