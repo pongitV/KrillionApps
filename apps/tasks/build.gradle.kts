@@ -11,8 +11,8 @@ android {
         applicationId = "com.krillion.tasks"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.1.A1"
+        versionCode = 4
+        versionName = "0.1.1.A3"
     }
 
     buildTypes {

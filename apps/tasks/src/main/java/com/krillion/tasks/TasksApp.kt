@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
@@ -85,6 +86,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -802,10 +804,10 @@ private fun EisenhowerMatrixView(
     onFocusTask: (TaskItem) -> Unit,
 ) {
     val quadrants = listOf(
-        TaskPriority.URGENT to MaterialTheme.colorScheme.error,
-        TaskPriority.HIGH to MaterialTheme.colorScheme.primary,
-        TaskPriority.MEDIUM to MaterialTheme.colorScheme.secondary,
-        TaskPriority.LOW to MaterialTheme.colorScheme.onSurfaceVariant,
+        TaskPriority.URGENT,
+        TaskPriority.HIGH,
+        TaskPriority.MEDIUM,
+        TaskPriority.LOW,
     )
     val pomodoroStats = remember(tasks) { NaturalDateParser.computePomodoroStats(tasks) }
     LazyColumn(
@@ -834,13 +836,14 @@ private fun EisenhowerMatrixView(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                rowPair.forEach { (prio, tint) ->
+                rowPair.forEach { prio ->
+                    val palette = priorityPalette(prio)
                     val items = tasks.filter { it.priority == prio }
                     Surface(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, tint.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, palette.border.copy(alpha = 0.7f)),
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
@@ -850,7 +853,7 @@ private fun EisenhowerMatrixView(
                                 text = "${priorityLabel(prio)} (${items.size})",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = tint,
+                                color = palette.content,
                             )
                             if (items.isEmpty()) {
                                 Text(
@@ -869,6 +872,10 @@ private fun EisenhowerMatrixView(
                                         Checkbox(
                                             checked = task.completed,
                                             onCheckedChange = { onToggleTask(task.id) },
+                                            colors = CheckboxDefaults.colors(
+                                                uncheckedColor = palette.border,
+                                                checkedColor = palette.border,
+                                            ),
                                         )
                                         Text(
                                             text = task.title,
@@ -1011,13 +1018,18 @@ private fun TaskListFeed(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             gridItems(items = tasks, key = { it.id }) { task ->
+                val palette = priorityPalette(task.priority)
+                val isOverdue = task.dueDateEpochDay != null && task.dueDateEpochDay < todayEpochDay && !task.completed
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onEditTask(task) },
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    border = BorderStroke(
+                        width = if (!task.completed && (task.priority == TaskPriority.URGENT || isOverdue)) 1.5.dp else 1.dp,
+                        color = if (task.completed) MaterialTheme.colorScheme.outlineVariant else palette.border.copy(alpha = 0.75f),
+                    ),
                 ) {
                     Column(
                         modifier = Modifier.padding(10.dp),
@@ -1027,6 +1039,10 @@ private fun TaskListFeed(
                             Checkbox(
                                 checked = task.completed,
                                 onCheckedChange = { onToggleTask(task) },
+                                colors = CheckboxDefaults.colors(
+                                    uncheckedColor = if (task.completed) MaterialTheme.colorScheme.outline else palette.border,
+                                    checkedColor = palette.border,
+                                ),
                                 modifier = Modifier.size(24.dp),
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -1038,11 +1054,12 @@ private fun TaskListFeed(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        PriorityBadge(priority = task.priority)
                         if (task.dueDateEpochDay != null) {
                             Text(
                                 text = LocalDate.ofEpochDay(task.dueDateEpochDay).format(dateFormatter),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -1058,12 +1075,7 @@ private fun TaskListFeed(
         items(items = tasks, key = { it.id }) { task ->
             val isOverdue = task.dueDateEpochDay != null && task.dueDateEpochDay < todayEpochDay && !task.completed
             val listName = lists.find { it.id == task.listId }?.name
-            val priorityTint = when (task.priority) {
-                TaskPriority.URGENT -> MaterialTheme.colorScheme.error
-                TaskPriority.HIGH -> MaterialTheme.colorScheme.primary
-                TaskPriority.MEDIUM -> MaterialTheme.colorScheme.secondary
-                TaskPriority.LOW -> MaterialTheme.colorScheme.onSurfaceVariant
-            }
+            val palette = priorityPalette(task.priority)
 
             Surface(
                 modifier = Modifier
@@ -1072,11 +1084,11 @@ private fun TaskListFeed(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(
-                    width = 1.dp,
-                    color = if ((isOverdue || task.priority == TaskPriority.URGENT) && !task.completed) {
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
-                    } else {
-                        MaterialTheme.colorScheme.outlineVariant
+                    width = if (!task.completed && (isOverdue || task.priority == TaskPriority.URGENT)) 1.5.dp else 1.dp,
+                    color = when {
+                        task.completed -> MaterialTheme.colorScheme.outlineVariant
+                        isOverdue -> MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
+                        else -> palette.border.copy(alpha = 0.7f)
                     },
                 ),
             ) {
@@ -1088,6 +1100,10 @@ private fun TaskListFeed(
                         Checkbox(
                             checked = task.completed,
                             onCheckedChange = { onToggleTask(task) },
+                            colors = CheckboxDefaults.colors(
+                                uncheckedColor = if (task.completed) MaterialTheme.colorScheme.outline else palette.border,
+                                checkedColor = palette.border,
+                            ),
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -1168,10 +1184,7 @@ private fun TaskListFeed(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        MetaBadge(
-                            text = priorityLabel(task.priority),
-                            color = priorityTint,
-                        )
+                        PriorityBadge(priority = task.priority)
                         if (task.dueDateEpochDay != null) {
                             val dateStr = LocalDate.ofEpochDay(task.dueDateEpochDay).format(dateFormatter)
                             MetaBadge(
@@ -1214,6 +1227,59 @@ private fun TaskListFeed(
                 }
             }
         }
+    }
+}
+
+private data class PriorityPalette(
+    val container: Color,
+    val content: Color,
+    val border: Color,
+)
+
+@Composable
+private fun priorityPalette(priority: TaskPriority): PriorityPalette {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return when (priority) {
+        TaskPriority.URGENT -> if (isDark) {
+            PriorityPalette(Color(0xFF2E0B0E), Color(0xFFFF5252), Color(0xFFD32F2F))
+        } else {
+            PriorityPalette(Color(0xFFFFEBEE), Color(0xFFB71C1C), Color(0xFFE57373))
+        }
+        TaskPriority.HIGH -> if (isDark) {
+            PriorityPalette(Color(0xFF2D1407), Color(0xFFFF8A65), Color(0xFFE64A19))
+        } else {
+            PriorityPalette(Color(0xFFFBE9E7), Color(0xFFBF360C), Color(0xFFFF8A65))
+        }
+        TaskPriority.MEDIUM -> if (isDark) {
+            PriorityPalette(Color(0xFF2A2006), Color(0xFFFFD54F), Color(0xFFF9A825))
+        } else {
+            PriorityPalette(Color(0xFFFFF8E1), Color(0xFF9C5700), Color(0xFFFFD54F))
+        }
+        TaskPriority.LOW -> if (isDark) {
+            PriorityPalette(Color(0xFF0D2616), Color(0xFF69F0AE), Color(0xFF2E7D32))
+        } else {
+            PriorityPalette(Color(0xFFE8F5E9), Color(0xFF1B5E20), Color(0xFF81C784))
+        }
+    }
+}
+
+@Composable
+private fun PriorityBadge(priority: TaskPriority, modifier: Modifier = Modifier) {
+    val palette = priorityPalette(priority)
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(KrillionTokens.BadgeRadius),
+        color = palette.container,
+        border = BorderStroke(1.dp, palette.border),
+    ) {
+        Text(
+            text = priorityLabel(priority),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.content,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+        )
     }
 }
 
