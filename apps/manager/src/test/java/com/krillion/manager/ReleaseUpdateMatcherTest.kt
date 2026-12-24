@@ -31,6 +31,13 @@ class ReleaseUpdateMatcherTest {
         assertTrue(ReleaseUpdateMatcher.compareSemver("v0.1.1.Z", "0.1.1.Y") > 0)
         assertTrue(ReleaseUpdateMatcher.compareSemver("0.1.2", "v0.1.1.Z") > 0)
         assertEquals(0, ReleaseUpdateMatcher.compareSemver("v0.1.1.A", "0.1.1.a"))
+        // Numbered letter hotfix suffixes x.x.x.A1, A2, ..., B1, A10
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.1.1.A1", "0.1.1.Z") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.1.1.A2", "0.1.1.A1") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.1.1.B1", "0.1.1.A1") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.1.1.A10", "0.1.1.A9") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("0.1.2", "v0.1.1.A10") > 0)
+        assertEquals(0, ReleaseUpdateMatcher.compareSemver("v0.1.1.A1", "0.1.1.a1"))
     }
 
     @Test
