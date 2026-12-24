@@ -16,6 +16,7 @@ import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.messages.data.MessagesRepository
 import com.krillion.messages.data.SmsStoreBridge
+import com.krillion.messages.model.SmsContactOption
 import com.krillion.messages.model.SmsItem
 import com.krillion.messages.model.SmsThreadSummary
 
@@ -41,6 +42,7 @@ class MainActivity : KrillionActivity() {
 
         var allMessages by remember { mutableStateOf<List<SmsItem>>(emptyList()) }
         var threads by remember { mutableStateOf<List<SmsThreadSummary>>(emptyList()) }
+        var contacts by remember { mutableStateOf<List<SmsContactOption>>(emptyList()) }
 
         val hasReadSmsPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
         val hasSendSmsPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
@@ -55,6 +57,7 @@ class MainActivity : KrillionActivity() {
                 allMessages = emptyList()
                 threads = emptyList()
             }
+            contacts = SmsStoreBridge.queryContacts(applicationContext, hasContactsPerm)
         }
 
         hostContent {
@@ -64,8 +67,10 @@ class MainActivity : KrillionActivity() {
                 database = db,
                 allMessages = allMessages,
                 threads = threads,
+                contacts = contacts,
                 hasReadSmsPerm = hasReadSmsPerm,
                 hasSendSmsPerm = hasSendSmsPerm,
+                hasContactsPerm = hasContactsPerm,
                 selectedTab = selectedTab,
                 onSelectTab = { selectedTab = it },
                 selectedFilterId = selectedFilterId,

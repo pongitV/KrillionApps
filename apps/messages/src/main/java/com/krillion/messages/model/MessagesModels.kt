@@ -12,6 +12,11 @@ data class SmsItem(
     val isRead: Boolean,
 )
 
+data class SmsContactOption(
+    val name: String,
+    val number: String,
+)
+
 data class SmsThreadSummary(
     val threadId: Long,
     val address: String,

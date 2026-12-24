@@ -6,6 +6,7 @@ import com.krillion.messages.model.MessagesFilterEngine
 import com.krillion.messages.model.MessagesJsonCodec
 import com.krillion.messages.model.OtpAndSpamEngine
 import com.krillion.messages.model.ScheduledSmsItem
+import com.krillion.messages.model.SmsContactOption
 import com.krillion.messages.model.SmsThreadSummary
 import com.krillion.messages.model.SpamRuleItem
 import org.junit.Assert.assertEquals
@@ -97,5 +98,18 @@ class MessagesEngineTest {
             maxAgeHours = 24,
         )
         assertEquals(listOf(1L), expired)
+    }
+
+    @Test
+    fun filtersContactsByNameAndPhoneDigits() {
+        val contacts = listOf(
+            SmsContactOption(name = "Ana Silva", number = "+55 (11) 98765-4321"),
+            SmsContactOption(name = "Bruno Costa", number = "11999990000"),
+            SmsContactOption(name = "Carlos", number = "+55 21 3333-4444"),
+        )
+        assertEquals(listOf("Ana Silva"), MessagesFilterEngine.filterContacts(contacts, "ana").map { it.name })
+        assertEquals(listOf("Ana Silva"), MessagesFilterEngine.filterContacts(contacts, "987654321").map { it.name })
+        assertEquals(listOf("Bruno Costa"), MessagesFilterEngine.filterContacts(contacts, "999900").map { it.name })
+        assertEquals(3, MessagesFilterEngine.filterContacts(contacts, " ").size)
     }
 }

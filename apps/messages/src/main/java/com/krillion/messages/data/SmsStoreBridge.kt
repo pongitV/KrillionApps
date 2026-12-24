@@ -8,6 +8,7 @@ import android.provider.ContactsContract
 import android.provider.Telephony
 import android.telephony.SmsManager
 import com.krillion.messages.model.OtpAndSpamEngine
+import com.krillion.messages.model.SmsContactOption
 import com.krillion.messages.model.SmsItem
 import com.krillion.messages.model.SmsThreadSummary
 import kotlinx.coroutines.Dispatchers
@@ -104,6 +105,44 @@ object SmsStoreBridge {
         }
         map
     }.getOrDefault(emptyMap())
+
+    /**
+     * Lista contatos com telefone deduplicados por número para o seletor de destinatário.
+     */
+    suspend fun queryContacts(context: Context, hasContactsPerm: Boolean): List<SmsContactOption> =
+        withContext(Dispatchers.IO) {
+            if (!hasContactsPerm) return@withContext emptyList()
+            runCatching {
+                val seenNumbers = HashSet<String>()
+                val out = mutableListOf<SmsContactOption>()
+                context.contentResolver.query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    arrayOf(
+                        ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                        ContactsContract.CommonDataKinds.Phone.NUMBER,
+                    ),
+                    null,
+                    null,
+                    "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC",
+                )?.use { c ->
+                    val nCol = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                    val pCol = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                    while (c.moveToNext()) {
+                        val rawName = (if (nCol >= 0) c.getString(nCol) else null).orEmpty().trim()
+                        val rawNum = (if (pCol >= 0) c.getString(pCol) else null).orEmpty().trim()
+                        val normalized = rawNum.filter { it.isDigit() || it == '+' }
+                        if (normalized.isEmpty()) continue
+                        if (seenNumbers.add(normalized)) {
+                            out += SmsContactOption(
+                                name = rawName.ifBlank { rawNum },
+                                number = rawNum,
+                            )
+                        }
+                    }
+                }
+                out.sortedBy { it.name.lowercase() }
+            }.getOrDefault(emptyList())
+        }
 
     fun sendSms(context: Context, recipient: String, body: String, hasSendPerm: Boolean): Boolean {
         val cleanRecipient = recipient.trim()

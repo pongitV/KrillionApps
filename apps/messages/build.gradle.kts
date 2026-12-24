@@ -11,8 +11,8 @@ android {
         applicationId = "com.krillion.messages"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.1.N"
+        versionCode = 4
+        versionName = "0.1.1.O"
     }
 
     buildTypes {

@@ -31,4 +31,20 @@ object MessagesFilterEngine {
             }
         }
     }
+
+    /**
+     * Filtra contatos por nome ou dígitos de telefone (ignorando espaços e pontuação).
+     */
+    fun filterContacts(contacts: List<SmsContactOption>, query: String): List<SmsContactOption> {
+        val clean = query.trim().lowercase()
+        if (clean.isEmpty()) return contacts
+        val queryDigits = clean.filter { it.isDigit() }
+        return contacts.filter { contact ->
+            val nameMatch = contact.name.lowercase().contains(clean)
+            val rawMatch = contact.number.lowercase().contains(clean)
+            val digitsMatch = queryDigits.isNotEmpty() &&
+                contact.number.filter { it.isDigit() }.contains(queryDigits)
+            nameMatch || rawMatch || digitsMatch
+        }
+    }
 }

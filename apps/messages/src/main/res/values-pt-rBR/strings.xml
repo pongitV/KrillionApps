@@ -77,4 +77,13 @@
     <string name="confirm_delete_thread_msg">Apagar a conversa com %1$s (%2$d mensagem(ns))?</string>
     <string name="thread_deleted_msg">Conversa apagada</string>
     <string name="thread_removed_local_msg">Conversa removida (defina como app de SMS padrão para apagar do sistema)</string>
+    <string name="choose_contact">Escolher contato</string>
+    <string name="search_contacts_hint">Buscar contato por nome ou número</string>
+    <string name="no_contacts_found">Nenhum contato encontrado</string>
+    <string name="grant_contacts_perm">Permitir acesso aos Contatos</string>
+    <string name="quick_replies_btn">Respostas rápidas</string>
+    <string name="no_quick_replies">Nenhum modelo salvo</string>
+    <string name="schedule_toggle">Agendar envio</string>
+    <string name="cd_back">Voltar</string>
+    <string name="empty_thread_messages">Nenhuma mensagem nesta conversa ainda</string>
 </resources>
