@@ -58,7 +58,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -742,12 +742,18 @@ private fun DebloatScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
                         checked = entry.packageName in selectedPackages,
                         enabled = !removal.equals("Unsafe", true),
                         onCheckedChange = { onToggleSelect(entry.packageName) },
                     )
+                    KrillionAppIcon(
+                        packageName = entry.packageName,
+                        contentDescription = entry.label,
+                        size = 38.dp,
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(entry.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -921,11 +927,11 @@ private fun PackageInspectorSheet(
                     }
                 }
 
-                PrimaryTabRow(selectedTabIndex = innerTab) {
-                    Tab(selected = innerTab == 0, onClick = { innerTab = 0 }, text = { Text(appString(R.string.inspector_overview)) })
-                    Tab(selected = innerTab == 1, onClick = { innerTab = 1 }, text = { Text(appString(R.string.inspector_permissions, entry.requestedPermissions.size), maxLines = 1) })
-                    Tab(selected = innerTab == 2, onClick = { innerTab = 2 }, text = { Text(appString(R.string.inspector_components, entry.components.size), maxLines = 1) })
-                    Tab(selected = innerTab == 3, onClick = { innerTab = 3 }, text = { Text(appString(R.string.inspector_trackers, entry.trackers.size), maxLines = 1) })
+                PrimaryScrollableTabRow(selectedTabIndex = innerTab, edgePadding = 0.dp) {
+                    Tab(selected = innerTab == 0, onClick = { innerTab = 0 }, text = { Text(appString(R.string.inspector_overview), maxLines = 1, softWrap = false) })
+                    Tab(selected = innerTab == 1, onClick = { innerTab = 1 }, text = { Text(appString(R.string.inspector_permissions, entry.requestedPermissions.size), maxLines = 1, softWrap = false) })
+                    Tab(selected = innerTab == 2, onClick = { innerTab = 2 }, text = { Text(appString(R.string.inspector_components, entry.components.size), maxLines = 1, softWrap = false) })
+                    Tab(selected = innerTab == 3, onClick = { innerTab = 3 }, text = { Text(appString(R.string.inspector_trackers, entry.trackers.size), maxLines = 1, softWrap = false) })
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
