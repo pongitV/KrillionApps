@@ -631,7 +631,6 @@ fun KrillionManagerApp(
             config = gridSort,
             sortOptions = listOf(
                 KrillionSortOption("name", "Name"),
-                KrillionSortOption("category", "Category"),
                 KrillionSortOption("installed", "Installed"),
             ),
             onApply = { next ->
@@ -706,7 +705,6 @@ private fun AppsCatalogScreen(
             }
         }
         val sorted = when (gridSort.sortFieldId) {
-            "category" -> matched.sortedBy { it.category.name }
             "installed" -> matched.sortedByDescending { installedMap[it.packageName]?.installed == true }
             else -> matched.sortedBy { appResources.getString(it.nameRes).lowercase() }
         }
@@ -736,7 +734,7 @@ private fun AppsCatalogScreen(
                 }
             }
 
-        item(key = "category_filters") {
+        item(key = "status_filters") {
             KrillionEditableFilterBar(
                 filters = filters,
                 selectedFilterId = selectedFilterId,
@@ -1112,7 +1110,6 @@ private fun AppDetailsSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                InfoBadge(appString(R.string.badge_category, appString(app.category.labelRes)))
                 InfoBadge(
                     if (info.installed) {
                         appString(

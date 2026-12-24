@@ -134,17 +134,18 @@ class ReleaseUpdateMatcherTest {
         )
 
         val defaults = defaultManagerFilters()
+        assertTrue(defaults.none { it.rule.contains("cat:") })
         val installedFilter = defaults.first { it.id == "installed" }
+        val notInstalledFilter = defaults.first { it.id == "not_installed" }
         val updatesFilter = defaults.first { it.id == "updates" }
-        val systemFilter = defaults.first { it.id == "system" }
         val customNotes = KrillionFilterItem(id = "c", label = "Notes", rule = "notes,tasks")
 
         assertTrue(ManagerFilterEngine.matches(sysinfo, installedInfo, updateRelease, installedFilter))
         assertFalse(ManagerFilterEngine.matches(notes, null, null, installedFilter))
+        assertTrue(ManagerFilterEngine.matches(notes, null, null, notInstalledFilter))
+        assertFalse(ManagerFilterEngine.matches(sysinfo, installedInfo, updateRelease, notInstalledFilter))
         assertTrue(ManagerFilterEngine.matches(sysinfo, installedInfo, updateRelease, updatesFilter))
         assertFalse(ManagerFilterEngine.matches(notes, installedInfo, null, updatesFilter))
-        assertTrue(ManagerFilterEngine.matches(sysinfo, null, null, systemFilter))
-        assertFalse(ManagerFilterEngine.matches(notes, null, null, systemFilter))
         assertTrue(ManagerFilterEngine.matches(notes, null, null, customNotes))
         assertFalse(ManagerFilterEngine.matches(sysinfo, null, null, customNotes))
     }

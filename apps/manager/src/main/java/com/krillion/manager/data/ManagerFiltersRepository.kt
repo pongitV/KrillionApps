@@ -6,14 +6,15 @@ import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionFilterJson
 import com.krillion.core.common.KrillionFilterMutations
 import com.krillion.core.common.KrillionJson
-import com.krillion.manager.model.AppCategory
 import com.krillion.manager.model.KrillionAppSpec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+private val LEGACY_CATEGORY_FILTER_IDS = setOf("media", "communication", "system", "utilities")
+
 /**
- * Filtros padrão editáveis do catálogo no Krillion Manager.
+ * Filtros padrão editáveis do catálogo no Krillion Manager (apenas por status).
  */
 fun defaultManagerFilters(): List<KrillionFilterItem> = listOf(
     KrillionFilterItem(
@@ -22,29 +23,14 @@ fun defaultManagerFilters(): List<KrillionFilterItem> = listOf(
         rule = "status:installed",
     ),
     KrillionFilterItem(
+        id = "not_installed",
+        label = "Not installed",
+        rule = "status:not_installed",
+    ),
+    KrillionFilterItem(
         id = "updates",
         label = "Updates",
         rule = "status:updates",
-    ),
-    KrillionFilterItem(
-        id = "media",
-        label = "Media",
-        rule = "cat:MEDIA",
-    ),
-    KrillionFilterItem(
-        id = "communication",
-        label = "Communication",
-        rule = "cat:COMMUNICATION",
-    ),
-    KrillionFilterItem(
-        id = "system",
-        label = "System",
-        rule = "cat:SYSTEM",
-    ),
-    KrillionFilterItem(
-        id = "utilities",
-        label = "Utilities",
-        rule = "cat:UTIL",
     ),
 )
 
@@ -64,21 +50,15 @@ object ManagerFilterEngine {
         if (tokens.isEmpty()) return true
         val isInstalled = installed?.installed == true
         return tokens.any { token ->
-            when {
-                token == "status:installed" -> isInstalled
-                token == "status:not_installed" -> !isInstalled
-                token == "status:updates" -> matchedUpdate?.status == AppUpdateStatus.UPDATE_AVAILABLE
-                token == "status:offline" -> !spec.requiresNetwork
-                token == "status:network" -> spec.requiresNetwork
-                token.startsWith("cat:") -> {
-                    val cat = token.removePrefix("cat:").trim()
-                    spec.category.name.equals(cat, ignoreCase = true) ||
-                        (cat == "utilities" && spec.category == AppCategory.UTIL)
-                }
+            when (token) {
+                "status:installed" -> isInstalled
+                "status:not_installed" -> !isInstalled
+                "status:updates" -> matchedUpdate?.status == AppUpdateStatus.UPDATE_AVAILABLE
+                "status:offline" -> !spec.requiresNetwork
+                "status:network" -> spec.requiresNetwork
                 else -> {
                     spec.id.lowercase().contains(token) ||
-                        spec.packageName.lowercase().contains(token) ||
-                        spec.category.name.lowercase().contains(token)
+                        spec.packageName.lowercase().contains(token)
                 }
             }
         }
@@ -124,7 +104,15 @@ class ManagerFiltersRepository(context: Context) {
         return runCatching {
             val root = KrillionJson.parseObject(raw) ?: return defaultManagerFilters()
             val parsed = KrillionFilterJson.parseFilterList(root["filters"])
-            parsed.ifEmpty { defaultManagerFilters() }
+            // Remove filtros legados de categoria persistidos em versões anteriores
+            val cleaned = parsed.filterNot { item ->
+                item.id.lowercase() in LEGACY_CATEGORY_FILTER_IDS ||
+                    item.rule.trim().lowercase().startsWith("cat:")
+            }
+            if (cleaned.size != parsed.size && cleaned.isNotEmpty()) {
+                saveFilters(cleaned)
+            }
+            cleaned.ifEmpty { defaultManagerFilters() }
         }.getOrElse { defaultManagerFilters() }
     }
 

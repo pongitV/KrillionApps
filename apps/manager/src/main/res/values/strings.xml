@@ -9,14 +9,6 @@
     <string name="cd_refresh_apps">Refresh app status</string>
     <string name="cd_krillion_logo">Krillion Logo</string>
 
-    <!-- Categories -->
-    <string name="cat_all">All</string>
-    <string name="cat_manager">Manager</string>
-    <string name="cat_media">Media</string>
-    <string name="cat_communication">Communication</string>
-    <string name="cat_system">System</string>
-    <string name="cat_util">Util</string>
-
     <!-- Summary & App List -->
     <string name="summary_title">Krillion Pack</string>
     <string name="summary_installed_count">%1$d of %2$d apps installed on this device</string>
@@ -24,12 +16,11 @@
     <string name="status_update_available">Update %1$s</string>
     <string name="msg_apps_refreshed">App list refreshed</string>
     <string name="hint_search_apps">Search apps, features, or package…</string>
-    <string name="manager_filter_rule_hint">status:installed, status:updates, cat:SYSTEM, or app ids</string>
+    <string name="manager_filter_rule_hint">status:installed, status:not_installed, status:updates, or app ids</string>
     <string name="label_apk_sha256">Installed APK SHA-256 (tap to copy)</string>
     <string name="msg_sha256_copied">SHA-256 checksum copied</string>
 
     <!-- App Details Sheet -->
-    <string name="badge_category">Category: %1$s</string>
     <string name="badge_installed_version">Installed: v%1$s (%2$d)</string>
     <string name="badge_status_not_installed">Status: Not installed</string>
     <string name="badge_optional_network">Optional network</string>
