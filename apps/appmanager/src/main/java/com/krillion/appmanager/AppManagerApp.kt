@@ -775,20 +775,17 @@ private fun AppOpsExplorerScreen(
     val context = LocalContext.current
     var selectedPermission by remember { mutableStateOf<String?>(null) }
     val permGroups = remember(packages) {
-        val map = LinkedHashMap<String, MutableList<ManagedAppEntry>>()
-        packages.forEach { entry ->
-            entry.requestedPermissions.forEach { perm ->
-                val short = perm.substringAfterLast('.')
-                map.getOrPut(short) { mutableListOf() }.add(entry)
-            }
-        }
-        map.entries.sortedByDescending { it.value.size }
+        AppManagerFilterEngine.buildAppOpsPermissionGroups(packages)
     }
 
     val activePerm = selectedPermission
-    if (activePerm != null) {
+    val activeGroup = remember(permGroups, activePerm) {
+        if (activePerm == null) null else permGroups.firstOrNull { it.fullPermission == activePerm }
+    }
+    if (activeGroup != null) {
         BackHandler { selectedPermission = null }
-        val users = permGroups.firstOrNull { it.key == activePerm }?.value.orEmpty()
+        val users = activeGroup.apps
+        val fullPerm = activeGroup.fullPermission
         Column(modifier = modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
@@ -797,12 +794,22 @@ private fun AppOpsExplorerScreen(
                 IconButton(onClick = { selectedPermission = null }) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null)
                 }
-                Text(activePerm, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(activeGroup.shortName, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (fullPerm != activeGroup.shortName) {
+                        Text(
+                            text = fullPerm,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 KrillionBadge("${users.size} apps", highlighted = true)
             }
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(users, key = { it.packageName }) { app ->
-                    val fullPerm = app.requestedPermissions.firstOrNull { it.endsWith(".$activePerm") || it == activePerm }.orEmpty()
                     val granted = fullPerm in app.grantedPermissions
                     Surface(
                         shape = RoundedCornerShape(14.dp),
@@ -820,7 +827,7 @@ private fun AppOpsExplorerScreen(
                             androidx.compose.material3.Switch(
                                 checked = granted,
                                 onCheckedChange = { allow ->
-                                    if (rootAvailable) {
+                                    if (rootAvailable && fullPerm.isNotBlank()) {
                                         val action = if (allow) "grant" else "revoke"
                                         onRunRootCmd("pm $action ${app.packageName} $fullPerm")
                                     } else {
@@ -843,19 +850,28 @@ private fun AppOpsExplorerScreen(
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
-            items(permGroups, key = { it.key }) { (permName, appsUsing) ->
+            items(permGroups, key = { it.fullPermission }) { group ->
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth().clickable { selectedPermission = permName },
+                    modifier = Modifier.fillMaxWidth().clickable { selectedPermission = group.fullPermission },
                 ) {
                     Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(permName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${appsUsing.size} apps request this permission", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(group.shortName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (group.fullPermission != group.shortName) {
+                                Text(
+                                    text = group.fullPermission,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text("${group.apps.size} apps request this permission", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        KrillionBadge("${appsUsing.size}", highlighted = true)
+                        KrillionBadge("${group.apps.size}", highlighted = true)
                     }
                 }
             }

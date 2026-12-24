@@ -62,3 +62,9 @@ data class ManagedAppEntry(
     val debloatNote: String,
     val trackers: List<TrackerHit>,
 )
+
+data class AppOpsPermissionGroup(
+    val fullPermission: String,
+    val shortName: String,
+    val apps: List<ManagedAppEntry>,
+)

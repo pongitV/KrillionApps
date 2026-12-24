@@ -55,4 +55,31 @@ object AppManagerFilterEngine {
             }
         }
     }
+
+    /**
+     * Agrupa apps por nome completo da permissão (deduplicando por packageName) para evitar
+     * chaves duplicadas em listas Compose quando um app repete permissões ou sufixos iguais.
+     */
+    fun buildAppOpsPermissionGroups(packages: List<ManagedAppEntry>): List<AppOpsPermissionGroup> {
+        val map = LinkedHashMap<String, LinkedHashMap<String, ManagedAppEntry>>()
+        packages.forEach { entry ->
+            entry.requestedPermissions.forEach { rawPerm ->
+                val fullPerm = rawPerm.trim()
+                if (fullPerm.isEmpty()) return@forEach
+                val appMap = map.getOrPut(fullPerm) { LinkedHashMap() }
+                appMap.putIfAbsent(entry.packageName, entry)
+            }
+        }
+        return map.entries.map { (fullPerm, appMap) ->
+            AppOpsPermissionGroup(
+                fullPermission = fullPerm,
+                shortName = fullPerm.substringAfterLast('.').ifBlank { fullPerm },
+                apps = appMap.values.sortedBy { it.label.lowercase() },
+            )
+        }.sortedWith(
+            compareByDescending<AppOpsPermissionGroup> { it.apps.size }
+                .thenBy { it.shortName.lowercase() }
+                .thenBy { it.fullPermission.lowercase() },
+        )
+    }
 }

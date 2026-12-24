@@ -65,17 +65,19 @@ object PackageInspector {
                 }
             }
 
-            val reqPerms = pkg.requestedPermissions?.toList().orEmpty()
+            val rawPerms = pkg.requestedPermissions.orEmpty()
+            val flagsArr = pkg.requestedPermissionsFlags
             val grantedPerms = buildList {
-                val flagsArr = pkg.requestedPermissionsFlags
                 if (flagsArr != null) {
-                    reqPerms.forEachIndexed { idx, perm ->
-                        if (idx < flagsArr.size && (flagsArr[idx] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0) {
-                            add(perm)
+                    rawPerms.forEachIndexed { idx, perm ->
+                        val clean = perm?.trim().orEmpty()
+                        if (clean.isNotEmpty() && idx < flagsArr.size && (flagsArr[idx] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0) {
+                            add(clean)
                         }
                     }
                 }
-            }
+            }.distinct()
+            val reqPerms = rawPerms.mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }.distinct()
 
             val installer = runCatching {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -118,7 +120,7 @@ object PackageInspector {
                 debloatNote = debloat?.description.orEmpty(),
                 trackers = trackers,
             )
-        }.sortedBy { it.label.lowercase() }
+        }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
     }
 
     suspend fun computeApkSha256(sourcePath: String): String? = withContext(Dispatchers.IO) {
@@ -165,18 +167,20 @@ object PackageInspector {
         }
     }
 
-    fun openApp(context: Context, packageName: String): Boolean {
+    fun openApp(context: Context, packageName: String): Boolean = runCatching {
         val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
-        return true
-    }
+        true
+    }.getOrDefault(false)
 
     fun openSystemSettings(context: Context, packageName: String) {
-        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.fromParts("package", packageName, null)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
         }
-        context.startActivity(intent)
     }
 }

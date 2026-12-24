@@ -70,4 +70,54 @@ class AppManagerEngineTest {
         assertTrue(script.contains("pm uninstall -k --user 0 a.pkg"))
         assertTrue(script.contains("pm uninstall -k --user 0 b.pkg"))
     }
+
+    @Test
+    fun buildAppOpsPermissionGroupsDeduplicatesAppsAndSeparatesSameShortName() {
+        val base = ManagedAppEntry(
+            packageName = "com.example.alpha",
+            label = "Alpha",
+            versionName = "1.0",
+            versionCode = 1L,
+            isSystem = false,
+            isEnabled = true,
+            isUpdatedSystem = false,
+            targetSdk = 35,
+            minSdk = 26,
+            apkSizeBytes = 1024L,
+            sourceDir = "",
+            installerPackage = "",
+            firstInstallTime = 0L,
+            lastUpdateTime = 0L,
+            requestedPermissions = listOf(
+                "android.permission.RECEIVE",
+                "android.permission.RECEIVE",
+                "com.google.android.c2dm.permission.RECEIVE",
+                "   ",
+                "",
+            ),
+            grantedPermissions = emptyList(),
+            components = emptyList(),
+            debloatTier = DebloatTier.UNKNOWN,
+            debloatNote = "",
+            trackers = emptyList(),
+        )
+        val beta = base.copy(
+            packageName = "com.example.beta",
+            label = "Beta",
+            requestedPermissions = listOf("android.permission.RECEIVE"),
+        )
+        val groups = AppManagerFilterEngine.buildAppOpsPermissionGroups(listOf(base, beta))
+        assertEquals(2, groups.size)
+        assertEquals(
+            setOf("android.permission.RECEIVE", "com.google.android.c2dm.permission.RECEIVE"),
+            groups.map { it.fullPermission }.toSet(),
+        )
+        val androidReceive = groups.first { it.fullPermission == "android.permission.RECEIVE" }
+        assertEquals("RECEIVE", androidReceive.shortName)
+        assertEquals(listOf("com.example.alpha", "com.example.beta"), androidReceive.apps.map { it.packageName })
+
+        val c2dmReceive = groups.first { it.fullPermission == "com.google.android.c2dm.permission.RECEIVE" }
+        assertEquals("RECEIVE", c2dmReceive.shortName)
+        assertEquals(listOf("com.example.alpha"), c2dmReceive.apps.map { it.packageName })
+    }
 }
