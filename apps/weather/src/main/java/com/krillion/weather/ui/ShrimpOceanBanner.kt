@@ -1,6 +1,6 @@
 package com.krillion.weather.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -11,7 +11,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
@@ -53,64 +52,125 @@ fun ShrimpOceanBanner(
     val isThunderstorm = weatherCode in 95..99
     val isFog = weatherCode in setOf(45, 48)
 
+    Crossfade(
+        targetState = scene,
+        animationSpec = tween(durationMillis = 420),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(186.dp),
+        label = "shrimp_scene_fade",
+    ) { activeScene ->
+        ShrimpOceanSceneCanvas(
+            activeScene = activeScene,
+            isThunderstorm = isThunderstorm,
+            isFog = isFog,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(186.dp)
+                .clipToBounds(),
+        )
+    }
+}
+
+@Composable
+private fun ShrimpOceanSceneCanvas(
+    activeScene: ShrimpWeatherScene,
+    isThunderstorm: Boolean,
+    isFog: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val isStorm = activeScene == ShrimpWeatherScene.RAIN_STORM
+    val twoPi = (2.0 * PI).toFloat()
+
     val infinite = rememberInfiniteTransition(label = "shrimp_ocean_banner")
-    val wavePhase by infinite.animateFloat(
+    val wavePhaseState = infinite.animateFloat(
         initialValue = 0f,
-        targetValue = (2.0 * PI).toFloat(),
+        targetValue = twoPi,
         animationSpec = infiniteRepeatable(
-            tween(durationMillis = if (scene == ShrimpWeatherScene.RAIN_STORM) 1700 else 3800, easing = LinearEasing),
+            tween(durationMillis = if (isStorm) 1800 else 3800, easing = LinearEasing),
             RepeatMode.Restart,
         ),
         label = "wave_phase",
     )
-    val bob by infinite.animateFloat(
-        initialValue = -1f,
-        targetValue = 1f,
+    val backWavePhaseState = infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = twoPi,
         animationSpec = infiniteRepeatable(
-            tween(durationMillis = if (scene == ShrimpWeatherScene.RAIN_STORM) 950 else 2200, easing = FastOutSlowInEasing),
-            RepeatMode.Reverse,
+            tween(durationMillis = if (isStorm) 2700 else 5600, easing = LinearEasing),
+            RepeatMode.Restart,
         ),
-        label = "bob",
+        label = "back_wave_phase",
     )
-    val fall by infinite.animateFloat(
+    val bobPhaseState = infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = twoPi,
+        animationSpec = infiniteRepeatable(
+            tween(durationMillis = if (isStorm) 1900 else 4200, easing = LinearEasing),
+            RepeatMode.Restart,
+        ),
+        label = "bob_phase",
+    )
+    val driftPhaseState = infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = twoPi,
+        animationSpec = infiniteRepeatable(
+            tween(durationMillis = 12_000, easing = LinearEasing),
+            RepeatMode.Restart,
+        ),
+        label = "drift_phase",
+    )
+    val sunSpinState = infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            tween(durationMillis = 24_000, easing = LinearEasing),
+            RepeatMode.Restart,
+        ),
+        label = "sun_spin",
+    )
+    val fallState = infinite.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            tween(durationMillis = if (scene == ShrimpWeatherScene.RAIN_STORM) 720 else 2400, easing = LinearEasing),
+            tween(durationMillis = if (isStorm) 780 else 2600, easing = LinearEasing),
             RepeatMode.Restart,
         ),
         label = "fall",
     )
-    val flash by infinite.animateFloat(
+    val flashState = infinite.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(
+            tween(durationMillis = 3000, easing = LinearEasing),
+            RepeatMode.Restart,
+        ),
         label = "flash",
     )
-    val drift by infinite.animateFloat(
-        initialValue = -1f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(6500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "drift",
-    )
-    val zzzPhase by infinite.animateFloat(
+    val zzzPhaseState = infinite.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2800, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(
+            tween(durationMillis = 2800, easing = LinearEasing),
+            RepeatMode.Restart,
+        ),
         label = "zzz",
     )
 
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(186.dp)
-            .clipToBounds(),
-    ) {
+    Canvas(modifier = modifier) {
+        val wavePhase = wavePhaseState.value
+        val backWavePhase = backWavePhaseState.value
+        val bob = WeatherAnimationMath.harmonicOscillation(bobPhaseState.value)
+        val drift = WeatherAnimationMath.harmonicOscillation(driftPhaseState.value)
+        val sunSpin = sunSpinState.value
+        val fall = fallState.value
+        val flash = flashState.value
+        val zzzPhase = zzzPhaseState.value
+
         val w = size.width
         val h = size.height
         val d = minOf(w, h)
 
-        when (scene) {
+        when (activeScene) {
             ShrimpWeatherScene.SUNNY_FLOAT -> {
                 // Céu tropical ensolarado
                 drawRect(
@@ -122,7 +182,7 @@ fun ShrimpOceanBanner(
                 )
                 // Sol rotacionando no canto superior direito
                 val sunCenter = Offset(w * 0.80f, h * 0.25f)
-                drawSunDisc(sunCenter, d * 0.14f, wavePhase * 18f)
+                drawSunDisc(sunCenter, d * 0.14f, sunSpin)
                 // Nuvens fofas
                 drawBannerCloud(w * 0.20f + drift * 10.dp.toPx(), h * 0.24f, 64.dp.toPx(), 26.dp.toPx(), Color(0xFFFFFFFF), Color(0xFFE3F2FD))
                 drawBannerCloud(w * 0.56f - drift * 8.dp.toPx(), h * 0.19f, 48.dp.toPx(), 20.dp.toPx(), Color(0xFFFFFFFF), Color(0xFFE1F5FE))
@@ -134,6 +194,7 @@ fun ShrimpOceanBanner(
                     amplitude = 4.5.dp.toPx(),
                     freq = 2.6f,
                     phase = wavePhase,
+                    backPhase = backWavePhase,
                     backColor = Color(0xFF0288D1),
                     midColor = Color(0xFF0097A7),
                     frontColor = Color(0xFF006064),
@@ -176,11 +237,8 @@ fun ShrimpOceanBanner(
             }
 
             ShrimpWeatherScene.RAIN_STORM -> {
-                val skyFlashAlpha = when {
-                    isThunderstorm && flash in 0.70f..0.75f -> 0.42f
-                    flash in 0.80f..0.84f -> 0.25f
-                    else -> 0f
-                }
+                val pulse = WeatherAnimationMath.smoothDoubleFlash(flash)
+                val skyFlashAlpha = pulse * (if (isThunderstorm) 0.42f else 0.22f)
                 // Céu escuro de tempestade
                 drawRect(
                     brush = Brush.verticalGradient(
@@ -189,7 +247,7 @@ fun ShrimpOceanBanner(
                         endY = h * 0.65f,
                     ),
                 )
-                if (skyFlashAlpha > 0f) {
+                if (skyFlashAlpha > 0.005f) {
                     drawRect(color = Color(0xFFE0F2FE).copy(alpha = skyFlashAlpha))
                 }
 
@@ -199,8 +257,8 @@ fun ShrimpOceanBanner(
                 drawBannerCloud(w * 0.86f + drift * 7.dp.toPx(), h * 0.22f, 102.dp.toPx(), 38.dp.toPx(), Color(0xFF475569), Color(0xFF0F172A))
 
                 // Raio ramificado durante tempestades / chuvas fortes
-                if (flash in 0.68f..0.84f) {
-                    val boltAlpha = if (isThunderstorm) 0.96f else 0.70f
+                if (pulse > 0.02f) {
+                    val boltAlpha = pulse * (if (isThunderstorm) 0.96f else 0.70f)
                     val bx = w * 0.74f
                     val bolt = Path().apply {
                         moveTo(bx, h * 0.18f)
@@ -220,15 +278,17 @@ fun ShrimpOceanBanner(
                     )
                 }
 
-                // Chuva diagonal intensa
+                val waterY = h * 0.60f
+                // Chuva diagonal intensa com fade-in/fade-out contínuos
                 val rainCount = 26
                 for (i in 0 until rainCount) {
                     val xSeed = ((i * 37) % 100) / 100f
                     val phase = (fall + i * 0.13f) % 1f
+                    val alpha = 0.56f * WeatherAnimationMath.particleEnvelope(phase, 0.14f, 0.80f)
                     val startX = w * xSeed - phase * 22.dp.toPx()
-                    val startY = phase * h * 0.78f
+                    val startY = -22.dp.toPx() + phase * (waterY + 34.dp.toPx())
                     drawLine(
-                        color = Color(0xFF93C5FD).copy(alpha = 0.52f),
+                        color = Color(0xFF93C5FD).copy(alpha = alpha),
                         start = Offset(startX, startY),
                         end = Offset(startX - 9.dp.toPx(), startY + 20.dp.toPx()),
                         strokeWidth = 1.5.dp.toPx(),
@@ -236,22 +296,24 @@ fun ShrimpOceanBanner(
                     )
                 }
 
-                val waterY = h * 0.60f
                 drawOceanWaves(
                     surfaceY = waterY,
                     amplitude = 10.5.dp.toPx(),
                     freq = 3.6f,
                     phase = wavePhase,
+                    backPhase = backWavePhase,
                     backColor = Color(0xFF0F2942),
                     midColor = Color(0xFF163A59),
                     frontColor = Color(0xFF0B1F33),
                     foamAlpha = 0.72f,
                 )
 
-                // Camarão enfrentando as ondas agitadas
-                val rideX = w * 0.38f + sin(wavePhase * 0.8f) * 8.dp.toPx()
-                val rideWaveY = waterY + sin(wavePhase * 1.4f) * 9.dp.toPx()
-                val rideTilt = -12f + bob * 15f
+                // Camarão acompanhando exatamente a superfície e a inclinação da onda
+                val rideX = w * 0.38f + WeatherAnimationMath.harmonicOscillation(backWavePhase) * 8.dp.toPx()
+                val rideWaveY = waterY +
+                    WeatherAnimationMath.waveSurfaceOffset(rideX / w, 3.6f, wavePhase, 9.5.dp.toPx()) +
+                    bob * 2.dp.toPx()
+                val rideTilt = -8f + WeatherAnimationMath.waveSurfaceSlopeCos(rideX / w, 3.6f, wavePhase) * 14f
                 drawOceanShrimp(
                     center = Offset(rideX, rideWaveY - 2.dp.toPx()),
                     scale = 1.0f,
@@ -266,8 +328,9 @@ fun ShrimpOceanBanner(
                     val p = (fall + i * 0.2f) % 1f
                     val dx = (i - 2) * 9.dp.toPx() + sin(p * PI).toFloat() * (i - 2) * 5.dp.toPx()
                     val dy = -sin(p * PI).toFloat() * (14 + (i % 2) * 8).dp.toPx()
+                    val splashAlpha = sin(p * PI).toFloat().coerceIn(0f, 1f) * 0.85f
                     drawCircle(
-                        color = Color(0xFFE0F2FE).copy(alpha = (1f - p) * 0.85f),
+                        color = Color(0xFFE0F2FE).copy(alpha = splashAlpha),
                         radius = 2.2.dp.toPx(),
                         center = Offset(rideX + dx, rideWaveY + dy),
                     )
@@ -304,7 +367,7 @@ fun ShrimpOceanBanner(
                     Triple(0.18f, 0.34f, 0.9f),
                 )
                 nightStars.forEachIndexed { idx, (fx, fy, sr) ->
-                    val a = 0.35f + 0.65f * ((sin(wavePhase + idx * 1.4f) + 1f) / 2f)
+                    val a = WeatherAnimationMath.harmonicTwinkle(backWavePhase + idx * 1.4f, 0.32f, 1.0f)
                     drawCircle(
                         color = Color(0xFFFFF8E1).copy(alpha = a),
                         radius = sr.dp.toPx(),
@@ -370,7 +433,7 @@ fun ShrimpOceanBanner(
 
                 // Algas balançando suavemente no fundo
                 listOf(0.14f, 0.20f, 0.78f, 0.86f).forEachIndexed { idx, xFrac ->
-                    val sway = sin(wavePhase + idx * 1.1f) * 6.dp.toPx()
+                    val sway = sin(backWavePhase + idx * 1.1f) * 6.dp.toPx()
                     val bx = w * xFrac
                     val by = h * 0.88f
                     val frondH = (28 + (idx % 2) * 14).dp.toPx()
@@ -452,6 +515,7 @@ fun ShrimpOceanBanner(
                     amplitude = 5.dp.toPx(),
                     freq = 2.6f,
                     phase = wavePhase,
+                    backPhase = backWavePhase,
                     backColor = Color(0xFF37474F),
                     midColor = Color(0xFF455A64),
                     frontColor = Color(0xFF263238),
@@ -486,14 +550,15 @@ fun ShrimpOceanBanner(
                 drawBannerCloud(w * 0.28f + drift * 8.dp.toPx(), h * 0.21f, 86.dp.toPx(), 30.dp.toPx(), Color(0xFFF1F5F9), Color(0xFFCBD5E1))
                 drawBannerCloud(w * 0.74f - drift * 6.dp.toPx(), h * 0.24f, 78.dp.toPx(), 28.dp.toPx(), Color(0xFFE2E8F0), Color(0xFF94A3B8))
 
-                // Flocos de neve
+                // Flocos de neve com fade-in/fade-out contínuos
                 for (i in 0 until 20) {
                     val xSeed = ((i * 29) % 100) / 100f
                     val phase = (fall + i * 0.17f) % 1f
+                    val alpha = 0.85f * WeatherAnimationMath.particleEnvelope(phase, 0.12f, 0.78f)
                     val fx = w * xSeed + sin(phase * 2 * PI + i).toFloat() * 8.dp.toPx()
-                    val fy = phase * h * 0.85f
+                    val fy = -6.dp.toPx() + phase * (h * 0.86f + 6.dp.toPx())
                     drawCircle(
-                        color = Color.White.copy(alpha = 0.82f),
+                        color = Color.White.copy(alpha = alpha),
                         radius = (1.6f + (i % 3) * 0.7f).dp.toPx(),
                         center = Offset(fx, fy),
                     )
@@ -505,6 +570,7 @@ fun ShrimpOceanBanner(
                     amplitude = 5.dp.toPx(),
                     freq = 2.6f,
                     phase = wavePhase,
+                    backPhase = backWavePhase,
                     backColor = Color(0xFF1E3A5F),
                     midColor = Color(0xFF2B547E),
                     frontColor = Color(0xFF152A45),
@@ -536,12 +602,13 @@ private fun DrawScope.drawOceanWaves(
     amplitude: Float,
     freq: Float,
     phase: Float,
+    backPhase: Float,
     backColor: Color,
     midColor: Color,
     frontColor: Color,
     foamAlpha: Float,
 ) {
-    drawSingleWaveBand(surfaceY - 4.dp.toPx(), amplitude * 0.75f, freq * 0.9f, phase * 0.7f + 0.8f, backColor, Color.White.copy(alpha = foamAlpha * 0.35f))
+    drawSingleWaveBand(surfaceY - 4.dp.toPx(), amplitude * 0.75f, freq * 0.9f, backPhase + 0.8f, backColor, Color.White.copy(alpha = foamAlpha * 0.35f))
     drawSingleWaveBand(surfaceY + 5.dp.toPx(), amplitude, freq, phase, midColor, Color.White.copy(alpha = foamAlpha * 0.65f))
     drawSingleWaveBand(surfaceY + 18.dp.toPx(), amplitude * 0.9f, freq * 1.15f, phase + 2.2f, frontColor, Color.White.copy(alpha = foamAlpha * 0.45f))
 }

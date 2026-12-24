@@ -13,6 +13,8 @@ import com.krillion.weather.model.WeatherLocation
 import com.krillion.weather.model.WeatherUnits
 import com.krillion.weather.model.WindUnit
 import com.krillion.weather.model.defaultWeatherFilters
+import com.krillion.weather.ui.WeatherAnimationMath
+import kotlin.math.PI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -164,5 +166,49 @@ class WeatherEngineTest {
         assertEquals("sp", decoded?.selectedLocationId)
         assertEquals(1, decoded?.locations?.size)
         assertEquals(90, decoded?.locations?.first()?.cachedForecast?.airQuality?.europeanAqi)
+    }
+
+    @Test
+    fun seamlessAnimationMathHasZeroBoundaryDiscontinuity() {
+        val twoPi = (2.0 * PI).toFloat()
+
+        // particleEnvelope: 0f at boundaries, 1f in plateau
+        assertEquals(0f, WeatherAnimationMath.particleEnvelope(0f), 1e-5f)
+        assertEquals(0f, WeatherAnimationMath.particleEnvelope(1f), 1e-5f)
+        assertEquals(1f, WeatherAnimationMath.particleEnvelope(0.5f), 1e-5f)
+        assertTrue(WeatherAnimationMath.particleEnvelope(0.07f) in 0.01f..0.99f)
+        assertTrue(WeatherAnimationMath.particleEnvelope(0.91f) in 0.01f..0.99f)
+
+        // smoothDoubleFlash: 0f at boundaries, peaks near 0.74f and 0.86f
+        assertEquals(0f, WeatherAnimationMath.smoothDoubleFlash(0f), 1e-5f)
+        assertEquals(0f, WeatherAnimationMath.smoothDoubleFlash(1f), 1e-5f)
+        assertEquals(1f, WeatherAnimationMath.smoothDoubleFlash(0.74f), 1e-4f)
+        assertEquals(0.78f, WeatherAnimationMath.smoothDoubleFlash(0.86f), 1e-4f)
+        assertEquals(0f, WeatherAnimationMath.smoothDoubleFlash(0.5f), 1e-5f)
+
+        // harmonicOscillation: exact 2*PI periodicity
+        assertEquals(
+            WeatherAnimationMath.harmonicOscillation(0f),
+            WeatherAnimationMath.harmonicOscillation(twoPi),
+            1e-5f,
+        )
+        assertEquals(1f, WeatherAnimationMath.harmonicOscillation((PI / 2.0).toFloat()), 1e-5f)
+        assertEquals(-1f, WeatherAnimationMath.harmonicOscillation((3.0 * PI / 2.0).toFloat()), 1e-5f)
+
+        // harmonicTwinkle: exact 2*PI periodicity and stays within [minAlpha, maxAlpha]
+        assertEquals(
+            WeatherAnimationMath.harmonicTwinkle(0f, 0.25f, 0.95f),
+            WeatherAnimationMath.harmonicTwinkle(twoPi, 0.25f, 0.95f),
+            1e-5f,
+        )
+        assertEquals(0.95f, WeatherAnimationMath.harmonicTwinkle((PI / 2.0).toFloat(), 0.25f, 0.95f), 1e-5f)
+        assertEquals(0.25f, WeatherAnimationMath.harmonicTwinkle((3.0 * PI / 2.0).toFloat(), 0.25f, 0.95f), 1e-5f)
+
+        // waveSurfaceOffset: exact 2*PI periodicity for any xFraction and freq
+        assertEquals(
+            WeatherAnimationMath.waveSurfaceOffset(0.38f, 3.6f, 0f, 9.5f),
+            WeatherAnimationMath.waveSurfaceOffset(0.38f, 3.6f, twoPi, 9.5f),
+            1e-4f,
+        )
     }
 }

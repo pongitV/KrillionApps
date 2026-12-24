@@ -38,6 +38,16 @@ class ReleaseUpdateMatcherTest {
         assertTrue(ReleaseUpdateMatcher.compareSemver("v0.1.1.A10", "0.1.1.A9") > 0)
         assertTrue(ReleaseUpdateMatcher.compareSemver("0.1.2", "v0.1.1.A10") > 0)
         assertEquals(0, ReleaseUpdateMatcher.compareSemver("v0.1.1.A1", "0.1.1.a1"))
+        // Individual app patch naming convention x.x.x-NOMEAPPY
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.2.1-WEATHER1", "0.2.1") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.2.1-WEATHER2", "0.2.1-WEATHER1") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.2.1-WEATHER10", "0.2.1-WEATHER9") > 0)
+        assertEquals(0, ReleaseUpdateMatcher.compareSemver("v0.2.1-WEATHER1", "0.2.1-weather1"))
+        assertTrue(ReleaseUpdateMatcher.compareSemver("0.2.2", "v0.2.1-WEATHER10") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.2.1-MANAGER1", "0.2.1") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("0.2.1", "0.2.1-beta1") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("0.2.1", "0.2.1-alpha2") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("0.2.1-rc2", "0.2.1-rc1") > 0)
     }
 
     @Test
@@ -274,5 +284,57 @@ class ReleaseUpdateMatcherTest {
         assertEquals("v0.1.1", matched["cleaner"]?.releaseTag)
         assertEquals("v0.1.1", matched["launcher"]?.releaseTag)
         assertEquals("v0.1.1", matched["calendar"]?.releaseTag)
+    }
+
+    @Test
+    fun individualAppNamedReleaseFlagsOnlyTargetApps() {
+        val apps = KrillionAppCatalog.allApps
+        val installed = mapOf(
+            "com.krillion.manager" to InstalledAppInfo(installed = true, versionName = "0.2.1"),
+            "com.krillion.weather" to InstalledAppInfo(installed = true, versionName = "0.2.1"),
+            "com.krillion.notes" to InstalledAppInfo(installed = true, versionName = "0.2.1"),
+        )
+        val releases = listOf(
+            GitHubRelease(
+                tagName = "v0.2.1-MANAGER1",
+                title = "KrillionApps v0.2.1-MANAGER1",
+                publishedAt = "2026-12-24",
+                htmlUrl = "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.1-MANAGER1",
+                isPrerelease = false,
+                apkAssets = listOf(
+                    GitHubReleaseAsset("krillion-manager-debug.apk", "https://example.com/manager-1.apk", 19_000_000L),
+                ),
+            ),
+            GitHubRelease(
+                tagName = "v0.2.1-WEATHER1",
+                title = "KrillionApps v0.2.1-WEATHER1",
+                publishedAt = "2026-12-24",
+                htmlUrl = "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.1-WEATHER1",
+                isPrerelease = false,
+                apkAssets = listOf(
+                    GitHubReleaseAsset("krillion-weather-debug.apk", "https://example.com/weather-1.apk", 19_000_000L),
+                ),
+            ),
+            GitHubRelease(
+                tagName = "v0.2.1",
+                title = "KrillionApps v0.2.1",
+                publishedAt = "2026-12-24",
+                htmlUrl = "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.1",
+                isPrerelease = false,
+                apkAssets = listOf(
+                    GitHubReleaseAsset("krillion-manager-debug.apk", "https://example.com/manager-base.apk", 19_000_000L),
+                    GitHubReleaseAsset("krillion-weather-debug.apk", "https://example.com/weather-base.apk", 19_000_000L),
+                    GitHubReleaseAsset("krillion-notes-debug.apk", "https://example.com/notes-base.apk", 19_000_000L),
+                ),
+            ),
+        )
+
+        val matched = ReleaseUpdateMatcher.computeMatchedUpdates(apps, installed, releases)
+        assertEquals(AppUpdateStatus.UPDATE_AVAILABLE, matched["manager"]?.status)
+        assertEquals("v0.2.1-MANAGER1", matched["manager"]?.releaseTag)
+        assertEquals(AppUpdateStatus.UPDATE_AVAILABLE, matched["weather"]?.status)
+        assertEquals("v0.2.1-WEATHER1", matched["weather"]?.releaseTag)
+        assertEquals(AppUpdateStatus.UP_TO_DATE, matched["notes"]?.status)
+        assertEquals("v0.2.1", matched["notes"]?.releaseTag)
     }
 }

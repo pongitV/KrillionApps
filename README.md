@@ -26,7 +26,7 @@ Os apps compartilham uma base única em **Jetpack Compose**: tema escuro AMOLED 
 
 | Ícone | App | Versão | Descrição | Documentação |
 | :---: | :--- | :---: | :--- | :--- |
-| <img src="assets/icons/manager.svg" alt="Krillion Manager" width="44" /> | **Krillion Manager** | `v0.2.1` | Catálogo de 20 apps sem categorias legadas, até 300 GitHub Releases, suporte a hotfixes `A1`/`A2`, checagem diária via `JobScheduler`, instalador SHA-256 e limpeza automática de APKs. | [Ver README](apps/manager/README.md) |
+| <img src="assets/icons/manager.svg" alt="Krillion Manager" width="44" /> | **Krillion Manager** | `v0.2.1-MANAGER1` | Catálogo de 20 apps sem categorias legadas, até 300 GitHub Releases, releases individuais `x.x.x-NOMEAPPY` e hotfixes `A1`/`A2`, checagem diária via `JobScheduler`, instalador SHA-256 e limpeza automática de APKs. | [Ver README](apps/manager/README.md) |
 | <img src="assets/icons/freezer.svg" alt="App Freezer" width="44" /> | **App Freezer** | `v0.2.1` | Congelador estilo Hail com abas `Unfrozen`, `Frozen` e `Policy`, tempo de auto-freeze customizável, ícones reais, whitelist e modos Disable, Suspend e Hide. | [Ver README](apps/freezer/README.md) |
 | <img src="assets/icons/appmanager.svg" alt="App Manager" width="44" /> | **App Manager** | `v0.2.1` | Inspetor em tela cheia com abas deslizáveis, aba **AppOps**, debloat Canta/UAD-NG do GitHub com ícones e badges coloridos por recomendação, scanner de rastreadores e diff. | [Ver README](apps/appmanager/README.md) |
 | <img src="assets/icons/calculator.svg" alt="Calculator" width="44" /> | **Calculator** | `v0.2.1` | Calculadora científica, gráficos em `Canvas`, matrizes `2x2`/`3x3`, solver simbólico/numérico, conversor de unidades, modo programador, datas e fórmulas. | [Ver README](apps/calculator/README.md) |
@@ -45,7 +45,7 @@ Os apps compartilham uma base única em **Jetpack Compose**: tema escuro AMOLED 
 | <img src="assets/icons/sysinfo.svg" alt="System Info" width="44" /> | **System Info** | `v0.2.1` | Amostragem contínua em tempo real com sparklines animados: SO, segurança, bateria, CPU/GPU, Wi-Fi Analyzer, benchmark local, tela/multi-touch, sensores e relatório MD. | [Ver README](apps/sysinfo/README.md) |
 | <img src="assets/icons/tasks.svg" alt="Tasks" width="44" /> | **Tasks** | `v0.2.1` | Tarefas e subtarefas com cores semânticas por prioridade (Lista, Grade e Matriz de Eisenhower), datas naturais, Pomodoro com stats, recorrência e widget. | [Ver README](apps/tasks/README.md) |
 | <img src="assets/icons/video.svg" alt="Video" width="44" /> | **Video** | `v0.2.1` | Motor Media3 ExoPlayer, biblioteca alinhada ao Music, PiP, loop A-B expandido e **Editor de Vídeo** estilo KineMaster (corte, reordenação drag-and-drop e exportação). | [Ver README](apps/video/README.md) |
-| <img src="assets/icons/weather.svg" alt="Weather" width="44" /> | **Weather** | `v0.2.1` | Banner animado de camarão no mar por clima, ícones limpos, painel lunar detalhado, mapa de risco climático da cidade, Open-Meteo + MET Norway, IQA, pólen, UV e widget. | [Ver README](apps/weather/README.md) |
+| <img src="assets/icons/weather.svg" alt="Weather" width="44" /> | **Weather** | `v0.2.1-WEATHER1` | Banner animado de camarão no mar por clima, ícones limpos, painel lunar detalhado, mapa de risco climático da cidade, Open-Meteo + MET Norway, IQA, pólen, UV e widget. | [Ver README](apps/weather/README.md) |
 
 ---
 

@@ -26,7 +26,7 @@ All apps share a common **Jetpack Compose** foundation: deep-black AMOLED surfac
 
 | Icon | App | Version | Description | Documentation |
 | :---: | :--- | :---: | :--- | :--- |
-| <img src="assets/icons/manager.svg" alt="Krillion Manager" width="44" /> | **Krillion Manager** | `v0.2.1` | 20-app catalog without legacy categories, up to 300 GitHub Releases, `A1`/`A2` hotfix support, daily `JobScheduler` checks, SHA-256 installer, and APK cleanup. | [Read README](apps/manager/README.en.md) |
+| <img src="assets/icons/manager.svg" alt="Krillion Manager" width="44" /> | **Krillion Manager** | `v0.2.1-MANAGER1` | 20-app catalog without legacy categories, up to 300 GitHub Releases, `x.x.x-APPNAMEY` individual releases and `A1`/`A2` hotfixes, daily `JobScheduler` checks, SHA-256 installer, and APK cleanup. | [Read README](apps/manager/README.en.md) |
 | <img src="assets/icons/freezer.svg" alt="App Freezer" width="44" /> | **App Freezer** | `v0.2.1` | Hail-style freezer with `Unfrozen`, `Frozen`, and `Policy` tabs, custom auto-freeze timer, real icons, whitelist, and Disable/Suspend/Hide modes. | [Read README](apps/freezer/README.en.md) |
 | <img src="assets/icons/appmanager.svg" alt="App Manager" width="44" /> | **App Manager** | `v0.2.1` | Full-screen inspector with scrollable tabs, **AppOps** tab, GitHub Canta/UAD-NG debloat with real icons and color-coded badges, tracker scanner, and diff. | [Read README](apps/appmanager/README.en.md) |
 | <img src="assets/icons/calculator.svg" alt="Calculator" width="44" /> | **Calculator** | `v0.2.1` | Scientific calculator, `Canvas` graphing, `2x2`/`3x3` matrices, symbolic/numeric solver, unit converter, programmer mode, date math, and formulas. | [Read README](apps/calculator/README.en.md) |
@@ -45,7 +45,7 @@ All apps share a common **Jetpack Compose** foundation: deep-black AMOLED surfac
 | <img src="assets/icons/sysinfo.svg" alt="System Info" width="44" /> | **System Info** | `v0.2.1` | Continuous real-time sampling with animated sparklines: OS, security, battery health, CPU/GPU, Wi-Fi Analyzer, local benchmark, display/multi-touch, sensors, and MD report. | [Read README](apps/sysinfo/README.en.md) |
 | <img src="assets/icons/tasks.svg" alt="Tasks" width="44" /> | **Tasks** | `v0.2.1` | Tasks and subtasks with semantic priority colors (List, Grid, and Eisenhower Matrix), natural-language dates, Pomodoro stats, recurrence, and home widget. | [Read README](apps/tasks/README.en.md) |
 | <img src="assets/icons/video.svg" alt="Video" width="44" /> | **Video** | `v0.2.1` | Media3 ExoPlayer engine, Music-style library cards, PiP, expanded A-B loop, and KineMaster-style **Video Editor** (split clips, drag-and-drop reorder, and export). | [Read README](apps/video/README.en.md) |
-| <img src="assets/icons/weather.svg" alt="Weather" width="44" /> | **Weather** | `v0.2.1` | Animated ocean shrimp weather banner, clean weather icons, detailed moon phase panel, city weather risk map, Open-Meteo + MET Norway, AQI, pollen, UV, and widget. | [Read README](apps/weather/README.en.md) |
+| <img src="assets/icons/weather.svg" alt="Weather" width="44" /> | **Weather** | `v0.2.1-WEATHER1` | Animated ocean shrimp weather banner, clean weather icons, detailed moon phase panel, city weather risk map, Open-Meteo + MET Norway, AQI, pollen, UV, and widget. | [Read README](apps/weather/README.en.md) |
 
 ---
 

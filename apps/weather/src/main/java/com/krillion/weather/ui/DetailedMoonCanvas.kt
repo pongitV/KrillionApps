@@ -1,6 +1,6 @@
 package com.krillion.weather.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -9,7 +9,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -38,14 +37,15 @@ fun DetailedMoonCanvas(
     modifier: Modifier = Modifier,
 ) {
     val infinite = rememberInfiniteTransition(label = "moon_stars")
-    val twinkle by infinite.animateFloat(
-        initialValue = 0.28f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "twinkle",
+    val twinklePhaseState = infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(4400, easing = LinearEasing), RepeatMode.Restart),
+        label = "twinkle_phase",
     )
 
     Canvas(modifier = modifier.clip(RoundedCornerShape(18.dp))) {
+        val twinklePhase = twinklePhaseState.value
         val w = size.width
         val h = size.height
         val cx = w / 2f
@@ -72,9 +72,9 @@ fun DetailedMoonCanvas(
             Triple(0.90f, 0.44f, 1.0f),
         )
         stars.forEachIndexed { idx, (fx, fy, sr) ->
-            val a = if (idx % 2 == 0) twinkle else (1.22f - twinkle * 0.72f)
+            val a = WeatherAnimationMath.harmonicTwinkle(twinklePhase + idx * 1.1f, 0.22f, 0.95f)
             drawCircle(
-                color = Color(0xFFEAF2FF).copy(alpha = a.coerceIn(0.18f, 0.95f)),
+                color = Color(0xFFEAF2FF).copy(alpha = a),
                 radius = sr.dp.toPx(),
                 center = Offset(w * fx, h * fy),
             )

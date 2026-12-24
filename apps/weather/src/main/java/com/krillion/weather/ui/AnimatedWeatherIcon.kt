@@ -1,6 +1,5 @@
 package com.krillion.weather.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -10,7 +9,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
@@ -41,32 +39,33 @@ fun AnimatedWeatherIcon(
     size: Dp = 56.dp,
     modifier: Modifier = Modifier,
 ) {
+    val twoPi = (2.0 * PI).toFloat()
     val infinite = rememberInfiniteTransition(label = "weather_icon_anim")
-    val spin by infinite.animateFloat(
+    val spinState = infinite.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(16_000, easing = LinearEasing), RepeatMode.Restart),
         label = "sun_spin",
     )
-    val drift by infinite.animateFloat(
-        initialValue = -1f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(3400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "cloud_drift",
+    val driftPhaseState = infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = twoPi,
+        animationSpec = infiniteRepeatable(tween(6800, easing = LinearEasing), RepeatMode.Restart),
+        label = "cloud_drift_phase",
     )
-    val fall by infinite.animateFloat(
+    val fallState = infinite.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1050, easing = LinearEasing), RepeatMode.Restart),
         label = "precip_fall",
     )
-    val twinkle by infinite.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "star_twinkle",
+    val twinklePhaseState = infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = twoPi,
+        animationSpec = infiniteRepeatable(tween(3000, easing = LinearEasing), RepeatMode.Restart),
+        label = "star_twinkle_phase",
     )
-    val boltPulse by infinite.animateFloat(
+    val boltPulseState = infinite.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1900, easing = LinearEasing), RepeatMode.Restart),
@@ -74,6 +73,13 @@ fun AnimatedWeatherIcon(
     )
 
     Canvas(modifier = modifier.size(size).clipToBounds()) {
+        val spin = spinState.value
+        val drift = WeatherAnimationMath.harmonicOscillation(driftPhaseState.value)
+        val fall = fallState.value
+        val twinkle = WeatherAnimationMath.harmonicTwinkle(twinklePhaseState.value, 0.25f, 1f)
+        val twinkleAlt = WeatherAnimationMath.harmonicTwinkle(twinklePhaseState.value + PI.toFloat(), 0.25f, 1f)
+        val boltPulse = boltPulseState.value
+
         val w = this.size.width
         val h = this.size.height
         val d = minOf(w, h)
@@ -105,7 +111,7 @@ fun AnimatedWeatherIcon(
                 val mr = d * 0.28f
                 drawCrescentGlyph(mc, mr)
                 drawFourPointStar(Offset(w * 0.76f, h * 0.26f), d * 0.065f, Color(0xFFFFF59D).copy(alpha = twinkle))
-                drawFourPointStar(Offset(w * 0.24f, h * 0.24f), d * 0.045f, Color.White.copy(alpha = 1.15f - twinkle * 0.65f))
+                drawFourPointStar(Offset(w * 0.24f, h * 0.24f), d * 0.045f, Color.White.copy(alpha = twinkleAlt))
                 drawCircle(Color(0xFFFFF59D).copy(alpha = twinkle * 0.9f), radius = d * 0.025f, center = Offset(w * 0.79f, h * 0.52f))
             }
 
@@ -131,7 +137,7 @@ fun AnimatedWeatherIcon(
             isPartly && !isDay -> {
                 drawCrescentGlyph(Offset(w * 0.68f, h * 0.29f), d * 0.19f)
                 drawFourPointStar(Offset(w * 0.26f, h * 0.24f), d * 0.042f, Color(0xFFFFF59D).copy(alpha = twinkle))
-                drawCircle(Color.White.copy(alpha = 1.1f - twinkle * 0.6f), radius = d * 0.022f, center = Offset(w * 0.46f, h * 0.20f))
+                drawCircle(Color.White.copy(alpha = twinkleAlt), radius = d * 0.022f, center = Offset(w * 0.46f, h * 0.20f))
                 drawSmoothCloud(
                     centerX = w * 0.44f + drift * maxDrift,
                     baseY = h * 0.68f,
@@ -264,11 +270,7 @@ fun AnimatedWeatherIcon(
                         cap = StrokeCap.Round,
                     )
                 }
-                val flashAlpha = when {
-                    boltPulse in 0.72f..0.82f -> 1f
-                    boltPulse in 0.86f..0.93f -> 0.85f
-                    else -> 0.28f
-                }
+                val flashAlpha = 0.28f + 0.72f * WeatherAnimationMath.smoothDoubleFlash(boltPulse)
                 val bolt = Path().apply {
                     moveTo(w * 0.53f, h * 0.49f)
                     lineTo(w * 0.42f, h * 0.70f)

@@ -29,9 +29,13 @@ data class MatchedAppRelease(
  */
 object ReleaseUpdateMatcher {
     private val TOKEN_SPLIT_REGEX = Regex("[^a-z0-9]+")
+    private val PRERELEASE_KEYWORDS = setOf("alpha", "beta", "rc", "pre", "dev", "snapshot")
+    private val APP_PATCH_SUFFIX_REGEX = Regex("^([A-Za-z]+)(\\d+)$")
 
     /**
-     * Compara duas versões semânticas (ex.: `"v0.2.0"` vs `"0.1.5-beta"`).
+     * Compara duas versões semânticas (ex.: `"v0.2.1-WEATHER1"`, `"v0.2.0"` ou `"0.1.5-beta"`).
+     * Sufixos de patch individual (`x.x.x-NOMEAPPY`, com `Y` numérico) ficam acima da versão base `x.x.x`.
+     * Pré-releases padrão (`-alpha`, `-beta`, `-rc`, `-pre`, `-dev`, `-snapshot`) ficam abaixo da versão base.
      * Retorna > 0 quando [a] for mais recente que [b], 0 se equivalentes, < 0 se anterior.
      */
     fun compareSemver(a: String, b: String): Int {
@@ -43,13 +47,25 @@ object ReleaseUpdateMatcher {
             val vb = partsB.getOrElse(idx) { 0 }
             if (va != vb) return va.compareTo(vb)
         }
-        val preA = a.contains('-')
-        val preB = b.contains('-')
-        return when {
-            !preA && preB -> 1
-            preA && !preB -> -1
-            else -> 0
+        val rankA = parseSuffixRank(a)
+        val rankB = parseSuffixRank(b)
+        val kindCmp = rankA.first.compareTo(rankB.first)
+        if (kindCmp != 0) return kindCmp
+        return rankA.second.compareTo(rankB.second)
+    }
+
+    private fun parseSuffixRank(raw: String): Pair<Int, Int> {
+        val trimmed = raw.trim()
+        val dashIdx = trimmed.indexOf('-')
+        if (dashIdx < 0) return 0 to 0
+        val suffix = trimmed.substring(dashIdx + 1).trim()
+        if (suffix.isEmpty()) return 0 to 0
+        val appMatch = APP_PATCH_SUFFIX_REGEX.matchEntire(suffix)
+        if (appMatch != null && appMatch.groupValues[1].lowercase(Locale.US) !in PRERELEASE_KEYWORDS) {
+            return 1 to (appMatch.groupValues[2].toIntOrNull() ?: 0)
         }
+        val trailingDigits = suffix.takeLastWhile { it.isDigit() }.toIntOrNull() ?: 0
+        return -1 to trailingDigits
     }
 
     private fun parseNumericSegments(raw: String): List<Int> {
