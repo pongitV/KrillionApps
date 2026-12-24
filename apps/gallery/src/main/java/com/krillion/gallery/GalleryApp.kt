@@ -206,13 +206,14 @@ fun GalleryApp(
     val snackbarHostState = remember { SnackbarHostState() }
     val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "gallery") }
     val initialViewPrefs = remember { viewPrefsRepo.load() }
+    val hasCustomSort = initialViewPrefs.sortField.isNotBlank() && initialViewPrefs.sortField != "DEFAULT"
     var gridSort by remember {
         mutableStateOf(
             KrillionGridSortConfig(
                 isGrid = true,
                 columns = initialViewPrefs.gridColumns.coerceAtLeast(2),
-                sortFieldId = initialViewPrefs.sortField.ifBlank { "date" },
-                sortAscending = initialViewPrefs.sortAscending,
+                sortFieldId = if (hasCustomSort) initialViewPrefs.sortField else "date",
+                sortAscending = if (hasCustomSort) initialViewPrefs.sortAscending else false,
             ),
         )
     }

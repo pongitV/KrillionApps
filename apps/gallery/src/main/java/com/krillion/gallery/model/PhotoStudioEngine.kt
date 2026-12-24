@@ -278,6 +278,8 @@ object PhotoStudioEngine {
                     }
                 }
             }
+        } else if (abs(state.straightenDeg) > 0.1f) {
+            canvas.drawColor(0xFF000000.toInt())
         }
 
         canvas.drawBitmap(baseLayer, 0f, 0f, null)

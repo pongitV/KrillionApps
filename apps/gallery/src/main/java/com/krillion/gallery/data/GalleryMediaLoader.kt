@@ -67,7 +67,7 @@ object GalleryMediaLoader {
             val durCol = if (isVideo) cursor.getColumnIndex(MediaStore.Video.VideoColumns.DURATION) else -1
 
             var count = 0
-            while (cursor.moveToNext() && count < 600) {
+            while (cursor.moveToNext() && count < 5000) {
                 val id = cursor.getLong(idCol)
                 val uri = ContentUris.withAppendedId(collectionUri, id)
                 items += GalleryMediaItem(

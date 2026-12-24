@@ -86,6 +86,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -582,18 +583,24 @@ fun PhotoEditorScreen(
                                 )
                             },
                     ) {
-                        // Fundo xadrez (transparência)
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val cell = 14.dp.toPx()
-                            val cols = (size.width / cell).toInt() + 1
-                            val rows = (size.height / cell).toInt() + 1
-                            for (r in 0..rows) {
-                                for (c in 0..cols) {
-                                    drawRect(
-                                        color = if ((r + c) % 2 == 0) Color(0xFF3A3A40) else Color(0xFF26262B),
-                                        topLeft = Offset(c * cell, r * cell),
-                                        size = Size(cell, cell),
-                                    )
+                        // Fundo xadrez exibido apenas ao usar o removedor de fundo ou com transparência ativa
+                        val showTransparencyGrid = !compareOriginal && (
+                            activeTool == StudioTool.BG_ERASER ||
+                                (state.eraseOps.isNotEmpty() && state.bgFillMode == BackgroundFillMode.TRANSPARENT)
+                            )
+                        if (showTransparencyGrid) {
+                            Canvas(modifier = Modifier.fillMaxSize().clipToBounds()) {
+                                val cell = 14.dp.toPx()
+                                val cols = (size.width / cell).toInt() + 1
+                                val rows = (size.height / cell).toInt() + 1
+                                for (r in 0..rows) {
+                                    for (c in 0..cols) {
+                                        drawRect(
+                                            color = if ((r + c) % 2 == 0) Color(0xFF3A3A40) else Color(0xFF26262B),
+                                            topLeft = Offset(c * cell, r * cell),
+                                            size = Size(cell, cell),
+                                        )
+                                    }
                                 }
                             }
                         }
