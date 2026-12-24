@@ -53,6 +53,8 @@ import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.weather.data.OfficialWeatherAlert
 import com.krillion.weather.data.WeatherRiskClient
 import com.krillion.weather.ui.AnimatedWeatherIcon
+import com.krillion.weather.ui.DetailedMoonCanvas
+import com.krillion.weather.ui.ShrimpOceanBanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -522,65 +524,93 @@ private fun HeroForecastCard(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            Text(
-                text = if (location.country.isNotBlank()) "${location.name}, ${location.country}" else location.name,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+        Column {
+            ShrimpOceanBanner(
+                weatherCode = snap.weatherCode,
+                isDay = snap.isDay,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(186.dp),
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AnimatedWeatherIcon(
-                    weatherCode = snap.weatherCode,
-                    isDay = snap.isDay,
-                    size = 72.dp,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = WeatherAstronomyEngine.formatTemp(snap.currentTempC, units),
-                    style = MaterialTheme.typography.displayMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Column(horizontalAlignment = Alignment.End) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (location.country.isNotBlank()) "${location.name}, ${location.country}" else location.name,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = wmoLabel(appResources, snap.weatherCode),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AnimatedWeatherIcon(
+                        weatherCode = snap.weatherCode,
+                        isDay = snap.isDay,
+                        size = 54.dp,
                     )
                     Text(
-                        text = appResources.getString(
-                            R.string.label_feels_like,
-                            WeatherAstronomyEngine.formatTemp(snap.apparentTempC, units),
-                        ),
+                        text = WeatherAstronomyEngine.formatTemp(snap.currentTempC, units),
+                        style = MaterialTheme.typography.displayMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = appResources.getString(
+                                R.string.label_feels_like,
+                                WeatherAstronomyEngine.formatTemp(snap.apparentTempC, units),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        today?.let {
+                            Text(
+                                text = appResources.getString(
+                                    R.string.label_high_low,
+                                    WeatherAstronomyEngine.formatTemp(it.tempMaxC, units),
+                                    WeatherAstronomyEngine.formatTemp(it.tempMinC, units),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "${appString(R.string.label_humidity)}: ${snap.humidityPct}%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "${appString(R.string.label_clouds)}: ${snap.cloudCoverPct}%",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                today?.let {
-                    Text(
-                        text = appResources.getString(
-                            R.string.label_high_low,
-                            WeatherAstronomyEngine.formatTemp(it.tempMaxC, units),
-                            WeatherAstronomyEngine.formatTemp(it.tempMinC, units),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                Text(
-                    text = "${appString(R.string.label_humidity)}: ${snap.humidityPct}% • ${appString(R.string.label_clouds)}: ${snap.cloudCoverPct}%",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
@@ -764,32 +794,22 @@ private fun MoonPhaseCard(
     appResources: Resources,
 ) {
     val moon = remember(epochMillis) { WeatherAstronomyEngine.computeMoonPhase(epochMillis) }
-    val moonColor = MaterialTheme.colorScheme.primary
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
     WeatherCard(title = appString(R.string.block_moon_phase)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Canvas(modifier = Modifier.size(56.dp)) {
-                val r = size.minDimension * 0.44f
-                drawCircle(color = trackColor, radius = r, center = center)
-                val sweep = (moon.illuminationPercent / 100f) * 360f
-                drawCircle(
-                    color = moonColor.copy(alpha = (moon.illuminationPercent / 100f).coerceIn(0.12f, 1f)),
-                    radius = r * (0.4f + 0.6f * (moon.illuminationPercent / 100f)),
-                    center = center,
-                )
-                drawCircle(color = moonColor, radius = r, center = center, style = Stroke(2.dp.toPx()))
-                if (sweep > 0f && cos(moon.ageDays.toDouble()) > -2.0) {
-                    // contorno discreto já representa a luminosidade sem precisar de máscara complexa
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
+            DetailedMoonCanvas(
+                moon = moon,
+                modifier = Modifier.size(92.dp),
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(moonLabel(appResources, moon.phaseKey), fontWeight = FontWeight.SemiBold)
                 MetricRow(appString(R.string.label_moon_illum), "${moon.illuminationPercent}%")
                 MetricRow(appString(R.string.label_moon_age), String.format(Locale.US, appResources.getString(R.string.moon_age_days), moon.ageDays))
+                MetricRow(appString(R.string.label_next_full_moon), String.format(Locale.US, appResources.getString(R.string.moon_age_days), moon.daysUntilFullMoon))
+                MetricRow(appString(R.string.label_next_new_moon), String.format(Locale.US, appResources.getString(R.string.moon_age_days), moon.daysUntilNewMoon))
             }
         }
     }

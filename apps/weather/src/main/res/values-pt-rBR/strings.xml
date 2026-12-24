@@ -54,6 +54,8 @@
     <string name="label_comfort">Conforto</string>
     <string name="label_moon_illum">Iluminação</string>
     <string name="label_moon_age">Idade lunar</string>
+    <string name="label_next_full_moon">Próxima lua cheia</string>
+    <string name="label_next_new_moon">Próxima lua nova</string>
     <string name="moon_age_days">%.1f dias</string>
 
     <string name="wmo_clear">Céu limpo</string>

@@ -54,6 +54,8 @@
     <string name="label_comfort">Comfort</string>
     <string name="label_moon_illum">Illumination</string>
     <string name="label_moon_age">Lunar age</string>
+    <string name="label_next_full_moon">Next full moon</string>
+    <string name="label_next_new_moon">Next new moon</string>
     <string name="moon_age_days">%.1f days</string>
 
     <string name="wmo_clear">Clear sky</string>

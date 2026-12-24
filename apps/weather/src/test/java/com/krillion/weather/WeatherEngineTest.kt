@@ -3,6 +3,7 @@ package com.krillion.weather
 import com.krillion.core.common.KrillionFilterItem
 import com.krillion.weather.model.AirQualitySnapshot
 import com.krillion.weather.model.PressureUnit
+import com.krillion.weather.model.ShrimpWeatherScene
 import com.krillion.weather.model.WeatherAstronomyEngine
 import com.krillion.weather.model.WeatherDatabase
 import com.krillion.weather.model.WeatherFilterEngine
@@ -96,8 +97,27 @@ class WeatherEngineTest {
     fun calculatesMoonPhaseSolarWindowsDewPointAndUnits() {
         val newMoonRef = WeatherAstronomyEngine.computeMoonPhase(947182440000L)
         assertTrue(newMoonRef.illuminationPercent <= 2)
+        assertTrue(newMoonRef.isWaxing)
+        assertTrue(newMoonRef.daysUntilFullMoon in 14.0f..15.5f)
+        assertTrue(newMoonRef.daysUntilNewMoon > 29.0f)
+
         val fullMoonApprox = WeatherAstronomyEngine.computeMoonPhase(947182440000L + (14.765 * 86_400_000.0).toLong())
         assertTrue(fullMoonApprox.illuminationPercent >= 98)
+        assertTrue(fullMoonApprox.daysUntilNewMoon in 14.0f..15.5f)
+
+        val waningApprox = WeatherAstronomyEngine.computeMoonPhase(947182440000L + (22.0 * 86_400_000.0).toLong())
+        assertFalse(waningApprox.isWaxing)
+        assertTrue(waningApprox.daysUntilFullMoon in 21.0f..23.5f)
+
+        assertEquals(ShrimpWeatherScene.SUNNY_FLOAT, WeatherAstronomyEngine.resolveShrimpScene(0, true))
+        assertEquals(ShrimpWeatherScene.SUNNY_FLOAT, WeatherAstronomyEngine.resolveShrimpScene(2, true))
+        assertEquals(ShrimpWeatherScene.CLOUDY_DRIFT, WeatherAstronomyEngine.resolveShrimpScene(3, true))
+        assertEquals(ShrimpWeatherScene.CLOUDY_DRIFT, WeatherAstronomyEngine.resolveShrimpScene(45, true))
+        assertEquals(ShrimpWeatherScene.RAIN_STORM, WeatherAstronomyEngine.resolveShrimpScene(61, true))
+        assertEquals(ShrimpWeatherScene.RAIN_STORM, WeatherAstronomyEngine.resolveShrimpScene(95, false))
+        assertEquals(ShrimpWeatherScene.SNOW_OCEAN, WeatherAstronomyEngine.resolveShrimpScene(73, true))
+        assertEquals(ShrimpWeatherScene.NIGHT_SLEEP, WeatherAstronomyEngine.resolveShrimpScene(0, false))
+        assertEquals(ShrimpWeatherScene.NIGHT_SLEEP, WeatherAstronomyEngine.resolveShrimpScene(3, false))
 
         val solar = WeatherAstronomyEngine.computeSolarWindow("2026-12-17T06:00", "2026-12-17T18:00")
         assertEquals("06:00", solar.sunriseText)

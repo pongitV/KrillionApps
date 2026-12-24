@@ -7,12 +7,27 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 
 /**
+ * Cena oceânica do camarão mascote exibida no topo do Krillion Weather.
+ */
+enum class ShrimpWeatherScene {
+    SUNNY_FLOAT,
+    CLOUDY_DRIFT,
+    RAIN_STORM,
+    SNOW_OCEAN,
+    NIGHT_SLEEP,
+}
+
+/**
  * Estado calculado da fase lunar para um instante em milissegundos epoch.
  */
 data class MoonPhaseInfo(
     val illuminationPercent: Int,
     val ageDays: Float,
     val phaseKey: String,
+    val phaseRatio: Float = (ageDays / 29.53058867f).coerceIn(0f, 1f),
+    val isWaxing: Boolean = ageDays < 14.765294f,
+    val daysUntilFullMoon: Float = 0f,
+    val daysUntilNewMoon: Float = 0f,
 )
 
 /**
@@ -43,7 +58,14 @@ object WeatherAstronomyEngine {
         val diffDays = (epochMillis - REFERENCE_NEW_MOON_MS) / MS_PER_DAY
         val wrapped = ((diffDays % SYNODIC_MONTH_DAYS) + SYNODIC_MONTH_DAYS) % SYNODIC_MONTH_DAYS
         val phaseRatio = wrapped / SYNODIC_MONTH_DAYS
+        val halfMonth = SYNODIC_MONTH_DAYS / 2.0
         val illum = ((1.0 - cos(2.0 * PI * phaseRatio)) * 50.0).roundToInt().coerceIn(0, 100)
+        val daysUntilFull = if (wrapped <= halfMonth) {
+            halfMonth - wrapped
+        } else {
+            SYNODIC_MONTH_DAYS - wrapped + halfMonth
+        }
+        val daysUntilNew = SYNODIC_MONTH_DAYS - wrapped
         val phaseKey = when {
             wrapped < 1.845 -> "new_moon"
             wrapped < 5.537 -> "waxing_crescent"
@@ -59,7 +81,22 @@ object WeatherAstronomyEngine {
             illuminationPercent = illum,
             ageDays = wrapped.toFloat(),
             phaseKey = phaseKey,
+            phaseRatio = phaseRatio.toFloat().coerceIn(0f, 1f),
+            isWaxing = wrapped < halfMonth,
+            daysUntilFullMoon = daysUntilFull.toFloat(),
+            daysUntilNewMoon = daysUntilNew.toFloat(),
         )
+    }
+
+    /**
+     * Resolve a cena animada do camarão no mar de acordo com o código WMO e período dia/noite.
+     */
+    fun resolveShrimpScene(weatherCode: Int, isDay: Boolean): ShrimpWeatherScene = when {
+        weatherCode in 51..67 || weatherCode in 80..82 || weatherCode in 95..99 -> ShrimpWeatherScene.RAIN_STORM
+        weatherCode in 71..77 || weatherCode in 85..86 -> ShrimpWeatherScene.SNOW_OCEAN
+        !isDay -> ShrimpWeatherScene.NIGHT_SLEEP
+        weatherCode in 0..2 -> ShrimpWeatherScene.SUNNY_FLOAT
+        else -> ShrimpWeatherScene.CLOUDY_DRIFT
     }
 
     /**
