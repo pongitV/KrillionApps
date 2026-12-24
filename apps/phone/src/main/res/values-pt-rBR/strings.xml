@@ -69,4 +69,6 @@
     <string name="msg_block_all_added_fmt">%1$d número(s) adicionado(s) ao bloqueador</string>
     <string name="btn_restore_dismissed">Restaurar sugestões ignoradas</string>
     <string name="cd_dismiss_suggestion">Ignorar sugestão</string>
+    <string name="cd_back">Voltar</string>
+    <string name="spam_suggestions_count_fmt">%1$d número(s) sugerido(s)</string>
 </resources>
