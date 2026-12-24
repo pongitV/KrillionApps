@@ -29,6 +29,9 @@ enum class PhotoFilterPreset(val label: String) {
     COOL("Cool"),
     SEPIA("Sepia"),
     FADE("Fade"),
+    CINEMA("Cinema"),
+    VINTAGE("Vintage"),
+    INVERT("Invert"),
 }
 
 data class EditParams(
@@ -134,6 +137,42 @@ object ImageEditorEngine {
                         0.85f, 0f, 0f, 0f, 24f,
                         0f, 0.85f, 0f, 0f, 22f,
                         0f, 0f, 0.85f, 0f, 26f,
+                        0f, 0f, 0f, 1f, 0f,
+                    ),
+                ),
+            )
+            PhotoFilterPreset.CINEMA -> {
+                combined.postConcat(ColorMatrix().apply { setSaturation(0.88f) })
+                combined.postConcat(
+                    ColorMatrix(
+                        floatArrayOf(
+                            1.18f, 0f, 0f, 0f, -18f,
+                            0f, 1.15f, 0f, 0f, -10f,
+                            0f, 0f, 1.25f, 0f, -8f,
+                            0f, 0f, 0f, 1f, 0f,
+                        ),
+                    ),
+                )
+            }
+            PhotoFilterPreset.VINTAGE -> {
+                combined.postConcat(ColorMatrix().apply { setSaturation(0.65f) })
+                combined.postConcat(
+                    ColorMatrix(
+                        floatArrayOf(
+                            1.08f, 0f, 0f, 0f, 14f,
+                            0f, 0.98f, 0f, 0f, 8f,
+                            0f, 0f, 0.82f, 0f, -6f,
+                            0f, 0f, 0f, 1f, 0f,
+                        ),
+                    ),
+                )
+            }
+            PhotoFilterPreset.INVERT -> combined.postConcat(
+                ColorMatrix(
+                    floatArrayOf(
+                        -1f, 0f, 0f, 0f, 255f,
+                        0f, -1f, 0f, 0f, 255f,
+                        0f, 0f, -1f, 0f, 255f,
                         0f, 0f, 0f, 1f, 0f,
                     ),
                 ),
