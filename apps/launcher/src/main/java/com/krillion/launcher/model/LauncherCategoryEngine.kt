@@ -1,6 +1,9 @@
 package com.krillion.launcher.model
 
+import java.text.Normalizer
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.roundToInt
 
 /**
@@ -93,6 +96,74 @@ object LauncherCategoryEngine {
         val col = (xFraction * cols).roundToInt().coerceIn(0, cols - 1)
         val row = (yFraction * safeRows).roundToInt().coerceIn(0, safeRows - 1)
         return (col.toFloat() / cols.toFloat()) to (row.toFloat() / safeRows.toFloat())
+    }
+
+    /**
+     * Normaliza a inicial de um rótulo removendo acentos (A..Z ou '#' para números/símbolos).
+     */
+    fun normalizeInitialBucket(label: String): Char {
+        val trimmed = label.trim()
+        if (trimmed.isEmpty()) return '#'
+        val normalized = Normalizer.normalize(trimmed.substring(0, 1), Normalizer.Form.NFD)
+        val asciiChar = normalized.firstOrNull { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
+            ?: return '#'
+        val upper = asciiChar.uppercaseChar()
+        return if (upper in 'A'..'Z') upper else '#'
+    }
+
+    /**
+     * Constrói o mapa letra -> primeiro índice na lista da gaveta.
+     */
+    fun buildDrawerAlphabetIndex(
+        apps: List<LauncherAppItem>,
+        customLabels: Map<String, String>,
+    ): Map<Char, Int> = buildMap {
+        apps.forEachIndexed { index, app ->
+            val label = customLabels[app.packageName]?.takeIf { it.isNotBlank() } ?: app.label
+            val bucket = normalizeInitialBucket(label)
+            if (bucket !in this) {
+                put(bucket, index)
+            }
+        }
+    }
+
+    /**
+     * Retorna o índice da letra solicitada ou do balde populado mais próximo no alfabeto.
+     */
+    fun nearestAlphabetTargetIndex(
+        letter: Char,
+        sectionMap: Map<Char, Int>,
+        alphabet: List<Char>,
+    ): Int? {
+        if (sectionMap.isEmpty()) return null
+        sectionMap[letter]?.let { return it }
+        val targetPos = alphabet.indexOf(letter)
+        if (targetPos < 0) return sectionMap.values.minOrNull()
+        for (distance in 1 until alphabet.size) {
+            val before = targetPos - distance
+            if (before >= 0) {
+                sectionMap[alphabet[before]]?.let { return it }
+            }
+            val after = targetPos + distance
+            if (after < alphabet.size) {
+                sectionMap[alphabet[after]]?.let { return it }
+            }
+        }
+        return sectionMap.values.minOrNull()
+    }
+
+    /**
+     * Curva gaussiana (bell curve) usada na onda do alfabeto estilo Niagara Launcher.
+     */
+    fun niagaraWaveIntensity(
+        index: Int,
+        touchIndex: Float,
+        spread: Float = 2.3f,
+    ): Float {
+        val safeSpread = spread.coerceAtLeast(0.1f)
+        val delta = index.toFloat() - touchIndex
+        val value = exp(-(delta * delta) / (2f * safeSpread * safeSpread))
+        return value.coerceIn(0f, 1f)
     }
 
     /**

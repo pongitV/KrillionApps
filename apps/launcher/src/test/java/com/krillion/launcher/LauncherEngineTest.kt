@@ -178,4 +178,36 @@ class LauncherEngineTest {
         assertEquals(1, decoded.freeformPlacements.size)
         assertEquals("app_music", decoded.freeformPlacements.first().id)
     }
+
+    @Test
+    fun niagaraAlphabetHelpersNormalizeAndComputeWave() {
+        assertEquals('A', LauncherCategoryEngine.normalizeInitialBucket("Áudio"))
+        assertEquals('C', LauncherCategoryEngine.normalizeInitialBucket("câmera"))
+        assertEquals('#', LauncherCategoryEngine.normalizeInitialBucket("123App"))
+        assertEquals('#', LauncherCategoryEngine.normalizeInitialBucket("  "))
+
+        val apps = listOf(
+            LauncherAppItem("p.1", "M", "1Password"),
+            LauncherAppItem("p.a", "M", "Áudio"),
+            LauncherAppItem("p.m", "M", "Music"),
+            LauncherAppItem("p.z", "M", "Zoom"),
+        )
+        val index = LauncherCategoryEngine.buildDrawerAlphabetIndex(apps, mapOf("p.z" to "Zebra"))
+        assertEquals(mapOf('#' to 0, 'A' to 1, 'M' to 2, 'Z' to 3), index)
+
+        val alphabet = ('A'..'Z').toList() + '#'
+        assertEquals(1, LauncherCategoryEngine.nearestAlphabetTargetIndex('A', index, alphabet))
+        assertEquals(1, LauncherCategoryEngine.nearestAlphabetTargetIndex('B', index, alphabet))
+        assertEquals(2, LauncherCategoryEngine.nearestAlphabetTargetIndex('L', index, alphabet))
+        assertEquals(3, LauncherCategoryEngine.nearestAlphabetTargetIndex('W', index, alphabet))
+
+        val peak = LauncherCategoryEngine.niagaraWaveIntensity(5, 5f)
+        val nearLeft = LauncherCategoryEngine.niagaraWaveIntensity(4, 5f)
+        val nearRight = LauncherCategoryEngine.niagaraWaveIntensity(6, 5f)
+        val far = LauncherCategoryEngine.niagaraWaveIntensity(12, 5f)
+        assertEquals(1f, peak, 0.0001f)
+        assertEquals(nearLeft, nearRight, 0.0001f)
+        assertEquals(true, nearLeft < peak && nearLeft > far)
+        assertEquals(true, far < 0.05f)
+    }
 }

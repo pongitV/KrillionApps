@@ -34,7 +34,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -42,6 +43,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,7 +57,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -103,6 +107,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -147,10 +152,12 @@ import com.krillion.launcher.model.LauncherCategoryEngine
 import com.krillion.launcher.model.LauncherDatabase
 import com.krillion.launcher.model.LauncherFolder
 import com.krillion.launcher.model.LauncherHomePlacement
+import com.krillion.launcher.ui.NiagaraAlphabetScroller
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -342,6 +349,56 @@ fun LauncherApp(
             .take(database.gridColumns.coerceIn(3, 6))
             .toList()
     }
+    val drawerAlphabet = remember { ('A'..'Z').toList() + '#' }
+    val drawerListState = rememberLazyListState()
+    val drawerGridState = rememberLazyGridState()
+    var pendingAlphabetJump by remember { mutableStateOf<Char?>(null) }
+
+    val showAlphaHeadersInList = !gridSort.isGrid &&
+        database.drawerSort == DrawerSortMode.ALPHA_ASC &&
+        gridSort.sortAscending &&
+        !drawerReorderMode
+
+    val (drawerListEntries, listHeaderIndexByLetter) = remember(drawerApps, database.customLabels, showAlphaHeadersInList) {
+        if (!showAlphaHeadersInList) {
+            emptyList<DrawerListEntry>() to emptyMap<Char, Int>()
+        } else {
+            val entries = mutableListOf<DrawerListEntry>()
+            val headerMap = mutableMapOf<Char, Int>()
+            var lastBucket: Char? = null
+            drawerApps.forEach { app ->
+                val label = database.customLabels[app.packageName]?.takeIf { it.isNotBlank() } ?: app.label
+                val bucket = LauncherCategoryEngine.normalizeInitialBucket(label)
+                if (bucket != lastBucket) {
+                    headerMap[bucket] = entries.size
+                    entries.add(DrawerListEntry.Header(bucket))
+                    lastBucket = bucket
+                }
+                entries.add(DrawerListEntry.App(app))
+            }
+            entries to headerMap
+        }
+    }
+
+    val gridIndexByLetter = remember(drawerApps, database.customLabels) {
+        LauncherCategoryEngine.buildDrawerAlphabetIndex(drawerApps, database.customLabels)
+    }
+    val populatedAlphabetLetters = remember(gridIndexByLetter) { gridIndexByLetter.keys }
+
+    LaunchedEffect(pendingAlphabetJump, drawerApps, database.drawerSort, gridSort.isGrid, gridSort.sortAscending, listHeaderIndexByLetter, gridIndexByLetter) {
+        val letter = pendingAlphabetJump ?: return@LaunchedEffect
+        if (database.drawerSort != DrawerSortMode.ALPHA_ASC || !gridSort.sortAscending) return@LaunchedEffect
+        if (gridSort.isGrid) {
+            LauncherCategoryEngine.nearestAlphabetTargetIndex(letter, gridIndexByLetter, drawerAlphabet)?.let {
+                drawerGridState.scrollToItem(it)
+            }
+        } else {
+            LauncherCategoryEngine.nearestAlphabetTargetIndex(letter, listHeaderIndexByLetter, drawerAlphabet)?.let {
+                drawerListState.scrollToItem(it)
+            }
+        }
+        pendingAlphabetJump = null
+    }
 
     if (showSettingsScreen) {
         Scaffold(
@@ -460,16 +517,25 @@ fun LauncherApp(
                 ) {
                     var drawerDismissDrag by remember { mutableFloatStateOf(0f) }
                     val visiblePkgs = remember(drawerApps) { drawerApps.map { it.packageName } }
+                    val showAlphabetStrip = !drawerReorderMode && drawerApps.isNotEmpty()
+                    val drawerContentPadding = PaddingValues(
+                        start = 12.dp,
+                        top = 8.dp,
+                        end = if (showAlphabetStrip) 40.dp else 12.dp,
+                        bottom = 88.dp + innerPadding.calculateBottomPadding(),
+                    )
                     Surface(
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                        color = MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
+                        shape = RectangleShape,
+                        color = MaterialTheme.colorScheme.background,
                         contentColor = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = innerPadding.calculateTopPadding()),
+                        modifier = Modifier.fillMaxSize(),
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            Column(modifier = Modifier.fillMaxSize()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(top = innerPadding.calculateTopPadding()),
+                            ) {
                                 // Barra superior para arrastar e fechar a gaveta
                                 Box(
                                     modifier = Modifier
@@ -625,174 +691,273 @@ fun LauncherApp(
                                         icon = Icons.Outlined.Apps,
                                         title = appString(R.string.empty_apps),
                                         subtitle = "",
-                                        modifier = Modifier.fillMaxSize(),
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
                                     )
-                                } else if (gridSort.isGrid) {
-                                    LazyVerticalGrid(
-                                        columns = GridCells.Fixed(database.gridColumns.coerceIn(3, 7)),
-                                        contentPadding = KrillionTokens.ListPaddingWithFab,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                                        modifier = Modifier.fillMaxSize(),
-                                    ) {
-                                        items(items = drawerApps, key = { it.packageName }) { app ->
-                                            val label = database.customLabels[app.packageName] ?: app.label
-                                            val isSelectedForMove = selectedReorderPkg == app.packageName
-                                            Column(
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                modifier = Modifier
-                                                    .animateItem()
-                                                    .clip(RoundedCornerShape(14.dp))
-                                                    .then(
-                                                        if (isSelectedForMove) {
-                                                            Modifier.border(
-                                                                1.5.dp,
-                                                                MaterialTheme.colorScheme.primary,
-                                                                RoundedCornerShape(14.dp),
-                                                            )
-                                                        } else {
-                                                            Modifier
-                                                        },
-                                                    ),
+                                } else {
+                                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                        if (gridSort.isGrid) {
+                                            LazyVerticalGrid(
+                                                state = drawerGridState,
+                                                columns = GridCells.Fixed(database.gridColumns.coerceIn(3, 7)),
+                                                contentPadding = drawerContentPadding,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                                modifier = Modifier.fillMaxSize(),
                                             ) {
-                                                LauncherIconTile(
-                                                    packageName = app.packageName,
-                                                    label = label,
-                                                    iconSizeDp = database.iconSizeDp,
-                                                    shape = iconShape,
-                                                    showLabel = database.showDrawerLabels,
-                                                    textColor = MaterialTheme.colorScheme.onBackground,
-                                                    onClick = {
+                                                items(items = drawerApps, key = { it.packageName }) { app ->
+                                                    val label = database.customLabels[app.packageName] ?: app.label
+                                                    val isSelectedForMove = selectedReorderPkg == app.packageName
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        modifier = Modifier
+                                                            .animateItem()
+                                                            .clip(RoundedCornerShape(14.dp))
+                                                            .then(
+                                                                if (isSelectedForMove) {
+                                                                    Modifier.border(
+                                                                        1.5.dp,
+                                                                        MaterialTheme.colorScheme.primary,
+                                                                        RoundedCornerShape(14.dp),
+                                                                    )
+                                                                } else {
+                                                                    Modifier
+                                                                },
+                                                            ),
+                                                    ) {
+                                                        LauncherIconTile(
+                                                            packageName = app.packageName,
+                                                            label = label,
+                                                            iconSizeDp = database.iconSizeDp,
+                                                            shape = iconShape,
+                                                            showLabel = database.showDrawerLabels,
+                                                            textColor = MaterialTheme.colorScheme.onBackground,
+                                                            onClick = {
+                                                                if (drawerReorderMode) {
+                                                                    val src = selectedReorderPkg
+                                                                    if (src == null) {
+                                                                        selectedReorderPkg = app.packageName
+                                                                    } else if (src == app.packageName) {
+                                                                        selectedReorderPkg = null
+                                                                    } else {
+                                                                        repository.moveDrawerAppToTarget(src, app.packageName, visiblePkgs)
+                                                                        selectedReorderPkg = null
+                                                                    }
+                                                                } else {
+                                                                    launchWithTracking(app)
+                                                                }
+                                                            },
+                                                            onLongClick = { actionTargetApp = app },
+                                                        )
                                                         if (drawerReorderMode) {
-                                                            val src = selectedReorderPkg
-                                                            if (src == null) {
-                                                                selectedReorderPkg = app.packageName
-                                                            } else if (src == app.packageName) {
-                                                                selectedReorderPkg = null
-                                                            } else {
-                                                                repository.moveDrawerAppToTarget(src, app.packageName, visiblePkgs)
-                                                                selectedReorderPkg = null
+                                                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                                IconButton(
+                                                                    onClick = { repository.shiftDrawerApp(app.packageName, -1, visiblePkgs) },
+                                                                    modifier = Modifier.size(26.dp),
+                                                                ) {
+                                                                    Icon(
+                                                                        Icons.AutoMirrored.Outlined.ArrowBack,
+                                                                        null,
+                                                                        tint = MaterialTheme.colorScheme.onBackground,
+                                                                        modifier = Modifier.size(14.dp),
+                                                                    )
+                                                                }
+                                                                IconButton(
+                                                                    onClick = { repository.shiftDrawerApp(app.packageName, 1, visiblePkgs) },
+                                                                    modifier = Modifier.size(26.dp),
+                                                                ) {
+                                                                    Icon(
+                                                                        Icons.AutoMirrored.Outlined.ArrowForward,
+                                                                        null,
+                                                                        tint = MaterialTheme.colorScheme.onBackground,
+                                                                        modifier = Modifier.size(14.dp),
+                                                                    )
+                                                                }
                                                             }
-                                                        } else {
-                                                            launchWithTracking(app)
                                                         }
-                                                    },
-                                                    onLongClick = { actionTargetApp = app },
-                                                )
-                                                if (drawerReorderMode) {
-                                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                        IconButton(
-                                                            onClick = { repository.shiftDrawerApp(app.packageName, -1, visiblePkgs) },
-                                                            modifier = Modifier.size(26.dp),
-                                                        ) {
-                                                            Icon(
-                                                                Icons.AutoMirrored.Outlined.ArrowBack,
-                                                                null,
-                                                                tint = MaterialTheme.colorScheme.onBackground,
-                                                                modifier = Modifier.size(14.dp),
-                                                            )
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            LazyColumn(
+                                                state = drawerListState,
+                                                contentPadding = drawerContentPadding,
+                                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                modifier = Modifier.fillMaxSize(),
+                                            ) {
+                                                if (showAlphaHeadersInList) {
+                                                    items(items = drawerListEntries, key = { it.key }) { entry ->
+                                                        when (entry) {
+                                                            is DrawerListEntry.Header -> {
+                                                                Text(
+                                                                    text = entry.letter.toString(),
+                                                                    style = MaterialTheme.typography.titleSmall,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    color = MaterialTheme.colorScheme.primary,
+                                                                    modifier = Modifier
+                                                                        .fillMaxWidth()
+                                                                        .padding(start = 14.dp, top = 12.dp, bottom = 2.dp),
+                                                                )
+                                                            }
+                                                            is DrawerListEntry.App -> {
+                                                                val app = entry.item
+                                                                val label = database.customLabels[app.packageName] ?: app.label
+                                                                Row(
+                                                                    modifier = Modifier
+                                                                        .animateItem()
+                                                                        .fillMaxWidth()
+                                                                        .clip(RoundedCornerShape(12.dp))
+                                                                        .combinedClickable(
+                                                                            onClick = { launchWithTracking(app) },
+                                                                            onLongClick = { actionTargetApp = app },
+                                                                        )
+                                                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                                                    verticalAlignment = Alignment.CenterVertically,
+                                                                ) {
+                                                                    KrillionAppIcon(
+                                                                        packageName = app.packageName,
+                                                                        contentDescription = label,
+                                                                        modifier = Modifier.size(40.dp).clip(iconShape),
+                                                                    )
+                                                                    Spacer(modifier = Modifier.width(12.dp))
+                                                                    Text(
+                                                                        text = label,
+                                                                        style = MaterialTheme.typography.titleSmall,
+                                                                        color = MaterialTheme.colorScheme.onBackground,
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis,
+                                                                        modifier = Modifier.weight(1f),
+                                                                    )
+                                                                }
+                                                            }
                                                         }
-                                                        IconButton(
-                                                            onClick = { repository.shiftDrawerApp(app.packageName, 1, visiblePkgs) },
-                                                            modifier = Modifier.size(26.dp),
+                                                    }
+                                                } else {
+                                                    items(items = drawerApps, key = { it.packageName }) { app ->
+                                                        val label = database.customLabels[app.packageName] ?: app.label
+                                                        val isSelectedForMove = selectedReorderPkg == app.packageName
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .animateItem()
+                                                                .fillMaxWidth()
+                                                                .clip(RoundedCornerShape(12.dp))
+                                                                .then(
+                                                                    if (isSelectedForMove) {
+                                                                        Modifier.border(
+                                                                            1.5.dp,
+                                                                            MaterialTheme.colorScheme.primary,
+                                                                            RoundedCornerShape(12.dp),
+                                                                        )
+                                                                    } else {
+                                                                        Modifier
+                                                                    },
+                                                                )
+                                                                .combinedClickable(
+                                                                    onClick = {
+                                                                        if (drawerReorderMode) {
+                                                                            val src = selectedReorderPkg
+                                                                            if (src == null) {
+                                                                                selectedReorderPkg = app.packageName
+                                                                            } else if (src == app.packageName) {
+                                                                                selectedReorderPkg = null
+                                                                            } else {
+                                                                                repository.moveDrawerAppToTarget(src, app.packageName, visiblePkgs)
+                                                                                selectedReorderPkg = null
+                                                                            }
+                                                                        } else {
+                                                                            launchWithTracking(app)
+                                                                        }
+                                                                    },
+                                                                    onLongClick = { actionTargetApp = app },
+                                                                )
+                                                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
                                                         ) {
-                                                            Icon(
-                                                                Icons.AutoMirrored.Outlined.ArrowForward,
-                                                                null,
-                                                                tint = MaterialTheme.colorScheme.onBackground,
-                                                                modifier = Modifier.size(14.dp),
+                                                            KrillionAppIcon(
+                                                                packageName = app.packageName,
+                                                                contentDescription = label,
+                                                                modifier = Modifier.size(40.dp).clip(iconShape),
                                                             )
+                                                            Spacer(modifier = Modifier.width(12.dp))
+                                                            Text(
+                                                                text = label,
+                                                                style = MaterialTheme.typography.titleSmall,
+                                                                color = MaterialTheme.colorScheme.onBackground,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                                modifier = Modifier.weight(1f),
+                                                            )
+                                                            if (drawerReorderMode) {
+                                                                IconButton(
+                                                                    onClick = { repository.shiftDrawerApp(app.packageName, -1, visiblePkgs) },
+                                                                    modifier = Modifier.size(32.dp),
+                                                                ) {
+                                                                    Icon(
+                                                                        Icons.AutoMirrored.Outlined.ArrowBack,
+                                                                        null,
+                                                                        tint = MaterialTheme.colorScheme.onBackground,
+                                                                        modifier = Modifier.size(16.dp),
+                                                                    )
+                                                                }
+                                                                IconButton(
+                                                                    onClick = { repository.shiftDrawerApp(app.packageName, 1, visiblePkgs) },
+                                                                    modifier = Modifier.size(32.dp),
+                                                                ) {
+                                                                    Icon(
+                                                                        Icons.AutoMirrored.Outlined.ArrowForward,
+                                                                        null,
+                                                                        tint = MaterialTheme.colorScheme.onBackground,
+                                                                        modifier = Modifier.size(16.dp),
+                                                                    )
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                 }
                                             }
                                         }
-                                    }
-                                } else {
-                                    LazyColumn(
-                                        contentPadding = KrillionTokens.ListPaddingWithFab,
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                        modifier = Modifier.fillMaxSize(),
-                                    ) {
-                                        items(items = drawerApps, key = { it.packageName }) { app ->
-                                            val label = database.customLabels[app.packageName] ?: app.label
-                                            val isSelectedForMove = selectedReorderPkg == app.packageName
-                                            Row(
+
+                                        if (showAlphabetStrip) {
+                                            NiagaraAlphabetScroller(
+                                                alphabet = drawerAlphabet,
+                                                populatedLetters = populatedAlphabetLetters,
+                                                onSelectLetter = { letter ->
+                                                    if (database.drawerSort != DrawerSortMode.ALPHA_ASC || !gridSort.sortAscending) {
+                                                        repository.setDrawerSort(DrawerSortMode.ALPHA_ASC)
+                                                        gridSort = gridSort.copy(
+                                                            sortFieldId = DrawerSortMode.ALPHA_ASC.name,
+                                                            sortAscending = true,
+                                                        )
+                                                        viewPrefsRepo.saveGridSort(
+                                                            gridSort.isGrid,
+                                                            database.gridColumns.coerceIn(3, 7),
+                                                            DrawerSortMode.ALPHA_ASC.name,
+                                                            true,
+                                                        )
+                                                        pendingAlphabetJump = letter
+                                                    } else if (gridSort.isGrid) {
+                                                        LauncherCategoryEngine.nearestAlphabetTargetIndex(
+                                                            letter,
+                                                            gridIndexByLetter,
+                                                            drawerAlphabet,
+                                                        )?.let { idx ->
+                                                            scope.launch { drawerGridState.scrollToItem(idx) }
+                                                        }
+                                                    } else {
+                                                        LauncherCategoryEngine.nearestAlphabetTargetIndex(
+                                                            letter,
+                                                            listHeaderIndexByLetter,
+                                                            drawerAlphabet,
+                                                        )?.let { idx ->
+                                                            scope.launch { drawerListState.scrollToItem(idx) }
+                                                        }
+                                                    }
+                                                },
                                                 modifier = Modifier
-                                                    .animateItem()
-                                                    .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .then(
-                                                        if (isSelectedForMove) {
-                                                            Modifier.border(
-                                                                1.5.dp,
-                                                                MaterialTheme.colorScheme.primary,
-                                                                RoundedCornerShape(12.dp),
-                                                            )
-                                                        } else {
-                                                            Modifier
-                                                        },
-                                                    )
-                                                    .combinedClickable(
-                                                        onClick = {
-                                                            if (drawerReorderMode) {
-                                                                val src = selectedReorderPkg
-                                                                if (src == null) {
-                                                                    selectedReorderPkg = app.packageName
-                                                                } else if (src == app.packageName) {
-                                                                    selectedReorderPkg = null
-                                                                } else {
-                                                                    repository.moveDrawerAppToTarget(src, app.packageName, visiblePkgs)
-                                                                    selectedReorderPkg = null
-                                                                }
-                                                            } else {
-                                                                launchWithTracking(app)
-                                                            }
-                                                        },
-                                                        onLongClick = { actionTargetApp = app },
-                                                    )
-                                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                KrillionAppIcon(
-                                                    packageName = app.packageName,
-                                                    contentDescription = label,
-                                                    modifier = Modifier.size(40.dp).clip(iconShape),
-                                                )
-                                                Spacer(modifier = Modifier.width(12.dp))
-                                                Text(
-                                                    text = label,
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    color = MaterialTheme.colorScheme.onBackground,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.weight(1f),
-                                                )
-                                                if (drawerReorderMode) {
-                                                    IconButton(
-                                                        onClick = { repository.shiftDrawerApp(app.packageName, -1, visiblePkgs) },
-                                                        modifier = Modifier.size(32.dp),
-                                                    ) {
-                                                        Icon(
-                                                            Icons.AutoMirrored.Outlined.ArrowBack,
-                                                            null,
-                                                            tint = MaterialTheme.colorScheme.onBackground,
-                                                            modifier = Modifier.size(16.dp),
-                                                        )
-                                                    }
-                                                    IconButton(
-                                                        onClick = { repository.shiftDrawerApp(app.packageName, 1, visiblePkgs) },
-                                                        modifier = Modifier.size(32.dp),
-                                                    ) {
-                                                        Icon(
-                                                            Icons.AutoMirrored.Outlined.ArrowForward,
-                                                            null,
-                                                            tint = MaterialTheme.colorScheme.onBackground,
-                                                            modifier = Modifier.size(16.dp),
-                                                        )
-                                                    }
-                                                }
-                                            }
+                                                    .align(Alignment.CenterEnd)
+                                                    .padding(
+                                                        bottom = 8.dp + innerPadding.calculateBottomPadding(),
+                                                    ),
+                                            )
                                         }
                                     }
                                 }
@@ -804,7 +969,7 @@ fun LauncherApp(
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(
-                                        end = 16.dp,
+                                        end = if (showAlphabetStrip) 44.dp else 16.dp,
                                         bottom = 16.dp + innerPadding.calculateBottomPadding(),
                                     ),
                             )
@@ -1357,6 +1522,8 @@ private fun FreeformHomePage(
     }
     var hoverCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var edgeFlipDirection by remember { mutableStateOf<Int?>(null) }
+    var liveWidgetBounds by remember { mutableStateOf<Map<String, WidgetBounds>>(emptyMap()) }
+    var activeResizingGesture by remember { mutableStateOf(false) }
     LaunchedEffect(activeDragId, edgeFlipDirection, page) {
         val dir = edgeFlipDirection ?: return@LaunchedEffect
         val dragId = activeDragId ?: return@LaunchedEffect
@@ -1378,6 +1545,8 @@ private fun FreeformHomePage(
                 )
             },
     ) {
+        val parentMaxWidth = maxWidth
+        val parentMaxHeight = maxHeight
         val parentWidthPx = with(density) { maxWidth.toPx().coerceAtLeast(1f) }
         val parentHeightPx = with(density) { maxHeight.toPx().coerceAtLeast(1f) }
         val cellWidthDp = maxWidth / cols
@@ -1434,21 +1603,31 @@ private fun FreeformHomePage(
         items.forEach { placement ->
             if (placement.kind == HomeItemKind.WIDGET) {
                 val isResizing = resizingWidgetId == placement.id
-                var rx by remember(placement.id, placement.xFraction) { mutableFloatStateOf(placement.xFraction) }
-                var ry by remember(placement.id, placement.yFraction) { mutableFloatStateOf(placement.yFraction) }
-                var rw by remember(placement.id, placement.widthFraction) { mutableFloatStateOf(placement.widthFraction.coerceIn(0.14f, 1f)) }
-                var rh by remember(placement.id, placement.heightFraction) { mutableFloatStateOf(placement.heightFraction.coerceIn(0.08f, 0.85f)) }
+                val baseBounds = WidgetBounds(
+                    x = placement.xFraction,
+                    y = placement.yFraction,
+                    w = placement.widthFraction.coerceIn(0.14f, 1f),
+                    h = placement.heightFraction.coerceIn(0.08f, 0.95f),
+                )
+                val live = liveWidgetBounds[placement.id] ?: baseBounds
+                val isDraggingThis = activeDragId == placement.id
+                val widgetScale by animateFloatAsState(
+                    targetValue = if (isDraggingThis) 1.04f else 1f,
+                    animationSpec = tween(120),
+                    label = "widget_drag_scale",
+                )
 
-                val widgetW = maxWidth * rw
-                val widgetH = maxHeight * rh
-                val xPx = (rx * parentWidthPx).roundToInt()
-                val yPx = (ry * parentHeightPx).roundToInt()
+                val widgetW = maxWidth * live.w
+                val widgetH = maxHeight * live.h
+                val xPx = (live.x * parentWidthPx).roundToInt()
+                val yPx = (live.y * parentHeightPx).roundToInt()
 
                 Box(
                     modifier = Modifier
                         .offset { IntOffset(xPx, yPx) }
                         .width(widgetW)
-                        .height(widgetH),
+                        .height(widgetH)
+                        .scale(widgetScale),
                 ) {
                     AndroidAppWidgetTileVisual(
                         appWidgetId = placement.appWidgetId,
@@ -1456,96 +1635,43 @@ private fun FreeformHomePage(
                         appWidgetManager = appWidgetManager,
                         widthDp = widgetW.value.roundToInt().coerceAtLeast(48),
                         heightDp = widgetH.value.roundToInt().coerceAtLeast(48),
-                        onLongPress = { onLongPressPlacement(placement) },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(
-                                if (isResizing) {
-                                    Modifier
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
-                                } else {
-                                    Modifier
-                                },
-                            ),
+                        isActivelyResizing = isResizing && activeResizingGesture,
+                        onDragLift = {
+                            if (database.lockDesktop) {
+                                onLongPressPlacement(placement)
+                                return@AndroidAppWidgetTileVisual false
+                            }
+                            if (resizingWidgetId != null) onExitResizeWidget()
+                            liveWidgetBounds = liveWidgetBounds + (placement.id to baseBounds)
+                            onActiveDragChange(placement.id)
+                            true
+                        },
+                        onDragMove = { dxPx, dyPx ->
+                            val cur = liveWidgetBounds[placement.id] ?: baseBounds
+                            val nextX = (cur.x + dxPx / parentWidthPx).coerceIn(0f, (1f - cur.w).coerceAtLeast(0f))
+                            val nextY = (cur.y + dyPx / parentHeightPx).coerceIn(0f, (1f - cur.h).coerceAtLeast(0f))
+                            liveWidgetBounds = liveWidgetBounds + (placement.id to cur.copy(x = nextX, y = nextY))
+                            edgeFlipDirection = when {
+                                nextX < 0.02f && page > 0 -> -1
+                                nextX + cur.w > 0.98f && page < pageCount - 1 -> 1
+                                else -> null
+                            }
+                        },
+                        onDragDrop = {
+                            edgeFlipDirection = null
+                            val final = liveWidgetBounds[placement.id] ?: baseBounds
+                            liveWidgetBounds = liveWidgetBounds - placement.id
+                            onActiveDragChange(null)
+                            onUpdatePlacementBounds(placement.id, final.x, final.y, final.w, final.h)
+                        },
+                        onDragCancel = {
+                            edgeFlipDirection = null
+                            liveWidgetBounds = liveWidgetBounds - placement.id
+                            onActiveDragChange(null)
+                        },
+                        onLongPressMenu = { onLongPressPlacement(placement) },
+                        modifier = Modifier.fillMaxSize(),
                     )
-                    if (isResizing) {
-                        val knobModifier = Modifier
-                            .size(14.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                            .border(2.dp, Color.White, CircleShape)
-                        // Alça direita
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .size(28.dp)
-                                .pointerInput(placement.id, parentWidthPx) {
-                                    detectDragGestures(
-                                        onDrag = { change, dragAmount ->
-                                            change.consume()
-                                            rw = (rw + dragAmount.x / parentWidthPx).coerceIn(0.14f, (1f - rx).coerceAtLeast(0.14f))
-                                        },
-                                        onDragEnd = { onUpdatePlacementBounds(placement.id, rx, ry, rw, rh) },
-                                    )
-                                },
-                        ) { Box(knobModifier) }
-                        // Alça esquerda
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .size(28.dp)
-                                .pointerInput(placement.id, parentWidthPx) {
-                                    detectDragGestures(
-                                        onDrag = { change, dragAmount ->
-                                            change.consume()
-                                            val rightEdge = rx + rw
-                                            val nextX = (rx + dragAmount.x / parentWidthPx).coerceIn(0f, (rightEdge - 0.14f).coerceAtLeast(0f))
-                                            rw = (rightEdge - nextX).coerceIn(0.14f, 1f)
-                                            rx = nextX
-                                        },
-                                        onDragEnd = { onUpdatePlacementBounds(placement.id, rx, ry, rw, rh) },
-                                    )
-                                },
-                        ) { Box(knobModifier) }
-                        // Alça inferior
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .size(28.dp)
-                                .pointerInput(placement.id, parentHeightPx) {
-                                    detectDragGestures(
-                                        onDrag = { change, dragAmount ->
-                                            change.consume()
-                                            rh = (rh + dragAmount.y / parentHeightPx).coerceIn(0.08f, (1f - ry).coerceAtMost(0.85f).coerceAtLeast(0.08f))
-                                        },
-                                        onDragEnd = { onUpdatePlacementBounds(placement.id, rx, ry, rw, rh) },
-                                    )
-                                },
-                        ) { Box(knobModifier) }
-                        // Alça superior
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .size(28.dp)
-                                .pointerInput(placement.id, parentHeightPx) {
-                                    detectDragGestures(
-                                        onDrag = { change, dragAmount ->
-                                            change.consume()
-                                            val bottomEdge = ry + rh
-                                            val nextY = (ry + dragAmount.y / parentHeightPx).coerceIn(0f, (bottomEdge - 0.08f).coerceAtLeast(0f))
-                                            rh = (bottomEdge - nextY).coerceIn(0.08f, 0.85f)
-                                            ry = nextY
-                                        },
-                                        onDragEnd = { onUpdatePlacementBounds(placement.id, rx, ry, rw, rh) },
-                                    )
-                                },
-                        ) { Box(knobModifier) }
-                    }
                 }
             } else {
                 var dragX by remember(placement.id, placement.xFraction) { mutableFloatStateOf(placement.xFraction) }
@@ -1663,7 +1789,187 @@ private fun FreeformHomePage(
             }
         }
 
-        if (resizingWidgetId != null) {
+        val resizingPlacement = resizingWidgetId?.let { id ->
+            items.firstOrNull { it.id == id && it.kind == HomeItemKind.WIDGET }
+        }
+        if (resizingPlacement != null) {
+            val baseBounds = WidgetBounds(
+                x = resizingPlacement.xFraction,
+                y = resizingPlacement.yFraction,
+                w = resizingPlacement.widthFraction.coerceIn(0.14f, 1f),
+                h = resizingPlacement.heightFraction.coerceIn(0.08f, 0.95f),
+            )
+            val live = liveWidgetBounds[resizingPlacement.id] ?: baseBounds
+            val hitMarginPx = with(density) { 28.dp.toPx() }
+            val minW = 0.14f
+            val minH = 0.08f
+            val maxH = 0.95f
+
+            // Sobreposição estacionária para redimensionar/mover widget de forma 100% fluida sem oscilação
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(resizingPlacement.id, parentWidthPx, parentHeightPx) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val startBounds = liveWidgetBounds[resizingPlacement.id] ?: WidgetBounds(
+                                x = resizingPlacement.xFraction,
+                                y = resizingPlacement.yFraction,
+                                w = resizingPlacement.widthFraction.coerceIn(minW, 1f),
+                                h = resizingPlacement.heightFraction.coerceIn(minH, maxH),
+                            )
+                            val leftPx = startBounds.x * parentWidthPx
+                            val rightPx = (startBounds.x + startBounds.w) * parentWidthPx
+                            val topPx = startBounds.y * parentHeightPx
+                            val bottomPx = (startBounds.y + startBounds.h) * parentHeightPx
+                            val px = down.position.x
+                            val py = down.position.y
+
+                            val withinX = px >= leftPx - hitMarginPx && px <= rightPx + hitMarginPx
+                            val withinY = py >= topPx - hitMarginPx && py <= bottomPx + hitMarginPx
+                            val nearLeft = withinY && abs(px - leftPx) <= hitMarginPx
+                            val nearRight = withinY && abs(px - rightPx) <= hitMarginPx
+                            val nearTop = withinX && abs(py - topPx) <= hitMarginPx
+                            val nearBottom = withinX && abs(py - bottomPx) <= hitMarginPx
+                            val inside = px in leftPx..rightPx && py in topPx..bottomPx
+
+                            val mode = when {
+                                nearLeft && nearTop -> WidgetResizeMode.TOP_LEFT
+                                nearRight && nearTop -> WidgetResizeMode.TOP_RIGHT
+                                nearLeft && nearBottom -> WidgetResizeMode.BOTTOM_LEFT
+                                nearRight && nearBottom -> WidgetResizeMode.BOTTOM_RIGHT
+                                nearLeft -> WidgetResizeMode.LEFT
+                                nearRight -> WidgetResizeMode.RIGHT
+                                nearTop -> WidgetResizeMode.TOP
+                                nearBottom -> WidgetResizeMode.BOTTOM
+                                inside -> WidgetResizeMode.MOVE
+                                else -> WidgetResizeMode.NONE
+                            }
+
+                            if (mode == WidgetResizeMode.NONE) {
+                                // Toque fora sai do modo de redimensionamento
+                                var moved = false
+                                while (true) {
+                                    val ev = awaitPointerEvent()
+                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!ch.pressed) {
+                                        if (!moved) onExitResizeWidget()
+                                        break
+                                    }
+                                    if ((ch.position - down.position).getDistance() > 16f) moved = true
+                                }
+                                return@awaitEachGesture
+                            }
+
+                            down.consume()
+                            activeResizingGesture = true
+                            liveWidgetBounds = liveWidgetBounds + (resizingPlacement.id to startBounds)
+                            var currentBounds = startBounds
+
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) {
+                                    change.consume()
+                                    break
+                                }
+                                change.consume()
+                                val dxFrac = (change.position.x - down.position.x) / parentWidthPx
+                                val dyFrac = (change.position.y - down.position.y) / parentHeightPx
+
+                                currentBounds = when (mode) {
+                                    WidgetResizeMode.RIGHT -> {
+                                        val nextW = (startBounds.w + dxFrac).coerceIn(minW, (1f - startBounds.x).coerceAtLeast(minW))
+                                        startBounds.copy(w = nextW)
+                                    }
+                                    WidgetResizeMode.LEFT -> {
+                                        val rightEdge = startBounds.x + startBounds.w
+                                        val nextX = (startBounds.x + dxFrac).coerceIn(0f, (rightEdge - minW).coerceAtLeast(0f))
+                                        startBounds.copy(x = nextX, w = (rightEdge - nextX).coerceIn(minW, 1f))
+                                    }
+                                    WidgetResizeMode.BOTTOM -> {
+                                        val nextH = (startBounds.h + dyFrac).coerceIn(minH, (1f - startBounds.y).coerceAtMost(maxH).coerceAtLeast(minH))
+                                        startBounds.copy(h = nextH)
+                                    }
+                                    WidgetResizeMode.TOP -> {
+                                        val bottomEdge = startBounds.y + startBounds.h
+                                        val nextY = (startBounds.y + dyFrac).coerceIn(0f, (bottomEdge - minH).coerceAtLeast(0f))
+                                        startBounds.copy(y = nextY, h = (bottomEdge - nextY).coerceIn(minH, maxH))
+                                    }
+                                    WidgetResizeMode.TOP_LEFT -> {
+                                        val rightEdge = startBounds.x + startBounds.w
+                                        val bottomEdge = startBounds.y + startBounds.h
+                                        val nextX = (startBounds.x + dxFrac).coerceIn(0f, (rightEdge - minW).coerceAtLeast(0f))
+                                        val nextY = (startBounds.y + dyFrac).coerceIn(0f, (bottomEdge - minH).coerceAtLeast(0f))
+                                        WidgetBounds(nextX, nextY, (rightEdge - nextX).coerceIn(minW, 1f), (bottomEdge - nextY).coerceIn(minH, maxH))
+                                    }
+                                    WidgetResizeMode.TOP_RIGHT -> {
+                                        val bottomEdge = startBounds.y + startBounds.h
+                                        val nextW = (startBounds.w + dxFrac).coerceIn(minW, (1f - startBounds.x).coerceAtLeast(minW))
+                                        val nextY = (startBounds.y + dyFrac).coerceIn(0f, (bottomEdge - minH).coerceAtLeast(0f))
+                                        WidgetBounds(startBounds.x, nextY, nextW, (bottomEdge - nextY).coerceIn(minH, maxH))
+                                    }
+                                    WidgetResizeMode.BOTTOM_LEFT -> {
+                                        val rightEdge = startBounds.x + startBounds.w
+                                        val nextX = (startBounds.x + dxFrac).coerceIn(0f, (rightEdge - minW).coerceAtLeast(0f))
+                                        val nextH = (startBounds.h + dyFrac).coerceIn(minH, (1f - startBounds.y).coerceAtMost(maxH).coerceAtLeast(minH))
+                                        WidgetBounds(nextX, startBounds.y, (rightEdge - nextX).coerceIn(minW, 1f), nextH)
+                                    }
+                                    WidgetResizeMode.BOTTOM_RIGHT -> {
+                                        val nextW = (startBounds.w + dxFrac).coerceIn(minW, (1f - startBounds.x).coerceAtLeast(minW))
+                                        val nextH = (startBounds.h + dyFrac).coerceIn(minH, (1f - startBounds.y).coerceAtMost(maxH).coerceAtLeast(minH))
+                                        startBounds.copy(w = nextW, h = nextH)
+                                    }
+                                    WidgetResizeMode.MOVE -> {
+                                        val nextX = (startBounds.x + dxFrac).coerceIn(0f, (1f - startBounds.w).coerceAtLeast(0f))
+                                        val nextY = (startBounds.y + dyFrac).coerceIn(0f, (1f - startBounds.h).coerceAtLeast(0f))
+                                        startBounds.copy(x = nextX, y = nextY)
+                                    }
+                                    WidgetResizeMode.NONE -> startBounds
+                                }
+                                liveWidgetBounds = liveWidgetBounds + (resizingPlacement.id to currentBounds)
+                            }
+                            activeResizingGesture = false
+                            liveWidgetBounds = liveWidgetBounds - resizingPlacement.id
+                            onUpdatePlacementBounds(
+                                resizingPlacement.id,
+                                currentBounds.x,
+                                currentBounds.y,
+                                currentBounds.w,
+                                currentBounds.h,
+                            )
+                        }
+                    },
+            ) {
+                val knobSize = 14.dp
+                val knobModifier = Modifier
+                    .size(knobSize)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .border(2.dp, Color.White, CircleShape)
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                (live.x * parentWidthPx).roundToInt(),
+                                (live.y * parentHeightPx).roundToInt(),
+                            )
+                        }
+                        .width(parentMaxWidth * live.w)
+                        .height(parentMaxHeight * live.h)
+                        .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)),
+                ) {
+                    Box(knobModifier.align(Alignment.CenterStart).offset(x = -knobSize / 2))
+                    Box(knobModifier.align(Alignment.CenterEnd).offset(x = knobSize / 2))
+                    Box(knobModifier.align(Alignment.TopCenter).offset(y = -knobSize / 2))
+                    Box(knobModifier.align(Alignment.BottomCenter).offset(y = knobSize / 2))
+                    Box(knobModifier.align(Alignment.TopStart).offset(x = -knobSize / 2, y = -knobSize / 2))
+                    Box(knobModifier.align(Alignment.TopEnd).offset(x = knobSize / 2, y = -knobSize / 2))
+                    Box(knobModifier.align(Alignment.BottomStart).offset(x = -knobSize / 2, y = knobSize / 2))
+                    Box(knobModifier.align(Alignment.BottomEnd).offset(x = knobSize / 2, y = knobSize / 2))
+                }
+            }
+
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f),
@@ -1763,59 +2069,170 @@ private fun StructuredHomePage(
     }
 }
 
-private class LongPressWidgetContainer(
+private data class WidgetBounds(
+    val x: Float,
+    val y: Float,
+    val w: Float,
+    val h: Float,
+)
+
+private enum class WidgetResizeMode {
+    NONE,
+    LEFT,
+    RIGHT,
+    TOP,
+    BOTTOM,
+    TOP_LEFT,
+    TOP_RIGHT,
+    BOTTOM_LEFT,
+    BOTTOM_RIGHT,
+    MOVE,
+}
+
+private sealed interface DrawerListEntry {
+    val key: String
+
+    data class Header(val letter: Char) : DrawerListEntry {
+        override val key: String = "hdr_$letter"
+    }
+
+    data class App(val item: LauncherAppItem) : DrawerListEntry {
+        override val key: String = item.packageName
+    }
+}
+
+/**
+ * Contêiner nativo para widgets Android que usa coordenadas globais (`rawX`/`rawY`) para
+ * arrastar widgets de forma fluida sem oscilação, preservando cliques e abrindo menu no toque longo.
+ */
+private class InteractiveWidgetContainer(
     context: Context,
-    var onLongPressCallback: () -> Unit,
+    var onDragLift: () -> Boolean,
+    var onDragMove: (Float, Float) -> Unit,
+    var onDragDrop: () -> Unit,
+    var onDragCancel: () -> Unit,
+    var onLongPressMenu: () -> Unit,
 ) : FrameLayout(context) {
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private val dragSlop = touchSlop * 1.4f
     private val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
     private val handler = Handler(Looper.getMainLooper())
-    private var downX = 0f
-    private var downY = 0f
+    private var downRawX = 0f
+    private var downRawY = 0f
+    private var lastRawX = 0f
+    private var lastRawY = 0f
     private var downTime = 0L
-    private var longPressTriggered = false
+    private var isLifted = false
+    private var hasDragged = false
     var widgetHostView: AppWidgetHostView? = null
 
     private val longPressRunnable = Runnable {
-        longPressTriggered = true
+        val lifted = onDragLift()
+        if (!lifted) return@Runnable
+        isLifted = true
+        hasDragged = false
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        parent?.requestDisallowInterceptTouchEvent(true)
         val cancelEvent = MotionEvent.obtain(
             downTime,
             System.currentTimeMillis(),
             MotionEvent.ACTION_CANCEL,
-            downX,
-            downY,
+            0f,
+            0f,
             0,
         )
         super.dispatchTouchEvent(cancelEvent)
         cancelEvent.recycle()
-        onLongPressCallback()
+    }
+
+    private fun finishGesture(cancelled: Boolean) {
+        handler.removeCallbacks(longPressRunnable)
+        val wasLifted = isLifted
+        val didDrag = hasDragged
+        isLifted = false
+        hasDragged = false
+        if (wasLifted) {
+            parent?.requestDisallowInterceptTouchEvent(false)
+            when {
+                cancelled -> onDragCancel()
+                didDrag -> onDragDrop()
+                else -> {
+                    onDragCancel()
+                    onLongPressMenu()
+                }
+            }
+        }
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                downX = ev.x
-                downY = ev.y
+                downRawX = ev.rawX
+                downRawY = ev.rawY
+                lastRawX = ev.rawX
+                lastRawY = ev.rawY
                 downTime = ev.downTime
-                longPressTriggered = false
+                isLifted = false
+                hasDragged = false
                 handler.removeCallbacks(longPressRunnable)
                 handler.postDelayed(longPressRunnable, longPressTimeout)
             }
             MotionEvent.ACTION_MOVE -> {
-                if (hypot((ev.x - downX).toDouble(), (ev.y - downY).toDouble()) > touchSlop) {
+                if (isLifted) return true
+                if (hypot((ev.rawX - downRawX).toDouble(), (ev.rawY - downRawY).toDouble()) > touchSlop) {
                     handler.removeCallbacks(longPressRunnable)
                 }
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                handler.removeCallbacks(longPressRunnable)
-                if (longPressTriggered) {
-                    longPressTriggered = false
+            MotionEvent.ACTION_UP -> {
+                if (isLifted) {
+                    finishGesture(cancelled = false)
                     return true
                 }
+                handler.removeCallbacks(longPressRunnable)
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                if (isLifted) {
+                    finishGesture(cancelled = true)
+                    return true
+                }
+                handler.removeCallbacks(longPressRunnable)
             }
         }
         return super.onInterceptTouchEvent(ev)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!isLifted) return super.onTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.rawX - lastRawX
+                val dy = event.rawY - lastRawY
+                lastRawX = event.rawX
+                lastRawY = event.rawY
+                if (!hasDragged && hypot((event.rawX - downRawX).toDouble(), (event.rawY - downRawY).toDouble()) > dragSlop) {
+                    hasDragged = true
+                }
+                if (hasDragged) {
+                    onDragMove(dx, dy)
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                finishGesture(cancelled = false)
+                performClick()
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                finishGesture(cancelled = true)
+                return true
+            }
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 
     override fun onDetachedFromWindow() {
@@ -1831,7 +2248,12 @@ private fun AndroidAppWidgetTileVisual(
     appWidgetManager: AppWidgetManager,
     widthDp: Int,
     heightDp: Int,
-    onLongPress: () -> Unit,
+    isActivelyResizing: Boolean,
+    onDragLift: () -> Boolean,
+    onDragMove: (Float, Float) -> Unit,
+    onDragDrop: () -> Unit,
+    onDragCancel: () -> Unit,
+    onLongPressMenu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -1840,7 +2262,14 @@ private fun AndroidAppWidgetTileVisual(
         if (info != null) {
             AndroidView(
                 factory = { ctx ->
-                    LongPressWidgetContainer(ctx, onLongPress).apply {
+                    InteractiveWidgetContainer(
+                        context = ctx,
+                        onDragLift = onDragLift,
+                        onDragMove = onDragMove,
+                        onDragDrop = onDragDrop,
+                        onDragCancel = onDragCancel,
+                        onLongPressMenu = onLongPressMenu,
+                    ).apply {
                         val hostView = runCatching {
                             appWidgetHost.createView(context, appWidgetId, info).apply {
                                 setAppWidget(appWidgetId, info)
@@ -1866,11 +2295,24 @@ private fun AndroidAppWidgetTileVisual(
                     }
                 },
                 update = { container ->
-                    container.onLongPressCallback = onLongPress
+                    container.onDragLift = onDragLift
+                    container.onDragMove = onDragMove
+                    container.onDragDrop = onDragDrop
+                    container.onDragCancel = onDragCancel
+                    container.onLongPressMenu = onLongPressMenu
                     val hostView = container.widgetHostView ?: return@AndroidView
-                    val sizeKey = widthDp to heightDp
-                    if (hostView.tag != sizeKey) {
-                        hostView.tag = sizeKey
+                    val lastSize = hostView.tag as? Pair<*, *>
+                    val lastW = (lastSize?.first as? Int) ?: -1
+                    val lastH = (lastSize?.second as? Int) ?: -1
+                    val deltaW = abs(widthDp - lastW)
+                    val deltaH = abs(heightDp - lastH)
+                    val shouldUpdate = when {
+                        lastW < 0 || lastH < 0 -> true
+                        isActivelyResizing -> deltaW >= 24 || deltaH >= 24
+                        else -> deltaW >= 1 || deltaH >= 1
+                    }
+                    if (shouldUpdate) {
+                        hostView.tag = widthDp to heightDp
                         runCatching {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                 hostView.updateAppWidgetSize(
@@ -1893,7 +2335,7 @@ private fun AndroidAppWidgetTileVisual(
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(appWidgetId) {
-                        detectTapGestures(onLongPress = { onLongPress() })
+                        detectTapGestures(onLongPress = { onLongPressMenu() })
                     },
             ) {
                 Box(contentAlignment = Alignment.Center) {

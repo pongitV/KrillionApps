@@ -141,7 +141,7 @@ class LauncherRepository(context: Context) {
             freeformPlacements = db.freeformPlacements.map { p ->
                 if (p.id == id) {
                     val w = widthFraction.coerceIn(0.14f, 1.0f)
-                    val h = heightFraction.coerceIn(0.08f, 0.85f)
+                    val h = heightFraction.coerceIn(0.08f, 0.95f)
                     p.copy(
                         xFraction = xFraction.coerceIn(0f, (1f - w).coerceAtLeast(0f)),
                         yFraction = yFraction.coerceIn(0f, (1f - h).coerceAtLeast(0f)),
