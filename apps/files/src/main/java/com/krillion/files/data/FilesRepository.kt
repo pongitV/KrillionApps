@@ -400,9 +400,15 @@ class FilesRepository(context: Context) {
 
     fun resolveContentUri(entry: FileEntry): Uri? = when {
         entry.documentUriString != null -> Uri.parse(entry.documentUriString)
-        entry.localPath != null -> runCatching {
-            FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", File(entry.localPath))
-        }.getOrNull()
+        entry.localPath != null -> {
+            val file = File(entry.localPath)
+            val authority = "${appContext.packageName}.fileprovider"
+            runCatching {
+                FileProvider.getUriForFile(appContext, authority, file.canonicalFile)
+            }.recoverCatching {
+                FileProvider.getUriForFile(appContext, authority, file)
+            }.getOrNull()
+        }
         else -> null
     }
 
@@ -415,6 +421,7 @@ class FilesRepository(context: Context) {
     private fun guessMime(name: String, isDir: Boolean): String {
         if (isDir) return DocumentsContract.Document.MIME_TYPE_DIR
         val ext = name.substringAfterLast('.', "").lowercase()
-        return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
+        val platformMime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+        return FilesEngine.resolveMimeType(name, isDir, platformMime)
     }
 }

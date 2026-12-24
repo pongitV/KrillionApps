@@ -14,10 +14,69 @@ object FilesEngine {
         "txt", "md", "markdown", "json", "xml", "kt", "kts", "java", "py", "js", "ts",
         "html", "css", "csv", "log", "yaml", "yml", "properties", "toml", "ini", "sh",
     )
-    private val imageExtensions = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "svg")
+    private val imageExtensions = setOf(
+        "png", "jpg", "jpeg", "webp", "gif", "bmp", "svg", "heic", "heif", "avif", "dng", "tif", "tiff",
+    )
     private val audioExtensions = setOf("mp3", "flac", "ogg", "opus", "wav", "m4a", "aac")
-    private val videoExtensions = setOf("mp4", "mkv", "webm", "avi", "mov")
+    private val videoExtensions = setOf(
+        "mp4", "mkv", "webm", "avi", "mov", "m4v", "3gp", "ts", "flv", "wmv",
+    )
     private val archiveExtensions = setOf("zip", "jar", "apk")
+
+    private val extensionMimeMap = mapOf(
+        "jpg" to "image/jpeg",
+        "jpeg" to "image/jpeg",
+        "png" to "image/png",
+        "webp" to "image/webp",
+        "gif" to "image/gif",
+        "bmp" to "image/bmp",
+        "heic" to "image/heic",
+        "heif" to "image/heif",
+        "avif" to "image/avif",
+        "svg" to "image/svg+xml",
+        "dng" to "image/x-adobe-dng",
+        "tif" to "image/tiff",
+        "tiff" to "image/tiff",
+        "mp4" to "video/mp4",
+        "m4v" to "video/mp4",
+        "mkv" to "video/x-matroska",
+        "webm" to "video/webm",
+        "avi" to "video/x-msvideo",
+        "mov" to "video/quicktime",
+        "3gp" to "video/3gpp",
+        "ts" to "video/mp2t",
+        "flv" to "video/x-flv",
+        "wmv" to "video/x-ms-wmv",
+        "mp3" to "audio/mpeg",
+        "flac" to "audio/flac",
+        "ogg" to "audio/ogg",
+        "opus" to "audio/opus",
+        "wav" to "audio/wav",
+        "m4a" to "audio/mp4",
+        "aac" to "audio/aac",
+        "pdf" to "application/pdf",
+        "apk" to "application/vnd.android.package-archive",
+        "zip" to "application/zip",
+    )
+
+    fun resolveMimeType(
+        name: String,
+        isDirectory: Boolean,
+        platformMime: String? = null,
+    ): String {
+        if (isDirectory) return "vnd.android.document/directory"
+        if (!platformMime.isNullOrBlank() && platformMime != "application/octet-stream") {
+            return platformMime
+        }
+        val ext = name.substringAfterLast('.', "").lowercase()
+        extensionMimeMap[ext]?.let { return it }
+        return when (classifyKind(name, false)) {
+            FileKind.IMAGE -> "image/*"
+            FileKind.VIDEO -> "video/*"
+            FileKind.AUDIO -> "audio/*"
+            else -> "application/octet-stream"
+        }
+    }
 
     fun classifyKind(name: String, isDirectory: Boolean): FileKind {
         if (isDirectory) return FileKind.DIRECTORY

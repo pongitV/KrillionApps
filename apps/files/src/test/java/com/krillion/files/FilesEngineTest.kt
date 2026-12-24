@@ -151,4 +151,24 @@ class FilesEngineTest {
 
         assertEquals("evil.txt", LocalSendProtocol.sanitizeFileName("../../evil.txt"))
     }
+
+    @Test
+    fun classifiesAndResolvesMediaMimeTypes() {
+        val expected = mapOf(
+            "photo.jpg" to (FileKind.IMAGE to "image/jpeg"),
+            "shot.heic" to (FileKind.IMAGE to "image/heic"),
+            "banner.avif" to (FileKind.IMAGE to "image/avif"),
+            "icon.png" to (FileKind.IMAGE to "image/png"),
+            "clip.mp4" to (FileKind.VIDEO to "video/mp4"),
+            "movie.mkv" to (FileKind.VIDEO to "video/x-matroska"),
+            "raw.mov" to (FileKind.VIDEO to "video/quicktime"),
+            "trailer.m4v" to (FileKind.VIDEO to "video/mp4"),
+        )
+        expected.forEach { (fileName, pair) ->
+            val (kind, mime) = pair
+            assertEquals(kind, FilesEngine.classifyKind(fileName, false))
+            assertEquals(mime, FilesEngine.resolveMimeType(fileName, false, null))
+            assertEquals(mime, FilesEngine.resolveMimeType(fileName, false, "application/octet-stream"))
+        }
+    }
 }

@@ -414,9 +414,6 @@ fun FilesApp(
                                 Icon(Icons.Outlined.Archive, contentDescription = appString(R.string.cd_compress_zip))
                             }
                         }
-                        IconButton(onClick = { linkFolderLauncher.launch(null) }) {
-                            Icon(Icons.Outlined.FolderOpen, contentDescription = appString(R.string.cd_link_folder))
-                        }
                     }
                 },
             )
@@ -585,7 +582,7 @@ fun FilesApp(
                             onSelectTab(FilesTab.LAN_SHARE)
                         }
                     },
-                    onOpenExternal = { entry -> openWithSystem(context, repository, entry) { showMessage(it) } },
+                    onOpenExternal = { entry -> openWithSystem(context, repository, entry, alwaysShowChooser = true) { showMessage(it) } },
                     onShareEntry = { entry -> shareEntry(context, repository, entry) { showMessage(it) } },
                     onRenameEntry = { renamingEntry = it },
                     onDeleteEntry = { pendingDeleteEntry = it },
@@ -1996,15 +1993,51 @@ private fun openWithSystem(
     context: Context,
     repository: FilesRepository,
     entry: FileEntry,
+    alwaysShowChooser: Boolean = false,
     onError: (String) -> Unit,
 ) {
-    val uri = repository.resolveContentUri(entry) ?: return
-    runCatching {
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, entry.mimeType)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    val uri = repository.resolveContentUri(entry)
+    if (uri == null) {
+        onError(context.getString(R.string.msg_no_viewer))
+        return
+    }
+    val effectiveMime = if (entry.mimeType.isNotBlank() && entry.mimeType != "application/octet-stream") {
+        entry.mimeType
+    } else {
+        FilesEngine.resolveMimeType(entry.name, false)
+    }
+    val shouldShowChooser = alwaysShowChooser || entry.kind == FileKind.IMAGE || entry.kind == FileKind.VIDEO
+    val needsNewTask = context !is android.app.Activity
+
+    fun buildViewIntent(mime: String): Intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mime)
+        clipData = ClipData.newRawUri(entry.name, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    fun launch(intent: Intent, useChooser: Boolean) {
+        val target = if (useChooser) {
+            Intent.createChooser(intent, context.getString(R.string.menu_open_with)).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        } else {
+            intent
         }
-        context.startActivity(intent)
+        context.startActivity(target)
+    }
+
+    runCatching {
+        launch(buildViewIntent(effectiveMime), shouldShowChooser)
+    }.recoverCatching {
+        val wildcardMime = when (entry.kind) {
+            FileKind.IMAGE -> "image/*"
+            FileKind.VIDEO -> "video/*"
+            FileKind.AUDIO -> "audio/*"
+            else -> "*/*"
+        }
+        launch(buildViewIntent(wildcardMime), true)
     }.onFailure {
         onError(context.getString(R.string.msg_no_viewer))
     }
@@ -2016,15 +2049,22 @@ private fun shareEntry(
     entry: FileEntry,
     onError: (String) -> Unit,
 ) {
-    val uri = repository.resolveContentUri(entry) ?: return
+    val uri = repository.resolveContentUri(entry)
+    if (uri == null) {
+        onError(context.getString(R.string.msg_action_failed))
+        return
+    }
+    val needsNewTask = context !is android.app.Activity
     runCatching {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = entry.mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri(entry.name, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         val chooser = Intent.createChooser(intent, entry.name).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(chooser)
     }.onFailure {
