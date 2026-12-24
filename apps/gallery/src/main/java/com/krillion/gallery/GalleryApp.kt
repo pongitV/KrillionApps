@@ -17,9 +17,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1045,19 +1050,33 @@ private fun FullscreenMediaDialog(
                                     )
                                 }
                                 .pointerInput(pageItem.uriString, containerSize) {
-                                    detectTransformGestures { _, pan, zoom, _ ->
-                                        val nextScale = (scale * zoom).coerceIn(1f, 5f)
-                                        scale = nextScale
-                                        if (nextScale <= 1.01f) {
-                                            offsetX = 0f
-                                            offsetY = 0f
-                                        } else {
-                                            // Prende o pan dentro das bordas da foto ampliada para evitar fundo preto vazio
-                                            val maxX = ((containerSize.width * (nextScale - 1f)) / 2f).coerceAtLeast(0f)
-                                            val maxY = ((containerSize.height * (nextScale - 1f)) / 2f).coerceAtLeast(0f)
-                                            offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
-                                            offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
-                                        }
+                                    awaitEachGesture {
+                                        awaitFirstDown(requireUnconsumed = false)
+                                        do {
+                                            val event = awaitPointerEvent()
+                                            val pressedCount = event.changes.count { it.pressed }
+                                            val zoomChange = event.calculateZoom()
+                                            val panChange = event.calculatePan()
+                                            val isPinching = pressedCount >= 2 || kotlin.math.abs(zoomChange - 1f) > 0.01f
+                                            if (isPinching || scale > 1.02f) {
+                                                val nextScale = (scale * zoomChange).coerceIn(1f, 5f)
+                                                scale = nextScale
+                                                if (nextScale <= 1.01f) {
+                                                    offsetX = 0f
+                                                    offsetY = 0f
+                                                } else {
+                                                    // Prende o pan dentro das bordas da foto ampliada para evitar fundo preto vazio
+                                                    val maxX = ((containerSize.width * (nextScale - 1f)) / 2f).coerceAtLeast(0f)
+                                                    val maxY = ((containerSize.height * (nextScale - 1f)) / 2f).coerceAtLeast(0f)
+                                                    offsetX = (offsetX + panChange.x).coerceIn(-maxX, maxX)
+                                                    offsetY = (offsetY + panChange.y).coerceIn(-maxY, maxY)
+                                                }
+                                                event.changes.forEach { change ->
+                                                    if (change.pressed) change.consume()
+                                                }
+                                            }
+                                            // Quando scale == 1f com 1 dedo, não consome o gesto para o HorizontalPager deslizar livremente
+                                        } while (event.changes.any { it.pressed })
                                     }
                                 }
                                 .graphicsLayer {
@@ -1069,16 +1088,55 @@ private fun FullscreenMediaDialog(
                                 },
                         )
                     }
+                    if (pageItem.isPlayableVideo()) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.Black.copy(alpha = 0.62f),
+                            modifier = Modifier
+                                .size(68.dp)
+                                .clickable {
+                                    val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                                        setDataAndType(
+                                            Uri.parse(pageItem.uriString),
+                                            pageItem.mimeType.ifBlank { "video/*" },
+                                        )
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    runCatching { context.startActivity(viewIntent) }
+                                },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PlayCircle,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.padding(10.dp).fillMaxSize(),
+                            )
+                        }
+                    }
                 }
             }
 
             Row(
-                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(14.dp),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.72f)) {
-                    Text(item.displayName, color = Color.White, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Black.copy(alpha = 0.72f),
+                    modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
+                ) {
+                    Text(
+                        text = "${pagerState.currentPage + 1}/${items.size} • ${item.displayName}",
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.72f)) {
                     TextButton(onClick = { onDismissToUri(item.uriString) }) { Text(appString(DesignR.string.krillion_btn_close), color = Color.White) }
@@ -1087,7 +1145,11 @@ private fun FullscreenMediaDialog(
 
             // Barra escura translúcida com ícones explicitamente brancos (visíveis em tema escuro e claro)
             Surface(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(12.dp),
                 shape = RoundedCornerShape(18.dp),
                 color = Color(0xD9161618),
             ) {
