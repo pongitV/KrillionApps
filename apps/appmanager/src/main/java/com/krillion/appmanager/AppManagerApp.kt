@@ -76,6 +76,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -642,7 +644,10 @@ private fun PackageCard(
                         KrillionBadge(appResources.getString(R.string.badge_trackers_count, entry.trackers.size), highlighted = true)
                     }
                     if (entry.debloatTier != DebloatTier.UNKNOWN) {
-                        KrillionBadge(tierLabel(entry.debloatTier))
+                        DebloatRemovalBadge(
+                            removal = entry.debloatTier.name,
+                            displayLabel = tierLabel(entry.debloatTier),
+                        )
                     }
                 }
             }
@@ -757,7 +762,7 @@ private fun DebloatScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(entry.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            KrillionBadge(removal)
+                            DebloatRemovalBadge(removal = removal)
                         }
                         Text(entry.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (note.isNotBlank()) {
@@ -1048,6 +1053,59 @@ private fun PackageInspectorSheet(
             }
         }
     }
+    }
+}
+
+@Composable
+private fun DebloatRemovalBadge(
+    removal: String,
+    displayLabel: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val key = removal.trim().lowercase()
+    val (containerColor, contentColor, borderColor) = when (key) {
+        "recommended" -> if (isDark) {
+            Triple(Color(0xFF0D2616), Color(0xFF69F0AE), Color(0xFF2E7D32))
+        } else {
+            Triple(Color(0xFFE8F5E9), Color(0xFF1B5E20), Color(0xFF81C784))
+        }
+        "advanced" -> if (isDark) {
+            Triple(Color(0xFF2A2006), Color(0xFFFFD54F), Color(0xFFF9A825))
+        } else {
+            Triple(Color(0xFFFFF8E1), Color(0xFF9C5700), Color(0xFFFFD54F))
+        }
+        "expert" -> if (isDark) {
+            Triple(Color(0xFF2D1407), Color(0xFFFF8A65), Color(0xFFE64A19))
+        } else {
+            Triple(Color(0xFFFBE9E7), Color(0xFFBF360C), Color(0xFFFF8A65))
+        }
+        "unsafe" -> if (isDark) {
+            Triple(Color(0xFF2E0B0E), Color(0xFFFF5252), Color(0xFFD32F2F))
+        } else {
+            Triple(Color(0xFFFFEBEE), Color(0xFFB71C1C), Color(0xFFE57373))
+        }
+        else -> Triple(
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+            MaterialTheme.colorScheme.outlineVariant,
+        )
+    }
+    val text = displayLabel ?: removal.trim().lowercase().replaceFirstChar { it.uppercase() }
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(KrillionTokens.BadgeRadius),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = contentColor,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+        )
     }
 }
 
