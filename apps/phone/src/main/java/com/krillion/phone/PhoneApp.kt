@@ -123,6 +123,10 @@ import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionDefaultAppConfig
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionIconBadge
+import com.krillion.core.designsystem.components.KrillionTabTransition
+import com.krillion.core.designsystem.components.krillionPressScale
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
 import com.krillion.core.designsystem.components.KrillionGridSortConfig
@@ -586,11 +590,12 @@ private fun KeypadScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { (digit, sub) ->
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .weight(1f)
+                            .krillionPressScale(pressedScale = 0.96f)
                             .combinedClickable(
                                 onClick = {
                                     PhoneSystemBridge.playDtmfKey(context, digit)
@@ -623,7 +628,8 @@ private fun KeypadScreen(
         Button(
             enabled = dialInput.isNotBlank(),
             onClick = { onPlaceCall(dialInput) },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(999.dp),
+            modifier = Modifier.fillMaxWidth().height(50.dp),
         ) {
             Icon(Icons.Outlined.Call, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
@@ -695,17 +701,21 @@ private fun RecentsScreen(
                 } else {
                     MaterialTheme.colorScheme.primary
                 }
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth().clickable { onCallNumber(entry.number) },
+                KrillionBundledCard(
+                    onClick = { onCallNumber(entry.number) },
+                    accentStripeColor = if (entry.direction == CallDirection.REJECTED || entry.direction == CallDirection.BLOCKED) MaterialTheme.colorScheme.error else null,
+                    contentPadding = PaddingValues(12.dp),
                 ) {
-                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(icon, contentDescription = null, tint = iconTint)
-                        Spacer(modifier = Modifier.width(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        KrillionIconBadge(
+                            icon = icon,
+                            tint = iconTint,
+                            size = 38.dp,
+                            iconSize = 18.dp,
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(entry.cachedName.ifBlank { entry.number.ifBlank { "Unknown" } }, fontWeight = FontWeight.SemiBold)
+                            Text(entry.cachedName.ifBlank { entry.number.ifBlank { "Unknown" } }, fontWeight = FontWeight.Bold)
                             Text("${entry.number} • ${dateFormat.format(Date(entry.dateMillis))} • ${entry.durationSec}s", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (entry.number.isNotBlank()) {

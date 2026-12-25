@@ -86,7 +86,11 @@ import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionBackupSection
 import com.krillion.core.designsystem.components.KrillionBadge
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionIconBadge
+import com.krillion.core.designsystem.components.KrillionPrimaryFab
 import com.krillion.core.designsystem.components.KrillionDefaultAppConfig
+import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
@@ -99,6 +103,8 @@ import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionTabTransition
+import com.krillion.core.designsystem.components.krillionPressScale
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
 import com.krillion.core.designsystem.components.rememberKrillionJsonBackupLaunchers
 import com.krillion.core.designsystem.locale.LocalAppResources
@@ -256,16 +262,19 @@ fun EmailApp(
         },
         floatingActionButton = {
             if (!showSettingsScreen) {
-                FloatingActionButton(
+                KrillionPrimaryFab(
+                    icon = Icons.Outlined.Edit,
+                    contentDescription = appString(R.string.btn_compose),
                     onClick = { onStartCompose("", "") },
-                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
-                ) {
-                    Icon(Icons.Outlined.Edit, contentDescription = appString(R.string.btn_compose))
-                }
+                )
             }
         },
     ) { innerPadding ->
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -285,7 +294,7 @@ fun EmailApp(
                     )
                 },
             )
-            return@Scaffold
+            return@KrillionTabTransition
         }
 
         Box(
@@ -293,7 +302,7 @@ fun EmailApp(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when (selectedTab) {
+            when (activeTab) {
                 EmailTab.INBOX -> MailInboxTab(
                     database = database,
                     gridSort = gridSort,
@@ -335,6 +344,7 @@ fun EmailApp(
                     onToggleStripTrackers = repository::setAutoStripUrlTrackers,
                 )
             }
+        }
         }
     }
     }
@@ -565,9 +575,12 @@ private fun MailInboxTab(
                 ) {
                     gridItems(filteredMessages, key = { it.id }) { msg ->
                         Card(
-                            modifier = Modifier.fillMaxWidth().clickable { onOpenMessage(msg) },
-                            shape = RoundedCornerShape(14.dp),
-                            border = if (!msg.isRead) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                            modifier = Modifier.fillMaxWidth().krillionPressScale().clickable { onOpenMessage(msg) },
+                            shape = RoundedCornerShape(KrillionTokens.CardRadius),
+                            border = BorderStroke(
+                                if (!msg.isRead) 1.5.dp else 1.dp,
+                                if (!msg.isRead) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f),
+                            ),
                         ) {
                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(msg.fromAddress, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -583,16 +596,28 @@ private fun MailInboxTab(
                     verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
                 ) {
                 items(filteredMessages, key = { it.id }) { msg ->
+                    val sem = LocalKrillionSemanticColors.current
                     val trackerCount = remember(msg.rawBody) { EmailPrivacyEngine.detectTrackingPixels(msg.rawBody).size }
                     val snippet = remember(msg.rawBody) { EmailPrivacyEngine.htmlToReadableText(msg.rawBody) }
 
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable { onOpenMessage(msg) },
-                        shape = RoundedCornerShape(16.dp),
-                        border = if (!msg.isRead) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                    KrillionBundledCard(
+                        onClick = { onOpenMessage(msg) },
+                        selected = !msg.isRead,
+                        accentStripeColor = if (!msg.isRead) MaterialTheme.colorScheme.primary else null,
+                        contentPadding = PaddingValues(14.dp),
                     ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                KrillionIconBadge(
+                                    icon = Icons.Outlined.Email,
+                                    tint = if (!msg.isRead) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    size = 38.dp,
+                                    iconSize = 18.dp,
+                                )
                                 Text(
                                     text = msg.fromAddress,
                                     style = MaterialTheme.typography.labelLarge,
@@ -626,20 +651,15 @@ private fun MailInboxTab(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = if (trackerCount > 0) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                ) {
-                                    Text(
-                                        text = if (trackerCount > 0) {
-                                            appString(R.string.trackers_blocked_fmt, trackerCount)
-                                        } else {
-                                            appString(R.string.clean_badge)
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                    )
-                                }
+                                KrillionBadge(
+                                    text = if (trackerCount > 0) {
+                                        appString(R.string.trackers_blocked_fmt, trackerCount)
+                                    } else {
+                                        appString(R.string.clean_badge)
+                                    },
+                                    accentColor = if (trackerCount > 0) sem.warning else sem.success,
+                                    showDot = true,
+                                )
                                 Text(
                                     text = formatMailDate(msg.timestampMillis),
                                     style = MaterialTheme.typography.labelSmall,

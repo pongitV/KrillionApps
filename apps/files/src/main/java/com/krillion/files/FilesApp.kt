@@ -129,6 +129,12 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionIconBadge
+import com.krillion.core.designsystem.components.KrillionPrimaryFab
+import com.krillion.core.designsystem.components.KrillionTabTransition
+import com.krillion.core.designsystem.components.KrillionTokens
+import com.krillion.core.designsystem.components.krillionPressScale
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
 import com.krillion.core.designsystem.components.KrillionNavItem
 import androidx.compose.ui.graphics.TransformOrigin
@@ -449,19 +455,20 @@ fun FilesApp(
         },
         floatingActionButton = {
             if (!showSettingsScreen && selectedTab == FilesTab.BROWSE) {
-                FloatingActionButton(
+                KrillionPrimaryFab(
+                    icon = Icons.Outlined.CreateNewFolder,
+                    contentDescription = appString(R.string.cd_new_folder),
                     onClick = { showCreateFolderDialog = true },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
-                ) {
-                    Icon(Icons.Outlined.CreateNewFolder, contentDescription = appString(R.string.cd_new_folder))
-                }
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -492,7 +499,7 @@ fun FilesApp(
                 .fillMaxSize()
                 .padding(innerPadding)
 
-            when (selectedTab) {
+            when (activeTab) {
                 FilesTab.BROWSE -> BrowseTab(
                     location = currentLocation,
                     canNavigateUp = canNavigateUp,
@@ -669,6 +676,7 @@ fun FilesApp(
                     modifier = contentModifier,
                 )
             }
+        }
         }
     }
     }
@@ -1128,11 +1136,12 @@ private fun BrowseTab(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .krillionPressScale()
                             .combinedClickable(
                                 onClick = { onEntryClick(entry) },
                                 onLongClick = { onEntryLongClick(entry) },
                             ),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(KrillionTokens.CardRadius),
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
@@ -1166,25 +1175,39 @@ private fun BrowseTab(
                 items(items = entries, key = { it.id }) { entry ->
                     var menuExpanded by remember { mutableStateOf(false) }
                     val isSelected = entry.id in selectedIds
+                    val kindTint = when (entry.kind) {
+                        FileKind.DIRECTORY -> MaterialTheme.colorScheme.primary
+                        FileKind.IMAGE -> androidx.compose.ui.graphics.Color(0xFF64B5F6)
+                        FileKind.VIDEO -> androidx.compose.ui.graphics.Color(0xFFBA68C8)
+                        FileKind.AUDIO -> androidx.compose.ui.graphics.Color(0xFF66BB6A)
+                        FileKind.TEXT, FileKind.PDF -> androidx.compose.ui.graphics.Color(0xFFFFB74D)
+                        FileKind.ARCHIVE -> androidx.compose.ui.graphics.Color(0xFF4DD0E1)
+                        FileKind.APK -> androidx.compose.ui.graphics.Color(0xFF81C784)
+                        FileKind.OTHER -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .krillionPressScale()
                             .combinedClickable(
                                 onClick = { onEntryClick(entry) },
                                 onLongClick = { onEntryLongClick(entry) },
                             ),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(KrillionTokens.CardRadius),
                         color = if (isSelected) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
+                            MaterialTheme.colorScheme.surfaceContainer
                         },
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        border = BorderStroke(
+                            width = if (isSelected) 1.5.dp else 1.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f) else MaterialTheme.colorScheme.outlineVariant,
+                        ),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                                .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (selectedIds.isNotEmpty() && entry.localPath != null) {
@@ -1193,11 +1216,11 @@ private fun BrowseTab(
                                     onCheckedChange = { onEntryLongClick(entry) },
                                 )
                             } else {
-                                Icon(
-                                    imageVector = iconForKind(entry.kind),
-                                    contentDescription = null,
-                                    tint = if (entry.isDirectory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(28.dp),
+                                KrillionIconBadge(
+                                    icon = iconForKind(entry.kind),
+                                    tint = kindTint,
+                                    size = 40.dp,
+                                    iconSize = 20.dp,
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))

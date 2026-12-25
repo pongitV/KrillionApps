@@ -147,6 +147,9 @@ import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionBadge
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionIconBadge
 import com.krillion.core.designsystem.components.KrillionPreferenceRow
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
@@ -254,91 +257,118 @@ internal fun FoldersListScreen(
                     )
                 }
             } else {
-                items(folders, key = { it.id }) { folder ->
-                    val count = activeNotes.count { it.folderId == folder.id }
-                    val isSelected = selectedFolderId == folder.id
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        },
-                        border = BorderStroke(
-                            1.dp,
-                            if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { onSelectFolder(folder) },
+                val bundleAccents = listOf(
+                    androidx.compose.ui.graphics.Color(0xFFFF7222),
+                    androidx.compose.ui.graphics.Color(0xFF64B5F6),
+                    androidx.compose.ui.graphics.Color(0xFF66BB6A),
+                    androidx.compose.ui.graphics.Color(0xFFFFB74D),
+                    androidx.compose.ui.graphics.Color(0xFFBA68C8),
+                    androidx.compose.ui.graphics.Color(0xFF4DD0E1),
+                )
+                val rows = folders.chunked(2)
+                items(rows.size, key = { idx -> "bundle_row_${rows[idx].first().id}" }) { rowIdx ->
+                    val pair = rows[rowIdx]
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.MenuBook,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = folder.name,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = appString(R.string.folders_note_count, count),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                IconButton(onClick = { onAssignFilters(folder) }) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Outlined.Label,
-                                        contentDescription = appString(R.string.cd_folder_filters),
-                                    )
-                                }
-                                IconButton(onClick = { onEditFolder(folder) }) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Edit,
-                                        contentDescription = appString(R.string.cd_edit_folder),
-                                    )
-                                }
-                                IconButton(onClick = { onDeleteFolder(folder) }) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = appString(R.string.cd_delete_folder),
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                }
-                            }
-                            if (folder.tags.isNotEmpty()) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.padding(start = 34.dp, end = 8.dp),
-                                ) {
-                                    folder.tags.forEach { tag ->
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                            shape = RoundedCornerShape(6.dp),
+                        pair.forEachIndexed { colIdx, folder ->
+                            val count = activeNotes.count { it.folderId == folder.id }
+                            val isSelected = selectedFolderId == folder.id
+                            val accent = bundleAccents[(rowIdx * 2 + colIdx) % bundleAccents.size]
+                            KrillionBundledCard(
+                                onClick = { onSelectFolder(folder) },
+                                selected = isSelected,
+                                accentColor = accent,
+                                accentStripeColor = accent,
+                                contentPadding = PaddingValues(14.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        KrillionIconBadge(
+                                            icon = Icons.AutoMirrored.Outlined.MenuBook,
+                                            tint = accent,
+                                            size = 38.dp,
+                                            iconSize = 19.dp,
+                                        )
+                                        KrillionBadge(
+                                            text = "$count",
+                                            accentColor = accent,
+                                            showDot = true,
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = folder.name,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = appString(R.string.folders_note_count, count),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    if (folder.tags.isNotEmpty()) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
-                                            Text(
-                                                text = "#$tag",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            folder.tags.take(2).forEach { tag ->
+                                                KrillionBadge(text = "#$tag", accentColor = accent)
+                                            }
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End,
+                                    ) {
+                                        IconButton(
+                                            onClick = { onAssignFilters(folder) },
+                                            modifier = Modifier.size(32.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Outlined.Label,
+                                                contentDescription = appString(R.string.cd_folder_filters),
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { onEditFolder(folder) },
+                                            modifier = Modifier.size(32.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Edit,
+                                                contentDescription = appString(R.string.cd_edit_folder),
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { onDeleteFolder(folder) },
+                                            modifier = Modifier.size(32.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.DeleteOutline,
+                                                contentDescription = appString(R.string.cd_delete_folder),
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(16.dp),
                                             )
                                         }
                                     }
                                 }
                             }
+                        }
+                        if (pair.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }

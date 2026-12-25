@@ -141,6 +141,8 @@ import com.krillion.core.designsystem.components.KrillionPermissionCard
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionSettingsCard
+import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.components.KrillionValueStepper
@@ -330,7 +332,11 @@ fun GalleryApp(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -344,20 +350,23 @@ fun GalleryApp(
                 ),
                 extraSections = {
                     KrillionSectionHeader(title = appString(R.string.tab_vault))
-                    OutlinedButton(
-                        onClick = { vaultImportLauncher.launch(arrayOf("image/*", "video/*")) },
-                        enabled = database.vaultPinHash.isNotBlank(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                    ) {
-                        Text(appString(R.string.btn_import_vault))
+                    KrillionSettingsCard {
+                        OutlinedButton(
+                            onClick = { vaultImportLauncher.launch(arrayOf("image/*", "video/*")) },
+                            enabled = database.vaultPinHash.isNotBlank(),
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            Text(appString(R.string.btn_import_vault))
+                        }
                     }
                 },
             )
         } else {
             val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
-            when (selectedTab) {
+            when (activeTab) {
                 GalleryTab.TIMELINE -> TimelineScreen(
                     database = database,
                     mediaItems = mediaItems,
@@ -411,6 +420,7 @@ fun GalleryApp(
                     modifier = contentModifier,
                 )
             }
+        }
         }
     }
 

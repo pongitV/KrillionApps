@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -45,6 +47,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -66,8 +69,8 @@ data class KrillionNavItem(
 )
 
 /**
- * #4 Tap Pill Glide (Navigation Bar): elastic active-tab indicator where the leading
- * edge moves first (`stiffness = 620f`) and the trailing edge catches up (`stiffness = 320f`).
+ * #4 Tap Pill Glide (Floating Obsidian Capsule Dock): Bundled-style floating navigation capsule
+ * with an elastic active-tab pill (`stiffness = 620f` leading, `320f` trailing) and luminous border.
  */
 @Composable
 fun KrillionGlideNavigationBar(
@@ -76,8 +79,8 @@ fun KrillionGlideNavigationBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    indicatorColor: Color = MaterialTheme.colorScheme.primaryContainer,
-    selectedContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    indicatorColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.17f),
+    selectedContentColor: Color = MaterialTheme.colorScheme.primary,
     unselectedContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     if (items.isEmpty()) return
@@ -101,98 +104,124 @@ fun KrillionGlideNavigationBar(
         label = "nav_pill_right",
     )
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = containerColor,
-        contentColor = unselectedContentColor,
+    // Always keep the capsule elevated against pure black even if callers pass surfaceContainerLow.
+    val resolvedCapsuleColor = if (containerColor == MaterialTheme.colorScheme.surfaceContainerLow) {
+        MaterialTheme.colorScheme.surfaceContainer
+    } else {
+        containerColor
+    }
+    val pillStrokeColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.34f)
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .heightIn(min = 68.dp)
-                .padding(horizontal = 8.dp, vertical = 6.dp)
-                .selectableGroup()
-                .drawBehind {
-                    val slotW = size.width / items.size.toFloat()
-                    val rawLeft = leftEdgeState.value * slotW
-                    val rawRight = rightEdgeState.value * slotW
-                    val pillH = 32.dp.toPx().coerceAtMost(size.height - 20.dp.toPx())
-                    val pillW = (rawRight - rawLeft - 12.dp.toPx()).coerceAtLeast(pillH)
-                    val cx = (rawLeft + rawRight) * 0.5f
-                    val topY = 4.dp.toPx()
-                    drawRoundRect(
-                        color = indicatorColor,
-                        topLeft = Offset(cx - pillW / 2f, topY),
-                        size = Size(pillW, pillH),
-                        cornerRadius = CornerRadius(pillH / 2f, pillH / 2f),
-                    )
-                },
-            verticalAlignment = Alignment.CenterVertically,
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            color = resolvedCapsuleColor,
+            contentColor = unselectedContentColor,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 6.dp,
         ) {
-            items.forEachIndexed { idx, item ->
-                val isSelected = idx == safeIndex
-                val tint = if (isSelected) selectedContentColor else unselectedContentColor
-                val labelColor = if (isSelected) MaterialTheme.colorScheme.onSurface else unselectedContentColor
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 56.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.Tab,
-                            onClick = { onSelect(idx) },
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 62.dp)
+                    .padding(horizontal = 6.dp, vertical = 5.dp)
+                    .selectableGroup()
+                    .drawBehind {
+                        val slotW = size.width / items.size.toFloat()
+                        val rawLeft = leftEdgeState.value * slotW
+                        val rawRight = rightEdgeState.value * slotW
+                        val insetX = 3.dp.toPx()
+                        val pillLeft = rawLeft + insetX
+                        val pillW = (rawRight - rawLeft - insetX * 2f).coerceAtLeast(36.dp.toPx())
+                        val pillH = size.height
+                        val cr = CornerRadius(20.dp.toPx(), 20.dp.toPx())
+                        drawRoundRect(
+                            color = indicatorColor,
+                            topLeft = Offset(pillLeft, 0f),
+                            size = Size(pillW, pillH),
+                            cornerRadius = cr,
                         )
-                        .semantics {
-                            if (item.contentDescription != null) {
-                                contentDescription = item.contentDescription
+                        drawRoundRect(
+                            color = pillStrokeColor,
+                            topLeft = Offset(pillLeft, 0f),
+                            size = Size(pillW, pillH),
+                            cornerRadius = cr,
+                            style = Stroke(width = 1.dp.toPx()),
+                        )
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEachIndexed { idx, item ->
+                    val isSelected = idx == safeIndex
+                    val tint = if (isSelected) selectedContentColor else unselectedContentColor
+                    val labelColor = if (isSelected) MaterialTheme.colorScheme.primary else unselectedContentColor
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 52.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.Tab,
+                                onClick = { onSelect(idx) },
+                            )
+                            .semantics {
+                                if (item.contentDescription != null) {
+                                    contentDescription = item.contentDescription
+                                }
                             }
-                        }
-                        .padding(vertical = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Box(
-                        modifier = Modifier.height(32.dp),
-                        contentAlignment = Alignment.Center,
+                            .padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        val iconVec = if (isSelected) item.selectedIcon else item.icon
-                        if (item.badgeCount > 0) {
-                            BadgedBox(
-                                badge = {
-                                    Badge {
-                                        Text(
-                                            text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
-                                            maxLines = 1,
-                                        )
-                                    }
-                                },
-                            ) {
+                        Box(
+                            modifier = Modifier.height(26.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val iconVec = if (isSelected) item.selectedIcon else item.icon
+                            if (item.badgeCount > 0) {
+                                BadgedBox(
+                                    badge = {
+                                        Badge {
+                                            Text(
+                                                text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = iconVec,
+                                        contentDescription = null,
+                                        tint = tint,
+                                        modifier = Modifier.size(21.dp),
+                                    )
+                                }
+                            } else {
                                 Icon(
                                     imageVector = iconVec,
                                     contentDescription = null,
                                     tint = tint,
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(21.dp),
                                 )
                             }
-                        } else {
-                            Icon(
-                                imageVector = iconVec,
-                                contentDescription = null,
-                                tint = tint,
-                                modifier = Modifier.size(22.dp),
-                            )
                         }
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = labelColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    Text(
-                        text = item.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = labelColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
             }
         }
@@ -294,9 +323,9 @@ fun KrillionGlideTabRow(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    indicatorColor: Color = MaterialTheme.colorScheme.primary,
-    selectedContentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    indicatorColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+    selectedContentColor: Color = MaterialTheme.colorScheme.primary,
     unselectedContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     if (tabs.isEmpty()) return
@@ -319,14 +348,16 @@ fun KrillionGlideTabRow(
         animationSpec = if (movingRight) fastSpec else slowSpec,
         label = "tab_pill_right",
     )
+    val borderTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp),
-        shape = RoundedCornerShape(12.dp),
+            .heightIn(min = 46.dp),
+        shape = RoundedCornerShape(16.dp),
         color = containerColor,
         contentColor = unselectedContentColor,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier
@@ -337,11 +368,20 @@ fun KrillionGlideTabRow(
                     val slotW = size.width / tabs.size.toFloat()
                     val leftPx = leftEdgeState.value * slotW
                     val rightPx = rightEdgeState.value * slotW
+                    val cr = CornerRadius(12.dp.toPx(), 12.dp.toPx())
+                    val sz = Size((rightPx - leftPx).coerceAtLeast(16f), size.height)
                     drawRoundRect(
                         color = indicatorColor,
                         topLeft = Offset(leftPx, 0f),
-                        size = Size((rightPx - leftPx).coerceAtLeast(16f), size.height),
-                        cornerRadius = CornerRadius(9.dp.toPx(), 9.dp.toPx()),
+                        size = sz,
+                        cornerRadius = cr,
+                    )
+                    drawRoundRect(
+                        color = borderTint,
+                        topLeft = Offset(leftPx, 0f),
+                        size = sz,
+                        cornerRadius = cr,
+                        style = Stroke(width = 1.dp.toPx()),
                     )
                 },
             verticalAlignment = Alignment.CenterVertically,
@@ -356,8 +396,8 @@ fun KrillionGlideTabRow(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 36.dp)
-                        .clip(RoundedCornerShape(9.dp))
+                        .heightIn(min = 38.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .selectable(
                             selected = isSelected,
                             role = Role.Tab,
@@ -369,7 +409,7 @@ fun KrillionGlideTabRow(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         color = textColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

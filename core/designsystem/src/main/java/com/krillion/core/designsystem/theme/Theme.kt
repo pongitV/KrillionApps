@@ -79,6 +79,8 @@ fun KrillionTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
+            typography = KrillionTypography,
+            shapes = KrillionShapes,
             content = content,
         )
     }

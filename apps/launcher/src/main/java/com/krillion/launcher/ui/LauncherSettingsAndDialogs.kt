@@ -448,7 +448,7 @@ internal fun LauncherSettingsContent(
     val previewHomeLabel = resolveHexColor(ap.homeLabelColorHex, Color.White)
     val previewDrawerBg = resolveHexColor(ap.drawerBgColorHex, MaterialTheme.colorScheme.background)
     val previewDrawerLabel = resolveHexColor(ap.drawerLabelColorHex, resolveAutoContentColor(previewDrawerBg))
-    val previewDockBg = resolveHexColor(ap.dockBgColorHex, MaterialTheme.colorScheme.surfaceContainerLow)
+    val previewDockBg = resolveHexColor(ap.dockBgColorHex, MaterialTheme.colorScheme.surfaceContainer)
     val previewFolderBg = resolveHexColor(ap.folderBgColorHex, MaterialTheme.colorScheme.surfaceContainerHigh)
     val previewFolderLabel = resolveHexColor(ap.folderLabelColorHex, Color.White)
     val previewAlphabet = resolveHexColor(ap.alphabetColorHex, previewAccent)

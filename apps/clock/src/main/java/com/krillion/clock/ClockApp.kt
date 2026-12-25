@@ -119,6 +119,8 @@ import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.components.KrillionBackupSection
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionDirectNumberInput
+import com.krillion.core.designsystem.components.KrillionPrimaryFab
+import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.components.KrillionModalSheet
 import com.krillion.core.designsystem.components.rememberKrillionJsonBackupLaunchers
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
@@ -295,7 +297,9 @@ fun ClockApp(
         },
         floatingActionButton = {
             if (!showSettingsScreen && selectedTab != ClockTab.STOPWATCH) {
-                FloatingActionButton(
+                KrillionPrimaryFab(
+                    icon = Icons.Outlined.Add,
+                    contentDescription = appString(R.string.cd_add_alarm),
                     onClick = {
                         when (selectedTab) {
                             ClockTab.CLOCK -> showTimezoneDialog = true
@@ -304,20 +308,16 @@ fun ClockApp(
                             ClockTab.STOPWATCH -> Unit
                         }
                     },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = appString(R.string.cd_add_alarm),
-                    )
-                }
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -360,7 +360,7 @@ fun ClockApp(
                 .fillMaxSize()
                 .padding(innerPadding)
 
-            when (selectedTab) {
+            when (activeTab) {
                 ClockTab.CLOCK -> ClockHomeTab(
                     currentTime = currentTime,
                     worldClocks = database.worldClocks,
@@ -429,6 +429,7 @@ fun ClockApp(
                     modifier = modifier,
                 )
             }
+        }
         }
     }
 

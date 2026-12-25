@@ -80,4 +80,9 @@ object KrillionMotionMath {
         val p = progress.coerceIn(0f, 1f)
         return sin(p * PI).toFloat().coerceIn(0f, 1f)
     }
+
+    fun swipeIconScale(progress: Float): Float {
+        val p = progress.coerceIn(0f, 1f)
+        return 0.72f + 0.43f * sin((p * 0.85f).coerceIn(0f, 1f) * PI * 0.5).toFloat()
+    }
 }

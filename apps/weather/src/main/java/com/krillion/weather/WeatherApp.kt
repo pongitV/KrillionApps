@@ -54,6 +54,7 @@ import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
 import com.krillion.core.designsystem.components.KrillionSkeletonBox
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSwitch
@@ -108,6 +109,7 @@ import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActionInputBar
 import com.krillion.core.designsystem.components.KrillionBackupSection
+import com.krillion.core.designsystem.components.KrillionBundledCard
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionSectionHeader
@@ -285,7 +287,11 @@ fun WeatherApp(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -305,7 +311,7 @@ fun WeatherApp(
                 .fillMaxSize()
                 .padding(innerPadding)
 
-            when (selectedTab) {
+            when (activeTab) {
                 WeatherTab.FORECAST -> ForecastScreen(
                     location = activeLocation,
                     blocks = database.blocks,
@@ -367,6 +373,7 @@ fun WeatherApp(
                     modifier = contentModifier,
                 )
             }
+        }
         }
     }
     }
@@ -1323,16 +1330,11 @@ private fun WeatherCard(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    KrillionBundledCard(
+        contentPadding = PaddingValues(14.dp),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            KrillionSectionHeader(title = title, modifier = Modifier.padding(bottom = 6.dp))
-            content()
-        }
+        KrillionSectionHeader(title = title, modifier = Modifier.padding(bottom = 6.dp))
+        content()
     }
 }
 

@@ -116,6 +116,7 @@ import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSwitch
@@ -142,6 +143,7 @@ import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.components.KrillionValueStepper
+import com.krillion.core.designsystem.components.krillionPressScale
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.music.data.AlbumArtLoader
@@ -499,7 +501,11 @@ fun MusicApp(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -652,7 +658,7 @@ fun MusicApp(
             )
         } else {
             val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
-            when (selectedTab) {
+            when (activeTab) {
                 MusicTab.LIBRARY -> LibraryScreen(
                     database = database,
                     tracks = tracks,
@@ -816,6 +822,7 @@ fun MusicApp(
                     modifier = contentModifier,
                 )
             }
+        }
         }
     }
     }
@@ -1317,11 +1324,11 @@ private fun TrackRowCard(
     onEditTags: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(KrillionTokens.CardRadius)
     Surface(
-        modifier = Modifier.fillMaxWidth().clip(shape).clickable(onClick = onPlay),
+        modifier = Modifier.fillMaxWidth().krillionPressScale().clip(shape).clickable(onClick = onPlay),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         // Arte maior encostada diretamente nas bordas do card sem padding lateral/vertical
@@ -1403,11 +1410,11 @@ private fun TrackGridCard(
     onEditTags: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(KrillionTokens.CardRadius)
     Surface(
-        modifier = Modifier.fillMaxWidth().clip(shape).clickable(onClick = onPlay),
+        modifier = Modifier.fillMaxWidth().krillionPressScale().clip(shape).clickable(onClick = onPlay),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {

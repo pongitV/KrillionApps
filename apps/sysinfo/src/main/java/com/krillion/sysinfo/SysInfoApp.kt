@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -103,6 +104,8 @@ import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
@@ -216,14 +219,19 @@ fun SysInfoApp(
                                     chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
                                 )
                             },
+                            modifier = Modifier.size(36.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Share,
                                 contentDescription = appString(DesignR.string.krillion_cd_share),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
-                    IconButton(onClick = onToggleLiveRefresh) {
+                    IconButton(
+                        onClick = onToggleLiveRefresh,
+                        modifier = Modifier.size(36.dp),
+                    ) {
                         Icon(
                             imageVector = if (liveRefresh) Icons.Outlined.PauseCircle else Icons.Outlined.Autorenew,
                             contentDescription = appString(R.string.cd_live_refresh),
@@ -232,12 +240,17 @@ fun SysInfoApp(
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
+                            modifier = Modifier.size(20.dp),
                         )
                     }
-                    IconButton(onClick = onRefresh) {
+                    IconButton(
+                        onClick = onRefresh,
+                        modifier = Modifier.size(36.dp),
+                    ) {
                         Icon(
                             imageVector = Icons.Outlined.Refresh,
                             contentDescription = appString(R.string.cd_refresh),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 },
@@ -1122,19 +1135,14 @@ private fun InfoCard(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    KrillionBundledCard(
+        contentPadding = PaddingValues(14.dp),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            KrillionSectionHeader(
-                title = title,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            content()
-        }
+        KrillionSectionHeader(
+            title = title,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        content()
     }
 }
 

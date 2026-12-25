@@ -94,18 +94,14 @@ fun KrillionBackupSection(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         KrillionSectionHeader(title = sectionTitle)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        KrillionBundledCard(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
@@ -117,6 +113,7 @@ fun KrillionBackupSection(
                 ) {
                     OutlinedButton(
                         onClick = onExportClick,
+                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier.weight(1f),
                     ) {
                         Icon(
@@ -130,6 +127,7 @@ fun KrillionBackupSection(
                     }
                     OutlinedButton(
                         onClick = onImportClick,
+                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier.weight(1f),
                     ) {
                         Icon(
@@ -149,7 +147,7 @@ fun KrillionBackupSection(
 
 /**
  * Ergonômico ModalBottomSheet reutilizável para formulários densos com suporte a teclado (`imePadding`),
- * rolagem vertical, contraste explícito e tema escuro AMOLED.
+ * rolagem vertical, contraste explícito e tema escuro AMOLED obsidiana.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -164,7 +162,8 @@ fun KrillionModalSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
     ) {

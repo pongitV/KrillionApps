@@ -323,7 +323,7 @@ fun LauncherApp(
     val drawerBaseBg = resolveHexColor(appearance.drawerBgColorHex, MaterialTheme.colorScheme.background)
     val drawerBgColor = drawerBaseBg.copy(alpha = appearance.drawerBgOpacityPct.coerceIn(0, 100) / 100f)
     val drawerTextColor = resolveHexColor(appearance.drawerLabelColorHex, resolveAutoContentColor(drawerBaseBg))
-    val dockBaseBg = resolveHexColor(appearance.dockBgColorHex, MaterialTheme.colorScheme.surfaceContainerLow)
+    val dockBaseBg = resolveHexColor(appearance.dockBgColorHex, MaterialTheme.colorScheme.surfaceContainer)
     val dockBgColor = dockBaseBg.copy(alpha = appearance.dockBgOpacityPct.coerceIn(0, 100) / 100f)
     val folderBaseBg = resolveHexColor(appearance.folderBgColorHex, MaterialTheme.colorScheme.surfaceContainerHigh)
     val folderBgColor = folderBaseBg.copy(alpha = appearance.folderBgOpacityPct.coerceIn(0, 100) / 100f)

@@ -118,12 +118,21 @@ import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionTabTransition
+import com.krillion.core.designsystem.components.KrillionTokens
+import com.krillion.core.designsystem.components.krillionPressScale
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
+import com.krillion.core.designsystem.components.KrillionBadge
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionIconBadge
+import com.krillion.core.designsystem.components.KrillionSettingsCard
+import com.krillion.core.designsystem.components.KrillionSwitchRow
 import com.krillion.core.designsystem.components.KrillionSkeletonBox
 import com.krillion.core.designsystem.components.KrillionSkeletonHandoff
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.core.designsystem.theme.LocalKrillionIsDark
+import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
 import com.krillion.manager.data.ApkBackupEntry
 import com.krillion.manager.data.AppBackupManager
 import com.krillion.manager.data.AppUpdateStatus
@@ -359,7 +368,11 @@ fun KrillionManagerApp(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -369,29 +382,22 @@ fun KrillionManagerApp(
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
                     KrillionSectionHeader(title = appString(R.string.section_updates))
-                    KrillionPreferenceRow(
-                        title = appString(R.string.pref_github_repo_title),
-                        subtitle = githubRepo.ifBlank { appString(R.string.pref_github_repo_unset) },
-                        icon = Icons.Outlined.SystemUpdate,
-                        onClick = { onShowRepoDialog(true) },
-                    )
                     var bgUpdatesEnabled by remember { mutableStateOf(UpdateScheduler.isScheduled(context)) }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(appString(R.string.pref_bg_updates_title), style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                appString(R.string.pref_bg_updates_sub),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        KrillionSwitch(
+                    KrillionSettingsCard {
+                        KrillionPreferenceRow(
+                            title = appString(R.string.pref_github_repo_title),
+                            subtitle = githubRepo.ifBlank { appString(R.string.pref_github_repo_unset) },
+                            icon = Icons.Outlined.SystemUpdate,
+                            onClick = { onShowRepoDialog(true) },
+                        )
+                        androidx.compose.material3.HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        )
+                        KrillionSwitchRow(
+                            title = appString(R.string.pref_bg_updates_title),
+                            subtitle = appString(R.string.pref_bg_updates_sub),
+                            icon = Icons.Outlined.Refresh,
                             checked = bgUpdatesEnabled,
                             onCheckedChange = { enable ->
                                 if (enable) {
@@ -402,76 +408,69 @@ fun KrillionManagerApp(
                                 }
                             },
                         )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(appString(R.string.pref_auto_delete_apk_title), style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                appString(R.string.pref_auto_delete_apk_sub),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        KrillionSwitch(
+                        androidx.compose.material3.HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        )
+                        KrillionSwitchRow(
+                            title = appString(R.string.pref_auto_delete_apk_title),
+                            subtitle = appString(R.string.pref_auto_delete_apk_sub),
+                            icon = Icons.Outlined.DeleteSweep,
                             checked = autoDeleteApkAfterInstall,
                             onCheckedChange = onSetAutoDeleteApk,
                         )
-                    }
-                    if (cacheSizeBytes > 0L) {
+                        if (cacheSizeBytes > 0L) {
+                            OutlinedButton(
+                                onClick = {
+                                    onClearCache { cleared ->
+                                        showMessage(
+                                            appResources.getString(
+                                                R.string.msg_cache_cleared,
+                                                ReleaseUpdateMatcher.formatSize(cleared),
+                                            ),
+                                        )
+                                    }
+                                },
+                                shape = RoundedCornerShape(999.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            ) {
+                                Icon(Icons.Outlined.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = appString(
+                                        R.string.btn_clear_downloaded_apks_fmt,
+                                        ReleaseUpdateMatcher.formatSize(cacheSizeBytes),
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                         OutlinedButton(
                             onClick = {
-                                onClearCache { cleared ->
-                                    showMessage(
-                                        appResources.getString(
-                                            R.string.msg_cache_cleared,
-                                            ReleaseUpdateMatcher.formatSize(cleared),
-                                        ),
-                                    )
+                                coroutineScope.launch {
+                                    val backups = AppBackupManager.listBackups(context)
+                                    val toPrune = BackupRetentionEngine.selectBackupsToPrune(backups, keepPerApp = 2)
+                                    var removed = 0
+                                    toPrune.forEach { if (AppBackupManager.deleteBackup(it.file)) removed++ }
+                                    showMessage(appResources.getString(R.string.msg_backups_pruned_fmt, removed))
                                 }
                             },
+                            shape = RoundedCornerShape(999.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                         ) {
-                            Icon(Icons.Outlined.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = appString(
-                                    R.string.btn_clear_downloaded_apks_fmt,
-                                    ReleaseUpdateMatcher.formatSize(cacheSizeBytes),
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Text(appString(R.string.btn_prune_backups))
                         }
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            coroutineScope.launch {
-                                val backups = AppBackupManager.listBackups(context)
-                                val toPrune = BackupRetentionEngine.selectBackupsToPrune(backups, keepPerApp = 2)
-                                var removed = 0
-                                toPrune.forEach { if (AppBackupManager.deleteBackup(it.file)) removed++ }
-                                showMessage(appResources.getString(R.string.msg_backups_pruned_fmt, removed))
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                    ) {
-                        Text(appString(R.string.btn_prune_backups))
                     }
                 },
             )
         } else {
-            when (selectedTab) {
+            when (activeTab) {
                 ManagerTab.APPS -> AppsCatalogScreen(
                     installedMap = installedMap,
                     matchedUpdates = matchedUpdates,
@@ -571,6 +570,7 @@ fun KrillionManagerApp(
                     modifier = Modifier.padding(innerPadding),
                 )
             }
+        }
         }
     }
     }
@@ -823,55 +823,59 @@ private fun AppsCatalogScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ManagerSummaryCard(
     installedCount: Int,
     totalCount: Int,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    val sem = LocalKrillionSemanticColors.current
+    KrillionBundledCard(
+        accentStripeColor = MaterialTheme.colorScheme.primary,
+        contentPadding = PaddingValues(16.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                val isDark = LocalKrillionIsDark.current
+                Image(
+                    painter = painterResource(
+                        id = if (isDark) R.drawable.ic_krillion_logo else R.drawable.ic_krillion_logo_light,
+                    ),
+                    contentDescription = appString(R.string.cd_krillion_logo),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp)),
+                )
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = appString(R.string.summary_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = appString(R.string.summary_installed_count, installedCount, totalCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    val isDark = LocalKrillionIsDark.current
-                    Image(
-                        painter = painterResource(
-                            id = if (isDark) R.drawable.ic_krillion_logo else R.drawable.ic_krillion_logo_light,
-                        ),
-                        contentDescription = appString(R.string.cd_krillion_logo),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp)),
+                    KrillionBadge(
+                        text = "$installedCount/$totalCount",
+                        accentColor = if (installedCount == totalCount) sem.success else MaterialTheme.colorScheme.primary,
+                        showDot = true,
                     )
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = appString(R.string.summary_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = appString(R.string.summary_installed_count, installedCount, totalCount),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
+                    KrillionBadge(
                         text = "v${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        highlighted = true,
                     )
                 }
             }
@@ -879,6 +883,7 @@ private fun ManagerSummaryCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppCatalogCard(
     app: KrillionAppSpec,
@@ -888,120 +893,85 @@ private fun AppCatalogCard(
     downloadProgress: Float,
     onClick: () -> Unit,
 ) {
+    val sem = LocalKrillionSemanticColors.current
     val hasUpdate = matchedRelease?.status == AppUpdateStatus.UPDATE_AVAILABLE
     val isAvailableToInstall = matchedRelease?.status == AppUpdateStatus.NOT_INSTALLED_AVAILABLE
+    val stripeColor = when {
+        hasUpdate -> sem.warning
+        info.installed -> MaterialTheme.colorScheme.primary
+        else -> null
+    }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
+    KrillionBundledCard(
+        onClick = onClick,
+        accentStripeColor = stripeColor,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            KrillionIconBadge(
+                icon = app.icon,
+                tint = if (info.installed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                size = 44.dp,
+                iconSize = 22.dp,
+            )
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (info.installed) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    },
-                    modifier = Modifier.size(44.dp),
-                ) {
-                    Icon(
-                        imageVector = app.icon,
-                        contentDescription = null,
-                        tint = if (info.installed) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.padding(10.dp),
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = appString(app.nameRes),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f, fill = false),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (info.installed) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHighest
-                            },
-                        ) {
-                            Text(
-                                text = if (info.installed) {
-                                    "v${info.versionName ?: "?"}"
-                                } else {
-                                    appString(R.string.status_not_installed)
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (info.installed) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
-                        }
-                        if (hasUpdate) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                            ) {
-                                Text(
-                                    text = appString(R.string.status_update_available, matchedRelease.releaseTag),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                )
-                            }
-                        } else if (isAvailableToInstall) {
-                            Icon(
-                                imageVector = Icons.Outlined.Download,
-                                contentDescription = appString(R.string.btn_install_apk),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = appString(app.descriptionRes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (isDownloading) {
-                DownloadProgressRow(
-                    progress = downloadProgress,
-                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+                Text(
+                    text = appString(app.nameRes),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                Text(
+                    text = appString(app.descriptionRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    KrillionBadge(
+                        text = if (info.installed) {
+                            "v${info.versionName ?: "?"}"
+                        } else {
+                            appString(R.string.status_not_installed)
+                        },
+                        accentColor = if (info.installed) MaterialTheme.colorScheme.primary else null,
+                        showDot = info.installed,
+                    )
+                    if (hasUpdate) {
+                        KrillionBadge(
+                            text = appString(R.string.status_update_available, matchedRelease.releaseTag),
+                            accentColor = sem.warning,
+                            showDot = true,
+                        )
+                    } else if (isAvailableToInstall) {
+                        KrillionBadge(
+                            text = appString(R.string.btn_install_apk),
+                            accentColor = sem.info,
+                            showDot = true,
+                        )
+                    }
+                }
             }
+        }
+        if (isDownloading) {
+            DownloadProgressRow(
+                progress = downloadProgress,
+                modifier = Modifier.padding(top = 10.dp),
+            )
         }
     }
 }

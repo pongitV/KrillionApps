@@ -120,6 +120,9 @@ import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionTabTransition
+import com.krillion.core.designsystem.components.krillionPressScale
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import kotlinx.coroutines.launch
@@ -612,33 +615,39 @@ private fun PackageCard(
     onClick: () -> Unit,
 ) {
     val appResources = LocalAppResources.current
-    Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+    val sem = LocalKrillionSemanticColors.current
+    val stripeColor = when {
+        selected -> MaterialTheme.colorScheme.primary
+        !entry.isEnabled -> sem.warning
+        entry.debloatTier != DebloatTier.UNKNOWN -> sem.info
+        else -> null
+    }
+    KrillionBundledCard(
+        onClick = onClick,
+        selected = selected,
+        accentStripeColor = stripeColor,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(checked = selected, onCheckedChange = { onToggleSelect() })
             KrillionAppIcon(
                 packageName = entry.packageName,
                 contentDescription = entry.label,
-                size = 38.dp,
+                size = 40.dp,
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(entry.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(entry.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     KrillionBadge(appString(if (entry.isSystem) R.string.badge_system else R.string.badge_user))
                     KrillionBadge(DebloatScriptGenerator.formatSize(entry.apkSizeBytes))
-                    if (!entry.isEnabled) KrillionBadge(appString(R.string.badge_disabled), highlighted = true)
+                    if (!entry.isEnabled) KrillionBadge(appString(R.string.badge_disabled), accentColor = sem.warning, showDot = true)
                     if (entry.trackers.isNotEmpty()) {
-                        KrillionBadge(appResources.getString(R.string.badge_trackers_count, entry.trackers.size), highlighted = true)
+                        KrillionBadge(appResources.getString(R.string.badge_trackers_count, entry.trackers.size), accentColor = sem.danger, showDot = true)
                     }
                     if (entry.debloatTier != DebloatTier.UNKNOWN) {
                         DebloatRemovalBadge(

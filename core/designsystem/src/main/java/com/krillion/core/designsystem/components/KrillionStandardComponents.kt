@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
@@ -57,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -69,19 +72,19 @@ import androidx.compose.ui.unit.dp
 import com.krillion.core.designsystem.R
 import com.krillion.core.designsystem.locale.appString
 
-// Tokens visuais padronizados para espaçamentos e raios de borda na suíte Krillion
+// Tokens visuais padronizados estilo Bundled Notes para espaçamentos e raios de borda na suíte Krillion
 object KrillionTokens {
     val ScreenPadding = 16.dp
-    val ItemSpacing = 8.dp
-    val CardRadius = 14.dp
-    val ControlRadius = 10.dp
-    val BadgeRadius = 6.dp
+    val ItemSpacing = 12.dp
+    val CardRadius = 20.dp
+    val ControlRadius = 14.dp
+    val BadgeRadius = 999.dp
     val ListPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
     val ListPaddingWithFab = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp)
     val ListPaddingWithDualFab = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 156.dp)
 }
 
-// Card de permissão vertical seguro para telas estreitas com botão em largura total
+// Card de permissão vertical estilo Bundled com faixa lateral de acento e botão em pílula
 @Composable
 fun KrillionPermissionCard(
     title: String,
@@ -90,65 +93,91 @@ fun KrillionPermissionCard(
     onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = KrillionTokens.ScreenPadding, vertical = 6.dp),
-        shape = RoundedCornerShape(KrillionTokens.CardRadius),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+    KrillionBundledCard(
+        modifier = modifier.padding(horizontal = KrillionTokens.ScreenPadding, vertical = 6.dp),
+        accentStripeColor = MaterialTheme.colorScheme.primary,
+        contentPadding = PaddingValues(16.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(text = title, fontWeight = FontWeight.SemiBold)
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                KrillionIconBadge(
+                    icon = Icons.Outlined.LockOpen,
+                    tint = MaterialTheme.colorScheme.primary,
+                    size = 40.dp,
+                    iconSize = 20.dp,
                 )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             Button(
                 onClick = onRequestPermission,
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(text = buttonLabel)
+                Text(text = buttonLabel, fontWeight = FontWeight.SemiBold)
             }
         }
     }
 }
 
-// Selo compacto padronizado para metadados e estados em listas
+// Selo em pílula padronizado estilo Bundled com ponto colorido e borda sutil opcionais
 @Composable
 fun KrillionBadge(
     text: String,
     highlighted: Boolean = false,
     modifier: Modifier = Modifier,
+    accentColor: Color? = null,
+    showDot: Boolean = false,
 ) {
+    val resolvedAccent = accentColor ?: if (highlighted) MaterialTheme.colorScheme.primary else null
+    val bgColor = when {
+        resolvedAccent != null -> resolvedAccent.copy(alpha = 0.15f)
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val fgColor = resolvedAccent ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val borderColor = resolvedAccent?.copy(alpha = 0.30f) ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(KrillionTokens.BadgeRadius),
-        color = if (highlighted) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        },
+        color = bgColor,
+        contentColor = fgColor,
+        border = BorderStroke(1.dp, borderColor),
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (highlighted) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            if (showDot) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .background(fgColor, CircleShape),
+                )
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (resolvedAccent != null) FontWeight.SemiBold else FontWeight.Medium,
+                color = fgColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

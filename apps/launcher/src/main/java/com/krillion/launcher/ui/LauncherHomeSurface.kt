@@ -210,7 +210,7 @@ internal fun HomeSurface(
     val appearance = database.appearance
     val effectiveAccent = resolveHexColor(appearance.accentColorHex, MaterialTheme.colorScheme.primary)
     val homeLabelColor = resolveHexColor(appearance.homeLabelColorHex, Color.White)
-    val dockBaseBg = resolveHexColor(appearance.dockBgColorHex, MaterialTheme.colorScheme.surfaceContainerLow)
+    val dockBaseBg = resolveHexColor(appearance.dockBgColorHex, MaterialTheme.colorScheme.surfaceContainer)
     val dockBgColor = dockBaseBg.copy(alpha = appearance.dockBgOpacityPct.coerceIn(0, 100) / 100f)
     val dockContentColor = resolveAutoContentColor(dockBaseBg)
     val pageIndicatorColor = resolveHexColor(appearance.pageIndicatorColorHex, Color.White)

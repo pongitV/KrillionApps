@@ -54,7 +54,7 @@ import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 
 /**
- * Botão flutuante redondo e ampliado de lupa que substitui barras de pesquisa fixas no topo.
+ * Botão flutuante em squircle obsidiana estilo Bundled que substitui barras de pesquisa fixas no topo.
  */
 @Composable
 fun KrillionFloatingSearchFab(
@@ -62,33 +62,40 @@ fun KrillionFloatingSearchFab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FloatingActionButton(
+    Surface(
         onClick = onClick,
-        shape = CircleShape,
-        containerColor = if (hasActiveQuery) {
+        shape = RoundedCornerShape(18.dp),
+        color = if (hasActiveQuery) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
-            MaterialTheme.colorScheme.secondaryContainer
+            MaterialTheme.colorScheme.surfaceContainerHigh
         },
-        contentColor = if (hasActiveQuery) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSecondaryContainer
-        },
+        contentColor = MaterialTheme.colorScheme.primary,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (hasActiveQuery) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
+        ),
+        shadowElevation = 6.dp,
         modifier = modifier
-            .size(60.dp)
-            .krillionMagneticPress(maxPullDp = 5.dp),
+            .size(52.dp)
+            .krillionMagneticPress(maxPullDp = 4.dp),
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Search,
-            contentDescription = appString(R.string.krillion_search_title),
-            modifier = Modifier.size(28.dp),
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = appString(R.string.krillion_search_title),
+                modifier = Modifier.size(24.dp),
+            )
+        }
     }
 }
 
 /**
- * #8 Search Expand: lupa flutuante que se expande suavemente no próprio lugar
+ * #8 Search Expand: lupa em squircle obsidiana que se expande suavemente no próprio lugar
  * em uma pílula ativa de pesquisa com foco automático e recolhimento fluido.
  */
 @Composable
@@ -102,23 +109,20 @@ fun KrillionExpandableSearchFab(
 ) {
     val reducedMotion = rememberReducedMotion()
     val cornerRadius by animateDpAsState(
-        targetValue = if (expanded) 28.dp else 30.dp,
+        targetValue = if (expanded) 22.dp else 18.dp,
         animationSpec = tween(220),
         label = "expand_search_corner",
     )
-    val containerColor = if (expanded) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else if (query.isNotBlank()) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.secondaryContainer
+    val hasActive = query.isNotBlank()
+    val containerColor = when {
+        expanded -> MaterialTheme.colorScheme.surfaceContainerHigh
+        hasActive -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
     val contentColor = if (expanded) {
         MaterialTheme.colorScheme.onSurface
-    } else if (query.isNotBlank()) {
-        MaterialTheme.colorScheme.onPrimaryContainer
     } else {
-        MaterialTheme.colorScheme.onSecondaryContainer
+        MaterialTheme.colorScheme.primary
     }
 
     Surface(
@@ -126,12 +130,14 @@ fun KrillionExpandableSearchFab(
         color = containerColor,
         contentColor = contentColor,
         shadowElevation = 6.dp,
-        tonalElevation = 4.dp,
-        border = if (expanded) {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
-        } else {
-            null
-        },
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (expanded || hasActive) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
+        ),
         modifier = modifier
             .then(if (expanded) Modifier.imePadding() else Modifier)
             .animateContentSize(
@@ -146,11 +152,11 @@ fun KrillionExpandableSearchFab(
                     Modifier
                         .fillMaxWidth()
                         .padding(start = 24.dp)
-                        .height(56.dp)
+                        .height(54.dp)
                 } else {
                     Modifier
-                        .size(60.dp)
-                        .krillionMagneticPress(maxPullDp = 5.dp)
+                        .size(52.dp)
+                        .krillionMagneticPress(maxPullDp = 4.dp)
                 },
             ),
     ) {
@@ -173,7 +179,7 @@ fun KrillionExpandableSearchFab(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(54.dp)
                         .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -237,17 +243,18 @@ fun KrillionExpandableSearchFab(
                 }
             } else {
                 Box(
-                    modifier = Modifier.size(60.dp),
+                    modifier = Modifier.size(52.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     IconButton(
                         onClick = { onExpandedChange(true) },
-                        modifier = Modifier.size(60.dp),
+                        modifier = Modifier.size(52.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Search,
                             contentDescription = appString(R.string.krillion_search_title),
-                            modifier = Modifier.size(28.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }

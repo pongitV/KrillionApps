@@ -139,6 +139,7 @@ import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
 import com.krillion.core.designsystem.components.KrillionPermissionCard
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
@@ -267,7 +268,11 @@ fun VideoApp(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -282,7 +287,7 @@ fun VideoApp(
             )
         } else {
             val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
-            when (selectedTab) {
+            when (activeTab) {
                 VideoTab.VIDEOS -> VideosListScreen(
                     database = database,
                     videos = videos,
@@ -323,6 +328,7 @@ fun VideoApp(
                     modifier = contentModifier,
                 )
             }
+        }
         }
     }
 

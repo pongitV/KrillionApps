@@ -88,6 +88,7 @@ import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
@@ -230,7 +231,11 @@ fun CalculatorApp(
             history.firstOrNull { !it.isSymbolic && it.result.toDoubleOrNull() != null }?.result
         }
 
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -240,7 +245,7 @@ fun CalculatorApp(
                 modifier = Modifier.padding(innerPadding),
             )
         } else {
-            when (selectedTab) {
+            when (activeTab) {
             CalculatorTab.CALCULATE -> CalculateScreen(
                 expression = expression,
                 angleMode = angleMode,
@@ -317,6 +322,7 @@ fun CalculatorApp(
                 modifier = Modifier.padding(innerPadding),
             )
             }
+        }
         }
     }
 

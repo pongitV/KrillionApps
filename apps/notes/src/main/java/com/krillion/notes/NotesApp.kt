@@ -153,6 +153,13 @@ import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionBadge
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionPrimaryFab
+import com.krillion.core.designsystem.components.KrillionSettingsCard
+import com.krillion.core.designsystem.components.KrillionSwipeCard
+import com.krillion.core.designsystem.components.KrillionTabTransition
+import com.krillion.core.designsystem.components.krillionPressScale
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
 import com.krillion.core.designsystem.components.rememberKrillionJsonBackupLaunchers
 import com.krillion.core.designsystem.locale.LocalAppResources
@@ -538,42 +545,26 @@ fun NotesApp(
                             )
                         }
                     }
-                    FloatingActionButton(
+                    KrillionPrimaryFab(
+                        icon = if (fabExpanded) Icons.Outlined.Close else Icons.Outlined.Add,
+                        contentDescription = appString(R.string.fab_new_note),
                         onClick = { fabExpanded = !fabExpanded },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        elevation = FloatingActionButtonDefaults.elevation(
-                            defaultElevation = 8.dp,
-                            pressedElevation = 12.dp,
-                        ),
-                        modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (fabExpanded) Icons.Outlined.Close else Icons.Outlined.Add,
-                            contentDescription = appString(R.string.fab_new_note),
-                        )
-                    }
-                }
-            } else if (!showSettingsScreen && selectedTab == NotesTab.FOLDERS) {
-                FloatingActionButton(
-                    onClick = { showCreateFolderDialog = true },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    elevation = FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 8.dp,
-                        pressedElevation = 12.dp,
-                    ),
-                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.BookmarkAdd,
-                        contentDescription = appString(R.string.filter_new_folder),
                     )
                 }
+            } else if (!showSettingsScreen && selectedTab == NotesTab.FOLDERS) {
+                KrillionPrimaryFab(
+                    icon = Icons.Outlined.BookmarkAdd,
+                    contentDescription = appString(R.string.filter_new_folder),
+                    onClick = { showCreateFolderDialog = true },
+                )
             }
         },
     ) { innerPadding ->
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -583,29 +574,39 @@ fun NotesApp(
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
                     KrillionSectionHeader(title = appString(R.string.section_notes_prefs))
-                    KrillionPreferenceRow(
-                        title = appString(R.string.pref_default_template),
-                        subtitle = appString(userPrefs.defaultPageTemplate.labelRes()),
-                        icon = Icons.Outlined.Description,
-                        onClick = { showDefaultTemplateDialog = true },
-                    )
-                    KrillionPreferenceRow(
-                        title = appString(R.string.pref_backup_title),
-                        subtitle = appString(R.string.pref_backup_sub),
-                        icon = Icons.Outlined.Backup,
-                        onClick = { backupLaunchers.launchExport("krillion-notes-backup.json") },
-                    )
-                    KrillionPreferenceRow(
-                        title = appString(R.string.pref_restore_title),
-                        subtitle = appString(R.string.pref_restore_sub),
-                        icon = Icons.Outlined.RestorePage,
-                        onClick = {
-                            backupLaunchers.launchImport()
-                        },
-                    )
+                    KrillionSettingsCard {
+                        KrillionPreferenceRow(
+                            title = appString(R.string.pref_default_template),
+                            subtitle = appString(userPrefs.defaultPageTemplate.labelRes()),
+                            icon = Icons.Outlined.Description,
+                            onClick = { showDefaultTemplateDialog = true },
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        )
+                        KrillionPreferenceRow(
+                            title = appString(R.string.pref_backup_title),
+                            subtitle = appString(R.string.pref_backup_sub),
+                            icon = Icons.Outlined.Backup,
+                            onClick = { backupLaunchers.launchExport("krillion-notes-backup.json") },
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        )
+                        KrillionPreferenceRow(
+                            title = appString(R.string.pref_restore_title),
+                            subtitle = appString(R.string.pref_restore_sub),
+                            icon = Icons.Outlined.RestorePage,
+                            onClick = {
+                                backupLaunchers.launchImport()
+                            },
+                        )
+                    }
                 },
             )
-        } else if (selectedTab == NotesTab.GRAPH) {
+        } else if (activeTab == NotesTab.GRAPH) {
             ObsidianGraphTab(
                 notes = mergedNotes.filterNot { it.isTrashed },
                 onOpenNote = { note -> onOpenNote(note, EditorMode.TEXT) },
@@ -613,7 +614,7 @@ fun NotesApp(
                     .fillMaxSize()
                     .padding(innerPadding),
             )
-        } else if (selectedTab == NotesTab.FOLDERS) {
+        } else if (activeTab == NotesTab.FOLDERS) {
             FoldersListScreen(
                 folders = filteredFolders,
                 notes = mergedNotes,
@@ -768,23 +769,31 @@ fun NotesApp(
                             .krillionScrollVelocityTilt(maxDegrees = 2.4f),
                     ) {
                         items(filteredNotes, key = { it.id }) { note ->
-                            NoteSummaryCard(
-                                note = note,
-                                showTrashActions = isTrashTab,
-                                onClick = {
-                                    if (isTrashTab) {
-                                        onRestoreNote(note.id)
-                                    } else if (note.isLocked) {
-                                        unlockingNote = note
-                                    } else {
-                                        onOpenNote(note, EditorMode.TEXT)
-                                    }
-                                },
-                                onTogglePin = { onTogglePin(note.id) },
-                                onMoveToTrash = { confirmTrashNote = note },
-                                onRestore = { onRestoreNote(note.id) },
-                                onDeleteForever = { confirmDeleteNoteForever = note },
-                            )
+                            KrillionSwipeCard(
+                                enabled = !isTrashTab,
+                                onSwipeStartToEnd = { onTogglePin(note.id) },
+                                onSwipeEndToStart = { confirmTrashNote = note },
+                                startToEndIcon = Icons.Outlined.PushPin,
+                                endToStartIcon = Icons.Outlined.DeleteOutline,
+                            ) {
+                                NoteSummaryCard(
+                                    note = note,
+                                    showTrashActions = isTrashTab,
+                                    onClick = {
+                                        if (isTrashTab) {
+                                            onRestoreNote(note.id)
+                                        } else if (note.isLocked) {
+                                            unlockingNote = note
+                                        } else {
+                                            onOpenNote(note, EditorMode.TEXT)
+                                        }
+                                    },
+                                    onTogglePin = { onTogglePin(note.id) },
+                                    onMoveToTrash = { confirmTrashNote = note },
+                                    onRestore = { onRestoreNote(note.id) },
+                                    onDeleteForever = { confirmDeleteNoteForever = note },
+                                )
+                            }
                         }
                     }
                 } else {
@@ -796,23 +805,31 @@ fun NotesApp(
                             .krillionScrollVelocityTilt(maxDegrees = 2.4f),
                     ) {
                         items(filteredNotes, key = { it.id }) { note ->
-                            NoteSummaryCard(
-                                note = note,
-                                showTrashActions = isTrashTab,
-                                onClick = {
-                                    if (isTrashTab) {
-                                        onRestoreNote(note.id)
-                                    } else if (note.isLocked) {
-                                        unlockingNote = note
-                                    } else {
-                                        onOpenNote(note, EditorMode.TEXT)
-                                    }
-                                },
-                                onTogglePin = { onTogglePin(note.id) },
-                                onMoveToTrash = { confirmTrashNote = note },
-                                onRestore = { onRestoreNote(note.id) },
-                                onDeleteForever = { confirmDeleteNoteForever = note },
-                            )
+                            KrillionSwipeCard(
+                                enabled = !isTrashTab,
+                                onSwipeStartToEnd = { onTogglePin(note.id) },
+                                onSwipeEndToStart = { confirmTrashNote = note },
+                                startToEndIcon = Icons.Outlined.PushPin,
+                                endToStartIcon = Icons.Outlined.DeleteOutline,
+                            ) {
+                                NoteSummaryCard(
+                                    note = note,
+                                    showTrashActions = isTrashTab,
+                                    onClick = {
+                                        if (isTrashTab) {
+                                            onRestoreNote(note.id)
+                                        } else if (note.isLocked) {
+                                            unlockingNote = note
+                                        } else {
+                                            onOpenNote(note, EditorMode.TEXT)
+                                        }
+                                    },
+                                    onTogglePin = { onTogglePin(note.id) },
+                                    onMoveToTrash = { confirmTrashNote = note },
+                                    onRestore = { onRestoreNote(note.id) },
+                                    onDeleteForever = { confirmDeleteNoteForever = note },
+                                )
+                            }
                         }
                     }
                 }
@@ -848,6 +865,7 @@ fun NotesApp(
                     )
                 }
             }
+        }
         }
     }
     }
@@ -1172,25 +1190,23 @@ private fun NoteSummaryCard(
     val formattedDate = remember(note.updatedAt) {
         DateFormat.getDateInstance(DateFormat.SHORT).format(Date(note.updatedAt))
     }
+    val stripeColor = when {
+        note.isPinned -> MaterialTheme.colorScheme.primary
+        note.tint.name != "DEFAULT" -> tintColor
+        else -> null
+    }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = if (note.tint.name == "DEFAULT") {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            } else {
-                tintColor
-            },
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = RoundedCornerShape(16.dp),
+    KrillionBundledCard(
+        onClick = onClick,
+        accentStripeColor = stripeColor,
+        containerColor = if (note.tint.name == "DEFAULT") {
+            MaterialTheme.colorScheme.surfaceContainer
+        } else {
+            tintColor
+        },
+        contentPadding = PaddingValues(14.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1291,16 +1307,11 @@ private fun NoteSummaryCard(
                         )
                     }
                     note.tags.take(3).forEach { tag ->
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            shape = RoundedCornerShape(6.dp),
-                        ) {
-                            Text(
-                                text = "#$tag",
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            )
-                        }
+                        KrillionBadge(
+                            text = "#$tag",
+                            highlighted = true,
+                            showDot = true,
+                        )
                     }
                 }
             }

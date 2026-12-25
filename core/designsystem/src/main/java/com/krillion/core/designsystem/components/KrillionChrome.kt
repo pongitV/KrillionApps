@@ -10,11 +10,13 @@ import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +26,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -42,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -64,6 +69,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.krillion.core.common.AppLanguage
 import com.krillion.core.common.ThemePreferences
 import com.krillion.core.designsystem.R
@@ -114,9 +120,9 @@ fun openDefaultAppRequest(context: Context, config: KrillionDefaultAppConfig, on
 }
 
 /**
- * Shared flash-free TopAppBar enforcing Krillion chrome ordering:
+ * Shared flash-free TopAppBar enforcing Krillion chrome ordering inside a Bundled obsidian pill capsule:
  * `[app-specific actions] -> [Theme toggle] -> [Grid/Sort (when provided)] -> [Settings]`,
- * all inside a uniform 44dp/22dp icon mold.
+ * paired with a bold editorial title and optional subtitle.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -127,6 +133,7 @@ fun KrillionTopAppBar(
     onOpenSettings: () -> Unit,
     onBackFromSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     onOpenGridSort: (() -> Unit)? = null,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
@@ -138,28 +145,54 @@ fun KrillionTopAppBar(
     ) {
         TopAppBar(
             title = {
-                Text(
-                    text = if (showSettingsScreen) {
-                        appString(R.string.krillion_settings_title)
-                    } else {
-                        title
-                    },
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column {
+                    Text(
+                        text = if (showSettingsScreen) {
+                            appString(R.string.krillion_settings_title)
+                        } else {
+                            title
+                        },
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontSize = 23.sp,
+                            letterSpacing = (-0.4).sp,
+                        ),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!showSettingsScreen && !subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             },
             navigationIcon = {
                 if (showSettingsScreen) {
                     IconButton(
                         onClick = onBackFromSettings,
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier
+                            .padding(start = 6.dp)
+                            .size(44.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = appString(R.string.krillion_cd_back),
-                            modifier = Modifier.size(22.dp),
-                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                    contentDescription = appString(R.string.krillion_cd_back),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
                     }
                 } else {
                     navigationIcon()
@@ -170,42 +203,71 @@ fun KrillionTopAppBar(
                 scrolledContainerColor = Color.Transparent,
             ),
             actions = {
-                if (!showSettingsScreen) {
-                    actions()
-                }
-                ThemeToggleIconButton(
-                    state = themeTransitionState,
-                    switchToLightDescription = appString(R.string.krillion_cd_switch_to_light),
-                    switchToDarkDescription = appString(R.string.krillion_cd_switch_to_dark),
-                    modifier = Modifier.size(44.dp),
-                )
-                if (!showSettingsScreen && onOpenGridSort != null) {
-                    IconButton(
-                        onClick = onOpenGridSort,
-                        modifier = Modifier.size(44.dp),
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.padding(end = 10.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.GridView,
-                            contentDescription = appString(R.string.krillion_cd_grid_sort),
-                            modifier = Modifier.size(22.dp),
+                        if (!showSettingsScreen) {
+                            actions()
+                        }
+                        ThemeToggleIconButton(
+                            state = themeTransitionState,
+                            switchToLightDescription = appString(R.string.krillion_cd_switch_to_light),
+                            switchToDarkDescription = appString(R.string.krillion_cd_switch_to_dark),
+                            modifier = Modifier.size(40.dp),
                         )
-                    }
-                }
-                if (!showSettingsScreen) {
-                    IconButton(
-                        onClick = onOpenSettings,
-                        modifier = Modifier.size(44.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Settings,
-                            contentDescription = appString(R.string.krillion_cd_settings),
-                            modifier = Modifier.size(22.dp),
-                        )
+                        if (!showSettingsScreen && onOpenGridSort != null) {
+                            IconButton(
+                                onClick = onOpenGridSort,
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.GridView,
+                                    contentDescription = appString(R.string.krillion_cd_grid_sort),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        if (!showSettingsScreen) {
+                            IconButton(
+                                onClick = onOpenSettings,
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Settings,
+                                    contentDescription = appString(R.string.krillion_cd_settings),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
                     }
                 }
             },
         )
     }
+}
+
+/**
+ * Container card padronizado para agrupar itens dentro de `extraSections` de [KrillionSettingsScreen].
+ */
+@Composable
+fun KrillionSettingsCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    KrillionBundledCard(
+        modifier = modifier.padding(horizontal = 16.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        contentPadding = PaddingValues(vertical = 4.dp),
+        content = content,
+    )
 }
 
 /**
@@ -239,76 +301,106 @@ fun KrillionSettingsScreen(
     ) {
         KrillionSectionHeader(title = appString(R.string.krillion_section_appearance))
 
-        KrillionSwitchRow(
-            title = appString(R.string.krillion_pref_dynamic_color_title),
-            subtitle = appString(
-                if (supportsDynamicColor) {
-                    R.string.krillion_pref_dynamic_color_on_sub
-                } else {
-                    R.string.krillion_pref_dynamic_color_off_sub
-                },
-            ),
-            icon = Icons.Outlined.Palette,
-            checked = themePreferences.dynamicColor && supportsDynamicColor,
-            onCheckedChange = onDynamicColorChange,
-            enabled = supportsDynamicColor,
-        )
+        KrillionBundledCard(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(vertical = 4.dp),
+        ) {
+            KrillionSwitchRow(
+                title = appString(R.string.krillion_pref_dynamic_color_title),
+                subtitle = appString(
+                    if (supportsDynamicColor) {
+                        R.string.krillion_pref_dynamic_color_on_sub
+                    } else {
+                        R.string.krillion_pref_dynamic_color_off_sub
+                    },
+                ),
+                icon = Icons.Outlined.Palette,
+                checked = themePreferences.dynamicColor && supportsDynamicColor,
+                onCheckedChange = onDynamicColorChange,
+                enabled = supportsDynamicColor,
+            )
 
-        KrillionPreferenceRow(
-            title = appString(R.string.krillion_pref_language_title),
-            subtitle = themePreferences.language.displayName,
-            icon = Icons.Outlined.Language,
-            onClick = { showLanguagePicker = true },
-        )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            )
 
-        if (defaultAppConfig != null) {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            KrillionSectionHeader(title = appString(R.string.krillion_section_default_app))
             KrillionPreferenceRow(
-                title = defaultAppConfig.title,
-                subtitle = defaultAppConfig.subtitle,
-                icon = Icons.Outlined.StarOutline,
-                onClick = {
-                    openDefaultAppRequest(
-                        context = context,
-                        config = defaultAppConfig,
-                        onRoleIntent = { roleIntent ->
-                            runCatching { roleLauncher.launch(roleIntent) }
-                        },
-                    )
-                },
+                title = appString(R.string.krillion_pref_language_title),
+                subtitle = themePreferences.language.displayName,
+                icon = Icons.Outlined.Language,
+                onClick = { showLanguagePicker = true },
             )
         }
 
+        if (defaultAppConfig != null) {
+            Spacer(modifier = Modifier.padding(top = 8.dp))
+            KrillionSectionHeader(title = appString(R.string.krillion_section_default_app))
+            KrillionBundledCard(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(vertical = 4.dp),
+            ) {
+                KrillionPreferenceRow(
+                    title = defaultAppConfig.title,
+                    subtitle = defaultAppConfig.subtitle,
+                    icon = Icons.Outlined.StarOutline,
+                    onClick = {
+                        openDefaultAppRequest(
+                            context = context,
+                            config = defaultAppConfig,
+                            onRoleIntent = { roleIntent ->
+                                runCatching { roleLauncher.launch(roleIntent) }
+                            },
+                        )
+                    },
+                )
+            }
+        }
+
         if (extraSections != null) {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            Spacer(modifier = Modifier.padding(top = 8.dp))
             extraSections()
         }
 
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        Spacer(modifier = Modifier.padding(top = 8.dp))
 
         KrillionSectionHeader(title = appString(R.string.krillion_section_about))
 
-        KrillionPreferenceRow(
-            title = appString(R.string.krillion_pref_version_title),
-            subtitle = versionName,
-            icon = Icons.Outlined.Info,
-            onClick = {},
-        )
+        KrillionBundledCard(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(vertical = 4.dp),
+        ) {
+            KrillionPreferenceRow(
+                title = appString(R.string.krillion_pref_version_title),
+                subtitle = versionName,
+                icon = Icons.Outlined.Info,
+                onClick = {},
+            )
 
-        KrillionPreferenceRow(
-            title = appString(R.string.krillion_pref_license_title),
-            subtitle = appString(R.string.krillion_pref_license_sub),
-            icon = Icons.Outlined.Description,
-            onClick = {},
-        )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            )
 
-        KrillionPreferenceRow(
-            title = appString(R.string.krillion_pref_privacy_title),
-            subtitle = privacySummary,
-            icon = Icons.Outlined.Lock,
-            onClick = {},
-        )
+            KrillionPreferenceRow(
+                title = appString(R.string.krillion_pref_license_title),
+                subtitle = appString(R.string.krillion_pref_license_sub),
+                icon = Icons.Outlined.Description,
+                onClick = {},
+            )
+
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            )
+
+            KrillionPreferenceRow(
+                title = appString(R.string.krillion_pref_privacy_title),
+                subtitle = privacySummary,
+                icon = Icons.Outlined.Lock,
+                onClick = {},
+            )
+        }
     }
 
     if (showLanguagePicker) {

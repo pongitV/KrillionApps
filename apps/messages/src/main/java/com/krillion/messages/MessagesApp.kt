@@ -117,7 +117,13 @@ import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionBadge
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionIconBadge
+import com.krillion.core.designsystem.components.KrillionPrimaryFab
+import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
+import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.messages.data.MessagesRepository
 import com.krillion.messages.data.SmsStoreBridge
@@ -342,16 +348,19 @@ fun MessagesApp(
         },
         floatingActionButton = {
             if (!showSettingsScreen) {
-                FloatingActionButton(
+                KrillionPrimaryFab(
+                    icon = Icons.Outlined.Edit,
+                    contentDescription = appString(R.string.btn_compose),
                     onClick = { onToggleComposeDialog(true) },
-                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
-                ) {
-                    Icon(Icons.Outlined.Edit, contentDescription = appString(R.string.btn_compose))
-                }
+                )
             }
         },
     ) { innerPadding ->
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -373,14 +382,14 @@ fun MessagesApp(
                     )
                 },
             )
-            return@Scaffold
+            return@KrillionTabTransition
         }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when (selectedTab) {
+            when (activeTab) {
                 MessagesTab.INBOX -> InboxTab(
                     database = database,
                     threads = threads,
@@ -447,6 +456,7 @@ fun MessagesApp(
                     onDeleteRule = repository::deleteSpamRule,
                 )
             }
+        }
         }
     }
     }
@@ -595,30 +605,40 @@ private fun InboxTab(
                         val isOtp = thread.detectedOtp != null
                         val isSpam = OtpAndSpamEngine.matchesSpam(thread.address, thread.lastBody, database.spamRules) != null
 
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable { onOpenThread(thread.address) },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                            border = BorderStroke(
-                                width = if (isOtp || isPinned) 2.dp else 1.dp,
-                                color = if (isOtp || isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                            ),
+                        val sem = LocalKrillionSemanticColors.current
+                        val stripeColor = when {
+                            isSpam -> sem.danger
+                            isOtp -> sem.otpHighlight
+                            isPinned || thread.unreadCount > 0 -> MaterialTheme.colorScheme.primary
+                            else -> null
+                        }
+                        KrillionBundledCard(
+                            onClick = { onOpenThread(thread.address) },
+                            selected = isOtp || isPinned,
+                            accentColor = if (isOtp) sem.otpHighlight else MaterialTheme.colorScheme.primary,
+                            accentStripeColor = stripeColor,
+                            contentPadding = PaddingValues(14.dp),
                         ) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
+                                    KrillionIconBadge(
+                                        icon = Icons.Outlined.ChatBubbleOutline,
+                                        tint = stripeColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                                        size = 38.dp,
+                                        iconSize = 18.dp,
+                                    )
                                     Text(
                                         text = thread.displayName,
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = if (thread.unreadCount > 0) FontWeight.Bold else FontWeight.Medium,
+                                        fontWeight = if (thread.unreadCount > 0) FontWeight.Bold else FontWeight.SemiBold,
                                         modifier = Modifier.weight(1f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                    Spacer(Modifier.width(8.dp))
                                     Text(
                                         text = formatSmsDate(thread.lastDateMillis),
                                         style = MaterialTheme.typography.labelSmall,
@@ -629,6 +649,7 @@ private fun InboxTab(
                                 Text(
                                     text = thread.lastBody,
                                     style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )

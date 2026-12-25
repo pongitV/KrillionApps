@@ -119,6 +119,12 @@ import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionBadge
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionPrimaryFab
+import com.krillion.core.designsystem.components.KrillionTabTransition
+import com.krillion.core.designsystem.components.KrillionTokens
+import com.krillion.core.designsystem.components.krillionPressScale
 import com.krillion.core.designsystem.components.KrillionModalSheet
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
@@ -365,7 +371,9 @@ fun CalendarApp(
         },
         floatingActionButton = {
             if (!showSettingsScreen) {
-                FloatingActionButton(
+                KrillionPrimaryFab(
+                    icon = Icons.Outlined.Add,
+                    contentDescription = appString(R.string.cd_add_event),
                     onClick = {
                         editingEvent = CalendarEvent(
                             title = "",
@@ -373,20 +381,16 @@ fun CalendarApp(
                             categoryId = selectedCategoryId ?: database.filters.firstOrNull()?.id ?: "personal",
                         )
                     },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = appString(R.string.cd_add_event),
-                    )
-                }
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -474,7 +478,7 @@ fun CalendarApp(
                     .fillMaxWidth()
                     .weight(1f)
 
-                when (selectedTab) {
+                when (activeTab) {
                     CalendarTab.MONTH -> if (threeDayView) {
                         Column(modifier = tabModifier) {
                             Row(
@@ -631,6 +635,7 @@ fun CalendarApp(
                 }
             }
         }
+        }
     }
 
     editingEvent?.let { event ->
@@ -700,118 +705,118 @@ private fun MonthTab(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            KrillionBundledCard(
+                contentPadding = PaddingValues(12.dp),
             ) {
-                IconButton(onClick = { onChangeMonth(visibleMonth.minusMonths(1)) }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
-                        contentDescription = appString(R.string.cd_prev_month),
-                    )
-                }
-                Text(
-                    text = monthHeader,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-                IconButton(onClick = { onChangeMonth(visibleMonth.plusMonths(1)) }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                        contentDescription = appString(R.string.cd_next_month),
-                    )
-                }
-            }
-        }
-
-        item {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                if (showWeekNumbers) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = { onChangeMonth(visibleMonth.minusMonths(1)) }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+                            contentDescription = appString(R.string.cd_prev_month),
+                        )
+                    }
                     Text(
-                        text = appString(R.string.week_col_header),
-                        modifier = Modifier.width(28.dp),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
+                        text = monthHeader,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                     )
+                    IconButton(onClick = { onChangeMonth(visibleMonth.plusMonths(1)) }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = appString(R.string.cd_next_month),
+                        )
+                    }
                 }
-                orderedWeekDays.forEach { dow ->
-                    Text(
-                        text = dow.getDisplayName(TextStyle.NARROW, locale),
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    if (showWeekNumbers) {
+                        Text(
+                            text = appString(R.string.week_col_header),
+                            modifier = Modifier.width(28.dp),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    orderedWeekDays.forEach { dow ->
+                        Text(
+                            text = dow.getDisplayName(TextStyle.NARROW, locale),
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
-            }
-        }
+                Spacer(modifier = Modifier.height(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    gridDates.chunked(7).forEach { week ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (showWeekNumbers) {
+                                Text(
+                                    text = CalendarEngine.isoWeekNumber(week[3]).toString(),
+                                    modifier = Modifier.width(28.dp),
+                                    textAlign = TextAlign.Center,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            week.forEach { day ->
+                                val inCurrentMonth = day.monthValue == visibleMonth.monthValue &&
+                                    day.year == visibleMonth.year
+                                val isSelected = day == selectedDate
+                                val isToday = day == today
+                                val hasEvents = events.any { CalendarEngine.occursOnDate(it, day) }
 
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                gridDates.chunked(7).forEach { week ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (showWeekNumbers) {
-                            Text(
-                                text = CalendarEngine.isoWeekNumber(week[3]).toString(),
-                                modifier = Modifier.width(28.dp),
-                                textAlign = TextAlign.Center,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        week.forEach { day ->
-                            val inCurrentMonth = day.monthValue == visibleMonth.monthValue &&
-                                day.year == visibleMonth.year
-                            val isSelected = day == selectedDate
-                            val isToday = day == today
-                            val hasEvents = events.any { CalendarEngine.occursOnDate(it, day) }
-
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .aspectRatio(1f)
-                                    .clip(CircleShape)
-                                    .background(
-                                        when {
-                                            isSelected -> MaterialTheme.colorScheme.primary
-                                            isToday -> MaterialTheme.colorScheme.surfaceContainerHigh
-                                            else -> Color.Transparent
-                                        },
-                                    )
-                                    .clickable { onSelectDate(day) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(
-                                        text = day.dayOfMonth.toString(),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
-                                        color = when {
-                                            isSelected -> MaterialTheme.colorScheme.onPrimary
-                                            !inCurrentMonth -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                                            else -> MaterialTheme.colorScheme.onSurface
-                                        },
-                                    )
-                                    if (hasEvents) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(5.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    if (isSelected) {
-                                                        MaterialTheme.colorScheme.onPrimary
-                                                    } else {
-                                                        MaterialTheme.colorScheme.primary
-                                                    },
-                                                ),
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .aspectRatio(1f)
+                                        .clip(CircleShape)
+                                        .background(
+                                            when {
+                                                isSelected -> MaterialTheme.colorScheme.primary
+                                                isToday -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                                else -> Color.Transparent
+                                            },
                                         )
+                                        .clickable { onSelectDate(day) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = day.dayOfMonth.toString(),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
+                                            color = when {
+                                                isSelected -> MaterialTheme.colorScheme.onPrimary
+                                                !inCurrentMonth -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                                                else -> MaterialTheme.colorScheme.onSurface
+                                            },
+                                        )
+                                        if (hasEvents) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(5.dp)
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        if (isSelected) {
+                                                            MaterialTheme.colorScheme.onPrimary
+                                                        } else {
+                                                            MaterialTheme.colorScheme.primary
+                                                        },
+                                                    ),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1104,31 +1109,25 @@ private fun EventCard(
     }
     val header = listOfNotNull(dateBadge, timeText, countdownBadge, categoryLabel).joinToString(" • ")
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    KrillionBundledCard(
+        onClick = onClick,
+        accentStripeColor = MaterialTheme.colorScheme.primary,
+        contentPadding = PaddingValues(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                KrillionBadge(
                     text = header,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
+                    highlighted = true,
+                    showDot = true,
                 )
                 Text(
                     text = event.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

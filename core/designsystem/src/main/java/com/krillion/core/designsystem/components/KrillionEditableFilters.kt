@@ -114,16 +114,16 @@ fun KrillionEditableFilterBar(
             Box(modifier = Modifier.weight(1f, fill = false)) {
             Surface(
                 onClick = { showFilterMenu = true },
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(999.dp),
                 color = if (activeFilter != null) {
-                    MaterialTheme.colorScheme.primaryContainer
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                 } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
+                    MaterialTheme.colorScheme.surfaceContainer
                 },
                 border = BorderStroke(
                     width = 1.dp,
                     color = if (activeFilter != null) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                     } else {
                         MaterialTheme.colorScheme.outlineVariant
                     },
@@ -131,25 +131,21 @@ fun KrillionEditableFilterBar(
                 modifier = Modifier.heightIn(min = 38.dp),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.FilterList,
                         contentDescription = null,
-                        tint = if (activeFilter != null) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        },
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = triggerLabel,
                         style = MaterialTheme.typography.labelLarge,
                         color = if (activeFilter != null) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.onSurface
                         },
@@ -161,7 +157,7 @@ fun KrillionEditableFilterBar(
                         imageVector = Icons.Outlined.ArrowDropDown,
                         contentDescription = null,
                         tint = if (activeFilter != null) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },

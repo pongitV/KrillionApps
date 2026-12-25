@@ -228,16 +228,21 @@ private fun KeypadRow(
     ) {
         buttons.forEach { btn ->
             val containerColor = when (btn.kind) {
-                CalcButtonKind.DIGIT -> MaterialTheme.colorScheme.surfaceContainerHigh
-                CalcButtonKind.OPERATOR -> MaterialTheme.colorScheme.primaryContainer
-                CalcButtonKind.ACTION, CalcButtonKind.BACKSPACE -> MaterialTheme.colorScheme.secondaryContainer
-                CalcButtonKind.EQUALS -> Color(0xFFFF7A22)
+                CalcButtonKind.DIGIT -> MaterialTheme.colorScheme.surfaceContainer
+                CalcButtonKind.OPERATOR -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                CalcButtonKind.ACTION, CalcButtonKind.BACKSPACE -> MaterialTheme.colorScheme.surfaceContainerHigh
+                CalcButtonKind.EQUALS -> MaterialTheme.colorScheme.primary
             }
             val contentColor = when (btn.kind) {
                 CalcButtonKind.DIGIT -> MaterialTheme.colorScheme.onSurface
-                CalcButtonKind.OPERATOR -> MaterialTheme.colorScheme.onPrimaryContainer
-                CalcButtonKind.ACTION, CalcButtonKind.BACKSPACE -> MaterialTheme.colorScheme.onSecondaryContainer
-                CalcButtonKind.EQUALS -> Color.White
+                CalcButtonKind.OPERATOR -> MaterialTheme.colorScheme.primary
+                CalcButtonKind.ACTION, CalcButtonKind.BACKSPACE -> MaterialTheme.colorScheme.onSurfaceVariant
+                CalcButtonKind.EQUALS -> MaterialTheme.colorScheme.onPrimary
+            }
+            val border = when (btn.kind) {
+                CalcButtonKind.EQUALS -> null
+                CalcButtonKind.OPERATOR -> androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                else -> androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             }
 
             Button(
@@ -245,7 +250,8 @@ private fun KeypadRow(
                 modifier = Modifier
                     .weight(btn.weight)
                     .height(buttonHeight),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
+                border = border,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = containerColor,
                     contentColor = contentColor,
@@ -262,7 +268,7 @@ private fun KeypadRow(
                     Text(
                         text = btn.label,
                         fontSize = if (buttonHeight < 52.dp) 19.sp else 22.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = if (btn.kind == CalcButtonKind.OPERATOR || btn.kind == CalcButtonKind.EQUALS) FontWeight.Bold else FontWeight.Medium,
                     )
                 }
             }

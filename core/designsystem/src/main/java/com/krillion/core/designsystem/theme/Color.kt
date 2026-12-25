@@ -38,38 +38,38 @@ val KrillionLightColorScheme = lightColorScheme(
     surfaceContainerHighest = Color(0xFFDFE2E7),
 )
 
-// Pure AMOLED Black Dark ColorScheme + bold shrimp-orange tones
+// Pure AMOLED Black Dark ColorScheme + bold luminous shrimp-orange tones (Bundled obsidian elevation)
 val KrillionDarkColorScheme = darkColorScheme(
-    primary = Color(0xFFFF6D1A),
+    primary = Color(0xFFFF7222),
     onPrimary = Color(0xFF1A0700),
-    primaryContainer = Color(0xFF7A2800),
-    onPrimaryContainer = Color(0xFFFFE1CC),
-    secondary = Color(0xFFFF8C3B),
+    primaryContainer = Color(0xFF2E1508),
+    onPrimaryContainer = Color(0xFFFF9B5C),
+    secondary = Color(0xFFFF944D),
     onSecondary = Color(0xFF210B00),
-    secondaryContainer = Color(0xFF4A1D06),
-    onSecondaryContainer = Color(0xFFFFD8BD),
+    secondaryContainer = Color(0xFF19191F),
+    onSecondaryContainer = Color(0xFFF3ECE8),
     tertiary = Color(0xFFFFA952),
     onTertiary = Color(0xFF241100),
-    tertiaryContainer = Color(0xFF522A04),
-    onTertiaryContainer = Color(0xFFFFE4C4),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6),
+    tertiaryContainer = Color(0xFF261A10),
+    onTertiaryContainer = Color(0xFFFFD8B0),
+    error = Color(0xFFFF6E6E),
+    onError = Color(0xFF3E0003),
+    errorContainer = Color(0xFF341114),
+    onErrorContainer = Color(0xFFFFB4AB),
     background = Color.Black,
     onBackground = Color(0xFFF4F1F0),
     surface = Color.Black,
     onSurface = Color(0xFFF4F1F0),
     surfaceTint = Color.Transparent,
-    surfaceVariant = Color(0xFF0A0A0A),
-    onSurfaceVariant = Color(0xFFC8C2C0),
-    outline = Color(0xFF333333),
-    outlineVariant = Color(0xFF1A1A1A),
+    surfaceVariant = Color(0xFF121216),
+    onSurfaceVariant = Color(0xFFC2BCBA),
+    outline = Color(0xFF34343D),
+    outlineVariant = Color(0xFF23232A),
     surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color(0xFF050505),
-    surfaceContainer = Color(0xFF080808),
-    surfaceContainerHigh = Color(0xFF0C0C0C),
-    surfaceContainerHighest = Color(0xFF101010),
+    surfaceContainerLow = Color(0xFF0C0C0E),
+    surfaceContainer = Color(0xFF121216),
+    surfaceContainerHigh = Color(0xFF18181E),
+    surfaceContainerHighest = Color(0xFF212128),
 )
 
 /**
@@ -86,20 +86,20 @@ fun ColorScheme.toPureWhiteColorScheme(): ColorScheme = copy(
 )
 
 /**
- * Converts a dark [ColorScheme] into a pure black AMOLED scheme.
+ * Converts a dark [ColorScheme] into a pure black AMOLED scheme with crisp obsidian cards.
  */
 fun ColorScheme.toAmoledColorScheme(): ColorScheme = copy(
     background = Color.Black,
     surface = Color.Black,
     surfaceTint = Color.Transparent,
-    surfaceVariant = Color(0xFF0A0A0A),
-    outline = Color(0xFF333333),
-    outlineVariant = Color(0xFF1A1A1A),
+    surfaceVariant = Color(0xFF121216),
+    outline = Color(0xFF34343D),
+    outlineVariant = Color(0xFF23232A),
     surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color(0xFF050505),
-    surfaceContainer = Color(0xFF080808),
-    surfaceContainerHigh = Color(0xFF0C0C0C),
-    surfaceContainerHighest = Color(0xFF101010),
+    surfaceContainerLow = Color(0xFF0C0C0E),
+    surfaceContainer = Color(0xFF121216),
+    surfaceContainerHigh = Color(0xFF18181E),
+    surfaceContainerHighest = Color(0xFF212128),
 )
 
 /**

@@ -49,4 +49,12 @@ class KrillionMotionMathTest {
         assertEquals(0f, KrillionMotionMath.liquidBurstRadiusFraction(0f), 1e-5f)
         assertEquals(1f, KrillionMotionMath.liquidBurstRadiusFraction(1f), 1e-5f)
     }
+
+    @Test
+    fun swipeIconScaleGrowsSmoothlyAndClamps() {
+        assertEquals(0.72f, KrillionMotionMath.swipeIconScale(0f), 1e-4f)
+        assertTrue(KrillionMotionMath.swipeIconScale(0.5f) > 0.95f)
+        assertTrue(KrillionMotionMath.swipeIconScale(1f) <= 1.16f)
+        assertEquals(KrillionMotionMath.swipeIconScale(1f), KrillionMotionMath.swipeIconScale(2.5f), 1e-4f)
+    }
 }

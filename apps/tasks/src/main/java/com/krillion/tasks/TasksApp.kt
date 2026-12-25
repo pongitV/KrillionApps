@@ -117,6 +117,13 @@ import com.krillion.core.designsystem.components.KrillionGridSortConfig
 import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionBadge
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionIconBadge
+import com.krillion.core.designsystem.components.KrillionPrimaryFab
+import com.krillion.core.designsystem.components.KrillionSwipeCard
+import com.krillion.core.designsystem.components.KrillionTabTransition
+import com.krillion.core.designsystem.components.krillionPressScale
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
 import com.krillion.core.designsystem.components.KrillionModalSheet
 import com.krillion.core.designsystem.components.rememberKrillionJsonBackupLaunchers
@@ -357,7 +364,11 @@ fun TasksApp(
         },
         floatingActionButton = {
             if (!showSettingsScreen && selectedTab != TasksTab.COMPLETED) {
-                FloatingActionButton(
+                KrillionPrimaryFab(
+                    icon = Icons.Outlined.Add,
+                    contentDescription = appString(
+                        if (selectedTab == TasksTab.LISTS) R.string.cd_add_list else R.string.cd_add_task,
+                    ),
                     onClick = {
                         if (selectedTab == TasksTab.LISTS) {
                             showCreateListDialog = true
@@ -366,22 +377,16 @@ fun TasksApp(
                             showTaskDialog = true
                         }
                     },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.krillionMagneticPress(maxPullDp = 5.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = appString(
-                            if (selectedTab == TasksTab.LISTS) R.string.cd_add_list else R.string.cd_add_task,
-                        ),
-                    )
-                }
+                )
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
-        if (showSettingsScreen) {
+        KrillionTabTransition(
+            targetState = if (showSettingsScreen) null else selectedTab,
+            modifier = Modifier.fillMaxSize(),
+        ) { activeTab ->
+        if (activeTab == null) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
                 versionName = BuildConfig.VERSION_NAME,
@@ -403,7 +408,7 @@ fun TasksApp(
                     .padding(innerPadding),
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    if (selectedTab != TasksTab.LISTS) {
+                    if (activeTab != TasksTab.LISTS) {
                         KrillionActiveSearchChip(
                             query = searchQuery,
                             onOpenSearch = { onSearchActiveChange(true) },
@@ -411,7 +416,7 @@ fun TasksApp(
                         )
                     }
 
-                    when (selectedTab) {
+                    when (activeTab) {
                     TasksTab.TASKS -> {
                         KrillionEditableFilterBar(
                             filters = database.filters,
@@ -535,54 +540,102 @@ fun TasksApp(
                                 subtitle = appString(R.string.empty_lists_sub),
                             )
                         } else {
+                            val listAccents = listOf(
+                                Color(0xFFFF7222),
+                                Color(0xFF64B5F6),
+                                Color(0xFF66BB6A),
+                                Color(0xFFFFB74D),
+                                Color(0xFFBA68C8),
+                                Color(0xFF4DD0E1),
+                            )
+                            val rows = database.lists.chunked(2)
                             LazyColumn(
                                 contentPadding = KrillionTokens.ListPaddingWithDualFab,
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.krillionScrollVelocityTilt(maxDegrees = 2.4f),
                             ) {
-                                items(items = database.lists, key = { it.id }) { list ->
-                                    val count = database.tasks.count { !it.completed && it.listId == list.id }
-                                    Surface(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                onSelectListId(list.id)
-                                                onSelectTab(TasksTab.TASKS)
-                                            },
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                items(items = rows, key = { pair -> "list_row_${pair.first().id}" }) { pair ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = list.name,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                )
-                                                Text(
-                                                    text = appResources.getString(R.string.list_count_tasks, count),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
+                                        pair.forEachIndexed { colIdx, list ->
+                                            val count = database.tasks.count { !it.completed && it.listId == list.id }
+                                            val accent = listAccents[(rows.indexOf(pair) * 2 + colIdx) % listAccents.size]
+                                            KrillionBundledCard(
+                                                onClick = {
+                                                    onSelectListId(list.id)
+                                                    onSelectTab(TasksTab.TASKS)
+                                                },
+                                                accentStripeColor = accent,
+                                                contentPadding = PaddingValues(14.dp),
+                                                modifier = Modifier.weight(1f),
+                                            ) {
+                                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                    ) {
+                                                        KrillionIconBadge(
+                                                            icon = Icons.AutoMirrored.Outlined.List,
+                                                            tint = accent,
+                                                            size = 38.dp,
+                                                            iconSize = 19.dp,
+                                                        )
+                                                        KrillionBadge(
+                                                            text = "$count",
+                                                            accentColor = accent,
+                                                            showDot = true,
+                                                        )
+                                                    }
+                                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                        Text(
+                                                            text = list.name,
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            fontWeight = FontWeight.Bold,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                        Text(
+                                                            text = appResources.getString(R.string.list_count_tasks, count),
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    }
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.End,
+                                                    ) {
+                                                        IconButton(
+                                                            onClick = { renamingList = list },
+                                                            modifier = Modifier.size(32.dp),
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Outlined.Edit,
+                                                                contentDescription = appString(R.string.cd_edit),
+                                                                modifier = Modifier.size(16.dp),
+                                                            )
+                                                        }
+                                                        IconButton(
+                                                            onClick = { pendingDeleteList = list },
+                                                            modifier = Modifier.size(32.dp),
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Outlined.DeleteOutline,
+                                                                contentDescription = appString(R.string.cd_delete),
+                                                                tint = MaterialTheme.colorScheme.error,
+                                                                modifier = Modifier.size(16.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                             }
-                                            IconButton(onClick = { renamingList = list }) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.Edit,
-                                                    contentDescription = appString(R.string.cd_edit),
-                                                )
-                                            }
-                                            IconButton(onClick = { pendingDeleteList = list }) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.DeleteOutline,
-                                                    contentDescription = appString(R.string.cd_delete),
-                                                )
-                                            }
+                                        }
+                                        if (pair.size == 1) {
+                                            Spacer(modifier = Modifier.weight(1f))
                                         }
                                     }
                                 }
@@ -619,7 +672,7 @@ fun TasksApp(
                     }
                 }
                 }
-                if (selectedTab != TasksTab.LISTS) {
+                if (activeTab != TasksTab.LISTS) {
                     KrillionExpandableSearchFab(
                         expanded = searchActive,
                         query = searchQuery,
@@ -630,6 +683,7 @@ fun TasksApp(
                     )
                 }
             }
+        }
         }
     }
     }
@@ -1057,22 +1111,22 @@ private fun TaskListFeed(
             val listName = lists.find { it.id == task.listId }?.name
             val palette = priorityPalette(task.priority)
 
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onEditTask(task) },
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(
-                    width = if (!task.completed && (isOverdue || task.priority == TaskPriority.URGENT)) 1.5.dp else 1.dp,
-                    color = when {
-                        task.completed -> MaterialTheme.colorScheme.outlineVariant
-                        isOverdue -> MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
-                        else -> palette.border.copy(alpha = 0.7f)
-                    },
-                ),
+            KrillionSwipeCard(
+                onSwipeStartToEnd = { onToggleTask(task) },
+                onSwipeEndToStart = { onRequestDelete(task) },
+                startToEndIcon = Icons.Outlined.CheckCircle,
+                endToStartIcon = Icons.Outlined.DeleteOutline,
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
+            KrillionBundledCard(
+                onClick = { onEditTask(task) },
+                accentStripeColor = when {
+                    task.completed -> null
+                    isOverdue -> MaterialTheme.colorScheme.error
+                    else -> palette.content
+                },
+                contentPadding = PaddingValues(12.dp),
+            ) {
+                Column {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1206,6 +1260,7 @@ private fun TaskListFeed(
                     }
                 }
             }
+            }
         }
     }
 }
@@ -1235,21 +1290,12 @@ private fun priorityPalette(priority: TaskPriority): PriorityPalette {
 @Composable
 private fun PriorityBadge(priority: TaskPriority, modifier: Modifier = Modifier) {
     val palette = priorityPalette(priority)
-    Surface(
+    KrillionBadge(
+        text = priorityLabel(priority),
+        accentColor = palette.content,
+        showDot = true,
         modifier = modifier,
-        shape = RoundedCornerShape(KrillionTokens.BadgeRadius),
-        color = palette.container,
-        border = BorderStroke(1.dp, palette.border),
-    ) {
-        Text(
-            text = priorityLabel(priority),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = palette.content,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-        )
-    }
+    )
 }
 
 @Composable

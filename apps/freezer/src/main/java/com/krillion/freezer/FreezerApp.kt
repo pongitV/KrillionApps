@@ -99,7 +99,10 @@ import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.components.rememberKrillionJsonBackupLaunchers
+import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.freezer.data.FreezerController
@@ -590,15 +593,16 @@ private fun FreezerAppsScreen(
                 verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
             ) {
                 items(items = filtered, key = { it.packageName }) { app ->
+                    val sem = LocalKrillionSemanticColors.current
                     val isWhitelisted = app.packageName in database.whitelist
                     val groupIds = database.appGroups[app.packageName].orEmpty()
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().clickable { onOpenAppConfig(app) },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, if (app.isFrozen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                    KrillionBundledCard(
+                        onClick = { onOpenAppConfig(app) },
+                        selected = app.isFrozen,
+                        accentStripeColor = if (app.isFrozen) sem.info else null,
+                        contentPadding = PaddingValues(12.dp),
                     ) {
-                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             KrillionAppIcon(
                                 packageName = app.packageName,
                                 contentDescription = app.label,
@@ -607,15 +611,19 @@ private fun FreezerAppsScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(app.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                    Text(app.label, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                     if (isWhitelisted) {
                                         Icon(Icons.Outlined.Shield, contentDescription = appString(R.string.badge_whitelisted), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                                     }
                                 }
                                 Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    KrillionBadge(appString(if (app.isFrozen) R.string.status_frozen else R.string.status_active), highlighted = app.isFrozen)
+                                    KrillionBadge(
+                                        text = appString(if (app.isFrozen) R.string.status_frozen else R.string.status_active),
+                                        accentColor = if (app.isFrozen) sem.info else sem.success,
+                                        showDot = true,
+                                    )
                                     KrillionBadge(appString(if (app.isSystem) R.string.badge_system else R.string.badge_user))
                                     groupIds.forEach { gid -> KrillionBadge(gid) }
                                 }
