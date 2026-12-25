@@ -11,7 +11,7 @@ Calendário mensal, semanal, grade de 3 dias e agenda com feriados mundiais, int
 </div>
 
 - **Pacote:** `com.krillion.calendar`
-- **Versão:** `0.2.2`
+- **Versão:** `0.2.3`
 - **Permissões:** `READ_CALENDAR` opcional sob demanda (para ler eventos e aniversários do Google Calendar / dispositivo)
 - **Backup / Exportação:** Backup JSON e arquivos `.ics` (RFC 5545) via SAF
 

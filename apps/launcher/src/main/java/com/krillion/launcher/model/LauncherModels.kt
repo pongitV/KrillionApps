@@ -163,7 +163,6 @@ data class LauncherDatabase(
     val dockRows: Int = 1,
     val pageCount: Int = 2,
     val showClockWidget: Boolean = false,
-    val showDrawerSuggestions: Boolean = true,
     val showDock: Boolean = true,
     val showDockBackground: Boolean = true,
     val showHomeLabels: Boolean = true,

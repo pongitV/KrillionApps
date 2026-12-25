@@ -11,7 +11,7 @@ Offline analog and digital clock with live animated icon, science-backed sleep c
 </div>
 
 - **Package:** `com.krillion.clock`
-- **Version:** `0.2.2`
+- **Version:** `0.2.3`
 - **Permissions:** `SCHEDULE_EXACT_ALARM`, `POST_NOTIFICATIONS`, `VIBRATE`, and `RECEIVE_BOOT_COMPLETED` (zero network access)
 - **Backup / Export:** JSON backup of alarms/time zones via SAF and lap export in CSV/Markdown
 

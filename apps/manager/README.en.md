@@ -11,7 +11,7 @@ Companion manager for the Krillion suite to track installed versions, download G
 </div>
 
 - **Package:** `com.krillion.manager`
-- **Version:** `0.2.2`
+- **Version:** `0.2.3`
 - **Permissions:** `INTERNET` (on demand), `REQUEST_INSTALL_PACKAGES`, and `POST_NOTIFICATIONS`
 - **Backup / Export:** Local APK backups (`filesDir/backups/`) and export/install via SAF
 

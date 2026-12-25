@@ -11,7 +11,7 @@ Offline Obsidian-style notes editor with Books and chapters over real Markdown f
 </div>
 
 - **Package:** `com.krillion.notes`
-- **Version:** `0.2.2`
+- **Version:** `0.2.3`
 - **Permissions:** None (uses system Photo Picker and SAF)
 - **Backup / Export:** JSON backup via SAF, `.md` export, and **PDF (A4)**
 

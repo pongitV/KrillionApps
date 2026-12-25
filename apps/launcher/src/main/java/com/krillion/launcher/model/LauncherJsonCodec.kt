@@ -20,7 +20,6 @@ object LauncherJsonCodec {
         append(",\"dockRows\":").append(db.dockRows)
         append(",\"pageCount\":").append(db.pageCount)
         append(",\"showClockWidget\":").append(db.showClockWidget)
-        append(",\"showDrawerSuggestions\":").append(db.showDrawerSuggestions)
         append(",\"showDock\":").append(db.showDock)
         append(",\"showDockBackground\":").append(db.showDockBackground)
         append(",\"showHomeLabels\":").append(db.showHomeLabels)
@@ -169,7 +168,6 @@ object LauncherJsonCodec {
                 dockRows = ((root["dockRows"] as? Number)?.toInt() ?: 1).coerceIn(1, 2),
                 pageCount = ((root["pageCount"] as? Number)?.toInt() ?: 2).coerceIn(1, 8),
                 showClockWidget = false,
-                showDrawerSuggestions = (root["showDrawerSuggestions"] as? Boolean) ?: true,
                 showDock = (root["showDock"] as? Boolean) ?: true,
                 showDockBackground = (root["showDockBackground"] as? Boolean) ?: true,
                 showHomeLabels = (root["showHomeLabels"] as? Boolean) ?: true,

@@ -73,7 +73,6 @@ class LauncherRepository(context: Context) {
     fun setDockSlots(slots: Int) = update { it.copy(dockSlots = slots.coerceIn(0, 7)) }
     fun setDockRows(rows: Int) = update { it.copy(dockRows = rows.coerceIn(1, 2)) }
     fun setPageCount(count: Int) = update { it.copy(pageCount = count.coerceIn(1, 8)) }
-    fun setShowDrawerSuggestions(show: Boolean) = update { it.copy(showDrawerSuggestions = show) }
     fun setShowDock(show: Boolean) = update { it.copy(showDock = show) }
     fun setShowDockBackground(show: Boolean) = update { it.copy(showDockBackground = show) }
     fun setShowHomeLabels(show: Boolean) = update { it.copy(showHomeLabels = show) }

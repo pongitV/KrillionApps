@@ -85,8 +85,6 @@
     <string name="label_height_pct">Height</string>
     <string name="label_page_count">Home pages</string>
     <string name="label_dock_rows">Dock rows</string>
-    <string name="toggle_drawer_suggestions">Show app suggestions in Drawer</string>
-    <string name="label_suggested_apps">Suggested</string>
     <string name="toggle_show_dock">Show Dock</string>
     <string name="toggle_dock_bg">Dock translucent background</string>
     <string name="section_look_feel">Look &amp; Feel</string>

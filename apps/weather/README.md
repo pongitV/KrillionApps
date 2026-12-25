@@ -11,7 +11,7 @@ Previsão do tempo FOSS via Open-Meteo (com fallback MET Norway), banner animado
 </div>
 
 - **Pacote:** `com.krillion.weather`
-- **Versão:** `0.2.2`
+- **Versão:** `0.2.3`
 - **Permissões:** `INTERNET` (usada apenas sob demanda para consultas meteorológicas)
 - **Backup / Exportação:** Backup JSON via SAF e compartilhamento de resumo em Markdown para **Notes**
 

@@ -11,7 +11,7 @@ Private offline Camera2 app without location permissions, automatic EXIF/GPS str
 </div>
 
 - **Package:** `com.krillion.camera`
-- **Version:** `0.2.2`
+- **Version:** `0.2.3`
 - **Permissions:** `CAMERA` (requested explicitly on open) and optional `RECORD_AUDIO` only for video recording with microphone (zero network, zero GPS)
 - **Backup / Export:** Saved locally under `Pictures/KrillionCamera` and `Movies/KrillionCamera`
 

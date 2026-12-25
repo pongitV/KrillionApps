@@ -56,6 +56,25 @@ class LauncherEngineTest {
     }
 
     @Test
+    fun drawerSearchMatchesCustomLabelsAndPackagesButExcludesHiddenApps() {
+        val results = LauncherCategoryEngine.filterAndSortDrawer(
+            apps = listOf(
+                LauncherAppItem("pkg.notes", "Main", "Notes"),
+                LauncherAppItem("pkg.mail", "Main", "Inbox"),
+                LauncherAppItem("pkg.hidden", "Main", "Mail"),
+            ),
+            categoryId = null,
+            sortMode = DrawerSortMode.ALPHA_ASC,
+            hiddenPackages = setOf("pkg.hidden"),
+            customLabels = mapOf("pkg.notes" to "Mail drafts"),
+            categoryOverrides = emptyMap(),
+            usageCounts = emptyMap(),
+            query = "MAIL",
+        )
+        assertEquals(listOf("pkg.mail", "pkg.notes"), results.map { it.packageName })
+    }
+
+    @Test
     fun evaluatesQuickMathSafely() {
         assertEquals("96", LauncherCategoryEngine.evaluateQuickMath("12 * 8"))
         assertEquals("14", LauncherCategoryEngine.evaluateQuickMath("2 + 3 * 4"))
@@ -156,7 +175,6 @@ class LauncherEngineTest {
     fun jsonCodecRoundTripsLawnchairFieldsAndStripsLegacyClock() {
         val db = LauncherDatabase(
             dockRows = 2,
-            showDrawerSuggestions = false,
             showClockWidget = true,
             freeformPlacements = listOf(
                 LauncherHomePlacement(
@@ -175,7 +193,6 @@ class LauncherEngineTest {
         val decoded = LauncherJsonCodec.decode(LauncherJsonCodec.encode(db))
         assertNotNull(decoded)
         assertEquals(2, decoded!!.dockRows)
-        assertEquals(false, decoded.showDrawerSuggestions)
         assertEquals(false, decoded.showClockWidget)
         assertEquals(1, decoded.freeformPlacements.size)
         assertEquals("app_music", decoded.freeformPlacements.first().id)

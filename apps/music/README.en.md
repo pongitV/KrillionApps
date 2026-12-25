@@ -11,7 +11,7 @@ Local music player with **Hi-Res Float32** engine, **USB DAC Bit-Perfect (Androi
 </div>
 
 - **Package:** `com.krillion.music`
-- **Version:** `0.2.2`
+- **Version:** `0.2.3`
 - **Permissions:** `READ_MEDIA_AUDIO`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS`, and `INTERNET` (on demand only for LRCLIB lyrics and MusicBrainz / Cover Art Archive tags/covers; zero telemetry)
 - **Backup / Export:** JSON backup of playback positions, lyrics, and DSP settings via SAF
 

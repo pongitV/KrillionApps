@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -132,6 +133,7 @@ fun KrillionExpandableSearchFab(
             null
         },
         modifier = modifier
+            .then(if (expanded) Modifier.imePadding() else Modifier)
             .animateContentSize(
                 animationSpec = if (reducedMotion) {
                     snap()

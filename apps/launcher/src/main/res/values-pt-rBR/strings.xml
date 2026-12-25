@@ -85,8 +85,6 @@
     <string name="label_height_pct">Altura</string>
     <string name="label_page_count">Páginas iniciais</string>
     <string name="label_dock_rows">Linhas do Dock</string>
-    <string name="toggle_drawer_suggestions">Mostrar sugestões na Gaveta</string>
-    <string name="label_suggested_apps">Sugeridos</string>
     <string name="toggle_show_dock">Mostrar Dock</string>
     <string name="toggle_dock_bg">Fundo translúcido do Dock</string>
     <string name="section_look_feel">Visual e Estilo</string>

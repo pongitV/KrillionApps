@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -137,7 +138,8 @@ import com.krillion.core.designsystem.components.KrillionDirectNumberInput
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
-import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
+import com.krillion.core.designsystem.components.KrillionActiveSearchChip
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionGridSortConfig
 import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
@@ -216,7 +218,7 @@ fun LauncherApp(
 
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
-    var showSearchDialog by remember { mutableStateOf(false) }
+    var searchExpanded by remember { mutableStateOf(false) }
     var actionTargetApp by remember { mutableStateOf<LauncherAppItem?>(null) }
     var openFolder by remember { mutableStateOf<LauncherFolder?>(null) }
     var showHomeEditDialog by remember { mutableStateOf(false) }
@@ -230,6 +232,8 @@ fun LauncherApp(
 
     LaunchedEffect(showDrawer) {
         if (!showDrawer) {
+            searchExpanded = false
+            searchQuery = ""
             drawerReorderMode = false
             selectedReorderPkg = null
         } else {
@@ -254,6 +258,8 @@ fun LauncherApp(
     }
 
     fun launchWithTracking(app: LauncherAppItem) {
+        searchExpanded = false
+        searchQuery = ""
         repository.recordLaunch(app.packageName)
         InstalledLauncherAppsLoader.launchApp(context, app.packageName)
     }
@@ -262,7 +268,11 @@ fun LauncherApp(
         when (action) {
             GestureAction.NONE -> Unit
             GestureAction.OPEN_DRAWER -> onShowDrawer(true)
-            GestureAction.OPEN_SEARCH -> showSearchDialog = true
+            GestureAction.OPEN_SEARCH -> {
+                selectedCategoryId = null
+                onShowDrawer(true)
+                searchExpanded = true
+            }
             GestureAction.OPEN_SETTINGS -> onShowSettingsScreen(true)
             GestureAction.EXPAND_NOTIFICATIONS -> InstalledLauncherAppsLoader.expandNotifications(context)
         }
@@ -319,6 +329,10 @@ fun LauncherApp(
     BackHandler(enabled = showSettingsScreen || showDrawer || resizingWidgetId != null) {
         when {
             showSettingsScreen -> onShowSettingsScreen(false)
+            searchExpanded || searchQuery.isNotEmpty() -> {
+                searchExpanded = false
+                searchQuery = ""
+            }
             drawerReorderMode -> {
                 drawerReorderMode = false
                 selectedReorderPkg = null
@@ -365,18 +379,17 @@ fun LauncherApp(
         if (!gridSort.sortAscending && database.drawerSort != DrawerSortMode.CUSTOM) list.reversed() else list
     }
 
-    val suggestedApps = remember(apps, hiddenSet, database.usageCounts, database.gridColumns) {
-        apps.asSequence()
-            .filterNot { it.packageName in hiddenSet }
-            .filter { (database.usageCounts[it.packageName] ?: 0) > 0 }
-            .sortedByDescending { database.usageCounts[it.packageName] ?: 0 }
-            .take(database.gridColumns.coerceIn(3, 6))
-            .toList()
-    }
+    val mathResult = remember(searchQuery) { LauncherCategoryEngine.evaluateQuickMath(searchQuery) }
     val drawerAlphabet = remember { ('A'..'Z').toList() + '#' }
     val drawerListState = rememberLazyListState()
     val drawerGridState = rememberLazyGridState()
     var pendingAlphabetJump by remember { mutableStateOf<Char?>(null) }
+
+    fun updateSearchQuery(query: String) {
+        searchQuery = query
+        if (gridSort.isGrid) drawerGridState.requestScrollToItem(0)
+        else drawerListState.requestScrollToItem(0)
+    }
 
     val showAlphaHeadersInList = !gridSort.isGrid &&
         database.drawerSort == DrawerSortMode.ALPHA_ASC &&
@@ -615,7 +628,7 @@ fun LauncherApp(
                     }
 
                     val visiblePkgs = remember(drawerApps) { drawerApps.map { it.packageName } }
-                    val showAlphabetStrip = !drawerReorderMode && drawerApps.isNotEmpty()
+                    val showAlphabetStrip = !searchExpanded && !drawerReorderMode && drawerApps.isNotEmpty()
                     val drawerContentPadding = PaddingValues(
                         start = 12.dp,
                         top = 8.dp,
@@ -632,9 +645,9 @@ fun LauncherApp(
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             Column(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.fillMaxSize().imePadding(),
                             ) {
-                                // Região superior inteira (TopAppBar + pílula + filtros + sugeridos) fecha a gaveta ao deslizar para baixo
+                                // Região superior inteira (TopAppBar + pílula + filtros) fecha a gaveta ao deslizar para baixo
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -671,6 +684,8 @@ fun LauncherApp(
                                         actions = {
                                             IconButton(
                                                 onClick = {
+                                                    searchExpanded = false
+                                                    searchQuery = ""
                                                     drawerReorderMode = !drawerReorderMode
                                                     selectedReorderPkg = null
                                                     if (drawerReorderMode) {
@@ -751,58 +766,24 @@ fun LauncherApp(
                                     },
                                 )
 
-                                if (database.showDrawerSuggestions &&
-                                    !drawerReorderMode &&
-                                    searchQuery.isBlank() &&
-                                    selectedCategoryId == null &&
-                                    suggestedApps.isNotEmpty()
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.78f),
-                                        contentColor = MaterialTheme.colorScheme.onSurface,
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 6.dp),
-                                    ) {
-                                        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                                            Text(
-                                                text = appString(R.string.label_suggested_apps),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
-                                            )
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                            ) {
-                                                suggestedApps.forEach { app ->
-                                                    Box(
-                                                        modifier = Modifier.weight(1f),
-                                                        contentAlignment = Alignment.Center,
-                                                    ) {
-                                                        LauncherIconTile(
-                                                            packageName = app.packageName,
-                                                            label = database.customLabels[app.packageName] ?: app.label,
-                                                            iconSizeDp = (appearance.drawerIconSizeDp - 4).coerceAtLeast(28),
-                                                            shape = iconShape,
-                                                            showLabel = database.showDrawerLabels,
-                                                            textColor = drawerTextColor,
-                                                            labelSizeSp = appearance.drawerLabelSizeSp,
-                                                            iconPaddingDp = appearance.iconPaddingDp,
-                                                            onClick = { launchWithTracking(app) },
-                                                            onLongClick = { actionTargetApp = app },
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
                                 }
 
-                                if (drawerApps.isEmpty()) {
+                                if (!searchExpanded) {
+                                    KrillionActiveSearchChip(
+                                        query = searchQuery,
+                                        onOpenSearch = { searchExpanded = true },
+                                        onClear = { updateSearchQuery("") },
+                                    )
+                                }
+
+                                if (mathResult != null) {
+                                    Text(
+                                        text = appString(R.string.quick_math_result, mathResult),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(16.dp),
+                                    )
+                                } else if (drawerApps.isEmpty()) {
                                     KrillionEmptyState(
                                         icon = Icons.Outlined.Apps,
                                         title = appString(R.string.empty_apps),
@@ -1093,9 +1074,18 @@ fun LauncherApp(
                                 }
                             }
 
-                            KrillionFloatingSearchFab(
-                                hasActiveQuery = searchQuery.isNotBlank(),
-                                onClick = { showSearchDialog = true },
+                            KrillionExpandableSearchFab(
+                                expanded = searchExpanded,
+                                query = searchQuery,
+                                placeholder = appString(R.string.search_apps_hint),
+                                onExpandedChange = { expanded ->
+                                    searchExpanded = expanded
+                                    if (expanded) {
+                                        drawerReorderMode = false
+                                        selectedReorderPkg = null
+                                    }
+                                },
+                                onQueryChange = ::updateSearchQuery,
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(
@@ -1295,22 +1285,6 @@ fun LauncherApp(
         )
     }
 
-    if (showSearchDialog) {
-        UniversalSearchDialog(
-            query = searchQuery,
-            onQueryChange = { searchQuery = it },
-            apps = apps,
-            database = database,
-            hiddenSet = hiddenSet,
-            iconShape = iconShape,
-            onLaunchApp = { app ->
-                showSearchDialog = false
-                searchQuery = ""
-                launchWithTracking(app)
-            },
-            onDismiss = { showSearchDialog = false },
-        )
-    }
 
     actionTargetApp?.let { target ->
         AppActionsDialog(
@@ -2830,87 +2804,6 @@ private fun DockEditorDialog(
 }
 
 @Composable
-private fun UniversalSearchDialog(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    apps: List<LauncherAppItem>,
-    database: LauncherDatabase,
-    hiddenSet: Set<String>,
-    iconShape: Shape,
-    onLaunchApp: (LauncherAppItem) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val mathResult = remember(query) { LauncherCategoryEngine.evaluateQuickMath(query) }
-    val results = remember(query, apps, database.customLabels, hiddenSet) {
-        LauncherCategoryEngine.filterAndSortDrawer(
-            apps = apps,
-            categoryId = null,
-            sortMode = DrawerSortMode.MOST_USED,
-            hiddenPackages = hiddenSet,
-            customLabels = database.customLabels,
-            categoryOverrides = database.categoryOverrides,
-            usageCounts = database.usageCounts,
-            query = query,
-        ).take(8)
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(appString(R.string.gesture_search)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                KrillionActionInputBar(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    placeholder = appString(R.string.search_apps_hint),
-                    actionContentDescription = appString(R.string.gesture_search),
-                    onSubmit = { results.firstOrNull()?.let(onLaunchApp) },
-                )
-                if (mathResult != null) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = appString(R.string.quick_math_result, mathResult),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(12.dp),
-                        )
-                    }
-                }
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(items = results, key = { it.packageName }) { app ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { onLaunchApp(app) }
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            KrillionAppIcon(
-                                packageName = app.packageName,
-                                contentDescription = app.label,
-                                modifier = Modifier.size(34.dp).clip(iconShape),
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(database.customLabels[app.packageName] ?: app.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(appString(DesignR.string.krillion_btn_close))
-            }
-        },
-    )
-}
-
-@Composable
 private fun AppActionsDialog(
     app: LauncherAppItem,
     database: LauncherDatabase,
@@ -3223,7 +3116,6 @@ private fun LauncherSettingsContent(
                     )
                 }
                 KrillionToggleRow(appString(R.string.toggle_drawer_labels), database.showDrawerLabels, repository::setShowDrawerLabels)
-                KrillionToggleRow(appString(R.string.toggle_drawer_suggestions), database.showDrawerSuggestions, repository::setShowDrawerSuggestions)
                 LauncherColorPickerRow(
                     label = appString(R.string.label_drawer_bg_color),
                     hexValue = ap.drawerBgColorHex,

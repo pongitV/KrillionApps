@@ -11,7 +11,7 @@ Relógio analógico e digital com ícone animado em tempo real, ciclo de sono co
 </div>
 
 - **Pacote:** `com.krillion.clock`
-- **Versão:** `0.2.2`
+- **Versão:** `0.2.3`
 - **Permissões:** `SCHEDULE_EXACT_ALARM`, `POST_NOTIFICATIONS`, `VIBRATE` e `RECEIVE_BOOT_COMPLETED` (zero acesso à rede)
 - **Backup / Exportação:** Backup JSON de alarmes/fusos via SAF e exportação de voltas em CSV/Markdown
 

@@ -11,7 +11,7 @@ Limpador de armazenamento offline inspirado no SD Maid SE / Pro para remover res
 </div>
 
 - **Pacote:** `com.krillion.cleaner`
-- **Versão:** `0.2.2`
+- **Versão:** `0.2.3`
 - **Permissões:** `MANAGE_EXTERNAL_STORAGE` e `QUERY_ALL_PACKAGES` (zero acesso à rede, zero telemetria)
 - **Backup / Exportação:** Exclusão permanente apenas após confirmação explícita do usuário
 
