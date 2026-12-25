@@ -27,6 +27,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
@@ -220,6 +222,7 @@ fun LauncherApp(
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var searchExpanded by remember { mutableStateOf(false) }
+    var isScrubbingAlphabet by remember { mutableStateOf(false) }
     var actionTargetApp by remember { mutableStateOf<LauncherAppItem?>(null) }
     var openFolder by remember { mutableStateOf<LauncherFolder?>(null) }
     var showHomeEditDialog by remember { mutableStateOf(false) }
@@ -235,6 +238,7 @@ fun LauncherApp(
         if (!showDrawer) {
             searchExpanded = false
             searchQuery = ""
+            isScrubbingAlphabet = false
             drawerReorderMode = false
             selectedReorderPkg = null
         } else {
@@ -1032,6 +1036,7 @@ fun LauncherApp(
                                                 populatedLetters = populatedAlphabetLetters,
                                                 accentColor = alphabetColor,
                                                 textColor = drawerTextColor,
+                                                onScrubbingChange = { isScrubbingAlphabet = it },
                                                 onSelectLetter = { letter ->
                                                     if (database.drawerSort != DrawerSortMode.ALPHA_ASC || !gridSort.sortAscending) {
                                                         repository.setDrawerSort(DrawerSortMode.ALPHA_ASC)
@@ -1075,25 +1080,32 @@ fun LauncherApp(
                                 }
                             }
 
-                            KrillionExpandableSearchFab(
-                                expanded = searchExpanded,
-                                query = searchQuery,
-                                placeholder = appString(R.string.search_apps_hint),
-                                onExpandedChange = { expanded ->
-                                    searchExpanded = expanded
-                                    if (expanded) {
-                                        drawerReorderMode = false
-                                        selectedReorderPkg = null
-                                    }
-                                },
-                                onQueryChange = ::updateSearchQuery,
+                            AnimatedVisibility(
+                                visible = !isScrubbingAlphabet || searchExpanded,
+                                enter = fadeIn(tween(150)) + scaleIn(tween(150), initialScale = 0.85f),
+                                exit = fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 0.85f),
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(
-                                        end = if (showAlphabetStrip) 44.dp else 16.dp,
+                                        end = if (showAlphabetStrip) 48.dp else 16.dp,
                                         bottom = 16.dp + innerPadding.calculateBottomPadding(),
                                     ),
-                            )
+                            ) {
+                                KrillionExpandableSearchFab(
+                                    expanded = searchExpanded,
+                                    query = searchQuery,
+                                    placeholder = appString(R.string.search_apps_hint),
+                                    onExpandedChange = { expanded ->
+                                        searchExpanded = expanded
+                                        if (expanded) {
+                                            isScrubbingAlphabet = false
+                                            drawerReorderMode = false
+                                            selectedReorderPkg = null
+                                        }
+                                    },
+                                    onQueryChange = ::updateSearchQuery,
+                                )
+                            }
                         }
                     }
                 }

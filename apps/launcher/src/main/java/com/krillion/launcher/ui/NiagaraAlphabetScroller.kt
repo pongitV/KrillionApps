@@ -50,6 +50,7 @@ fun NiagaraAlphabetScroller(
     populatedLetters: Set<Char>,
     onSelectLetter: (Char) -> Unit,
     modifier: Modifier = Modifier,
+    onScrubbingChange: (Boolean) -> Unit = {},
     accentColor: Color = MaterialTheme.colorScheme.primary,
     textColor: Color = MaterialTheme.colorScheme.onBackground,
 ) {
@@ -97,20 +98,25 @@ fun NiagaraAlphabetScroller(
                     }
 
                     down.consume()
-                    updateAt(down.position.y)
+                    onScrubbingChange(true)
+                    try {
+                        updateAt(down.position.y)
 
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                change.consume()
+                                break
+                            }
                             change.consume()
-                            break
+                            updateAt(change.position.y)
                         }
-                        change.consume()
-                        updateAt(change.position.y)
+                    } finally {
+                        touchIndex = null
+                        lastSelectedLetter = null
+                        onScrubbingChange(false)
                     }
-                    touchIndex = null
-                    lastSelectedLetter = null
                 }
             },
     ) {
