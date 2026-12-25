@@ -99,6 +99,7 @@ import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.rememberKrillionJsonBackupLaunchers
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.freezer.data.FreezerController
@@ -225,36 +226,16 @@ fun FreezerApp(
         }
     }
 
-    val exportJsonLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openOutputStream(uri)?.use {
-                        it.write(onExportJson().toByteArray(Charsets.UTF_8))
-                    } ?: error("Stream unavailable")
-                }.isSuccess
-            }
+    val backupLaunchers = rememberKrillionJsonBackupLaunchers(
+        onExportJson = onExportJson,
+        onImportJson = onImportJson,
+        onExportFinished = { ok ->
             showMessage(appResources.getString(if (ok) R.string.msg_backup_saved else R.string.msg_backup_invalid))
-        }
-    }
-
-    val importJsonLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val raw = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                }.getOrNull()
-            }
-            val ok = raw != null && onImportJson(raw)
+        },
+        onImportFinished = { ok ->
             showMessage(appResources.getString(if (ok) R.string.msg_backup_restored else R.string.msg_backup_invalid))
-        }
-    }
+        },
+    )
 
     val exportScriptLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/x-shellscript"),
@@ -334,8 +315,8 @@ fun FreezerApp(
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
                     KrillionBackupSection(
-                        onExportClick = { exportJsonLauncher.launch("krillion-freezer-backup.json") },
-                        onImportClick = { importJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+                        onExportClick = { backupLaunchers.launchExport("krillion-freezer-backup.json") },
+onImportClick = { backupLaunchers.launchImport() },
                     )
                     val targetPkgs = remember(apps, database.appGroups) {
                         val grouped = database.appGroups.values.flatten()

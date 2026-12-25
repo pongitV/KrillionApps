@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,8 +29,10 @@ class MainActivity : KrillionActivity() {
         appState: KrillionAppState,
         hostContent: @Composable (@Composable () -> Unit) -> Unit,
     ) {
-        val repository = remember { GalleryRepository(applicationContext) }
-        val db by repository.database.collectAsStateWithLifecycle()
+        val viewModel: GalleryViewModel = viewModel()
+        val repository = viewModel.repository
+        val db by viewModel.database.collectAsStateWithLifecycle()
+        val mediaItems by viewModel.mediaItems.collectAsStateWithLifecycle()
 
         var selectedTab by rememberSaveable { mutableStateOf(GalleryTab.TIMELINE) }
         var selectedFilterId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -39,14 +42,11 @@ class MainActivity : KrillionActivity() {
         var vaultUnlocked by rememberSaveable { mutableStateOf(false) }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
 
-        var mediaItems by remember { mutableStateOf<List<GalleryMediaItem>>(emptyList()) }
         var hasPermission by remember { mutableStateOf(checkMediaPermission()) }
         var refreshNonce by remember { mutableIntStateOf(0) }
 
         LaunchedEffect(hasPermission, refreshNonce) {
-            if (hasPermission) {
-                mediaItems = GalleryMediaLoader.queryDeviceMedia(applicationContext)
-            }
+            viewModel.refreshMedia(hasPermission)
         }
 
         hostContent {
@@ -60,9 +60,7 @@ class MainActivity : KrillionActivity() {
                     if (granted) refreshNonce++
                 },
                 onAddSafMediaItem = { item ->
-                    if (mediaItems.none { it.uriString == item.uriString }) {
-                        mediaItems = listOf(item) + mediaItems
-                    }
+                    viewModel.addSafMediaItem(item)
                     viewingUri = item.uriString
                 },
                 selectedTab = selectedTab,

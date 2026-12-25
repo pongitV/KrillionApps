@@ -5,18 +5,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
-import com.krillion.notes.data.NotesRepository
 import com.krillion.notes.data.NotesUserPreferences
 import com.krillion.notes.model.NoteFilterEngine
 import com.krillion.notes.model.NoteItem
 import com.krillion.notes.ui.EditorMode
-import kotlinx.coroutines.launch
 
 class MainActivity : KrillionActivity() {
     @Composable
@@ -24,12 +22,11 @@ class MainActivity : KrillionActivity() {
         appState: KrillionAppState,
         hostContent: @Composable (@Composable () -> Unit) -> Unit,
     ) {
-        val repository = remember { NotesRepository(applicationContext) }
-        val database by repository.database.collectAsStateWithLifecycle()
-        val userPrefs by repository.preferences.collectAsStateWithLifecycle(
+        val viewModel: NotesViewModel = viewModel()
+        val database by viewModel.database.collectAsStateWithLifecycle()
+        val userPrefs by viewModel.preferences.collectAsStateWithLifecycle(
             initialValue = NotesUserPreferences(),
         )
-        val coroutineScope = rememberCoroutineScope()
 
         // Hoist library & editor state above hostContent so water transition layers stay synced
         var activeNoteId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -96,76 +93,31 @@ class MainActivity : KrillionActivity() {
                 onCloseEditor = { finalNote ->
                     activeNoteId = null
                     draftNewNote = null
-                    coroutineScope.launch {
-                        repository.upsertNote(finalNote)
-                    }
+                    viewModel.upsertNote(finalNote)
                 },
-                onAutoSaveNote = { note ->
-                    repository.upsertNote(note)
-                },
-                onDuplicateNote = { note ->
-                    coroutineScope.launch {
-                        repository.upsertNote(note)
-                        repository.duplicateNote(note.id)
-                    }
-                },
-                onMoveToTrash = { noteId ->
-                    coroutineScope.launch { repository.moveToTrash(noteId) }
-                },
-                onRestoreNote = { noteId ->
-                    coroutineScope.launch { repository.restoreFromTrash(noteId) }
-                },
-                onDeletePermanently = { noteId ->
-                    coroutineScope.launch { repository.deletePermanently(noteId) }
-                },
-                onEmptyTrash = {
-                    coroutineScope.launch { repository.emptyTrash() }
-                },
-                onTogglePin = { noteId ->
-                    coroutineScope.launch { repository.togglePin(noteId) }
-                },
-                onCreateFolder = { name ->
-                    coroutineScope.launch { repository.createFolder(name) }
-                },
-                onRenameFolder = { folderId, newName ->
-                    coroutineScope.launch { repository.renameFolder(folderId, newName) }
-                },
-                onDeleteFolder = { folderId ->
-                    coroutineScope.launch { repository.deleteFolder(folderId) }
-                },
-                onSetFolderTags = { folderId, tags ->
-                    coroutineScope.launch { repository.setFolderTags(folderId, tags) }
-                },
-                onCreateFilter = { name ->
-                    coroutineScope.launch { repository.createFilter(name) }
-                },
-                onRenameFilter = { oldName, newName ->
-                    coroutineScope.launch { repository.renameFilter(oldName, newName) }
-                },
-                onDeleteFilter = { name ->
-                    coroutineScope.launch { repository.deleteFilter(name) }
-                },
-                onMoveFilter = { name, delta ->
-                    coroutineScope.launch { repository.moveFilter(name, delta) }
-                },
-                onUpsertTemplate = { template ->
-                    coroutineScope.launch { repository.upsertTemplate(template) }
-                },
-                onDeleteTemplate = { id ->
-                    coroutineScope.launch { repository.deleteTemplate(id) }
-                },
-                onCopyAttachment = { uri -> repository.copyAttachmentFromUri(uri) },
-                onDefaultTemplateChange = { tpl ->
-                    coroutineScope.launch { repository.setDefaultPageTemplate(tpl) }
-                },
-                onGridViewChange = { isGrid ->
-                    coroutineScope.launch { repository.setGridView(isGrid) }
-                },
-                onSortOrderChange = { order ->
-                    coroutineScope.launch { repository.setSortOrder(order) }
-                },
-                onExportBackupJson = { repository.exportBackupJson() },
-                onImportBackupJson = { json -> repository.importBackupJson(json) },
+                onAutoSaveNote = viewModel::autoSaveNote,
+                onDuplicateNote = viewModel::duplicateNote,
+                onMoveToTrash = viewModel::moveToTrash,
+                onRestoreNote = viewModel::restoreFromTrash,
+                onDeletePermanently = viewModel::deletePermanently,
+                onEmptyTrash = viewModel::emptyTrash,
+                onTogglePin = viewModel::togglePin,
+                onCreateFolder = viewModel::createFolder,
+                onRenameFolder = viewModel::renameFolder,
+                onDeleteFolder = viewModel::deleteFolder,
+                onSetFolderTags = viewModel::setFolderTags,
+                onCreateFilter = viewModel::createFilter,
+                onRenameFilter = viewModel::renameFilter,
+                onDeleteFilter = viewModel::deleteFilter,
+                onMoveFilter = viewModel::moveFilter,
+                onUpsertTemplate = viewModel::upsertTemplate,
+                onDeleteTemplate = viewModel::deleteTemplate,
+                onCopyAttachment = viewModel::copyAttachment,
+                onDefaultTemplateChange = viewModel::setDefaultPageTemplate,
+                onGridViewChange = viewModel::setGridView,
+                onSortOrderChange = viewModel::setSortOrder,
+                onExportBackupJson = viewModel::exportBackupJson,
+                onImportBackupJson = viewModel::importBackupJson,
             )
         }
     }

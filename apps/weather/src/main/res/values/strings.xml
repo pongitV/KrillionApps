@@ -109,4 +109,5 @@
     <string name="alert_aqi_poor">Poor Air Quality (%1$s)</string>
     <string name="widget_weather_desc">Current temperature and conditions from local cache</string>
     <string name="widget_weather_no_data">Open app to refresh</string>
+    <string name="section_official_alerts">Official Government Alerts (INMET)</string>
 </resources>

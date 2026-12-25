@@ -101,4 +101,43 @@ class EmailEngineTest {
         assertTrue(parsed.first().isStarred)
         assertTrue(parsed.first().rawBody.contains("Hello from raw socket!"))
     }
+
+    @Test
+    fun extractCleanLinksRemovesTrackingParamsAndDeduplicates() {
+        val raw = """
+            Check https://example.org/a?utm_source=news&id=1 and https://example.org/a?utm_source=news&id=1
+            plus https://example.com/b?fbclid=xyz
+        """.trimIndent()
+        val links = EmailPrivacyEngine.extractCleanLinks(raw, stripTrackers = true)
+        assertEquals(2, links.size)
+        assertTrue(links.any { it == "https://example.org/a?id=1" })
+        assertTrue(links.any { it == "https://example.com/b" })
+    }
+
+    @Test
+    fun jsonCodecPreservesSecretsWhenRedactionDisabled() {
+        val db = EmailDatabase(
+            accounts = listOf(
+                MailAccount(
+                    id = "a1",
+                    displayName = "Personal",
+                    emailAddress = "me@example.org",
+                    imapHost = "imap.example.org",
+                    smtpHost = "smtp.example.org",
+                    username = "me@example.org",
+                    password = "app-password-123",
+                ),
+            ),
+        )
+        val rawJson = EmailJsonCodec.encode(db, redactSecrets = false)
+        val decoded = EmailJsonCodec.decode(rawJson)
+        assertEquals("app-password-123", decoded?.accounts?.firstOrNull()?.password)
+    }
+
+    @Test
+    fun jsonCodecReturnsNullOnCorruptedData() {
+        assertEquals(null, EmailJsonCodec.decode("[]"))
+        assertEquals(null, EmailJsonCodec.decode(""))
+        assertEquals(null, EmailJsonCodec.decode("   "))
+    }
 }

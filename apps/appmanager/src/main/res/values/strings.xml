@@ -59,4 +59,7 @@
     <string name="diff_changes_fmt">Package changes since snapshot: %1$d</string>
     <string name="btn_save_snapshot">Save package snapshot</string>
     <string name="msg_snapshot_saved">Snapshot saved (%1$d apps)</string>
+    <string name="canta_db_title">Canta / UAD-NG Debloat Database</string>
+    <string name="canta_db_loaded_fmt">%1$d packages loaded from cache</string>
+    <string name="canta_db_fallback">Using built-in local list. Tap Sync to pull Canta from GitHub.</string>
 </resources>

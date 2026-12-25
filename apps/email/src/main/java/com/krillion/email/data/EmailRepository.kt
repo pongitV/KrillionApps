@@ -3,6 +3,7 @@ package com.krillion.email.data
 import android.content.Context
 import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionFilterMutations
+import com.krillion.core.common.KrillionSecretBox
 import com.krillion.email.model.EmailDatabase
 import com.krillion.email.model.EmailJsonCodec
 import com.krillion.email.model.EmailMessage
@@ -113,20 +114,40 @@ class EmailRepository(context: Context) {
     fun exportSafeBackupJson(): String = EmailJsonCodec.encode(_database.value, redactSecrets = true)
 
     fun importJson(raw: String): Boolean {
-        val parsed = EmailJsonCodec.decode(raw) ?: return false
+        val parsed = EmailJsonCodec.decode(raw)?.let(::decryptDatabaseSecrets) ?: return false
         _database.value = parsed
-        AtomicFileStore.writeTextAtomic(file, EmailJsonCodec.encode(parsed))
+        AtomicFileStore.writeTextAtomic(file, EmailJsonCodec.encode(encryptDatabaseSecrets(parsed)))
         return true
     }
 
     private fun update(transform: (EmailDatabase) -> EmailDatabase) {
         val next = transform(_database.value)
         _database.value = next
-        AtomicFileStore.writeTextAtomic(file, EmailJsonCodec.encode(next))
+        AtomicFileStore.writeTextAtomic(file, EmailJsonCodec.encode(encryptDatabaseSecrets(next)))
     }
 
     private fun loadInitial(): EmailDatabase {
         val raw = AtomicFileStore.readTextOrNull(file).orEmpty()
-        return EmailJsonCodec.decode(raw) ?: EmailDatabase()
+        val decoded = EmailJsonCodec.decode(raw) ?: return EmailDatabase()
+        val needsUpgrade = decoded.accounts.any { it.password.isNotEmpty() && !KrillionSecretBox.isEncrypted(it.password) }
+        val decrypted = decryptDatabaseSecrets(decoded)
+        if (needsUpgrade) {
+            AtomicFileStore.writeTextAtomic(file, EmailJsonCodec.encode(encryptDatabaseSecrets(decrypted)))
+        }
+        return decrypted
     }
+
+    private fun encryptDatabaseSecrets(db: EmailDatabase): EmailDatabase =
+        db.copy(
+            accounts = db.accounts.map { acc ->
+                acc.copy(password = KrillionSecretBox.encrypt(acc.password))
+            },
+        )
+
+    private fun decryptDatabaseSecrets(db: EmailDatabase): EmailDatabase =
+        db.copy(
+            accounts = db.accounts.map { acc ->
+                acc.copy(password = KrillionSecretBox.decrypt(acc.password))
+            },
+        )
 }

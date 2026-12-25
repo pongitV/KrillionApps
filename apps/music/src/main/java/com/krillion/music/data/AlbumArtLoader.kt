@@ -3,13 +3,12 @@ package com.krillion.music.data
 import android.content.ContentUris
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
-import android.util.LruCache
 import android.util.Size
+import com.krillion.core.common.KrillionImageCache
 import com.krillion.music.model.AudioTrackItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,14 +19,12 @@ import java.io.File
  * MediaMetadataRetriever ou miniatura do MediaStore.
  */
 object AlbumArtLoader {
-    private val cache = object : LruCache<String, Bitmap>(4 * 1024 * 1024) {
-        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
-    }
+    private fun cacheKey(uriString: String): String = "album:$uriString"
 
-    fun getCached(uriString: String): Bitmap? = cache.get(uriString)
+    fun getCached(uriString: String): Bitmap? = KrillionImageCache.get(cacheKey(uriString))
 
     fun evict(uriString: String) {
-        cache.remove(uriString)
+        KrillionImageCache.evict(cacheKey(uriString))
     }
 
     suspend fun loadArt(
@@ -36,7 +33,7 @@ object AlbumArtLoader {
         customArtPath: String? = null,
         targetPx: Int = 320,
     ): Bitmap? {
-        cache.get(track.uriString)?.let { return it }
+        getCached(track.uriString)?.let { return it }
         return withContext(Dispatchers.IO) {
             val loaded = runCatching {
                 loadFromCustomFile(customArtPath, targetPx)
@@ -44,7 +41,7 @@ object AlbumArtLoader {
                     ?: if (track.albumId > 0L) loadFromAlbumThumbnail(context, track.albumId, targetPx) else null
             }.getOrNull()
             if (loaded != null) {
-                cache.put(track.uriString, loaded)
+                KrillionImageCache.put(cacheKey(track.uriString), loaded)
             }
             loaded
         }
@@ -78,15 +75,6 @@ object AlbumArtLoader {
         }.getOrNull()
     }
 
-    private fun decodeSampledBitmap(bytes: ByteArray, targetPx: Int): Bitmap? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        var sample = 1
-        while (bounds.outWidth / (sample * 2) >= targetPx && bounds.outHeight / (sample * 2) >= targetPx) {
-            sample *= 2
-        }
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
-    }
+    private fun decodeSampledBitmap(bytes: ByteArray, targetPx: Int): Bitmap? =
+        KrillionImageCache.decodeSampledBytes(bytes, targetPx, targetPx)
 }

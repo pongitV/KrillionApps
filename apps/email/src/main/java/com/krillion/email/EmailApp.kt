@@ -99,6 +99,8 @@ import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
+import com.krillion.core.designsystem.components.rememberKrillionJsonBackupLaunchers
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.email.data.DirectMailClient
@@ -174,32 +176,20 @@ fun EmailApp(
     }
     var showGridSortDialog by remember { mutableStateOf(false) }
 
-    val exportBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        runCatching {
-            context.contentResolver.openOutputStream(uri)?.use {
-                it.write(repository.exportSafeBackupJson().toByteArray(Charsets.UTF_8))
-            }
-            Toast.makeText(context, appRes.getString(R.string.backup_saved_msg), Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    val importBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val text = runCatching {
-            context.contentResolver.openInputStream(uri)?.use { it.bufferedReader().readText() }
-        }.getOrNull().orEmpty()
-        val ok = repository.importJson(text)
-        Toast.makeText(
-            context,
-            appRes.getString(if (ok) R.string.backup_restored_msg else R.string.backup_invalid_msg),
-            Toast.LENGTH_SHORT,
-        ).show()
-    }
+    val backupLaunchers = rememberKrillionJsonBackupLaunchers(
+        onExportJson = { repository.exportSafeBackupJson() },
+        onImportJson = { text -> repository.importJson(text) },
+        onExportFinished = { ok ->
+            if (ok) Toast.makeText(context, appRes.getString(R.string.backup_saved_msg), Toast.LENGTH_SHORT).show()
+        },
+        onImportFinished = { ok ->
+            Toast.makeText(
+                context,
+                appRes.getString(if (ok) R.string.backup_restored_msg else R.string.backup_invalid_msg),
+                Toast.LENGTH_SHORT,
+            ).show()
+        },
+    )
 
     fun syncAccount(account: MailAccount) {
         if (syncing) return
@@ -216,6 +206,17 @@ fun EmailApp(
 
     BackHandler(enabled = showSettingsScreen) { onToggleSettings(false) }
 
+    val navItems = EmailTab.entries.map { tab ->
+        val label = appString(tab.labelRes)
+        KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
+    }
+
+    KrillionAdaptiveNavigationLayout(
+        items = navItems,
+        selectedIndex = selectedTab.ordinal,
+        onSelect = { idx -> onSelectTab(EmailTab.entries[idx]) },
+        showNavigation = !showSettingsScreen,
+    ) { isExpandedWidth ->
     Scaffold(
         topBar = {
             KrillionTopAppBar(
@@ -244,11 +245,7 @@ fun EmailApp(
             )
         },
         bottomBar = {
-            if (!showSettingsScreen) {
-                val navItems = EmailTab.entries.map { tab ->
-                    val label = appString(tab.labelRes)
-                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
-                }
+            if (!isExpandedWidth && !showSettingsScreen) {
                 KrillionGlideNavigationBar(
                     items = navItems,
                     selectedIndex = selectedTab.ordinal,
@@ -283,8 +280,8 @@ fun EmailApp(
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
                     KrillionBackupSection(
-                        onExportClick = { exportBackupLauncher.launch("krillion-email-safe-backup.json") },
-                        onImportClick = { importBackupLauncher.launch(arrayOf("application/json", "text/*")) },
+                        onExportClick = { backupLaunchers.launchExport("krillion-email-safe-backup.json") },
+                        onImportClick = { backupLaunchers.launchImport() },
                     )
                 },
             )
@@ -339,6 +336,7 @@ fun EmailApp(
                 )
             }
         }
+    }
     }
 
     if (showGridSortDialog) {
@@ -755,7 +753,7 @@ private fun AccountsTab(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
-                                text = "Tip: Google, iCloud, and Yahoo require an App Password for private IMAP clients. Enable 2-Step Verification and generate a 16-char App Password in your account security settings.",
+                                text = appString(R.string.tip_app_password),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(10.dp),

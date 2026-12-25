@@ -61,4 +61,29 @@ class FreezerEngineTest {
             com.krillion.freezer.data.FreezerShortcutHelper.EXTRA_LAUNCH_PACKAGE,
         )
     }
+
+    @Test
+    fun buildsUnfreezeBatchScriptRespectingFreezeMode() {
+        val script = FreezerEngine.buildBatchScript(
+            packages = listOf("com.one.app", "com.two.app"),
+            mode = FreezeMode.SUSPEND,
+            freeze = false,
+            whitelist = emptySet(),
+        )
+        assertTrue(script.contains("cmd package unsuspend com.one.app"))
+        assertTrue(script.contains("cmd package unsuspend com.two.app"))
+    }
+
+    @Test
+    fun emptyFilterRuleMatchesEveryApp() {
+        val app = FreezerAppEntry("com.any.app", "Any", isSystem = false, isEnabled = true, isSuspended = false)
+        assertTrue(FreezerEngine.matchesFilter(app, emptyList(), KrillionFilterItem("all", "All", "  ")))
+    }
+
+    @Test
+    fun jsonCodecReturnsNullForMalformedPayload() {
+        assertEquals(null, FreezerJsonCodec.decode("[]"))
+        assertEquals(null, FreezerJsonCodec.decode(""))
+        assertEquals(null, FreezerJsonCodec.decode("   "))
+    }
 }

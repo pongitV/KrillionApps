@@ -1,6 +1,7 @@
 package com.krillion.notes.data
 
 import android.graphics.BitmapFactory
+import com.krillion.core.common.KrillionImageCache
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -128,7 +129,7 @@ object NotePdfExporter {
 
             // Embedded photos
             for (path in note.imagePaths) {
-                val bitmap = BitmapFactory.decodeFile(path) ?: continue
+                val bitmap = KrillionImageCache.decodeSampledFile(path, reqWidth = 1200, reqHeight = 1200) ?: continue
                 val scale = min(CONTENT_WIDTH / bitmap.width.toFloat(), 260f / bitmap.height.toFloat())
                 val drawW = bitmap.width * scale
                 val drawH = bitmap.height * scale

@@ -1,5 +1,6 @@
 package com.krillion.notes
 
+import com.krillion.notes.ui.*
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.activity.compose.BackHandler
@@ -15,7 +16,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -136,7 +136,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -154,6 +153,8 @@ import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
+import com.krillion.core.designsystem.components.rememberKrillionJsonBackupLaunchers
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.notes.data.NotesUserPreferences
@@ -357,49 +358,28 @@ fun NotesApp(
         }
     }
 
-    val backupExportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val ok = withContext(Dispatchers.IO) {
-                    val json = onExportBackupJson()
-                    runCatching {
-                        context.contentResolver.openOutputStream(uri)?.use { out ->
-                            out.write(json.toByteArray(Charsets.UTF_8))
-                        } ?: error("Null output stream")
-                    }.isSuccess
-                }
-                showMessage(
-                    appResources.getString(
-                        if (ok) R.string.msg_backup_saved else R.string.msg_export_error,
-                    ),
-                )
+    val lastImportedCount = remember { java.util.concurrent.atomic.AtomicInteger(0) }
+    val backupLaunchers = rememberKrillionJsonBackupLaunchers(
+        onExportJson = onExportBackupJson,
+        onImportJson = { json ->
+            lastImportedCount.set(onImportBackupJson(json))
+            true
+        },
+        onExportFinished = { ok ->
+            showMessage(
+                appResources.getString(
+                    if (ok) R.string.msg_backup_saved else R.string.msg_export_error,
+                ),
+            )
+        },
+        onImportFinished = { ok ->
+            if (ok) {
+                showMessage(appResources.getString(R.string.msg_backup_restored, lastImportedCount.get()))
+            } else {
+                showMessage(appResources.getString(R.string.msg_backup_invalid))
             }
-        }
-    }
-
-    val backupImportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val json = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.use { input ->
-                            input.readBytes().toString(Charsets.UTF_8)
-                        }
-                    }.getOrNull()
-                }
-                if (json == null) {
-                    showMessage(appResources.getString(R.string.msg_backup_invalid))
-                } else {
-                    val count = onImportBackupJson(json)
-                    showMessage(appResources.getString(R.string.msg_backup_restored, count))
-                }
-            }
-        }
-    }
+        },
+    )
 
     BackHandler(enabled = fabExpanded) {
         fabExpanded = false
@@ -450,6 +430,20 @@ fun NotesApp(
         mergedFolders.find { it.id == selectedFolderId }
     }
 
+    val navItems = NotesTab.entries.map { tab ->
+        val label = appString(tab.labelRes)
+        KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
+    }
+
+    KrillionAdaptiveNavigationLayout(
+        items = navItems,
+        selectedIndex = selectedTab.ordinal,
+        onSelect = { idx ->
+            fabExpanded = false
+            onSelectTab(NotesTab.entries[idx])
+        },
+        showNavigation = !showSettingsScreen,
+    ) { isExpandedWidth ->
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -473,11 +467,7 @@ fun NotesApp(
             )
         },
         bottomBar = {
-            if (!showSettingsScreen) {
-                val navItems = NotesTab.entries.map { tab ->
-                    val label = appString(tab.labelRes)
-                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
-                }
+            if (!isExpandedWidth && !showSettingsScreen) {
                 KrillionGlideNavigationBar(
                     items = navItems,
                     selectedIndex = selectedTab.ordinal,
@@ -603,14 +593,14 @@ fun NotesApp(
                         title = appString(R.string.pref_backup_title),
                         subtitle = appString(R.string.pref_backup_sub),
                         icon = Icons.Outlined.Backup,
-                        onClick = { backupExportLauncher.launch("krillion-notes-backup.json") },
+                        onClick = { backupLaunchers.launchExport("krillion-notes-backup.json") },
                     )
                     KrillionPreferenceRow(
                         title = appString(R.string.pref_restore_title),
                         subtitle = appString(R.string.pref_restore_sub),
                         icon = Icons.Outlined.RestorePage,
                         onClick = {
-                            backupImportLauncher.launch(arrayOf("application/json", "text/plain"))
+                            backupLaunchers.launchImport()
                         },
                     )
                 },
@@ -860,6 +850,7 @@ fun NotesApp(
             }
         }
     }
+    }
 
     if (showGridSortDialog) {
         KrillionGridSortDialog(
@@ -890,8 +881,7 @@ fun NotesApp(
         )
     }
 
-    if (editingFolder != null) {
-        val folder = editingFolder!!
+    editingFolder?.let { folder ->
         SingleNameDialog(
             title = appString(R.string.dialog_rename_folder),
             label = appString(R.string.dialog_folder_name),
@@ -904,9 +894,9 @@ fun NotesApp(
         )
     }
 
-    if (assigningFiltersFolder != null) {
-        val currentFolder = database.folders.find { it.id == assigningFiltersFolder!!.id }
-            ?: assigningFiltersFolder!!
+    assigningFiltersFolder?.let { targetFolder ->
+        val currentFolder = database.folders.find { it.id == targetFolder.id }
+            ?: targetFolder
         AssignFolderFiltersDialog(
             folder = currentFolder,
             availableFilters = allFilters,
@@ -917,8 +907,7 @@ fun NotesApp(
         )
     }
 
-    if (confirmDeleteFolder != null) {
-        val folder = confirmDeleteFolder!!
+    confirmDeleteFolder?.let { folder ->
         ConfirmActionDialog(
             title = appString(R.string.confirm_delete_folder_title),
             message = appString(R.string.confirm_delete_folder_msg, folder.name),
@@ -959,8 +948,7 @@ fun NotesApp(
         )
     }
 
-    if (renamingFilter != null) {
-        val oldFilter = renamingFilter!!
+    renamingFilter?.let { oldFilter ->
         SingleNameDialog(
             title = appString(R.string.dialog_rename_filter),
             label = appString(R.string.dialog_filter_name),
@@ -979,8 +967,7 @@ fun NotesApp(
         )
     }
 
-    if (confirmDeleteFilter != null) {
-        val targetFilter = confirmDeleteFilter!!
+    confirmDeleteFilter?.let { targetFilter ->
         ConfirmActionDialog(
             title = appString(R.string.confirm_delete_filter_title),
             message = appString(R.string.confirm_delete_filter_msg, targetFilter),
@@ -997,8 +984,7 @@ fun NotesApp(
         )
     }
 
-    if (confirmTrashNote != null) {
-        val note = confirmTrashNote!!
+    confirmTrashNote?.let { note ->
         val displayTitle = note.title.ifBlank { appString(R.string.note_untitled) }
         ConfirmActionDialog(
             title = appString(R.string.confirm_trash_note_title),
@@ -1013,8 +999,7 @@ fun NotesApp(
         )
     }
 
-    if (confirmDeleteNoteForever != null) {
-        val note = confirmDeleteNoteForever!!
+    confirmDeleteNoteForever?.let { note ->
         val displayTitle = note.title.ifBlank { appString(R.string.note_untitled) }
         ConfirmActionDialog(
             title = appString(R.string.confirm_delete_note_title),
@@ -1043,8 +1028,7 @@ fun NotesApp(
         )
     }
 
-    if (unlockingNote != null) {
-        val note = unlockingNote!!
+    unlockingNote?.let { note ->
         UnlockPinDialog(
             note = note,
             onUnlocked = {
@@ -1135,361 +1119,6 @@ private fun FiltersTopBar(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FoldersListScreen(
-    folders: List<NoteFolder>,
-    notes: List<NoteItem>,
-    allFilters: List<String>,
-    selectedFolderId: String?,
-    selectedTag: String?,
-    onSelectAll: () -> Unit,
-    onSelectTag: (String?) -> Unit,
-    onCreateFilter: () -> Unit,
-    onCreateFilterDirect: (String) -> Unit,
-    onRenameFilterDirect: (String, String) -> Unit,
-    onDeleteFilterDirect: (String) -> Unit,
-    onMoveFilterDirect: (String, Int) -> Unit,
-    onManageFilters: () -> Unit,
-    onSelectFolder: (NoteFolder) -> Unit,
-    onCreateFolder: () -> Unit,
-    onAssignFilters: (NoteFolder) -> Unit,
-    onEditFolder: (NoteFolder) -> Unit,
-    onDeleteFolder: (NoteFolder) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val activeNotes = remember(notes) { notes.filterNot { it.isTrashed } }
-
-    Column(modifier = modifier) {
-        // Removido filtro não padrão e padding excessivo na aba Books
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            item(key = "shortcut_all") {
-                FolderShortcutRow(
-                    title = appString(R.string.filter_all),
-                    count = activeNotes.size,
-                    icon = Icons.Outlined.Description,
-                    selected = selectedFolderId == null && selectedTag == null,
-                    onClick = onSelectAll,
-                )
-            }
-
-            item(key = "my_folders_header") {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    KrillionSectionHeader(title = appString(R.string.folders_my_folders))
-                    TextButton(onClick = onCreateFolder) {
-                        Icon(Icons.Outlined.BookmarkAdd, null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(appString(R.string.filter_new_folder))
-                    }
-                }
-            }
-
-            if (folders.isEmpty()) {
-                item(key = "folders_empty") {
-                    KrillionEmptyState(
-                        icon = Icons.AutoMirrored.Outlined.MenuBook,
-                        title = appString(R.string.folders_empty_title),
-                        subtitle = appString(R.string.folders_empty_sub),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 28.dp),
-                    )
-                }
-            } else {
-                items(folders, key = { it.id }) { folder ->
-                    val count = activeNotes.count { it.folderId == folder.id }
-                    val isSelected = selectedFolderId == folder.id
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        },
-                        border = BorderStroke(
-                            1.dp,
-                            if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { onSelectFolder(folder) },
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.MenuBook,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = folder.name,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = appString(R.string.folders_note_count, count),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                IconButton(onClick = { onAssignFilters(folder) }) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Outlined.Label,
-                                        contentDescription = appString(R.string.cd_folder_filters),
-                                    )
-                                }
-                                IconButton(onClick = { onEditFolder(folder) }) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Edit,
-                                        contentDescription = appString(R.string.cd_edit_folder),
-                                    )
-                                }
-                                IconButton(onClick = { onDeleteFolder(folder) }) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = appString(R.string.cd_delete_folder),
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                }
-                            }
-                            if (folder.tags.isNotEmpty()) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.padding(start = 34.dp, end = 8.dp),
-                                ) {
-                                    folder.tags.forEach { tag ->
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                            shape = RoundedCornerShape(6.dp),
-                                        ) {
-                                            Text(
-                                                text = "#$tag",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FolderShortcutRow(
-    title: String,
-    count: Int,
-    icon: ImageVector,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        border = BorderStroke(
-            1.dp,
-            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AssignFolderFiltersDialog(
-    folder: NoteFolder,
-    availableFilters: List<String>,
-    onUpdateTags: (List<String>) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var input by remember { mutableStateOf("") }
-    val allOptions = remember(availableFilters, folder.tags) {
-        (availableFilters + folder.tags)
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .distinctBy { it.lowercase() }
-            .sortedBy { it.lowercase() }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("${appString(R.string.dialog_folder_filters)}: ${folder.name}") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                KrillionActionInputBar(
-                    value = input,
-                    onValueChange = { input = it },
-                    placeholder = appString(R.string.dialog_tags_hint),
-                    actionContentDescription = appString(R.string.btn_add),
-                    onSubmit = {
-                        val clean = input.trim().removePrefix("#")
-                        if (clean.isNotEmpty() &&
-                            folder.tags.none { it.equals(clean, ignoreCase = true) }
-                        ) {
-                            onUpdateTags(folder.tags + clean)
-                        }
-                        input = ""
-                    },
-                )
-                if (allOptions.isEmpty()) {
-                    Text(
-                        text = appString(R.string.filters_empty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        allOptions.forEach { option ->
-                            val isAssigned = folder.tags.any { it.equals(option, ignoreCase = true) }
-                            FilterChip(
-                                selected = isAssigned,
-                                onClick = {
-                                    val updated = if (isAssigned) {
-                                        folder.tags.filterNot { it.equals(option, ignoreCase = true) }
-                                    } else {
-                                        folder.tags + option
-                                    }
-                                    onUpdateTags(updated)
-                                },
-                                label = { Text("#$option") },
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(appString(R.string.cd_close)) }
-        },
-    )
-}
-
-@Composable
-private fun ManageFiltersDialog(
-    filters: List<String>,
-    onCreateFilter: (String) -> Unit,
-    onRenameClick: (String) -> Unit,
-    onDeleteClick: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var input by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(appString(R.string.dialog_manage_filters)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                KrillionActionInputBar(
-                    value = input,
-                    onValueChange = { input = it },
-                    placeholder = appString(R.string.dialog_tags_hint),
-                    actionContentDescription = appString(R.string.btn_add),
-                    onSubmit = {
-                        if (input.isNotBlank()) {
-                            onCreateFilter(input.trim())
-                            input = ""
-                        }
-                    },
-                )
-                if (filters.isEmpty()) {
-                    Text(
-                        text = appString(R.string.filters_empty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        filters.forEach { filter ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = "#$filter",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                IconButton(onClick = { onRenameClick(filter) }) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Edit,
-                                        contentDescription = appString(R.string.btn_rename),
-                                    )
-                                }
-                                IconButton(onClick = { onDeleteClick(filter) }) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = appString(R.string.btn_delete),
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(appString(R.string.cd_close)) }
-        },
-    )
-}
 
 @Composable
 private fun QuickCreateMiniFab(
@@ -1753,445 +1382,10 @@ private fun NoteMetaPill(
     }
 }
 
-@Composable
-private fun SingleNameDialog(
-    title: String,
-    label: String,
-    initialName: String,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var name by remember(initialName) { mutableStateOf(initialName) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                singleLine = true,
-                label = { Text(label) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = { if (name.isNotBlank()) onConfirm(name.trim()) },
-                enabled = name.isNotBlank(),
-            ) {
-                Text(appString(R.string.btn_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(appString(R.string.btn_cancel)) }
-        },
-    )
-}
-
-@Composable
-private fun ConfirmActionDialog(
-    title: String,
-    message: String,
-    confirmLabel: String,
-    isDestructive: Boolean,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(message) },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors = if (isDestructive) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    )
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
-            ) {
-                Text(confirmLabel)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(appString(R.string.btn_cancel)) }
-        },
-    )
-}
-
-@Composable
-private fun UnlockPinDialog(
-    note: NoteItem,
-    onUnlocked: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var pin by remember { mutableStateOf("") }
-    var wrongPin by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(appString(R.string.dialog_enter_pin_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = {
-                        pin = it
-                        wrongPin = false
-                    },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    label = { Text(appString(R.string.dialog_pin_label)) },
-                    isError = wrongPin,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (wrongPin) {
-                    Text(
-                        text = appString(R.string.msg_wrong_pin),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (NotePinHasher.verifyPin(pin.trim(), note.id, note.lockPinHash)) {
-                        onUnlocked()
-                    } else {
-                        wrongPin = true
-                    }
-                },
-            ) {
-                Text(appString(R.string.btn_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(appString(R.string.btn_cancel)) }
-        },
-    )
-}
-
-@Composable
-private fun DefaultTemplateDialog(
-    selected: PageTemplate,
-    onSelect: (PageTemplate) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(appString(R.string.pref_default_template)) },
-        text = {
-            Column {
-                PageTemplate.entries.forEach { tpl ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.RadioButton) { onSelect(tpl) }
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = tpl == selected, onClick = null)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(appString(tpl.labelRes()))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(appString(R.string.cd_close)) }
-        },
-    )
-}
-
 @StringRes
-private fun NoteSortOrder.labelRes(): Int = when (this) {
+internal fun NoteSortOrder.labelRes(): Int = when (this) {
     NoteSortOrder.UPDATED_DESC -> R.string.sort_updated
     NoteSortOrder.CREATED_DESC -> R.string.sort_created
     NoteSortOrder.TITLE_ASC -> R.string.sort_title
 }
 
-/**
- * Aba dedicada de Grafo estilo Obsidian:
- * - Nós em coordenadas de mundo em pixels com espaçamento anti-colisão dinâmico
- * - Pinch zoom in/out, pan no canvas, arraste de nós com ajuste em tempo real dos vizinhos
- * - Toque em um nó abre popup com título, trecho e botão para abrir a nota
- */
-@Composable
-private fun ObsidianGraphTab(
-    notes: List<NoteItem>,
-    onOpenNote: (NoteItem) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val graph = remember(notes) { NoteGraphEngine.buildGraph(notes) }
-    val radiiMap = remember(graph) {
-        graph.nodes.associate { node ->
-            node.noteId to (16f + node.degree * 4.5f).coerceAtMost(32f)
-        }
-    }
-    val edgePairs = remember(graph) {
-        graph.edges.map { e -> graph.nodes[e.fromIndex].noteId to graph.nodes[e.toIndex].noteId }
-    }
-
-    val nodePositions = remember(graph) { mutableStateMapOf<String, Offset>() }
-    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
-    var zoom by remember { mutableFloatStateOf(1f) }
-    var panOffset by remember { mutableStateOf(Offset.Zero) }
-    var draggingNodeId by remember { mutableStateOf<String?>(null) }
-    var previewNote by remember { mutableStateOf<NoteItem?>(null) }
-
-    fun initializeWorldPositions(size: IntSize) {
-        if (size.width <= 0 || size.height <= 0 || graph.nodes.isEmpty()) return
-        val count = graph.nodes.size
-        val minWorld = kotlin.math.sqrt(count.toFloat()) * 160f
-        val worldW = maxOf(size.width.toFloat(), minWorld)
-        val worldH = maxOf(size.height.toFloat(), minWorld)
-        val offsetX = (size.width.toFloat() - worldW) / 2f
-        val offsetY = (size.height.toFloat() - worldH) / 2f
-        val rawMap = LinkedHashMap<String, Pair<Float, Float>>(count)
-        graph.nodes.forEach { n ->
-            rawMap[n.noteId] = (offsetX + n.xNorm * worldW) to (offsetY + n.yNorm * worldH)
-        }
-        val resolved = NoteGraphEngine.resolvePixelCollisions(
-            positions = rawMap,
-            radii = radiiMap,
-            pinnedId = null,
-            edges = edgePairs,
-            minGapPx = 28f,
-            iterations = 32,
-        )
-        nodePositions.clear()
-        resolved.forEach { (id, pt) -> nodePositions[id] = Offset(pt.first, pt.second) }
-    }
-
-    LaunchedEffect(graph, canvasSize) {
-        if (canvasSize.width > 0 && canvasSize.height > 0 && graph.nodes.isNotEmpty()) {
-            initializeWorldPositions(canvasSize)
-        }
-    }
-
-    val edgeColor = MaterialTheme.colorScheme.outlineVariant
-    val nodeColor = MaterialTheme.colorScheme.primary
-    val hubColor = MaterialTheme.colorScheme.tertiary
-    val ringColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.65f)
-    val labelColor = MaterialTheme.colorScheme.onSurface
-    val labelPaint = remember(labelColor) {
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = labelColor.toArgb()
-            textAlign = Paint.Align.CENTER
-            textSize = 28f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        }
-    }
-
-    Box(modifier = modifier.fillMaxSize()) {
-        if (graph.nodes.isEmpty()) {
-            KrillionEmptyState(
-                icon = Icons.Outlined.AccountTree,
-                title = appString(R.string.graph_title),
-                subtitle = appString(R.string.graph_empty),
-                modifier = Modifier.align(Alignment.Center),
-            )
-        } else {
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .onSizeChanged { canvasSize = it }
-                    .pointerInput(graph, edgePairs, radiiMap) {
-                        awaitEachGesture {
-                            val firstDown = awaitFirstDown(requireUnconsumed = false)
-                            val startPos = firstDown.position
-                            val w = size.width.toFloat().coerceAtLeast(1f)
-                            val h = size.height.toFloat().coerceAtLeast(1f)
-
-                            // Detecta se o primeiro toque atingiu algum nó
-                            val hitNode = graph.nodes.minByOrNull { n ->
-                                val wp = nodePositions[n.noteId] ?: Offset(w / 2f, h / 2f)
-                                val sx = (wp.x - w / 2f) * zoom + w / 2f + panOffset.x
-                                val sy = (wp.y - h / 2f) * zoom + h / 2f + panOffset.y
-                                (startPos.x - sx) * (startPos.x - sx) + (startPos.y - sy) * (startPos.y - sy)
-                            }
-                            val pickedNodeId = if (hitNode != null) {
-                                val wp = nodePositions[hitNode.noteId] ?: Offset(w / 2f, h / 2f)
-                                val sx = (wp.x - w / 2f) * zoom + w / 2f + panOffset.x
-                                val sy = (wp.y - h / 2f) * zoom + h / 2f + panOffset.y
-                                val rPx = (radiiMap[hitNode.noteId] ?: 18f) * zoom.coerceIn(0.6f, 1.5f)
-                                val hitRadius = (rPx + 24f).coerceAtLeast(48f)
-                                val dSq = (startPos.x - sx) * (startPos.x - sx) + (startPos.y - sy) * (startPos.y - sy)
-                                if (dSq <= hitRadius * hitRadius) hitNode.noteId else null
-                            } else {
-                                null
-                            }
-
-                            var maxPointers = 1
-                            var totalDrag = 0f
-                            var lastSinglePos = startPos
-                            if (pickedNodeId != null) draggingNodeId = pickedNodeId
-
-                            try {
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val pressed = event.changes.filter { it.pressed }
-                                    if (pressed.size > maxPointers) maxPointers = pressed.size
-
-                                    if (pressed.size >= 2) {
-                                        draggingNodeId = null
-                                        val deltaZoom = event.calculateZoom()
-                                        val deltaPan = event.calculatePan()
-                                        zoom = (zoom * deltaZoom).coerceIn(0.35f, 3.0f)
-                                        panOffset += deltaPan
-                                        totalDrag += deltaPan.getDistance()
-                                        event.changes.forEach { it.consume() }
-                                    } else if (pressed.size == 1) {
-                                        val ch = pressed.first()
-                                        val delta = ch.position - lastSinglePos
-                                        lastSinglePos = ch.position
-                                        totalDrag += delta.getDistance()
-
-                                        if (delta.getDistance() > 0f) {
-                                            if (maxPointers == 1 && pickedNodeId != null) {
-                                                val cur = nodePositions[pickedNodeId] ?: Offset(w / 2f, h / 2f)
-                                                val moved = Offset(
-                                                    x = cur.x + delta.x / zoom,
-                                                    y = cur.y + delta.y / zoom,
-                                                )
-                                                val raw = LinkedHashMap<String, Pair<Float, Float>>(nodePositions.size)
-                                                nodePositions.forEach { (id, pt) ->
-                                                    raw[id] = if (id == pickedNodeId) (moved.x to moved.y) else (pt.x to pt.y)
-                                                }
-                                                val adjusted = NoteGraphEngine.resolvePixelCollisions(
-                                                    positions = raw,
-                                                    radii = radiiMap,
-                                                    pinnedId = pickedNodeId,
-                                                    edges = edgePairs,
-                                                    minGapPx = 28f,
-                                                    iterations = 8,
-                                                )
-                                                adjusted.forEach { (id, pt) -> nodePositions[id] = Offset(pt.first, pt.second) }
-                                                ch.consume()
-                                            } else if (maxPointers == 1) {
-                                                panOffset += delta
-                                                ch.consume()
-                                            }
-                                        }
-                                    }
-
-                                    if (pressed.isEmpty()) {
-                                        if (maxPointers == 1 && totalDrag < 18f && pickedNodeId != null) {
-                                            previewNote = notes.firstOrNull { it.id == pickedNodeId }
-                                        }
-                                        break
-                                    }
-                                }
-                            } finally {
-                                draggingNodeId = null
-                            }
-                        }
-                    },
-            ) {
-                val w = size.width
-                val h = size.height
-                fun toScreen(n: com.krillion.notes.model.GraphNode): Offset {
-                    val wp = nodePositions[n.noteId] ?: Offset(n.xNorm * w, n.yNorm * h)
-                    return Offset(
-                        x = (wp.x - w / 2f) * zoom + w / 2f + panOffset.x,
-                        y = (wp.y - h / 2f) * zoom + h / 2f + panOffset.y,
-                    )
-                }
-
-                graph.edges.forEach { edge ->
-                    val a = toScreen(graph.nodes[edge.fromIndex])
-                    val b = toScreen(graph.nodes[edge.toIndex])
-                    drawLine(color = edgeColor, start = a, end = b, strokeWidth = 2.5f)
-                }
-
-                labelPaint.textSize = (24f * zoom.coerceIn(0.65f, 1.35f)).coerceIn(16f, 32f)
-                graph.nodes.forEach { node ->
-                    val center = toScreen(node)
-                    val baseR = radiiMap[node.noteId] ?: 18f
-                    val r = baseR * zoom.coerceIn(0.6f, 1.5f)
-                    val isDragged = draggingNodeId == node.noteId
-                    val fill = if (node.degree > 0) hubColor else nodeColor
-
-                    if (isDragged) {
-                        drawCircle(
-                            color = fill.copy(alpha = 0.28f),
-                            radius = r + 10f,
-                            center = center,
-                        )
-                    }
-                    drawCircle(
-                        color = fill,
-                        radius = r,
-                        center = center,
-                    )
-                    drawCircle(
-                        color = ringColor,
-                        radius = r,
-                        center = center,
-                        style = Stroke(width = if (isDragged) 3.5f else 1.5f),
-                    )
-                    val shortTitle = if (node.label.length > 16) node.label.take(15) + "…" else node.label
-                    drawContext.canvas.nativeCanvas.drawText(
-                        shortTitle,
-                        center.x,
-                        center.y + r + labelPaint.textSize + 4f,
-                        labelPaint,
-                    )
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.9f),
-                modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
-            ) {
-                Text(
-                    text = "${graph.nodes.size} notes • ${graph.edges.size} links • ${String.format(java.util.Locale.US, "%.1fx", zoom)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = labelColor,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                )
-            }
-
-            TextButton(
-                onClick = {
-                    zoom = 1f
-                    panOffset = Offset.Zero
-                    initializeWorldPositions(canvasSize)
-                },
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-            ) {
-                Text("Reset")
-            }
-        }
-    }
-
-    previewNote?.let { note ->
-        AlertDialog(
-            onDismissRequest = { previewNote = null },
-            title = { Text(note.title.ifBlank { appString(R.string.note_untitled) }, fontWeight = FontWeight.Bold) },
-            text = {
-                Text(
-                    text = note.content.trim().take(180).ifBlank { "(Empty note)" },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            confirmButton = {
-                Button(onClick = { previewNote = null; onOpenNote(note) }) {
-                    Text("Open Note")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { previewNote = null }) {
-                    Text(appString(R.string.cd_close))
-                }
-            },
-        )
-    }
-}

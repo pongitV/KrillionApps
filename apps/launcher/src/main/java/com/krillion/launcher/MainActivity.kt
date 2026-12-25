@@ -22,12 +22,12 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.launcher.data.InstalledLauncherAppsLoader
 import com.krillion.launcher.data.LauncherRepository
-import com.krillion.launcher.model.LauncherAppItem
 
 /**
  * Activity principal do Krillion Launcher com suporte a wallpaper real, AppWidgetHost e papel padrão HOME.
@@ -38,6 +38,7 @@ class MainActivity : KrillionActivity() {
 
     private lateinit var appWidgetHost: AppWidgetHost
     private lateinit var appWidgetManager: AppWidgetManager
+    private lateinit var launcherViewModel: LauncherViewModel
     private lateinit var repository: LauncherRepository
 
     private var pendingWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -83,7 +84,8 @@ class MainActivity : KrillionActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         appWidgetHost = AppWidgetHost(applicationContext, APP_WIDGET_HOST_ID)
         appWidgetManager = AppWidgetManager.getInstance(applicationContext)
-        repository = LauncherRepository(applicationContext)
+        launcherViewModel = ViewModelProvider(this)[LauncherViewModel::class.java]
+        repository = launcherViewModel.repository
         super.onCreate(savedInstanceState)
     }
 
@@ -153,8 +155,8 @@ class MainActivity : KrillionActivity() {
         appState: KrillionAppState,
         hostContent: @Composable (@Composable () -> Unit) -> Unit,
     ) {
-        val database by repository.database.collectAsStateWithLifecycle()
-        var installedApps by remember { mutableStateOf<List<LauncherAppItem>>(emptyList()) }
+        val database by launcherViewModel.database.collectAsStateWithLifecycle()
+        val installedApps by launcherViewModel.installedApps.collectAsStateWithLifecycle()
         var refreshNonce by remember { mutableIntStateOf(0) }
         var isDefaultHome by remember { mutableStateOf(InstalledLauncherAppsLoader.isDefaultHomeLauncher(applicationContext)) }
         var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -193,9 +195,7 @@ class MainActivity : KrillionActivity() {
         }
 
         LaunchedEffect(refreshNonce) {
-            val loaded = InstalledLauncherAppsLoader.loadLaunchableApps(applicationContext)
-            installedApps = loaded
-            repository.seedInitialHomeIfEmpty(loaded.map { it.packageName })
+            launcherViewModel.refreshInstalledApps()
         }
 
         hostContent {

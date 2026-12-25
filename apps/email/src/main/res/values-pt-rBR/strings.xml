@@ -71,4 +71,5 @@
     <string name="btn_compose">Escrever</string>
     <string name="all_accounts_label">Todas as contas</string>
     <string name="attachments_section_label">Anexos</string>
+    <string name="tip_app_password">Dica: Google, iCloud e Yahoo exigem uma Senha de App para clientes IMAP privados. Ative a verificação em 2 etapas e gere uma senha de app de 16 caracteres nas configurações de segurança da conta.</string>
 </resources>

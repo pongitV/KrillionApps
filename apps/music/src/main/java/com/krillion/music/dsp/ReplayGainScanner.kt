@@ -47,10 +47,10 @@ object ReplayGainScanner {
             var extractor: MediaExtractor? = null
             var codec: MediaCodec? = null
             runCatching {
-                extractor = MediaExtractor().apply {
+                val ex = MediaExtractor().apply {
                     setDataSource(context, Uri.parse(uriString), null)
                 }
-                val ex = extractor!!
+                extractor = ex
                 val trackIndex = (0 until ex.trackCount).firstOrNull { idx ->
                     ex.getTrackFormat(idx).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
                 } ?: return@runCatching null
@@ -61,11 +61,11 @@ object ReplayGainScanner {
                 val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, 2)
                 val targetSamples = sampleRate * channels * maxSeconds.coerceIn(5, 60)
 
-                codec = MediaCodec.createDecoderByType(mime).apply {
+                val dec = MediaCodec.createDecoderByType(mime).apply {
                     configure(format, null, null, 0)
                     start()
                 }
-                val dec = codec!!
+                codec = dec
                 val collected = FloatArray(targetSamples)
                 var count = 0
                 val info = MediaCodec.BufferInfo()

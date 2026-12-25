@@ -1,6 +1,6 @@
 # KrillionApps Roadmap
 
-Este documento registra os próximos marcos ideais de cada um dos 19 aplicativos da suíte KrillionApps, organizados em 5 ondas de implementação.
+Este documento registra os próximos marcos ideais de cada um dos 20 aplicativos da suíte KrillionApps, organizados em 5 ondas de implementação.
 
 As decisões seguem a arquitetura local do projeto: Kotlin puro sempre que possível, armazenamento privado atômico, zero telemetria, zero novas dependências externas pesadas, UI em dropdowns sem rolagem horizontal (`krillion-unslop`), código em `en-US`, comentários em `pt-BR`, strings bilíngues (`pt-BR` / `en-US`) e Exportar/Importar centralizado dentro de Configurações.
 
@@ -27,9 +27,9 @@ As decisões seguem a arquitetura local do projeto: Kotlin puro sempre que poss�
   - [x] Eventos com fuso horário independente (`TimelineGridEngine`).
   - [x] Grade de linha do tempo de 3 dias (`TimelineGridEngine`).
   - [ ] Sincronização local CalDAV/DAVx5.
-- [x] **Contacts** (`:apps:contacts`):
-  - [x] Integração de aniversários com **Krillion Calendar** (`CalendarContract` e exportação `.ics` em Configurações).
-  - [ ] Recorte de foto e Caller ID integrado ao **Krillion Phone**.
+- [x] **Phone / Contatos (legado fundido):**
+  - [x] Os recursos de agenda do antigo Contacts foram integrados ao **Krillion Phone** (`:apps:phone`), incluindo integração de aniversários com **Krillion Calendar** e exportação `.ics`/`.vcf`.
+  - [ ] Recorte de foto e Caller ID aprimorado no **Krillion Phone**.
   - [ ] Contatos privados criptografados.
   - [ ] Sincronização CardDAV.
 - [x] **Manager** (`:apps:manager`):

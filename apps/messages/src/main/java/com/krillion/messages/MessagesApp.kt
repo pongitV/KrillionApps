@@ -117,6 +117,7 @@ import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.messages.data.MessagesRepository
 import com.krillion.messages.data.SmsStoreBridge
@@ -301,6 +302,17 @@ fun MessagesApp(
 
     BackHandler(enabled = showSettingsScreen) { onToggleSettings(false) }
 
+    val navItems = MessagesTab.entries.map { tab ->
+        val label = appString(tab.labelRes)
+        KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
+    }
+
+    KrillionAdaptiveNavigationLayout(
+        items = navItems,
+        selectedIndex = selectedTab.ordinal,
+        onSelect = { idx -> onSelectTab(MessagesTab.entries[idx]) },
+        showNavigation = !showSettingsScreen,
+    ) { isExpandedWidth ->
     Scaffold(
         topBar = {
             KrillionTopAppBar(
@@ -319,11 +331,7 @@ fun MessagesApp(
             )
         },
         bottomBar = {
-            if (!showSettingsScreen) {
-                val navItems = MessagesTab.entries.map { tab ->
-                    val label = appString(tab.labelRes)
-                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
-                }
+            if (!isExpandedWidth && !showSettingsScreen) {
                 KrillionGlideNavigationBar(
                     items = navItems,
                     selectedIndex = selectedTab.ordinal,
@@ -440,6 +448,7 @@ fun MessagesApp(
                 )
             }
         }
+    }
     }
 }
 

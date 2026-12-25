@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,11 +40,12 @@ class MainActivity : KrillionActivity() {
         appState: KrillionAppState,
         hostContent: @Composable (@Composable () -> Unit) -> Unit,
     ) {
-        val repository = remember { MusicRepository(applicationContext) }
-        val viewPrefsRepo = remember { KrillionViewPrefsRepository(applicationContext, "music") }
+        val viewModel: MusicViewModel = viewModel()
+        val repository = viewModel.repository
+        val viewPrefsRepo = viewModel.viewPrefsRepo
         val initialViewPrefs = remember { viewPrefsRepo.load() }
-        val shuffleDeck = remember { TrueShuffleDeck() }
-        val db by repository.database.collectAsStateWithLifecycle()
+        val shuffleDeck = viewModel.shuffleDeck
+        val db by viewModel.database.collectAsStateWithLifecycle()
         val pipelineInfo by MusicPlaybackController.pipelineInfo.collectAsStateWithLifecycle()
         val currentTrack by MusicPlaybackController.currentTrack.collectAsStateWithLifecycle()
         val isPlaying by MusicPlaybackController.isPlaying.collectAsStateWithLifecycle()
@@ -60,7 +62,7 @@ class MainActivity : KrillionActivity() {
         var searchQuery by rememberSaveable { mutableStateOf("") }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
 
-        var rawTracks by remember { mutableStateOf<List<AudioTrackItem>>(emptyList()) }
+        val rawTracks by viewModel.rawTracks.collectAsStateWithLifecycle()
         var hasPermission by remember { mutableStateOf(checkAudioPerm()) }
         var refreshNonce by remember { mutableIntStateOf(0) }
 
@@ -86,9 +88,7 @@ class MainActivity : KrillionActivity() {
         }
 
         LaunchedEffect(hasPermission, refreshNonce) {
-            if (hasPermission) {
-                rawTracks = MusicLibraryLoader.queryTracks(applicationContext)
-            }
+            viewModel.refreshLibrary(hasPermission)
         }
 
         LaunchedEffect(currentTrack?.uriString, db.tagOverrides) {
@@ -282,20 +282,12 @@ class MainActivity : KrillionActivity() {
                     if (granted) refreshNonce++
                 },
                 onAddSafTrack = { item ->
-                    if (rawTracks.none { it.uriString == item.uriString }) {
-                        rawTracks = listOf(item) + rawTracks
-                    }
+                    viewModel.addSafTrack(item)
                     activePlaybackUris = emptyList()
                     playTrack(TrackMetadataResolver.applyOverride(item, db.tagOverrides[item.uriString]))
                     selectedTab = MusicTab.NOW_PLAYING
                 },
-                onMergeLanTracks = { items ->
-                    val existing = rawTracks.mapTo(HashSet()) { it.uriString }
-                    val newOnes = items.filter { it.uriString !in existing }
-                    if (newOnes.isNotEmpty()) {
-                        rawTracks = rawTracks + newOnes
-                    }
-                },
+                onMergeLanTracks = viewModel::mergeLanTracks,
                 selectedTab = selectedTab,
                 onSelectTab = {
                     selectedTab = it

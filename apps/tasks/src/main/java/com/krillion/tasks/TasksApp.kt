@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -102,6 +101,7 @@ import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
 import com.krillion.core.designsystem.components.KrillionNavItem
 import androidx.compose.ui.graphics.TransformOrigin
 import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
+import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
 import com.krillion.core.designsystem.components.krillionMagneticPress
 import com.krillion.core.designsystem.components.krillionScrollVelocityTilt
 import com.krillion.core.designsystem.components.KrillionOriginMenu
@@ -117,6 +117,9 @@ import com.krillion.core.designsystem.components.KrillionGridSortConfig
 import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
+import com.krillion.core.designsystem.components.KrillionModalSheet
+import com.krillion.core.designsystem.components.rememberKrillionJsonBackupLaunchers
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
@@ -244,43 +247,16 @@ fun TasksApp(
         }
     }
 
-    val exportBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        coroutineScope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    val json = onExportBackupJson()
-                    context.contentResolver.openOutputStream(uri)?.use { out ->
-                        out.write(json.toByteArray(Charsets.UTF_8))
-                    } ?: error("Output stream unavailable")
-                }.isSuccess
-            }
-            showMessage(
-                appResources.getString(if (ok) R.string.backup_exported else R.string.backup_failed),
-            )
-        }
-    }
-
-    val importBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        coroutineScope.launch {
-            val raw = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        input.readBytes().toString(Charsets.UTF_8)
-                    }
-                }.getOrNull()
-            }
-            val imported = if (raw != null) onImportBackupJson(raw) else false
-            showMessage(
-                appResources.getString(if (imported) R.string.backup_imported else R.string.backup_failed),
-            )
-        }
-    }
+    val backupLaunchers = rememberKrillionJsonBackupLaunchers(
+        onExportJson = onExportBackupJson,
+        onImportJson = onImportBackupJson,
+        onExportFinished = { ok ->
+            showMessage(appResources.getString(if (ok) R.string.backup_exported else R.string.backup_failed))
+        },
+        onImportFinished = { imported ->
+            showMessage(appResources.getString(if (imported) R.string.backup_imported else R.string.backup_failed))
+        },
+    )
 
     BackHandler(enabled = showSettingsScreen || searchActive) {
         if (showSettingsScreen) {
@@ -318,6 +294,17 @@ fun TasksApp(
         )
     }
 
+    val navItems = TasksTab.entries.map { tab ->
+        val label = appString(tab.labelRes)
+        KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
+    }
+
+    KrillionAdaptiveNavigationLayout(
+        items = navItems,
+        selectedIndex = selectedTab.ordinal,
+        onSelect = { idx -> onSelectTab(TasksTab.entries[idx]) },
+        showNavigation = !showSettingsScreen,
+    ) { isExpandedWidth ->
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -359,11 +346,7 @@ fun TasksApp(
             )
         },
         bottomBar = {
-            if (!showSettingsScreen) {
-                val navItems = TasksTab.entries.map { tab ->
-                    val label = appString(tab.labelRes)
-                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
-                }
+            if (!isExpandedWidth && !showSettingsScreen) {
                 KrillionGlideNavigationBar(
                     items = navItems,
                     selectedIndex = selectedTab.ordinal,
@@ -408,8 +391,8 @@ fun TasksApp(
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
                     KrillionBackupSection(
-                        onExportClick = { exportBackupLauncher.launch("krillion-tasks-backup.json") },
-                        onImportClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain")) },
+                        onExportClick = { backupLaunchers.launchExport("krillion-tasks-backup.json") },
+                        onImportClick = { backupLaunchers.launchImport() },
                     )
                 },
             )
@@ -649,6 +632,7 @@ fun TasksApp(
             }
         }
     }
+    }
 
     if (showGridSortDialog) {
         KrillionGridSortDialog(
@@ -672,9 +656,10 @@ fun TasksApp(
         )
     }
 
-    if (showTaskDialog && editingTask != null) {
+    val currentEditingTask = editingTask
+    if (showTaskDialog && currentEditingTask != null) {
         TaskEditorDialog(
-            initialTask = editingTask!!,
+            initialTask = currentEditingTask,
             lists = database.lists,
             onDismiss = {
                 showTaskDialog = false
@@ -1233,28 +1218,17 @@ private data class PriorityPalette(
 
 @Composable
 private fun priorityPalette(priority: TaskPriority): PriorityPalette {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val sem = LocalKrillionSemanticColors.current
+    fun tone(fg: Color) = PriorityPalette(
+        container = fg.copy(alpha = 0.14f),
+        content = fg,
+        border = fg.copy(alpha = 0.55f),
+    )
     return when (priority) {
-        TaskPriority.URGENT -> if (isDark) {
-            PriorityPalette(Color(0xFF2E0B0E), Color(0xFFFF5252), Color(0xFFD32F2F))
-        } else {
-            PriorityPalette(Color(0xFFFFEBEE), Color(0xFFB71C1C), Color(0xFFE57373))
-        }
-        TaskPriority.HIGH -> if (isDark) {
-            PriorityPalette(Color(0xFF2D1407), Color(0xFFFF8A65), Color(0xFFE64A19))
-        } else {
-            PriorityPalette(Color(0xFFFBE9E7), Color(0xFFBF360C), Color(0xFFFF8A65))
-        }
-        TaskPriority.MEDIUM -> if (isDark) {
-            PriorityPalette(Color(0xFF2A2006), Color(0xFFFFD54F), Color(0xFFF9A825))
-        } else {
-            PriorityPalette(Color(0xFFFFF8E1), Color(0xFF9C5700), Color(0xFFFFD54F))
-        }
-        TaskPriority.LOW -> if (isDark) {
-            PriorityPalette(Color(0xFF0D2616), Color(0xFF69F0AE), Color(0xFF2E7D32))
-        } else {
-            PriorityPalette(Color(0xFFE8F5E9), Color(0xFF1B5E20), Color(0xFF81C784))
-        }
+        TaskPriority.URGENT -> tone(sem.danger)
+        TaskPriority.HIGH -> tone(sem.priorityHigh)
+        TaskPriority.MEDIUM -> tone(sem.priorityMedium)
+        TaskPriority.LOW -> tone(sem.success)
     }
 }
 
@@ -1311,18 +1285,39 @@ private fun TaskEditorDialog(
     val todayEpoch = remember { LocalDate.now().toEpochDay() }
     val isEditing = initialTask.title.isNotBlank() || initialTask.notes.isNotBlank()
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(appString(if (isEditing) R.string.dialog_edit_task else R.string.dialog_new_task))
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+    KrillionModalSheet(
+        title = appString(if (isEditing) R.string.dialog_edit_task else R.string.dialog_new_task),
+        onDismiss = onDismiss,
+        actions = {
+            TextButton(onClick = onDismiss) {
+                Text(appString(DesignR.string.krillion_btn_cancel))
+            }
+            Button(
+                onClick = {
+                    val parsedTags = tagsText.split(",")
+                        .map { it.trim().removePrefix("#") }
+                        .filter { it.isNotEmpty() }
+                        .distinct()
+                    onSave(
+                        initialTask.copy(
+                            title = title.trim(),
+                            notes = notes.trim(),
+                            tags = parsedTags,
+                            priority = priority,
+                            recurrence = recurrence,
+                            customRecurrenceDays = customDaysText.toIntOrNull()?.coerceIn(1, 365) ?: 3,
+                            dueDateEpochDay = dueDateEpochDay,
+                            listId = listId,
+                            subtasks = subtasks.toList(),
+                        ),
+                    )
+                },
+                enabled = title.isNotBlank(),
             ) {
+                Text(appString(R.string.btn_save))
+            }
+        },
+    ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -1370,9 +1365,10 @@ private fun TaskEditorDialog(
                     (todayEpoch + 1L) to appString(R.string.due_tomorrow),
                     (todayEpoch + 7L) to appString(R.string.due_next_week),
                 )
-                val customSelected = dueDateEpochDay != null && baseDueOptions.none { it.first == dueDateEpochDay }
-                val dueOptions = if (customSelected && dueDateEpochDay != null) {
-                    baseDueOptions + (dueDateEpochDay to LocalDate.ofEpochDay(dueDateEpochDay!!).format(DateTimeFormatter.ISO_LOCAL_DATE))
+                val selectedDay = dueDateEpochDay
+                val customSelected = selectedDay != null && baseDueOptions.none { it.first == selectedDay }
+                val dueOptions = if (customSelected && selectedDay != null) {
+                    baseDueOptions + (selectedDay to LocalDate.ofEpochDay(selectedDay).format(DateTimeFormatter.ISO_LOCAL_DATE))
                 } else {
                     baseDueOptions
                 }
@@ -1528,40 +1524,7 @@ private fun TaskEditorDialog(
                         }
                     },
                 )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val parsedTags = tagsText.split(",")
-                        .map { it.trim().removePrefix("#") }
-                        .filter { it.isNotEmpty() }
-                        .distinct()
-                    onSave(
-                        initialTask.copy(
-                            title = title.trim(),
-                            notes = notes.trim(),
-                            tags = parsedTags,
-                            priority = priority,
-                            recurrence = recurrence,
-                            customRecurrenceDays = customDaysText.toIntOrNull()?.coerceIn(1, 365) ?: 3,
-                            dueDateEpochDay = dueDateEpochDay,
-                            listId = listId,
-                            subtasks = subtasks.toList(),
-                        ),
-                    )
-                },
-                enabled = title.isNotBlank(),
-            ) {
-                Text(appString(R.string.btn_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(appString(DesignR.string.krillion_btn_cancel))
-            }
-        },
-    )
+    }
 }
 
 @Composable

@@ -71,4 +71,5 @@
     <string name="btn_compose">Compose</string>
     <string name="all_accounts_label">All Accounts</string>
     <string name="attachments_section_label">Attachments</string>
+    <string name="tip_app_password">Tip: Google, iCloud, and Yahoo require an App Password for private IMAP clients. Enable 2-Step Verification and generate a 16-char App Password in your account security settings.</string>
 </resources>

@@ -115,4 +115,5 @@
     <string name="color_theme_default">Theme default</string>
     <string name="btn_use_theme_default">Use theme default</string>
     <string name="btn_reset_appearance">Reset appearance</string>
+    <string name="widget_unavailable">Widget unavailable</string>
 </resources>

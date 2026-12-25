@@ -1,10 +1,9 @@
 package com.krillion.weather.data
 
+import com.krillion.core.common.KrillionHttpClient
 import com.krillion.core.common.KrillionJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
 
 data class OfficialWeatherAlert(
     val id: String,
@@ -25,19 +24,12 @@ object WeatherRiskClient {
 
     suspend fun fetchInmetAlerts(nearLat: Double, nearLon: Double): List<OfficialWeatherAlert> = withContext(Dispatchers.IO) {
         runCatching {
-            val conn = (URL(INMET_ACTIVE_ALERTS).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 10_000
-                readTimeout = 12_000
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", "KrillionWeather/0.2.0")
-            }
-            val raw = try {
-                if (conn.responseCode !in 200..299) return@runCatching emptyList()
-                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            } finally {
-                conn.disconnect()
-            }
-            parseInmetJson(raw, nearLat, nearLon)
+            val response = KrillionHttpClient.get(
+                url = INMET_ACTIVE_ALERTS,
+                headers = mapOf("User-Agent" to "KrillionWeather/0.2.3"),
+            )
+            if (!response.isSuccessful) return@runCatching emptyList()
+            parseInmetJson(response.body, nearLat, nearLon)
         }.getOrDefault(emptyList())
     }
 

@@ -119,15 +119,17 @@ object IcsCodec {
                             val parsed = parseIcsDateTime(value, keyPart)
                             if (parsed != null) {
                                 dateEpochDay = parsed.first
-                                allDay = parsed.second == null
-                                if (parsed.second != null) startMinute = parsed.second!!
+                                val parsedMin = parsed.second
+                                allDay = parsedMin == null
+                                if (parsedMin != null) startMinute = parsedMin
                             }
                         }
 
                         "DTEND" -> {
                             val parsed = parseIcsDateTime(value, keyPart)
-                            if (parsed?.second != null) {
-                                endMinute = parsed.second!!
+                            val parsedEndMin = parsed?.second
+                            if (parsedEndMin != null) {
+                                endMinute = parsedEndMin
                             }
                         }
 

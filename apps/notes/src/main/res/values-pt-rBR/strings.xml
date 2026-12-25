@@ -164,4 +164,6 @@
     <string name="search_matches_fmt">%1$d ocorrências</string>
     <string name="graph_title">Grafo</string>
     <string name="graph_empty">Nenhuma nota disponível para o grafo.</string>
+    <string name="btn_reset_graph">Redefinir</string>
+    <string name="btn_open_note">Abrir Nota</string>
 </resources>

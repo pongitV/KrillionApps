@@ -386,7 +386,8 @@ fun PhotoEditorScreen(
                 .background(Color(0xFF121215)),
             contentAlignment = Alignment.Center,
         ) {
-            if (isLoading || previewBitmap == null) {
+            val bmp = previewBitmap
+            if (isLoading || bmp == null) {
                 KrillionSkeletonBox(
                     modifier = Modifier
                         .fillMaxSize()
@@ -394,7 +395,6 @@ fun PhotoEditorScreen(
                     shape = RoundedCornerShape(14.dp),
                 )
             } else {
-                val bmp = previewBitmap!!
                 val imgAspect = bmp.width.toFloat() / bmp.height.coerceAtLeast(1).toFloat()
                 BoxWithConstraints(
                     modifier = Modifier

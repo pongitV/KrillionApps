@@ -1,12 +1,11 @@
 package com.krillion.weather.data
 
+import com.krillion.core.common.KrillionHttpClient
 import com.krillion.weather.model.GeocodingCandidate
 import com.krillion.weather.model.WeatherForecastSnapshot
 import com.krillion.weather.model.WeatherJsonCodec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
 
@@ -14,7 +13,10 @@ import java.util.Locale
  * Cliente HTTP sob demanda para os endpoints FOSS do Open-Meteo (sem chave de API ou rastreamento).
  */
 object OpenMeteoClient {
-    private const val TIMEOUT_MS = 10_000
+    private val defaultHeaders = mapOf(
+        "Accept" to "application/json",
+        "User-Agent" to "KrillionWeather/0.2.3",
+    )
 
     suspend fun searchCities(query: String): Result<List<GeocodingCandidate>> = withContext(Dispatchers.IO) {
         runCatching {
@@ -56,24 +58,11 @@ object OpenMeteoClient {
             }
         }
 
-    private fun fetchGet(urlString: String): String {
-        val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = TIMEOUT_MS
-            readTimeout = TIMEOUT_MS
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "KrillionWeather/0.1.0")
+    private suspend fun fetchGet(urlString: String): String {
+        val response = KrillionHttpClient.get(url = urlString, headers = defaultHeaders)
+        if (!response.isSuccessful) {
+            error(response.errorMessage ?: "HTTP ${response.code}")
         }
-        return try {
-            val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) {
-                error("HTTP $code")
-            }
-            body
-        } finally {
-            conn.disconnect()
-        }
+        return response.body
     }
 }

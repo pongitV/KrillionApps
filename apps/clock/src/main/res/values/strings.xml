@@ -132,4 +132,5 @@
     <string name="interval_done">Session complete!</string>
     <string name="btn_export_csv">Export CSV</string>
     <string name="msg_csv_exported">Laps exported to CSV</string>
+    <string name="btn_create_custom_timer">Create Custom Timer</string>
 </resources>

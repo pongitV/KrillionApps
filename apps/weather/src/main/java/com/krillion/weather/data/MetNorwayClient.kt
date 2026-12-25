@@ -1,12 +1,11 @@
 package com.krillion.weather.data
 
+import com.krillion.core.common.KrillionHttpClient
 import com.krillion.core.common.KrillionJson
 import com.krillion.weather.model.HourlyForecastPoint
 import com.krillion.weather.model.WeatherForecastSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Locale
 
 /**
@@ -21,23 +20,15 @@ object MetNorwayClient {
                 val latStr = String.format(Locale.US, "%.4f", latitude)
                 val lonStr = String.format(Locale.US, "%.4f", longitude)
                 val url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=$latStr&lon=$lonStr"
-                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = TIMEOUT_MS
-                    readTimeout = TIMEOUT_MS
-                    setRequestProperty("Accept", "application/json")
-                    setRequestProperty("User-Agent", "KrillionWeather/0.1.0 github.com/pongitV/KrillionApps")
-                }
-                val raw = try {
-                    val code = conn.responseCode
-                    val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                    val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                    if (code !in 200..299) error("MET Norway HTTP $code")
-                    body
-                } finally {
-                    conn.disconnect()
-                }
-                parseCompactForecast(raw, System.currentTimeMillis())
+                val response = KrillionHttpClient.get(
+                    url = url,
+                    headers = mapOf(
+                        "Accept" to "application/json",
+                        "User-Agent" to "KrillionWeather/0.2.3 github.com/pongitV/KrillionApps",
+                    ),
+                )
+                if (!response.isSuccessful) error(response.errorMessage ?: "MET Norway HTTP ${response.code}")
+                parseCompactForecast(response.body, System.currentTimeMillis())
                     ?: error("Could not parse MET Norway response")
             }
         }

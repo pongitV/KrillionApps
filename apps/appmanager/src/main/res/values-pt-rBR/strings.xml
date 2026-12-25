@@ -59,4 +59,7 @@
     <string name="diff_changes_fmt">Mudanças desde o snapshot: %1$d</string>
     <string name="btn_save_snapshot">Salvar snapshot dos pacotes</string>
     <string name="msg_snapshot_saved">Snapshot salvo (%1$d apps)</string>
+    <string name="canta_db_title">Banco de Debloat Canta / UAD-NG</string>
+    <string name="canta_db_loaded_fmt">%1$d pacotes carregados do cache</string>
+    <string name="canta_db_fallback">Usando lista local integrada. Toque em Sincronizar para baixar o Canta do GitHub.</string>
 </resources>

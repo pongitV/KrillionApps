@@ -48,4 +48,49 @@ class CleanerEngineTest {
         assertTrue(CleanerRulesEngine.matchesFilter(corpse, KrillionFilterItem("1", "Corpses", "type:corpse")))
         assertFalse(CleanerRulesEngine.matchesFilter(corpse, KrillionFilterItem("2", "Cache", "type:cache")))
     }
+
+    @Test
+    fun selectDuplicatesKeepingOldest_keepsOnlyEarliest() {
+        val group = DuplicateGroup(
+            hashHex = "xyz",
+            sizeBytes = 500L,
+            files = listOf(
+                DuplicateFileEntry("/a", "a.jpg", "DCIM", 500L, 100L, "Images"),
+                DuplicateFileEntry("/b", "b.jpg", "Download", 500L, 300L, "Images"),
+                DuplicateFileEntry("/c", "c.jpg", "Pictures", 500L, 200L, "Images"),
+            ),
+        )
+        assertEquals(setOf("/b", "/c"), CleanerRulesEngine.selectDuplicatesKeepingOldest(listOf(group)))
+    }
+
+    @Test
+    fun classifyCategory_mapsCommonExtensions() {
+        assertEquals("Images", CleanerRulesEngine.classifyCategory("photo.webp"))
+        assertEquals("Videos", CleanerRulesEngine.classifyCategory("clip.MP4"))
+        assertEquals("Audio", CleanerRulesEngine.classifyCategory("track.flac"))
+        assertEquals("Documents", CleanerRulesEngine.classifyCategory("report.pdf"))
+        assertEquals("APKs", CleanerRulesEngine.classifyCategory("app.apk"))
+    }
+
+    @Test
+    fun scanResultAggregatesJunkAndDuplicateBytes() {
+        val result = com.krillion.cleaner.model.CleanerScanResult(
+            corpses = listOf(JunkCandidate("/1", "c1", "n", 100L, 0L, JunkKind.CORPSE, true)),
+            systemJunk = listOf(JunkCandidate("/2", "t1", "n", 250L, 0L, JunkKind.TEMP_FILE, true)),
+            appCaches = listOf(JunkCandidate("/3", "a1", "n", 50L, 0L, JunkKind.APP_CACHE, true)),
+            duplicateGroups = listOf(
+                DuplicateGroup(
+                    hashHex = "h",
+                    sizeBytes = 400L,
+                    files = listOf(
+                        DuplicateFileEntry("/d1", "1", "D", 400L, 1L, "Other"),
+                        DuplicateFileEntry("/d2", "2", "D", 400L, 2L, "Other"),
+                    ),
+                ),
+            ),
+        )
+        assertEquals(400L, result.totalJunkBytes)
+        assertEquals(400L, result.totalDuplicateBytes)
+        assertEquals(3, result.allJunk.size)
+    }
 }

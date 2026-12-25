@@ -102,6 +102,7 @@ import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSwitch
+import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
 import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionAppIcon
@@ -696,9 +697,13 @@ private fun DebloatScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Canta / UAD-NG Debloat Database", fontWeight = FontWeight.SemiBold)
+                    Text(appString(R.string.canta_db_title), fontWeight = FontWeight.SemiBold)
                     Text(
-                        text = if (cantaMap.isNotEmpty()) "${cantaMap.size} packages loaded from cache" else "Using built-in offline list. Tap Sync to pull Canta from GitHub.",
+                        text = if (cantaMap.isNotEmpty()) {
+                            appString(R.string.canta_db_loaded_fmt, cantaMap.size)
+                        } else {
+                            appString(R.string.canta_db_fallback)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1058,29 +1063,14 @@ private fun DebloatRemovalBadge(
     displayLabel: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val sem = LocalKrillionSemanticColors.current
     val key = removal.trim().lowercase()
+    fun tone(fg: Color) = Triple(fg.copy(alpha = 0.14f), fg, fg.copy(alpha = 0.55f))
     val (containerColor, contentColor, borderColor) = when (key) {
-        "recommended" -> if (isDark) {
-            Triple(Color(0xFF0D2616), Color(0xFF69F0AE), Color(0xFF2E7D32))
-        } else {
-            Triple(Color(0xFFE8F5E9), Color(0xFF1B5E20), Color(0xFF81C784))
-        }
-        "advanced" -> if (isDark) {
-            Triple(Color(0xFF2A2006), Color(0xFFFFD54F), Color(0xFFF9A825))
-        } else {
-            Triple(Color(0xFFFFF8E1), Color(0xFF9C5700), Color(0xFFFFD54F))
-        }
-        "expert" -> if (isDark) {
-            Triple(Color(0xFF2D1407), Color(0xFFFF8A65), Color(0xFFE64A19))
-        } else {
-            Triple(Color(0xFFFBE9E7), Color(0xFFBF360C), Color(0xFFFF8A65))
-        }
-        "unsafe" -> if (isDark) {
-            Triple(Color(0xFF2E0B0E), Color(0xFFFF5252), Color(0xFFD32F2F))
-        } else {
-            Triple(Color(0xFFFFEBEE), Color(0xFFB71C1C), Color(0xFFE57373))
-        }
+        "recommended" -> tone(sem.success)
+        "advanced" -> tone(sem.priorityMedium)
+        "expert" -> tone(sem.warning)
+        "unsafe" -> tone(sem.danger)
         else -> Triple(
             MaterialTheme.colorScheme.surfaceContainerHigh,
             MaterialTheme.colorScheme.onSurfaceVariant,

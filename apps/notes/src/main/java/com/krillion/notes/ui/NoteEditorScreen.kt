@@ -2,7 +2,9 @@ package com.krillion.notes.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.krillion.core.common.KrillionImageCache
 import androidx.compose.ui.graphics.TransformOrigin
+import com.krillion.core.designsystem.components.KrillionSecureScreenEffect
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
 import com.krillion.core.designsystem.components.KrillionOriginMenu
 import androidx.activity.compose.BackHandler
@@ -206,6 +208,7 @@ fun NoteEditorScreen(
     var showTocDialog by remember { mutableStateOf(false) }
     var showTemplatesDialog by remember { mutableStateOf(false) }
     var viewingImagePath by remember { mutableStateOf<String?>(null) }
+    KrillionSecureScreenEffect(enabled = draft.isLocked)
 
     fun showFeedback(msg: String) {
         scope.launch {
@@ -939,9 +942,9 @@ fun NoteEditorScreen(
         )
     }
 
-    if (viewingImagePath != null) {
+    viewingImagePath?.let { imgPath ->
         AttachmentViewerDialog(
-            path = viewingImagePath!!,
+            path = imgPath,
             onDismiss = { viewingImagePath = null },
         )
     }
@@ -1111,10 +1114,7 @@ private fun AttachmentThumbnail(
 ) {
     val bitmap by produceState<Bitmap?>(initialValue = null, path) {
         value = withContext(Dispatchers.IO) {
-            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(path, boundsOpts)
-            val sample = ((boundsOpts.outWidth.coerceAtLeast(1)) / 360).coerceAtLeast(1)
-            BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+            KrillionImageCache.getOrLoadFile(path, reqWidth = 360, reqHeight = 360)
         }
     }
 
@@ -1125,9 +1125,9 @@ private fun AttachmentThumbnail(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .clickable(onClick = onClick),
     ) {
-        if (bitmap != null) {
+        bitmap?.let { bmp ->
             Image(
-                bitmap = bitmap!!.asImageBitmap(),
+                bitmap = bmp.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -1157,7 +1157,7 @@ private fun AttachmentThumbnail(
 private fun AttachmentViewerDialog(path: String, onDismiss: () -> Unit) {
     val bitmap by produceState<Bitmap?>(initialValue = null, path) {
         value = withContext(Dispatchers.IO) {
-            BitmapFactory.decodeFile(path)
+            KrillionImageCache.getOrLoadFile(path, reqWidth = 1440, reqHeight = 1440)
         }
     }
     Dialog(onDismissRequest = onDismiss) {
@@ -1166,9 +1166,9 @@ private fun AttachmentViewerDialog(path: String, onDismiss: () -> Unit) {
             color = MaterialTheme.colorScheme.surface,
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
-                if (bitmap != null) {
+                bitmap?.let { bmp ->
                     Image(
-                        bitmap = bitmap!!.asImageBitmap(),
+                        bitmap = bmp.asImageBitmap(),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
@@ -1644,8 +1644,7 @@ private fun TemplatesManagerDialog(
 ) {
     var editing by remember { mutableStateOf<NoteTemplateItem?>(null) }
 
-    if (editing != null) {
-        val target = editing!!
+    editing?.let { target ->
         var name by remember(target) { mutableStateOf(target.name) }
         var body by remember(target) { mutableStateOf(target.body) }
         AlertDialog(

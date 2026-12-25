@@ -1,4 +1,5 @@
 package com.krillion.manager
+import com.krillion.manager.ui.*
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -116,6 +117,9 @@ import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
+import com.krillion.core.designsystem.components.KrillionSkeletonBox
+import com.krillion.core.designsystem.components.KrillionSkeletonHandoff
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.core.designsystem.theme.LocalKrillionIsDark
@@ -295,6 +299,23 @@ fun KrillionManagerApp(
         onShowSettingsScreen(false)
     }
 
+    val navItems = ManagerTab.entries.map { tab ->
+        val tabLabel = appString(tab.labelRes)
+        KrillionNavItem(
+            label = tabLabel,
+            icon = tab.unselectedIcon,
+            selectedIcon = tab.selectedIcon,
+            badgeCount = if (tab == ManagerTab.UPDATES) availableUpdateCount else 0,
+            contentDescription = tabLabel,
+        )
+    }
+
+    KrillionAdaptiveNavigationLayout(
+        items = navItems,
+        selectedIndex = selectedTab.ordinal,
+        onSelect = { idx -> onSelectTab(ManagerTab.entries[idx]) },
+        showNavigation = !showSettingsScreen,
+    ) { isExpandedWidth ->
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -326,17 +347,7 @@ fun KrillionManagerApp(
             )
         },
         bottomBar = {
-            if (!showSettingsScreen) {
-                val navItems = ManagerTab.entries.map { tab ->
-                    val tabLabel = appString(tab.labelRes)
-                    KrillionNavItem(
-                        label = tabLabel,
-                        icon = tab.unselectedIcon,
-                        selectedIcon = tab.selectedIcon,
-                        badgeCount = if (tab == ManagerTab.UPDATES) availableUpdateCount else 0,
-                        contentDescription = tabLabel,
-                    )
-                }
+            if (!isExpandedWidth && !showSettingsScreen) {
                 KrillionGlideNavigationBar(
                     items = navItems,
                     selectedIndex = selectedTab.ordinal,
@@ -558,6 +569,7 @@ fun KrillionManagerApp(
                 )
             }
         }
+    }
     }
 
     if (selectedApp != null) {
@@ -992,7 +1004,7 @@ private fun AppCatalogCard(
 }
 
 @Composable
-private fun DownloadProgressRow(
+internal fun DownloadProgressRow(
     progress: Float,
     modifier: Modifier = Modifier,
 ) {
@@ -1238,7 +1250,7 @@ private fun AppDetailsSheet(
 }
 
 @Composable
-private fun InfoBadge(text: String) {
+internal fun InfoBadge(text: String) {
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1252,7 +1264,7 @@ private fun InfoBadge(text: String) {
 }
 
 @Composable
-private fun InstallPermissionBanner(onAllowClick: () -> Unit) {
+internal fun InstallPermissionBanner(onAllowClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -1300,544 +1312,3 @@ private fun InstallPermissionBanner(onAllowClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun UpdatesScreen(
-    githubRepo: String,
-    updateResult: UpdateCheckResult,
-    installedMap: Map<String, InstalledAppInfo>,
-    matchedUpdates: Map<String, MatchedAppRelease>,
-    cacheSizeBytes: Long,
-    canInstallPackages: Boolean,
-    downloadingUrl: String?,
-    downloadProgress: Float,
-    onAllowInstall: () -> Unit,
-    onCheckUpdates: () -> Unit,
-    onConfigureRepo: () -> Unit,
-    onClearCache: () -> Unit,
-    onDownloadAsset: (com.krillion.manager.data.GitHubReleaseAsset) -> Unit,
-    onOpenUrl: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (!canInstallPackages) {
-            InstallPermissionBanner(onAllowClick = onAllowInstall)
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = appString(R.string.updates_repo_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = if (githubRepo.isBlank()) {
-                        appString(R.string.updates_repo_not_set)
-                    } else {
-                        githubRepo
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    KrillionProgressButton(
-                        text = appString(R.string.btn_check_now),
-                        loading = updateResult is UpdateCheckResult.Loading,
-                        onClick = onCheckUpdates,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedButton(
-                        onClick = onConfigureRepo,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Edit,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = appString(R.string.btn_configure),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-
-        if (cacheSizeBytes > 0L) {
-            OutlinedButton(
-                onClick = onClearCache,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-            ) {
-                Icon(Icons.Outlined.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = appString(
-                        R.string.btn_clear_downloaded_apks_fmt,
-                        ReleaseUpdateMatcher.formatSize(cacheSizeBytes),
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-
-        when (updateResult) {
-            UpdateCheckResult.Idle -> {
-                KrillionEmptyState(
-                    icon = Icons.Outlined.SystemUpdate,
-                    title = appString(R.string.updates_ready_title),
-                    subtitle = appString(R.string.updates_ready_subtitle, githubRepo),
-                    actionLabel = appString(R.string.btn_check_now),
-                    onAction = onCheckUpdates,
-                )
-            }
-
-            UpdateCheckResult.RepoNotConfigured -> {
-                KrillionEmptyState(
-                    icon = Icons.Outlined.CloudOff,
-                    title = appString(R.string.updates_no_repo_title),
-                    subtitle = appString(R.string.updates_no_repo_subtitle),
-                    actionLabel = appString(R.string.btn_set_repository),
-                    onAction = onConfigureRepo,
-                )
-            }
-
-            UpdateCheckResult.Loading -> {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    KrillionLoadingSpinner(size = 48.dp)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = appString(R.string.updates_loading),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            is UpdateCheckResult.Error -> {
-                val message = when (val err = updateResult.error) {
-                    UpdateError.InvalidFormat -> appString(R.string.err_repo_invalid)
-                    is UpdateError.NotFound -> appString(R.string.err_repo_not_found, err.repoSlug)
-                    is UpdateError.HttpError -> appString(R.string.err_github_http, err.code)
-                    is UpdateError.NetworkError -> appString(
-                        R.string.err_github_network,
-                        err.detail ?: appString(R.string.err_unknown),
-                    )
-                }
-                KrillionEmptyState(
-                    icon = Icons.Outlined.CloudOff,
-                    title = appString(R.string.updates_error_title),
-                    subtitle = message,
-                    actionLabel = appString(R.string.btn_try_again),
-                    onAction = onCheckUpdates,
-                )
-            }
-
-            is UpdateCheckResult.Success -> {
-                if (updateResult.releases.isEmpty()) {
-                    KrillionEmptyState(
-                        icon = Icons.Outlined.SystemUpdate,
-                        title = appString(R.string.updates_empty_title),
-                        subtitle = appString(R.string.updates_empty_subtitle, githubRepo),
-                    )
-                } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        items(items = updateResult.releases, key = { it.tagName }) { release ->
-                            ReleaseCard(
-                                release = release,
-                                installedMap = installedMap,
-                                matchedUpdates = matchedUpdates,
-                                downloadingUrl = downloadingUrl,
-                                downloadProgress = downloadProgress,
-                                onDownloadAsset = onDownloadAsset,
-                                onOpenUrl = onOpenUrl,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReleaseCard(
-    release: GitHubRelease,
-    installedMap: Map<String, InstalledAppInfo>,
-    matchedUpdates: Map<String, MatchedAppRelease>,
-    downloadingUrl: String?,
-    downloadProgress: Float,
-    onDownloadAsset: (com.krillion.manager.data.GitHubReleaseAsset) -> Unit,
-    onOpenUrl: (String) -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = release.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = release.tagName,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            if (release.publishedAt.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = appString(R.string.updates_published_on, release.publishedAt),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (release.apkAssets.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                release.apkAssets.forEach { asset ->
-                    val isThisDownloading = downloadingUrl == asset.downloadUrl
-                    val matchedSpec = remember(asset.name) {
-                        ReleaseUpdateMatcher.matchAssetToApp(asset.name, KrillionAppCatalog.allApps)
-                    }
-                    val installedInfo = matchedSpec?.let { installedMap[it.packageName] }
-                    val updateStatus = matchedSpec?.let { matchedUpdates[it.id]?.status }
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            TextButton(
-                                onClick = { onDownloadAsset(asset) },
-                                enabled = downloadingUrl == null,
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Download,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "${asset.name} (${ReleaseUpdateMatcher.formatSize(asset.sizeBytes)})",
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            if (matchedSpec != null) {
-                                val chipText = when {
-                                    updateStatus == AppUpdateStatus.UPDATE_AVAILABLE ->
-                                        appString(R.string.status_update_short)
-                                    installedInfo?.installed == true ->
-                                        appString(R.string.status_installed_short, installedInfo.versionName ?: "?")
-                                    else -> appString(R.string.status_not_installed)
-                                }
-                                val chipBg = when {
-                                    updateStatus == AppUpdateStatus.UPDATE_AVAILABLE ->
-                                        MaterialTheme.colorScheme.primary
-                                    installedInfo?.installed == true ->
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                    else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                                }
-                                val chipFg = when {
-                                    updateStatus == AppUpdateStatus.UPDATE_AVAILABLE ->
-                                        MaterialTheme.colorScheme.onPrimary
-                                    installedInfo?.installed == true ->
-                                        MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = chipBg,
-                                ) {
-                                    Text(
-                                        text = chipText,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = chipFg,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    )
-                                }
-                            }
-                            IconButton(onClick = { onOpenUrl(asset.downloadUrl) }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                                    contentDescription = appString(R.string.cd_open_browser),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                        if (isThisDownloading) {
-                            DownloadProgressRow(
-                                progress = downloadProgress,
-                                modifier = Modifier.padding(bottom = 6.dp),
-                            )
-                        }
-                    }
-                }
-            } else if (release.htmlUrl.isNotBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                TextButton(
-                    onClick = { onOpenUrl(release.htmlUrl) },
-                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(appString(R.string.btn_view_release_github))
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun BackupsScreen(
-    backups: List<ApkBackupEntry>,
-    cacheSizeBytes: Long,
-    canInstallPackages: Boolean,
-    onAllowInstall: () -> Unit,
-    onBackupAllInstalled: () -> Unit,
-    onPickLocalApk: () -> Unit,
-    onClearCache: () -> Unit,
-    onInstallBackup: (ApkBackupEntry) -> Unit,
-    onExportBackup: (ApkBackupEntry) -> Unit,
-    onRequestDeleteBackup: (ApkBackupEntry) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val totalBackupBytes = remember(backups) { backups.sumOf { it.sizeBytes } }
-    val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
-
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (!canInstallPackages) {
-            item(key = "perm_banner") {
-                InstallPermissionBanner(onAllowClick = onAllowInstall)
-            }
-        }
-
-        item(key = "maintenance_card") {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(
-                        text = appString(R.string.backups_maintenance_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = appString(
-                            R.string.backups_summary_line,
-                            backups.size,
-                            ReleaseUpdateMatcher.formatSize(totalBackupBytes),
-                            ReleaseUpdateMatcher.formatSize(cacheSizeBytes),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Button(
-                            onClick = onBackupAllInstalled,
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        ) {
-                            Icon(Icons.Outlined.Archive, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = appString(R.string.btn_backup_all),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            OutlinedButton(
-                                onClick = onPickLocalApk,
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                            ) {
-                                Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = appString(R.string.btn_install_local_apk),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            if (cacheSizeBytes > 0L) {
-                                OutlinedButton(
-                                    onClick = onClearCache,
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                                ) {
-                                    Icon(Icons.Outlined.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = appString(R.string.btn_clear_cache),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        if (backups.isEmpty()) {
-            item(key = "empty_backups") {
-                Box(modifier = Modifier.height(260.dp)) {
-                    KrillionEmptyState(
-                        icon = Icons.Outlined.Backup,
-                        title = appString(R.string.backups_empty_title),
-                        subtitle = appString(R.string.backups_empty_sub),
-                    )
-                }
-            }
-        } else {
-            items(items = backups, key = { it.file.absolutePath }) { entry ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${entry.displayName} v${entry.versionName}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = "${ReleaseUpdateMatcher.formatSize(entry.sizeBytes)} • ${dateFormat.format(Date(entry.createdAtMillis))}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        IconButton(onClick = { onInstallBackup(entry) }) {
-                            Icon(
-                                imageVector = Icons.Outlined.InstallMobile,
-                                contentDescription = appString(R.string.btn_restore_install),
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        IconButton(onClick = { onExportBackup(entry) }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Upload,
-                                contentDescription = appString(R.string.btn_export),
-                            )
-                        }
-                        IconButton(onClick = { onRequestDeleteBackup(entry) }) {
-                            Icon(
-                                imageVector = Icons.Outlined.DeleteOutline,
-                                contentDescription = appString(R.string.cd_delete_backup),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GitHubRepoDialog(
-    currentRepo: String,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
-) {
-    var text by remember(currentRepo) { mutableStateOf(currentRepo) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(appString(R.string.dialog_repo_title)) },
-        text = {
-            Column {
-                Text(
-                    text = appString(R.string.dialog_repo_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    label = { Text(appString(R.string.dialog_repo_label)) },
-                    placeholder = { Text(appString(R.string.dialog_repo_hint)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = {
-            Button(onClick = { onSave(text.trim()) }) {
-                Text(appString(R.string.btn_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(appString(R.string.btn_cancel))
-            }
-        },
-    )
-}

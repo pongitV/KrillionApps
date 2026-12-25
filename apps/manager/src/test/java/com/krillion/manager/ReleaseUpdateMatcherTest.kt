@@ -57,6 +57,9 @@ class ReleaseUpdateMatcherTest {
         assertEquals("appmanager", ReleaseUpdateMatcher.matchAssetToApp("krillion-appmanager-v0.1.0.apk", apps)?.id)
         assertEquals("manager", ReleaseUpdateMatcher.matchAssetToApp("manager-release.apk", apps)?.id)
         assertEquals("sysinfo", ReleaseUpdateMatcher.matchAssetToApp("com.krillion.sysinfo.apk", apps)?.id)
+        assertEquals("music", ReleaseUpdateMatcher.matchAssetToApp("krillion-music-release.apk", apps)?.id)
+        assertEquals("manager", ReleaseUpdateMatcher.matchAssetToApp("krillion-manager-release.apk", apps)?.id)
+        assertEquals("appmanager", ReleaseUpdateMatcher.matchAssetToApp("krillion-appmanager-release.apk", apps)?.id)
     }
 
     @Test

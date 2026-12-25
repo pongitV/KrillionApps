@@ -586,7 +586,7 @@ fun SolverScreen(
                 }
 
                 // Result area inside the visor
-                if (output != null) {
+                output?.let { safeOutput ->
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     Box(
                         modifier = Modifier
@@ -595,7 +595,7 @@ fun SolverScreen(
                             .verticalScroll(rememberScrollState()),
                     ) {
                         SolverResultContent(
-                            output = output!!,
+                            output = safeOutput,
                             expression = expression,
                             onSaveToHistory = onSaveToHistory,
                             onPlotExpression = onPlotExpression,

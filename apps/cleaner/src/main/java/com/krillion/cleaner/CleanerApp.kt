@@ -78,6 +78,8 @@ import com.krillion.cleaner.model.CleanerTab
 import com.krillion.cleaner.model.JunkKind
 import com.krillion.cleaner.model.LargeFileItem
 import com.krillion.cleaner.model.defaultCleanerFilters
+import com.krillion.core.designsystem.components.KrillionSkeletonBox
+import com.krillion.core.designsystem.components.KrillionSkeletonHandoff
 import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionFilterMutations
 import com.krillion.core.common.KrillionViewPrefsRepository
@@ -327,14 +329,40 @@ fun CleanerApp(
                     )
                 }
 
-                if (isScanning) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            KrillionLoadingSpinner(size = 84.dp)
-                            Text(appString(R.string.label_scanning), style = MaterialTheme.typography.bodyMedium)
+                KrillionSkeletonHandoff(
+                    isLoading = isScanning,
+                    modifier = Modifier.fillMaxSize(),
+                    skeleton = {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                KrillionLoadingSpinner(size = 36.dp)
+                                Text(appString(R.string.label_scanning), style = MaterialTheme.typography.bodyMedium)
+                            }
+                            KrillionSkeletonBox(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(120.dp),
+                                shape = RoundedCornerShape(16.dp),
+                            )
+                            repeat(3) {
+                                KrillionSkeletonBox(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(76.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                )
+                            }
                         }
-                    }
-                } else {
+                    },
+                ) {
                     when (selectedTab) {
                         CleanerTab.OVERVIEW -> {
                             LazyColumn(

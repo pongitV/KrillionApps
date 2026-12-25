@@ -121,8 +121,9 @@ class HiResDspProcessor(
                     s = applyEqSample(s, 0)
                 }
                 var out = s.toFloat()
-                if (applyIr) {
-                    out = convolver!!.processSample(out, 0)
+                val conv = convolver
+                if (applyIr && conv != null) {
+                    out = conv.processSample(out, 0)
                 }
                 if (applyLimiter) {
                     out = softLimit(out)
@@ -150,8 +151,8 @@ class HiResDspProcessor(
                 }
                 var finalL = l.toFloat() * leftBal
                 var finalR = r.toFloat() * rightBal
-                if (applyIr) {
-                    val conv = convolver!!
+                val conv = convolver
+                if (applyIr && conv != null) {
                     finalL = conv.processSample(finalL, 0)
                     finalR = conv.processSample(finalR, 1)
                 }

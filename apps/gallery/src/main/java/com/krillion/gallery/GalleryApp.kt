@@ -126,6 +126,7 @@ import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
 import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionSecureScreenEffect
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
 import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
@@ -869,6 +870,7 @@ private fun VaultScreen(
 ) {
     var pinInput by remember { mutableStateOf("") }
     var wrongPin by remember { mutableStateOf(false) }
+    KrillionSecureScreenEffect(enabled = unlocked)
 
     if (database.vaultPinHash.isBlank()) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -1188,8 +1190,9 @@ private fun FullscreenMediaDialog(
         }
     }
 
-    if (showExif && exif != null) {
-        val e = exif!!
+    val exifSnapshot = exif
+    if (showExif && exifSnapshot != null) {
+        val e = exifSnapshot
         AlertDialog(
             onDismissRequest = { showExif = false },
             title = { Text(appString(R.string.dialog_exif_title)) },

@@ -74,7 +74,11 @@ class GalleryRepository(context: Context) {
 
     fun verifyVaultPin(pin: String): Boolean {
         val db = _database.value
-        return GalleryVaultCrypto.verifyPin(pin, db.vaultPinSalt, db.vaultPinHash)
+        val valid = GalleryVaultCrypto.verifyPin(pin, db.vaultPinSalt, db.vaultPinHash)
+        if (valid && GalleryVaultCrypto.needsRehash(db.vaultPinHash)) {
+            setVaultPin(pin)
+        }
+        return valid
     }
 
     fun addVaultEntry(entry: VaultMediaEntry) {

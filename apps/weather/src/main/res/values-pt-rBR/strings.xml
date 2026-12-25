@@ -109,4 +109,5 @@
     <string name="alert_aqi_poor">Qualidade do Ar Ruim (%1$s)</string>
     <string name="widget_weather_desc">Temperatura e condição atual do cache local</string>
     <string name="widget_weather_no_data">Abra o app para atualizar</string>
+    <string name="section_official_alerts">Alertas Oficiais do Governo (INMET)</string>
 </resources>

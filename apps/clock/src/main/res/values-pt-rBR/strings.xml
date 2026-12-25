@@ -132,4 +132,5 @@
     <string name="interval_done">Treino concluído!</string>
     <string name="btn_export_csv">Exportar CSV</string>
     <string name="msg_csv_exported">Voltas exportadas em CSV</string>
+    <string name="btn_create_custom_timer">Criar Timer Personalizado</string>
 </resources>

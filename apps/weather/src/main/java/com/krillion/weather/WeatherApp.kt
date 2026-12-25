@@ -49,9 +49,12 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.input.pointer.pointerInput
+import com.krillion.core.designsystem.components.rememberKrillionJsonBackupLaunchers
+import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
 import com.krillion.core.designsystem.components.KrillionSkeletonBox
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
@@ -197,45 +200,30 @@ fun WeatherApp(
         }
     }
 
-    val exportBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openOutputStream(uri)?.use {
-                        it.write(onExportJson().toByteArray(Charsets.UTF_8))
-                    } ?: error("Stream unavailable")
-                }.isSuccess
-            }
-            showMessage(
-                appResources.getString(if (ok) R.string.msg_backup_saved else R.string.msg_backup_invalid),
-            )
-        }
-    }
-
-    val importBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val raw = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
-                        it.readText()
-                    }
-                }.getOrNull()
-            }
-            val ok = raw != null && onImportJson(raw)
-            showMessage(
-                appResources.getString(if (ok) R.string.msg_backup_restored else R.string.msg_backup_invalid),
-            )
-        }
-    }
+    val backupLaunchers = rememberKrillionJsonBackupLaunchers(
+        onExportJson = onExportJson,
+        onImportJson = onImportJson,
+        onExportFinished = { ok ->
+            showMessage(appResources.getString(if (ok) R.string.msg_backup_saved else R.string.msg_backup_invalid))
+        },
+        onImportFinished = { ok ->
+            showMessage(appResources.getString(if (ok) R.string.msg_backup_restored else R.string.msg_backup_invalid))
+        },
+    )
 
     BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
 
+    val navItems = WeatherTab.entries.map { tab ->
+        val label = appString(tab.labelRes)
+        KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
+    }
+
+    KrillionAdaptiveNavigationLayout(
+        items = navItems,
+        selectedIndex = selectedTab.ordinal,
+        onSelect = { idx -> onSelectTab(WeatherTab.entries[idx]) },
+        showNavigation = !showSettingsScreen,
+    ) { isExpandedWidth ->
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -286,11 +274,7 @@ fun WeatherApp(
             )
         },
         bottomBar = {
-            if (!showSettingsScreen) {
-                val navItems = WeatherTab.entries.map { tab ->
-                    val label = appString(tab.labelRes)
-                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
-                }
+            if (!isExpandedWidth && !showSettingsScreen) {
                 KrillionGlideNavigationBar(
                     items = navItems,
                     selectedIndex = selectedTab.ordinal,
@@ -311,8 +295,8 @@ fun WeatherApp(
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
                     KrillionBackupSection(
-                        onExportClick = { exportBackupLauncher.launch("krillion-weather-backup.json") },
-                        onImportClick = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
+                        onExportClick = { backupLaunchers.launchExport("krillion-weather-backup.json") },
+                        onImportClick = { backupLaunchers.launchImport() },
                     )
                 },
             )
@@ -384,6 +368,7 @@ fun WeatherApp(
                 )
             }
         }
+    }
     }
 
     if (showSearchDialog) {
@@ -958,6 +943,7 @@ private fun WeatherRiskMapScreen(
     val primaryColor = MaterialTheme.colorScheme.primary
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
     val bgColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val sem = LocalKrillionSemanticColors.current
 
     LazyColumn(
         modifier = modifier,
@@ -1005,9 +991,9 @@ private fun WeatherRiskMapScreen(
 
                         alerts.forEach { alert ->
                             val color = when {
-                                alert.severity.contains("Grande", true) -> Color(0xFFD32F2F)
-                                alert.severity.contains("Perigo", true) && !alert.severity.contains("Potencial", true) -> Color(0xFFF57C00)
-                                else -> Color(0xFFFBC02D)
+                                alert.severity.contains("Grande", true) -> sem.danger
+                                alert.severity.contains("Perigo", true) && !alert.severity.contains("Potencial", true) -> sem.warning
+                                else -> sem.priorityMedium
                             }
                             if (alert.polygon.size >= 3) {
                                 val path = Path().apply {
@@ -1053,7 +1039,7 @@ private fun WeatherRiskMapScreen(
         }
 
         item {
-            KrillionSectionHeader(title = "Official Government Alerts (INMET)")
+            KrillionSectionHeader(title = appString(R.string.section_official_alerts))
         }
 
         if (!loading && alerts.isEmpty()) {

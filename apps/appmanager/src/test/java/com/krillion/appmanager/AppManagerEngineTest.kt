@@ -120,4 +120,50 @@ class AppManagerEngineTest {
         assertEquals("RECEIVE", c2dmReceive.shortName)
         assertEquals(listOf("com.example.alpha"), c2dmReceive.apps.map { it.packageName })
     }
+
+    @Test
+    fun buildSingleCommandGeneratesExpectedShellForEachAction() {
+        assertEquals("pm disable-user --user 0 com.foo", DebloatScriptGenerator.buildSingleCommand("com.foo", PackageCommandAction.DISABLE_USER))
+        assertEquals("pm enable com.foo", DebloatScriptGenerator.buildSingleCommand("com.foo", PackageCommandAction.ENABLE))
+        assertEquals("pm uninstall -k --user 0 com.foo", DebloatScriptGenerator.buildSingleCommand("com.foo", PackageCommandAction.UNINSTALL_USER))
+    }
+
+    @Test
+    fun buildMarkdownAuditIncludesPackageMetadataAndOptionalSha256() {
+        val entry = ManagedAppEntry(
+            packageName = "com.example.audit",
+            label = "AuditApp",
+            versionName = "2.1.0",
+            versionCode = 21L,
+            isSystem = false,
+            isEnabled = true,
+            isUpdatedSystem = false,
+            targetSdk = 35,
+            minSdk = 26,
+            apkSizeBytes = 2048L,
+            sourceDir = "/data/app/base.apk",
+            installerPackage = "com.krillion.manager",
+            firstInstallTime = 0L,
+            lastUpdateTime = 0L,
+            requestedPermissions = listOf("android.permission.INTERNET"),
+            grantedPermissions = listOf("android.permission.INTERNET"),
+            components = emptyList(),
+            debloatTier = DebloatTier.UNKNOWN,
+            debloatNote = "",
+            trackers = emptyList(),
+        )
+        val md = DebloatScriptGenerator.buildMarkdownAudit(entry, "deadbeef")
+        assertTrue(md.contains("AuditApp"))
+        assertTrue(md.contains("com.example.audit"))
+        assertTrue(md.contains("deadbeef"))
+    }
+
+    @Test
+    fun trackerScannerReturnsEmptyForCleanComponents() {
+        val clean = listOf(
+            ComponentEntry("com.krillion.notes.MainActivity", ComponentKind.ACTIVITY, true, true),
+            ComponentEntry("com.krillion.notes.NotesProvider", ComponentKind.PROVIDER, false, true),
+        )
+        assertTrue(TrackerScannerEngine.scanComponents(clean).isEmpty())
+    }
 }

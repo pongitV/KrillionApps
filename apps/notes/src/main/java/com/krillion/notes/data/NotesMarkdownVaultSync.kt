@@ -2,6 +2,7 @@ package com.krillion.notes.data
 
 import android.content.Context
 import android.os.Environment
+import com.krillion.core.common.AtomicFileStore
 import com.krillion.notes.model.NoteFolder
 import com.krillion.notes.model.NoteItem
 import kotlinx.coroutines.Dispatchers
@@ -64,7 +65,7 @@ object NotesMarkdownVaultSync {
                     }
                 }
             }
-            outFile.writeText(body, Charsets.UTF_8)
+            AtomicFileStore.writeTextAtomic(outFile, body)
         }
     }
 

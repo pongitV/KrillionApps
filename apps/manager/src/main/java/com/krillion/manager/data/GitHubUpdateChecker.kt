@@ -7,13 +7,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.krillion.core.common.KrillionHttpClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.net.HttpURLConnection
-import java.net.URL
 
 private val Context.managerDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "krillion_manager_prefs",
@@ -100,29 +100,32 @@ object GitHubUpdateChecker {
         val maxPages = 3
 
         for (page in 1..maxPages) {
-            val url = URL("https://api.github.com/repos/$cleanSlug/releases?per_page=$perPage&page=$page")
-            val connection = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                instanceFollowRedirects = true
-                connectTimeout = 15_000
-                readTimeout = 15_000
-                setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "KrillionManager/${com.krillion.manager.BuildConfig.VERSION_NAME}")
-            }
+            val response = KrillionHttpClient.get(
+                url = "https://api.github.com/repos/$cleanSlug/releases?per_page=$perPage&page=$page",
+                headers = mapOf(
+                    "Accept" to "application/vnd.github+json",
+                    "User-Agent" to "KrillionManager/${com.krillion.manager.BuildConfig.VERSION_NAME}",
+                ),
+                connectTimeoutMs = 15_000,
+                readTimeoutMs = 15_000,
+            )
 
             try {
-                val code = connection.responseCode
+                val code = response.code
+                if (code == -1) {
+                    if (page == 1) return@withContext UpdateCheckResult.Error(UpdateError.NetworkError(response.errorMessage))
+                    break
+                }
                 if (code == HttpURLConnection.HTTP_NOT_FOUND) {
                     if (page == 1) return@withContext UpdateCheckResult.Error(UpdateError.NotFound(cleanSlug))
                     break
                 }
-                if (code !in 200..299) {
+                if (!response.isSuccessful) {
                     if (page == 1) return@withContext UpdateCheckResult.Error(UpdateError.HttpError(code))
                     break
                 }
 
-                val body = connection.inputStream.bufferedReader().use { it.readText() }
-                val jsonArray = JSONArray(body)
+                val jsonArray = JSONArray(response.body)
                 for (i in 0 until jsonArray.length()) {
                     val obj = jsonArray.getJSONObject(i)
                     if (obj.optBoolean("draft", false)) continue
@@ -155,8 +158,6 @@ object GitHubUpdateChecker {
             } catch (e: Exception) {
                 if (page == 1) return@withContext UpdateCheckResult.Error(UpdateError.NetworkError(e.localizedMessage))
                 break
-            } finally {
-                connection.disconnect()
             }
         }
         UpdateCheckResult.Success(allReleases)

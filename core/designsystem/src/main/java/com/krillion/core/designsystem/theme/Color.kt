@@ -101,3 +101,39 @@ fun ColorScheme.toAmoledColorScheme(): ColorScheme = copy(
     surfaceContainerHigh = Color(0xFF0C0C0C),
     surfaceContainerHighest = Color(0xFF101010),
 )
+
+/**
+ * Shared semantic status colors tuned for WCAG AA contrast across light and AMOLED dark themes.
+ */
+data class KrillionSemanticColors(
+    val success: Color,
+    val warning: Color,
+    val info: Color,
+    val danger: Color,
+    val priorityHigh: Color,
+    val priorityMedium: Color,
+    val priorityLow: Color,
+    val otpHighlight: Color,
+)
+
+val KrillionLightSemanticColors = KrillionSemanticColors(
+    success = Color(0xFF2E7D32),
+    warning = Color(0xFFEF6C00),
+    info = Color(0xFF1565C0),
+    danger = Color(0xFFC62828),
+    priorityHigh = Color(0xFFC62828),
+    priorityMedium = Color(0xFFEF6C00),
+    priorityLow = Color(0xFF1565C0),
+    otpHighlight = Color(0xFF00695C),
+)
+
+val KrillionDarkSemanticColors = KrillionSemanticColors(
+    success = Color(0xFF66BB6A),
+    warning = Color(0xFFFFB74D),
+    info = Color(0xFF64B5F6),
+    danger = Color(0xFFEF5350),
+    priorityHigh = Color(0xFFFF6E6E),
+    priorityMedium = Color(0xFFFFB74D),
+    priorityLow = Color(0xFF64B5F6),
+    otpHighlight = Color(0xFFFF8C3B),
+)

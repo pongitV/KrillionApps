@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.krillion.core.common.KrillionImageCache
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
@@ -118,11 +119,12 @@ object GalleryMediaLoader {
         context.contentResolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, boundsOpts)
         }
-        var inSample = 1
-        val maxSide = maxOf(boundsOpts.outWidth, boundsOpts.outHeight)
-        while (maxSide / inSample > maxDim && inSample < 32) {
-            inSample *= 2
-        }
+        val inSample = KrillionImageCache.calculateInSampleSize(
+            srcWidth = boundsOpts.outWidth,
+            srcHeight = boundsOpts.outHeight,
+            reqWidth = maxDim,
+            reqHeight = maxDim,
+        )
         val decodeOpts = BitmapFactory.Options().apply { inSampleSize = inSample }
         val bmp = context.contentResolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, decodeOpts)

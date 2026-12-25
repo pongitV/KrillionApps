@@ -1,5 +1,6 @@
 package com.krillion.notes.model
 
+import com.krillion.core.common.KrillionPinCrypto
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -176,16 +177,22 @@ object NoteLinkEngine {
 }
 
 object NotePinHasher {
-    fun hashPin(pin: String, salt: String): String {
+    private fun legacySha256(pin: String, salt: String): String {
         val digest = MessageDigest.getInstance("SHA-256")
             .digest("$salt::$pin".toByteArray(Charsets.UTF_8))
         return digest.joinToString(separator = "") { "%02x".format(it) }
     }
 
+    fun hashPin(pin: String, salt: String): String =
+        KrillionPinCrypto.hashPin(pin, salt)
+
     fun verifyPin(pin: String, salt: String, storedHash: String?): Boolean {
         if (storedHash.isNullOrBlank()) return true
-        return hashPin(pin, salt) == storedHash
+        return KrillionPinCrypto.verifyPin(pin, salt, storedHash, ::legacySha256)
     }
+
+    fun needsRehash(storedHash: String?): Boolean =
+        KrillionPinCrypto.needsRehash(storedHash)
 }
 
 object NoteFilterEngine {

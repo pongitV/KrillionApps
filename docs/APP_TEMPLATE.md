@@ -24,10 +24,10 @@ apps/<nome>/
     │   ├── AndroidManifest.xml
     │   ├── java/com/krillion/<nome>/
     │   │   ├── MainActivity.kt         # Herda KrillionActivity()
-    │   │   ├── <Nome>App.kt            # Shell Compose + Scaffold + Settings
+    │   │   ├── <Nome>ViewModel.kt      # AndroidViewModel + StateFlow (quando houver estado/IO)
     │   │   ├── model/                  # Modelos puros, Engine de domínio e JsonCodec
     │   │   ├── data/                   # Repository offline (AtomicFileStore / DataStore)
-    │   │   └── ui/                     # Telas, canvas e componentes específicos
+    │   │   └── ui/                     # <Nome>App.kt, telas por aba, diálogos/sheets e canvas
     │   └── res/
     │       ├── drawable/
     │       │   ├── ic_launcher_foreground.xml
@@ -51,6 +51,8 @@ apps/<nome>/
 
 > **Importante:** Nunca aplicar `org.jetbrains.kotlin.android` (o AGP 9 já embute Kotlin).
 
+O `build.gradle.kts` da raiz aplica automaticamente `compileSdk`, `minSdk`, `targetSdk`, `buildTypes` (com R8 no `release`), `compose`, `buildConfig`, `compileOptions` (Java 17) e as dependências base (`:core:common`, `:core:designsystem`, Compose, Lifecycle, DataStore e JUnit) para todo módulo `com.android.application`.
+
 ```kotlin
 plugins {
     alias(libs.plugins.android.application)
@@ -59,54 +61,12 @@ plugins {
 
 android {
     namespace = "com.krillion.<nome>"
-    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.krillion.<nome>"
-        minSdk = 26
-        targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.2.4"
     }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
-            )
-        }
-    }
-
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
-
-    testOptions {
-        unitTests.isReturnDefaultValues = true
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-}
-
-dependencies {
-    implementation(project(":core:designsystem"))
-    implementation(project(":core:common"))
-
-    implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.datastore.preferences)
-
-    debugImplementation(libs.androidx.compose.ui.tooling)
-    testImplementation(libs.junit)
 }
 ```
 
@@ -115,9 +75,10 @@ dependencies {
 ## 4. `AndroidManifest.xml` e Ícones Adaptativos com Tema + Monocromático
 
 1. Manter **zero permissões** de rede ou telemetria para apps offline.
-2. Declarar `MainActivity` com `exported="false"` (ou `exported="true"` + `launchMode="singleTop"` caso receba `ACTION_SEND` `text/plain`).
-3. Deixar `MAIN`/`LAUNCHER` **apenas** nos dois `<activity-alias>` `.LauncherDark` (`enabled="true"`) e `.LauncherLight` (`enabled="false"`).
-4. Todos os arquivos em `mipmap-anydpi-v26/` devem incluir `<monochrome android:drawable="@drawable/ic_launcher_monochrome" />` com silhueta pura `#000000` (olhos vazados via `evenOdd`) para suportar os **Ícones com Tema** do Android 13+.
+2. Declarar `android:allowBackup="false"` e `android:enableOnBackInvokedCallback="true"` em `<application>`.
+3. Declarar `MainActivity` com `exported="false"` (ou `exported="true"` + `launchMode="singleTop"` caso receba `ACTION_SEND` `text/plain`).
+4. Deixar `MAIN`/`LAUNCHER` **apenas** nos dois `<activity-alias>` `.LauncherDark` (`enabled="true"`) e `.LauncherLight` (`enabled="false"`).
+5. Todos os arquivos em `mipmap-anydpi-v26/` devem incluir `<monochrome android:drawable="@drawable/ic_launcher_monochrome" />` com silhueta pura `#000000` (olhos vazados via `evenOdd`) para suportar os **Ícones com Tema** do Android 13+.
 
 ---
 
@@ -125,8 +86,8 @@ dependencies {
 
 - Herdar `KrillionActivity()` (splash animado com camarão na cor do tema, cache síncrono dark/light, `LauncherIconSwitcher`, `KrillionWaterThemeHost`, recepção de `ACTION_SEND`).
 - Elevar estados `rememberSaveable` acima de `hostContent { ... }` para manter sincronizadas as duas camadas da transição líquida Lua/Sol.
-- Usar `KrillionTopAppBar`, `KrillionSettingsScreen`, `KrillionEmptyState`, `KrillionConfirmDialog` e `KrillionBackupSection`.
-- Usar `AtomicFileStore` para persistência JSON local segura e `KrillionShareHelper` para compartilhar conteúdo em Markdown com outros apps Krillion (ex.: Notes e Tasks).
+- Usar `KrillionTopAppBar`, `KrillionSettingsScreen`, `KrillionEmptyState`, `KrillionConfirmDialog`, `KrillionBackupSection`, `KrillionAdaptiveNavigationLayout`, `KrillionModalSheet` e `rememberKrillionJsonBackupLaunchers`.
+- Usar `AtomicFileStore` para persistência JSON local segura, `KrillionImageCache` para bitmaps/LRU e `KrillionShareHelper` para compartilhar conteúdo em Markdown com outros apps Krillion (ex.: Notes e Tasks).
 
 ---
 

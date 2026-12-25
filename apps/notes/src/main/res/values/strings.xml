@@ -164,4 +164,6 @@
     <string name="search_matches_fmt">%1$d matches</string>
     <string name="graph_title">Graph</string>
     <string name="graph_empty">No notes available to graph.</string>
+    <string name="btn_reset_graph">Reset</string>
+    <string name="btn_open_note">Open Note</string>
 </resources>

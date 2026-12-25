@@ -119,6 +119,7 @@ import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionModalSheet
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import kotlinx.coroutines.Dispatchers
@@ -1188,16 +1189,40 @@ private fun EventEditorDialog(
         return h * 60 + m
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(appString(if (isNew) R.string.dialog_new_event else R.string.dialog_edit_event)) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+    KrillionModalSheet(
+        title = appString(if (isNew) R.string.dialog_new_event else R.string.dialog_edit_event),
+        onDismiss = onDismiss,
+        actions = {
+            TextButton(onClick = onDismiss) {
+                Text(appString(DesignR.string.krillion_btn_cancel))
+            }
+            Button(
+                onClick = {
+                    val startMin = parseMinutes(startText, 9 * 60)
+                    val endMin = parseMinutes(endText, (startMin + 60).coerceAtMost(23 * 60 + 59))
+                        .coerceAtLeast(startMin)
+                    onSave(
+                        initialEvent.copy(
+                            title = title.trim(),
+                            location = location.trim(),
+                            description = description.trim(),
+                            dateEpochDay = dateEpochDay,
+                            allDay = allDay,
+                            startMinute = startMin,
+                            endMinute = endMin,
+                            recurrence = recurrence,
+                            categoryId = categoryId,
+                            reminderMinutesBefore = reminderMinutes,
+                            timeZoneId = timeZoneId,
+                        ),
+                    )
+                },
+                enabled = title.isNotBlank(),
             ) {
+                Text(appString(R.string.btn_save))
+            }
+        },
+    ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -1324,41 +1349,7 @@ private fun EventEditorDialog(
                     onSelect = { timeZoneId = it },
                     modifier = Modifier.fillMaxWidth(),
                 )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val startMin = parseMinutes(startText, 9 * 60)
-                    val endMin = parseMinutes(endText, (startMin + 60).coerceAtMost(23 * 60 + 59))
-                        .coerceAtLeast(startMin)
-                    onSave(
-                        initialEvent.copy(
-                            title = title.trim(),
-                            location = location.trim(),
-                            description = description.trim(),
-                            dateEpochDay = dateEpochDay,
-                            allDay = allDay,
-                            startMinute = startMin,
-                            endMinute = endMin,
-                            recurrence = recurrence,
-                            categoryId = categoryId,
-                            reminderMinutesBefore = reminderMinutes,
-                            timeZoneId = timeZoneId,
-                        ),
-                    )
-                },
-                enabled = title.isNotBlank(),
-            ) {
-                Text(appString(R.string.btn_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(appString(DesignR.string.krillion_btn_cancel))
-            }
-        },
-    )
+    }
 
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState(

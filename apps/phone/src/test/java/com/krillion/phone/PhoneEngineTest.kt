@@ -109,4 +109,24 @@ class PhoneEngineTest {
         assertEquals(3, missedOnly.missedCount)
         assertNull(missedOnly.suggestedPrefix)
     }
+
+    @Test
+    fun normalizeNumberKeyStripsFormattingCharacters() {
+        assertEquals("1999991111", CallBlockerEngine.normalizeNumberKey("+55 (11) 99999-1111"))
+        assertEquals("0800123456", CallBlockerEngine.normalizeNumberKey("0800 123 456"))
+        assertEquals("", CallBlockerEngine.normalizeNumberKey("---"))
+    }
+
+    @Test
+    fun invalidRegexRuleDoesNotCrashMatching() {
+        val rules = listOf(CallBlockRule("bad", "[unclosed(", BlockRuleKind.REGEX, "Broken"))
+        assertNull(CallBlockerEngine.findMatchingRule("11999999999", rules, blockUnknownNumbers = false))
+    }
+
+    @Test
+    fun t9DialerReturnsEmptyWhenQueryIsBlankOrHasNoMatch() {
+        val contacts = listOf(DialContactEntry("Alice", "11999990000"))
+        assertEquals(1, T9DialerEngine.matchContacts("", contacts).size)
+        assertTrue(T9DialerEngine.matchContacts("999999999999", contacts).isEmpty())
+    }
 }

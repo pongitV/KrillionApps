@@ -17,6 +17,7 @@ import androidx.core.view.WindowCompat
 import com.krillion.core.common.ThemeMode
 
 val LocalKrillionIsDark = compositionLocalOf { true }
+val LocalKrillionSemanticColors = compositionLocalOf { KrillionDarkSemanticColors }
 
 /**
  * Shared Material 3 theme for all Krillion apps.
@@ -70,7 +71,12 @@ fun KrillionTheme(
         }
     }
 
-    CompositionLocalProvider(LocalKrillionIsDark provides isDarkTheme) {
+    val semanticColors = if (isDarkTheme) KrillionDarkSemanticColors else KrillionLightSemanticColors
+
+    CompositionLocalProvider(
+        LocalKrillionIsDark provides isDarkTheme,
+        LocalKrillionSemanticColors provides semanticColors,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             content = content,

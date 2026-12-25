@@ -395,9 +395,7 @@ class NotesRepository(context: Context) {
 
     private fun saveDatabaseToDisk(db: NotesDatabase) {
         runCatching {
-            dbTempFile.writeText(NotesJsonCodec.encode(db), Charsets.UTF_8)
-            if (dbFile.exists()) dbFile.delete()
-            dbTempFile.renameTo(dbFile)
+            com.krillion.core.common.AtomicFileStore.writeTextAtomic(dbFile, NotesJsonCodec.encode(db))
         }
     }
 

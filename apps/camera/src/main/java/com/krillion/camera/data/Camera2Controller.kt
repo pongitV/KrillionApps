@@ -654,8 +654,9 @@ class Camera2Controller(private val context: Context) {
 
     private fun ensureThread() {
         if (bgThread == null) {
-            bgThread = HandlerThread("KrillionCamera2").apply { start() }
-            bgHandler = Handler(bgThread!!.looper)
+            val thread = HandlerThread("KrillionCamera2").apply { start() }
+            bgThread = thread
+            bgHandler = Handler(thread.looper)
         }
     }
 

@@ -10,7 +10,6 @@ import android.provider.MediaStore
 import android.util.Size
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -943,14 +942,16 @@ private fun FullscreenVideoPlayerDialog(
                     }
 
                     // Painel horizontal ampliado e detalhado do Loop A-B
+                    val pointA = abPointA
+                    val pointB = abPointB
                     val abStatus = when {
-                        abPointA != null && abPointB != null -> appString(
+                        pointA != null && pointB != null -> appString(
                             R.string.ab_loop_active_fmt,
-                            formatDuration(abPointA!!),
-                            formatDuration(abPointB!!),
-                            formatDuration((abPointB!! - abPointA!!).coerceAtLeast(0L)),
+                            formatDuration(pointA),
+                            formatDuration(pointB),
+                            formatDuration((pointB - pointA).coerceAtLeast(0L)),
                         )
-                        abPointA != null -> appString(R.string.ab_loop_waiting_b, formatDuration(abPointA!!))
+                        pointA != null -> appString(R.string.ab_loop_waiting_b, formatDuration(pointA))
                         else -> appString(R.string.ab_loop_off)
                     }
                     Surface(
@@ -1016,7 +1017,8 @@ private fun FullscreenVideoPlayerDialog(
                                     onClick = {
                                         val nextA = posMs
                                         abPointA = nextA
-                                        if (abPointB != null && abPointB!! <= nextA) abPointB = null
+                                        val curB = abPointB
+                                        if (curB != null && curB <= nextA) abPointB = null
                                     },
                                     modifier = Modifier.weight(1f),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),

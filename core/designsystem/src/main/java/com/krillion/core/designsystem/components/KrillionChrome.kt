@@ -1,10 +1,13 @@
 package com.krillion.core.designsystem.components
 
+import android.app.Activity
 import android.app.role.RoleManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -44,10 +47,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -343,4 +351,86 @@ fun KrillionSettingsScreen(
             },
         )
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+/**
+ * Applies `WindowManager.LayoutParams.FLAG_SECURE` while [enabled] is true so sensitive
+ * screens (such as vaults and locked notes) block screenshots and hide previews in Recents.
+ */
+@Composable
+fun KrillionSecureScreenEffect(enabled: Boolean) {
+    val context = LocalContext.current
+    DisposableEffect(context, enabled) {
+        val window = context.findActivity()?.window
+        if (enabled && window != null) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        onDispose {
+            if (enabled && window != null) {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+    }
+}
+
+/**
+ * Shared SAF JSON backup export/import launchers removing duplicated stream boilerplate across apps.
+ */
+data class KrillionJsonBackupLaunchers(
+    val launchExport: (suggestedFileName: String) -> Unit,
+    val launchImport: () -> Unit,
+)
+
+@Composable
+fun rememberKrillionJsonBackupLaunchers(
+    onExportJson: suspend () -> String,
+    onImportJson: suspend (String) -> Boolean,
+    onExportFinished: (Boolean) -> Unit = {},
+    onImportFinished: (Boolean) -> Unit = {},
+): KrillionJsonBackupLaunchers {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = onExportJson()
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                    } ?: error("Cannot open output stream")
+                }.isSuccess
+            }
+            onExportFinished(ok)
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val raw = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)
+                        ?.bufferedReader(Charsets.UTF_8)
+                        ?.use { it.readText() }
+                        .orEmpty()
+                }.getOrDefault("")
+            }
+            val ok = raw.isNotBlank() && runCatching { onImportJson(raw) }.getOrDefault(false)
+            onImportFinished(ok)
+        }
+    }
+    return KrillionJsonBackupLaunchers(
+        launchExport = { fileName -> exportLauncher.launch(fileName) },
+        launchImport = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
+    )
 }
