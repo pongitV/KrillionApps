@@ -41,6 +41,9 @@ object LauncherJsonCodec {
             append(",\"yFraction\":").append(p.yFraction)
             append(",\"widthFraction\":").append(p.widthFraction)
             append(",\"heightFraction\":").append(p.heightFraction)
+            p.freePosition?.let { fp -> append(",\"freePosition\":").append(fp) }
+            append(",\"zLayer\":").append(p.zLayer)
+            p.customIconSizeDp?.let { sz -> append(",\"customIconSizeDp\":").append(sz) }
             append('}')
         }
         append("],\"hiddenPackages\":"); KrillionJson.appendStringList(this, db.hiddenPackages)
@@ -129,6 +132,9 @@ object LauncherJsonCodec {
                     yFraction = ((o["yFraction"] as? Number)?.toFloat() ?: 0.12f).coerceIn(0f, 0.94f),
                     widthFraction = ((o["widthFraction"] as? Number)?.toFloat() ?: 0.22f).coerceIn(0.10f, 1f),
                     heightFraction = ((o["heightFraction"] as? Number)?.toFloat() ?: 0.12f).coerceIn(0.06f, 0.9f),
+                    freePosition = o["freePosition"] as? Boolean,
+                    zLayer = ((o["zLayer"] as? Number)?.toInt() ?: 0).coerceIn(-20, 20),
+                    customIconSizeDp = (o["customIconSizeDp"] as? Number)?.toInt()?.coerceIn(24, 128),
                 )
             }.orEmpty().filterNot { it.kind == HomeItemKind.CLOCK }
             val legacyIconSize = ((root["iconSizeDp"] as? Number)?.toInt() ?: 52).coerceIn(28, 88)

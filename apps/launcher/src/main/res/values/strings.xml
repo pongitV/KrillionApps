@@ -138,4 +138,17 @@
     <string name="overview_msg_added">Added screen %1$d</string>
     <string name="overview_msg_removed">Screen removed</string>
     <string name="overview_max_pages">Maximum of 8 screens reached</string>
+    <string name="shrimp_default_title">Hey there! Krillion here!</string>
+    <string name="shrimp_default_body">Make me your default Home screen? I will keep your apps tidy and snappy!</string>
+    <string name="shrimp_default_cta">Let\'s go!</string>
+    <string name="label_position_mode">Positioning</string>
+    <string name="mode_follow_grid">Follow grid</string>
+    <string name="mode_free_place">Free</string>
+    <string name="label_z_layer">Height layer (Z)</string>
+    <string name="hint_z_layer">Higher sits above, lower sits behind</string>
+    <string name="label_precise_size">Precise size</string>
+    <string name="btn_default_size">Default size</string>
+    <string name="label_size_default_tag">%1$d dp (default)</string>
+    <string name="badge_dragging_free">Free • Layer %1$d</string>
+    <string name="badge_dragging_grid">Grid • Layer %1$d</string>
 </resources>

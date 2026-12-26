@@ -138,4 +138,17 @@
     <string name="overview_msg_added">Tela %1$d adicionada</string>
     <string name="overview_msg_removed">Tela removida</string>
     <string name="overview_max_pages">Limite de 8 telas atingido</string>
+    <string name="shrimp_default_title">Opa! Eu sou o Krillion!</string>
+    <string name="shrimp_default_body">Me coloca como tela inicial padrão? Prometo deixar tudo rapidinho e organizado!</string>
+    <string name="shrimp_default_cta">Bora!</string>
+    <string name="label_position_mode">Posicionamento</string>
+    <string name="mode_follow_grid">Seguir grade</string>
+    <string name="mode_free_place">Livre</string>
+    <string name="label_z_layer">Nível de altura (Z)</string>
+    <string name="hint_z_layer">Maior fica acima, menor fica atrás</string>
+    <string name="label_precise_size">Tamanho preciso</string>
+    <string name="btn_default_size">Tamanho padrão</string>
+    <string name="label_size_default_tag">%1$d dp (padrão)</string>
+    <string name="badge_dragging_free">Livre • Camada %1$d</string>
+    <string name="badge_dragging_grid">Grade • Camada %1$d</string>
 </resources>

@@ -33,6 +33,9 @@ data class LauncherHomePlacement(
     val yFraction: Float = 0.12f,
     val widthFraction: Float = 0.22f,
     val heightFraction: Float = 0.12f,
+    val freePosition: Boolean? = null,
+    val zLayer: Int = 0,
+    val customIconSizeDp: Int? = null,
 )
 
 @Immutable

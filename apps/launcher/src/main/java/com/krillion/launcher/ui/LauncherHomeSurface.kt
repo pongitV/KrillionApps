@@ -98,6 +98,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -126,6 +127,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
@@ -201,6 +203,8 @@ internal fun HomeSurface(
     onUpdatePlacementBounds: (String, Float, Float, Float, Float) -> Unit,
     onMovePlacementToPage: (String, Int) -> Unit,
     onLongPressPlacement: (LauncherHomePlacement) -> Unit,
+    onTogglePlacementFreePosition: (String, Boolean) -> Unit,
+    onSetPlacementZLayer: (String, Int) -> Unit,
     onTriggerGesture: (GestureAction) -> Unit,
     selectedHomePage: Int,
     onPageChanged: (Int) -> Unit,
@@ -238,8 +242,10 @@ internal fun HomeSurface(
         database.dockPackages.mapNotNull { appMap[it] }.filterNot { it.packageName in hiddenSet }.take(maxDockApps)
     }
 
+    Box(modifier = modifier) {
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxSize()
             .pointerInput(database.gestures, pagerState.currentPage, resizingWidgetId) {
                 detectTapGestures(
                     onTap = { if (resizingWidgetId != null) onExitResizeWidget() },
@@ -265,35 +271,6 @@ internal fun HomeSurface(
                 )
             },
     ) {
-        if (showDefaultPrompt) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = appString(R.string.prompt_default_launcher),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = onRequestDefaultHome) {
-                        Text(appString(R.string.btn_set_default_short))
-                    }
-                    IconButton(onClick = onDismissDefaultPrompt, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Outlined.Close, contentDescription = appString(DesignR.string.krillion_btn_close), modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
-        }
-
         HorizontalPager(
             state = pagerState,
             userScrollEnabled = activeDragId == null && resizingWidgetId == null,
@@ -324,6 +301,8 @@ internal fun HomeSurface(
                         }
                     },
                     onLongPressPlacement = onLongPressPlacement,
+                    onTogglePlacementFreePosition = onTogglePlacementFreePosition,
+                    onSetPlacementZLayer = onSetPlacementZLayer,
                     onOpenHomeMenu = { onOpenHomeMenu(page) },
                 )
             } else {
@@ -426,6 +405,18 @@ internal fun HomeSurface(
             }
         }
     }
+
+    // Banner flutuante sobreposto: nunca comprime nem diminui ícones/widgets da tela inicial
+    DefaultLauncherShrimpBanner(
+        visible = showDefaultPrompt,
+        accentColor = effectiveAccent,
+        onRequestDefaultHome = onRequestDefaultHome,
+        onDismiss = onDismissDefaultPrompt,
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .zIndex(50f),
+    )
+    }
 }
 
 @Composable
@@ -448,6 +439,8 @@ internal fun FreeformHomePage(
     onUpdatePlacementBounds: (String, Float, Float, Float, Float) -> Unit,
     onFlipPageWhileDragging: (String, Int) -> Unit,
     onLongPressPlacement: (LauncherHomePlacement) -> Unit,
+    onTogglePlacementFreePosition: (String, Boolean) -> Unit,
+    onSetPlacementZLayer: (String, Int) -> Unit,
     onOpenHomeMenu: () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -455,16 +448,28 @@ internal fun FreeformHomePage(
     val cols = database.homeGridColumns.coerceIn(2, 10)
     val rows = database.homeGridRows.coerceIn(3, 12)
     val items = remember(database.freeformPlacements, page, hiddenSet) {
-        database.freeformPlacements.filter { p ->
-            p.page == page &&
-                p.kind != HomeItemKind.CLOCK &&
-                (p.kind != HomeItemKind.APP || p.packageName !in hiddenSet)
-        }
+        database.freeformPlacements
+            .filter { p ->
+                p.page == page &&
+                    p.kind != HomeItemKind.CLOCK &&
+                    (p.kind != HomeItemKind.APP || p.packageName !in hiddenSet)
+            }
+            .sortedWith(compareBy<LauncherHomePlacement> { it.zLayer }.thenBy { it.id })
     }
     var hoverCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var edgeFlipDirection by remember { mutableStateOf<Int?>(null) }
     var liveWidgetBounds by remember { mutableStateOf<Map<String, WidgetBounds>>(emptyMap()) }
     var activeResizingGesture by remember { mutableStateOf(false) }
+    val activeDraggedPlacement = remember(activeDragId, items) {
+        activeDragId?.let { id -> items.firstOrNull { it.id == id } }
+    }
+    val draggedFollowsGrid = activeDraggedPlacement?.let { p ->
+        when (p.freePosition) {
+            true -> false
+            false -> true
+            null -> effectiveSnapToGrid
+        }
+    } ?: false
     LaunchedEffect(activeDragId, edgeFlipDirection, page) {
         val dir = edgeFlipDirection ?: return@LaunchedEffect
         val dragId = activeDragId ?: return@LaunchedEffect
@@ -493,8 +498,8 @@ internal fun FreeformHomePage(
         val cellWidthDp = maxWidth / cols
         val cellHeightDp = maxHeight / rows
 
-        // Grade guia sutil enquanto um ícone/widget está sendo arrastado
-        if (activeDragId != null) {
+        // Grade guia sutil enquanto um ícone/widget que segue a grade está sendo arrastado
+        if (activeDragId != null && draggedFollowsGrid) {
             Column(modifier = Modifier.fillMaxSize()) {
                 for (r in 0 until rows) {
                     Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
@@ -542,6 +547,12 @@ internal fun FreeformHomePage(
         }
 
         items.forEach { placement ->
+            key(placement.id) {
+            val itemFollowsGrid = when (placement.freePosition) {
+                true -> false
+                false -> true
+                null -> effectiveSnapToGrid
+            }
             if (placement.kind == HomeItemKind.WIDGET) {
                 val isResizing = resizingWidgetId == placement.id
                 val baseBounds = WidgetBounds(
@@ -557,6 +568,7 @@ internal fun FreeformHomePage(
                     animationSpec = tween(120),
                     label = "widget_drag_scale",
                 )
+                val dragAccent = resolveHexColor(database.appearance.accentColorHex, MaterialTheme.colorScheme.primary)
 
                 val widgetW = maxWidth * live.w
                 val widgetH = maxHeight * live.h
@@ -565,10 +577,18 @@ internal fun FreeformHomePage(
 
                 Box(
                     modifier = Modifier
+                        .zIndex(if (isDraggingThis) 1000f else placement.zLayer.toFloat())
                         .offset { IntOffset(xPx, yPx) }
                         .width(widgetW)
                         .height(widgetH)
-                        .scale(widgetScale),
+                        .scale(widgetScale)
+                        .then(
+                            if (isDraggingThis) {
+                                Modifier.border(2.dp, dragAccent, RoundedCornerShape(14.dp))
+                            } else {
+                                Modifier
+                            },
+                        ),
                 ) {
                     AndroidAppWidgetTileVisual(
                         appWidgetId = placement.appWidgetId,
@@ -585,6 +605,10 @@ internal fun FreeformHomePage(
                             if (resizingWidgetId != null) onExitResizeWidget()
                             liveWidgetBounds = liveWidgetBounds + (placement.id to baseBounds)
                             onActiveDragChange(placement.id)
+                            if (itemFollowsGrid) {
+                                val (sx, sy) = LauncherCategoryEngine.snapToHomeGrid(baseBounds.x, baseBounds.y, cols, rows)
+                                hoverCell = (sx * cols).roundToInt() to (sy * rows).roundToInt()
+                            }
                             true
                         },
                         onDragMove = { dxPx, dyPx ->
@@ -592,6 +616,10 @@ internal fun FreeformHomePage(
                             val nextX = (cur.x + dxPx / parentWidthPx).coerceIn(0f, (1f - cur.w).coerceAtLeast(0f))
                             val nextY = (cur.y + dyPx / parentHeightPx).coerceIn(0f, (1f - cur.h).coerceAtLeast(0f))
                             liveWidgetBounds = liveWidgetBounds + (placement.id to cur.copy(x = nextX, y = nextY))
+                            if (itemFollowsGrid) {
+                                val (sx, sy) = LauncherCategoryEngine.snapToHomeGrid(nextX, nextY, cols, rows)
+                                hoverCell = (sx * cols).roundToInt() to (sy * rows).roundToInt()
+                            }
                             edgeFlipDirection = when {
                                 nextX < 0.02f && page > 0 -> -1
                                 nextX + cur.w > 0.98f && page < pageCount - 1 -> 1
@@ -600,13 +628,24 @@ internal fun FreeformHomePage(
                         },
                         onDragDrop = {
                             edgeFlipDirection = null
-                            val final = liveWidgetBounds[placement.id] ?: baseBounds
+                            hoverCell = null
+                            val rawFinal = liveWidgetBounds[placement.id] ?: baseBounds
                             liveWidgetBounds = liveWidgetBounds - placement.id
                             onActiveDragChange(null)
-                            onUpdatePlacementBounds(placement.id, final.x, final.y, final.w, final.h)
+                            val finalBounds = if (itemFollowsGrid) {
+                                val (sx, sy) = LauncherCategoryEngine.snapToHomeGrid(rawFinal.x, rawFinal.y, cols, rows)
+                                rawFinal.copy(
+                                    x = sx.coerceIn(0f, (1f - rawFinal.w).coerceAtLeast(0f)),
+                                    y = sy.coerceIn(0f, (1f - rawFinal.h).coerceAtLeast(0f)),
+                                )
+                            } else {
+                                rawFinal
+                            }
+                            onUpdatePlacementBounds(placement.id, finalBounds.x, finalBounds.y, finalBounds.w, finalBounds.h)
                         },
                         onDragCancel = {
                             edgeFlipDirection = null
+                            hoverCell = null
                             liveWidgetBounds = liveWidgetBounds - placement.id
                             onActiveDragChange(null)
                         },
@@ -615,8 +654,8 @@ internal fun FreeformHomePage(
                     )
                 }
             } else {
-                var dragX by remember(placement.id, placement.xFraction) { mutableFloatStateOf(placement.xFraction) }
-                var dragY by remember(placement.id, placement.yFraction) { mutableFloatStateOf(placement.yFraction) }
+                var dragX by remember(placement.id, placement.xFraction, placement.yFraction) { mutableFloatStateOf(placement.xFraction) }
+                var dragY by remember(placement.id, placement.xFraction, placement.yFraction) { mutableFloatStateOf(placement.yFraction) }
                 var totalDragPx by remember(placement.id) { mutableFloatStateOf(0f) }
                 val isDragging = activeDragId == placement.id
                 val scale by animateFloatAsState(
@@ -624,15 +663,19 @@ internal fun FreeformHomePage(
                     animationSpec = tween(140),
                     label = "drag_scale",
                 )
+                val effectiveIconSizeDp = (placement.customIconSizeDp ?: database.appearance.homeIconSizeDp).coerceIn(24, 128)
+                val tileW = maxOf(cellWidthDp, (effectiveIconSizeDp + 12).dp).coerceAtMost(parentMaxWidth)
+                val tileH = maxOf(cellHeightDp, (effectiveIconSizeDp + if (database.showHomeLabels) 26 else 12).dp).coerceAtMost(parentMaxHeight)
                 val xPx = (dragX * parentWidthPx).roundToInt()
                 val yPx = (dragY * parentHeightPx).roundToInt()
                 val dragSlopPx = with(density) { 12.dp.toPx() }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
+                        .zIndex(if (isDragging) 1000f else placement.zLayer.toFloat())
                         .offset { IntOffset(xPx, yPx) }
-                        .width(cellWidthDp)
-                        .height(cellHeightDp)
+                        .width(tileW)
+                        .height(tileH)
                         .scale(scale)
                         .pointerInput(placement.id, placement.kind, placement.packageName, placement.folderId) {
                             detectTapGestures(
@@ -645,7 +688,7 @@ internal fun FreeformHomePage(
                                 },
                             )
                         }
-                        .pointerInput(placement.id, database.lockDesktop, cols, rows, effectiveSnapToGrid, page, pageCount) {
+                        .pointerInput(placement.id, database.lockDesktop, cols, rows, itemFollowsGrid, page, pageCount) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = {
                                     totalDragPx = 0f
@@ -653,7 +696,7 @@ internal fun FreeformHomePage(
                                         onLongPressPlacement(placement)
                                     } else {
                                         onActiveDragChange(placement.id)
-                                        if (effectiveSnapToGrid) {
+                                        if (itemFollowsGrid) {
                                             val (sx, sy) = LauncherCategoryEngine.snapToHomeGrid(dragX, dragY, cols, rows)
                                             hoverCell = (sx * cols).roundToInt() to (sy * rows).roundToInt()
                                         }
@@ -665,7 +708,7 @@ internal fun FreeformHomePage(
                                     totalDragPx += dragAmount.getDistance()
                                     dragX = (dragX + dragAmount.x / parentWidthPx).coerceIn(0f, 0.94f)
                                     dragY = (dragY + dragAmount.y / parentHeightPx).coerceIn(0f, 0.94f)
-                                    if (effectiveSnapToGrid) {
+                                    if (itemFollowsGrid) {
                                         val (sx, sy) = LauncherCategoryEngine.snapToHomeGrid(dragX, dragY, cols, rows)
                                         hoverCell = (sx * cols).roundToInt() to (sy * rows).roundToInt()
                                     }
@@ -685,7 +728,7 @@ internal fun FreeformHomePage(
                                             dragY = placement.yFraction
                                             onLongPressPlacement(placement)
                                         } else {
-                                            onMovePlacement(placement.id, dragX, dragY, effectiveSnapToGrid)
+                                            onMovePlacement(placement.id, dragX, dragY, itemFollowsGrid)
                                         }
                                     }
                                 },
@@ -706,7 +749,7 @@ internal fun FreeformHomePage(
                                 LauncherIconTileVisual(
                                     packageName = app.packageName,
                                     label = database.customLabels[app.packageName] ?: app.label,
-                                    iconSizeDp = database.appearance.homeIconSizeDp,
+                                    iconSizeDp = effectiveIconSizeDp,
                                     shape = iconShape,
                                     showLabel = database.showHomeLabels,
                                     textColor = resolveHexColor(database.appearance.homeLabelColorHex, Color.White),
@@ -721,7 +764,7 @@ internal fun FreeformHomePage(
                                 val fBase = resolveHexColor(database.appearance.folderBgColorHex, MaterialTheme.colorScheme.surfaceContainerHigh)
                                 FolderTileVisual(
                                     folder = folder,
-                                    iconSizeDp = database.appearance.homeIconSizeDp,
+                                    iconSizeDp = effectiveIconSizeDp,
                                     iconShape = iconShape,
                                     showLabel = database.showHomeLabels,
                                     bgColor = fBase.copy(alpha = database.appearance.folderBgOpacityPct.coerceIn(0, 100) / 100f),
@@ -734,6 +777,32 @@ internal fun FreeformHomePage(
                         else -> Unit
                     }
                 }
+            }
+            }
+        }
+
+        // Indicador compacto de modo (Livre/Grade) e camada Z durante o arrasto
+        if (activeDraggedPlacement != null) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color(0xFF0E1014).copy(alpha = 0.88f),
+                border = BorderStroke(1.dp, resolveHexColor(database.appearance.accentColorHex, MaterialTheme.colorScheme.primary).copy(alpha = 0.65f)),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(1200f)
+                    .padding(top = 12.dp),
+            ) {
+                Text(
+                    text = if (draggedFollowsGrid) {
+                        appString(R.string.badge_dragging_grid, activeDraggedPlacement.zLayer)
+                    } else {
+                        appString(R.string.badge_dragging_free, activeDraggedPlacement.zLayer)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                )
             }
         }
 
@@ -919,26 +988,83 @@ internal fun FreeformHomePage(
                 }
             }
 
+            val resizeFollowsGrid = when (resizingPlacement.freePosition) {
+                true -> false
+                false -> true
+                null -> effectiveSnapToGrid
+            }
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f),
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 12.dp),
+                    .zIndex(1200f)
+                    .padding(top = 12.dp, start = 12.dp, end = 12.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        text = appString(R.string.hint_resize_widget),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                    TextButton(onClick = onExitResizeWidget) {
-                        Text(appString(R.string.btn_done_reorder))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = appString(R.string.hint_resize_widget),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        TextButton(onClick = onExitResizeWidget) {
+                            Text(appString(R.string.btn_done_reorder))
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                            modifier = Modifier.clickable {
+                                onTogglePlacementFreePosition(resizingPlacement.id, resizeFollowsGrid)
+                            },
+                        ) {
+                            Text(
+                                text = appString(if (resizeFollowsGrid) R.string.mode_follow_grid else R.string.mode_free_place),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            ) {
+                                Text(
+                                    text = "Z: ${resizingPlacement.zLayer}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                )
+                                TextButton(
+                                    onClick = { onSetPlacementZLayer(resizingPlacement.id, resizingPlacement.zLayer - 1) },
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                ) { Text("-") }
+                                TextButton(
+                                    onClick = { onSetPlacementZLayer(resizingPlacement.id, resizingPlacement.zLayer + 1) },
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                ) { Text("+") }
+                            }
+                        }
                     }
                 }
             }
@@ -1075,7 +1201,7 @@ internal class InteractiveWidgetContainer(
 ) : FrameLayout(context) {
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val dragSlop = touchSlop * 1.4f
-    private val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
+    private val longPressTimeout = minOf(ViewConfiguration.getLongPressTimeout().toLong(), 360L)
     private val handler = Handler(Looper.getMainLooper())
     private var downRawX = 0f
     private var downRawY = 0f
@@ -1084,6 +1210,8 @@ internal class InteractiveWidgetContainer(
     private var downTime = 0L
     private var isLifted = false
     private var hasDragged = false
+    private var childClaimedDown = false
+    private var yieldedToParent = false
     var widgetHostView: AppWidgetHostView? = null
 
     private val longPressRunnable = Runnable {
@@ -1093,16 +1221,18 @@ internal class InteractiveWidgetContainer(
         hasDragged = false
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         parent?.requestDisallowInterceptTouchEvent(true)
-        val cancelEvent = MotionEvent.obtain(
-            downTime,
-            System.currentTimeMillis(),
-            MotionEvent.ACTION_CANCEL,
-            0f,
-            0f,
-            0,
-        )
-        super.dispatchTouchEvent(cancelEvent)
-        cancelEvent.recycle()
+        if (childClaimedDown) {
+            val cancelEvent = MotionEvent.obtain(
+                downTime,
+                System.currentTimeMillis(),
+                MotionEvent.ACTION_CANCEL,
+                0f,
+                0f,
+                0,
+            )
+            super.dispatchTouchEvent(cancelEvent)
+            cancelEvent.recycle()
+        }
     }
 
     private fun finishGesture(cancelled: Boolean) {
@@ -1111,6 +1241,8 @@ internal class InteractiveWidgetContainer(
         val didDrag = hasDragged
         isLifted = false
         hasDragged = false
+        childClaimedDown = false
+        yieldedToParent = false
         if (wasLifted) {
             parent?.requestDisallowInterceptTouchEvent(false)
             when {
@@ -1124,7 +1256,7 @@ internal class InteractiveWidgetContainer(
         }
     }
 
-    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downRawX = ev.rawX
@@ -1134,60 +1266,64 @@ internal class InteractiveWidgetContainer(
                 downTime = ev.downTime
                 isLifted = false
                 hasDragged = false
+                yieldedToParent = false
                 handler.removeCallbacks(longPressRunnable)
                 handler.postDelayed(longPressRunnable, longPressTimeout)
+                childClaimedDown = super.dispatchTouchEvent(ev)
+                // Sempre retorna true no DOWN para garantir entrega de MOVE/UP e capturar toque longo mesmo em widgets estáticos
+                return true
             }
             MotionEvent.ACTION_MOVE -> {
-                if (isLifted) return true
-                if (hypot((ev.rawX - downRawX).toDouble(), (ev.rawY - downRawY).toDouble()) > touchSlop) {
-                    handler.removeCallbacks(longPressRunnable)
-                }
-            }
-            MotionEvent.ACTION_UP -> {
                 if (isLifted) {
-                    finishGesture(cancelled = false)
+                    val dx = ev.rawX - lastRawX
+                    val dy = ev.rawY - lastRawY
+                    lastRawX = ev.rawX
+                    lastRawY = ev.rawY
+                    if (!hasDragged && hypot((ev.rawX - downRawX).toDouble(), (ev.rawY - downRawY).toDouble()) > dragSlop) {
+                        hasDragged = true
+                    }
+                    if (hasDragged) {
+                        onDragMove(dx, dy)
+                    }
                     return true
                 }
+                if (yieldedToParent) return false
+                if (hypot((ev.rawX - downRawX).toDouble(), (ev.rawY - downRawY).toDouble()) > touchSlop * 1.5f) {
+                    handler.removeCallbacks(longPressRunnable)
+                    return if (childClaimedDown) {
+                        super.dispatchTouchEvent(ev)
+                    } else {
+                        yieldedToParent = true
+                        false
+                    }
+                }
+                return if (childClaimedDown) super.dispatchTouchEvent(ev) else true
+            }
+            MotionEvent.ACTION_UP -> {
                 handler.removeCallbacks(longPressRunnable)
+                if (isLifted) {
+                    finishGesture(cancelled = false)
+                    performClick()
+                    return true
+                }
+                val handled = if (childClaimedDown) super.dispatchTouchEvent(ev) else false
+                childClaimedDown = false
+                yieldedToParent = false
+                return handled
             }
             MotionEvent.ACTION_CANCEL -> {
+                handler.removeCallbacks(longPressRunnable)
                 if (isLifted) {
                     finishGesture(cancelled = true)
                     return true
                 }
-                handler.removeCallbacks(longPressRunnable)
+                val handled = if (childClaimedDown) super.dispatchTouchEvent(ev) else false
+                childClaimedDown = false
+                yieldedToParent = false
+                return handled
             }
         }
-        return super.onInterceptTouchEvent(ev)
-    }
-
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!isLifted) return super.onTouchEvent(event)
-        when (event.actionMasked) {
-            MotionEvent.ACTION_MOVE -> {
-                val dx = event.rawX - lastRawX
-                val dy = event.rawY - lastRawY
-                lastRawX = event.rawX
-                lastRawY = event.rawY
-                if (!hasDragged && hypot((event.rawX - downRawX).toDouble(), (event.rawY - downRawY).toDouble()) > dragSlop) {
-                    hasDragged = true
-                }
-                if (hasDragged) {
-                    onDragMove(dx, dy)
-                }
-                return true
-            }
-            MotionEvent.ACTION_UP -> {
-                finishGesture(cancelled = false)
-                performClick()
-                return true
-            }
-            MotionEvent.ACTION_CANCEL -> {
-                finishGesture(cancelled = true)
-                return true
-            }
-        }
-        return true
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun performClick(): Boolean {
@@ -1295,7 +1431,27 @@ internal fun AndroidAppWidgetTileVisual(
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(appWidgetId) {
-                        detectTapGestures(onLongPress = { onLongPressMenu() })
+                        var totalDist = 0f
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                totalDist = 0f
+                                onDragLift()
+                            },
+                            onDrag = { change, dragAmount ->
+                                change.consume()
+                                totalDist += dragAmount.getDistance()
+                                onDragMove(dragAmount.x, dragAmount.y)
+                            },
+                            onDragEnd = {
+                                if (totalDist < 12f) {
+                                    onDragCancel()
+                                    onLongPressMenu()
+                                } else {
+                                    onDragDrop()
+                                }
+                            },
+                            onDragCancel = { onDragCancel() },
+                        )
                     },
             ) {
                 Box(contentAlignment = Alignment.Center) {

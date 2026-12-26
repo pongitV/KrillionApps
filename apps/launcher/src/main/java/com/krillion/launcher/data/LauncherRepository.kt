@@ -155,16 +155,26 @@ class LauncherRepository(context: Context) {
     fun movePlacementWithGrid(id: String, xFraction: Float, yFraction: Float, snap: Boolean) = update { db ->
         if (db.lockDesktop) return@update db
         val source = db.freeformPlacements.firstOrNull { it.id == id } ?: return@update db
-        val isGridSnap = snap && (source.kind == HomeItemKind.APP || source.kind == HomeItemKind.FOLDER)
-        val (targetX, targetY) = if (isGridSnap) {
-            LauncherCategoryEngine.snapToHomeGrid(xFraction, yFraction, db.homeGridColumns, db.homeGridRows)
-        } else {
-            xFraction.coerceIn(0f, 0.92f) to yFraction.coerceIn(0f, 0.92f)
+        val isAppOrFolder = source.kind == HomeItemKind.APP || source.kind == HomeItemKind.FOLDER
+        val isWidget = source.kind == HomeItemKind.WIDGET
+        val (targetX, targetY) = when {
+            snap && isAppOrFolder -> LauncherCategoryEngine.snapToHomeGrid(xFraction, yFraction, db.homeGridColumns, db.homeGridRows)
+            snap && isWidget -> {
+                val (sx, sy) = LauncherCategoryEngine.snapToHomeGrid(xFraction, yFraction, db.homeGridColumns, db.homeGridRows)
+                sx.coerceIn(0f, (1f - source.widthFraction).coerceAtLeast(0f)) to
+                    sy.coerceIn(0f, (1f - source.heightFraction).coerceAtLeast(0f))
+            }
+            isWidget -> {
+                xFraction.coerceIn(0f, (1f - source.widthFraction).coerceAtLeast(0f)) to
+                    yFraction.coerceIn(0f, (1f - source.heightFraction).coerceAtLeast(0f))
+            }
+            else -> xFraction.coerceIn(0f, 0.94f) to yFraction.coerceIn(0f, 0.94f)
         }
-        val occupant = if (isGridSnap) {
+        val occupant = if (snap && isAppOrFolder) {
             db.freeformPlacements.firstOrNull { p ->
                 p.id != source.id &&
                     p.page == source.page &&
+                    p.freePosition != true &&
                     (p.kind == HomeItemKind.APP || p.kind == HomeItemKind.FOLDER) &&
                     kotlin.math.abs(p.xFraction - targetX) < 0.01f &&
                     kotlin.math.abs(p.yFraction - targetY) < 0.01f
@@ -178,6 +188,85 @@ class LauncherRepository(context: Context) {
                     source.id -> p.copy(xFraction = targetX, yFraction = targetY)
                     occupant?.id -> p.copy(xFraction = source.xFraction, yFraction = source.yFraction)
                     else -> p
+                }
+            },
+        )
+    }
+
+    fun setPlacementFreePosition(id: String, freePosition: Boolean) = update { db ->
+        if (db.lockDesktop) return@update db
+        db.copy(
+            freeformPlacements = db.freeformPlacements.map { p ->
+                if (p.id != id) {
+                    p
+                } else if (freePosition) {
+                    p.copy(freePosition = true)
+                } else {
+                    val (sx, sy) = LauncherCategoryEngine.snapToHomeGrid(
+                        p.xFraction,
+                        p.yFraction,
+                        db.homeGridColumns,
+                        db.homeGridRows,
+                    )
+                    val clampedX = if (p.kind == HomeItemKind.WIDGET) {
+                        sx.coerceIn(0f, (1f - p.widthFraction).coerceAtLeast(0f))
+                    } else {
+                        sx
+                    }
+                    val clampedY = if (p.kind == HomeItemKind.WIDGET) {
+                        sy.coerceIn(0f, (1f - p.heightFraction).coerceAtLeast(0f))
+                    } else {
+                        sy
+                    }
+                    p.copy(freePosition = false, xFraction = clampedX, yFraction = clampedY)
+                }
+            },
+        )
+    }
+
+    fun setPlacementZLayer(id: String, zLayer: Int) = update { db ->
+        if (db.lockDesktop) return@update db
+        val clamped = zLayer.coerceIn(-20, 20)
+        db.copy(
+            freeformPlacements = db.freeformPlacements.map { p ->
+                if (p.id == id) p.copy(zLayer = clamped) else p
+            },
+        )
+    }
+
+    fun setPlacementCustomIconSize(id: String, sizeDp: Int?) = update { db ->
+        if (db.lockDesktop) return@update db
+        val clamped = sizeDp?.coerceIn(24, 128)
+        db.copy(
+            freeformPlacements = db.freeformPlacements.map { p ->
+                if (p.id == id) p.copy(customIconSizeDp = clamped) else p
+            },
+        )
+    }
+
+    fun resetPlacementDefaultSize(id: String) = update { db ->
+        if (db.lockDesktop) return@update db
+        val cols = db.homeGridColumns.coerceIn(2, 10)
+        val rows = db.homeGridRows.coerceIn(3, 12)
+        db.copy(
+            freeformPlacements = db.freeformPlacements.map { p ->
+                if (p.id != id) {
+                    p
+                } else if (p.kind == HomeItemKind.WIDGET) {
+                    val defW = 0.88f
+                    val defH = 0.24f
+                    p.copy(
+                        widthFraction = defW,
+                        heightFraction = defH,
+                        xFraction = p.xFraction.coerceIn(0f, (1f - defW).coerceAtLeast(0f)),
+                        yFraction = p.yFraction.coerceIn(0f, (1f - defH).coerceAtLeast(0f)),
+                    )
+                } else {
+                    p.copy(
+                        customIconSizeDp = null,
+                        widthFraction = 1f / cols.toFloat(),
+                        heightFraction = 1f / rows.toFloat(),
+                    )
                 }
             },
         )

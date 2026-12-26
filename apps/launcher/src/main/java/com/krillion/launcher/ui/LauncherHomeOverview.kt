@@ -55,6 +55,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -593,11 +594,13 @@ private fun OverviewPageMiniPreview(
     val isFreeformOrGrid = database.homeLayout == HomeLayoutMode.FREEFORM_MILLIMETRIC || database.homeLayout == HomeLayoutMode.GRID
 
     val pagePlacements = remember(database.freeformPlacements, pageIndex, hiddenSet) {
-        database.freeformPlacements.filter { p ->
-            p.page == pageIndex &&
-                p.kind != HomeItemKind.CLOCK &&
-                (p.kind != HomeItemKind.APP || p.packageName !in hiddenSet)
-        }
+        database.freeformPlacements
+            .filter { p ->
+                p.page == pageIndex &&
+                    p.kind != HomeItemKind.CLOCK &&
+                    (p.kind != HomeItemKind.APP || p.packageName !in hiddenSet)
+            }
+            .sortedWith(compareBy<LauncherHomePlacement> { it.zLayer }.thenBy { it.id })
     }
     val structuredApps = remember(database.homePackages, appMap, hiddenSet) {
         database.homePackages.mapNotNull { appMap[it] }.filterNot { it.packageName in hiddenSet }
@@ -650,6 +653,7 @@ private fun OverviewPageMiniPreview(
                 val miniIconDp = (minOf(cellW.value, cellH.value) * iconScale).coerceIn(16f, 36f).dp
 
                 pagePlacements.forEach { placement ->
+                    key(placement.id) {
                     when (placement.kind) {
                         HomeItemKind.WIDGET -> {
                             val widgetLabel = remember(placement.appWidgetId) {
@@ -698,6 +702,9 @@ private fun OverviewPageMiniPreview(
                         HomeItemKind.APP -> {
                             val app = appMap[placement.packageName]
                             if (app != null) {
+                                val ratio = (placement.customIconSizeDp ?: database.appearance.homeIconSizeDp).toFloat() /
+                                    database.appearance.homeIconSizeDp.coerceAtLeast(1).toFloat()
+                                val scaledIcon = (miniIconDp.value * ratio).coerceIn(12f, 54f).dp
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center,
@@ -708,15 +715,15 @@ private fun OverviewPageMiniPreview(
                                                 (placement.yFraction * hPx).roundToInt(),
                                             )
                                         }
-                                        .width(cellW)
-                                        .height(cellH)
+                                        .width(maxOf(cellW, scaledIcon + 4.dp))
+                                        .height(maxOf(cellH, scaledIcon + 10.dp))
                                         .padding(1.dp),
                                 ) {
                                     KrillionAppIcon(
                                         packageName = app.packageName,
                                         contentDescription = app.label,
                                         modifier = Modifier
-                                            .size(miniIconDp)
+                                            .size(scaledIcon)
                                             .clip(iconShape),
                                     )
                                     if (database.showHomeLabels) {
@@ -758,6 +765,7 @@ private fun OverviewPageMiniPreview(
                             }
                         }
                         HomeItemKind.CLOCK -> Unit
+                    }
                     }
                 }
             }

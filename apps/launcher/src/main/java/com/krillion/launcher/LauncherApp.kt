@@ -227,7 +227,7 @@ fun LauncherApp(
     var openFolder by remember { mutableStateOf<LauncherFolder?>(null) }
     var showHomeOverview by remember { mutableStateOf(false) }
     var showDockEditorDialog by remember { mutableStateOf(false) }
-    var editingPlacement by remember { mutableStateOf<LauncherHomePlacement?>(null) }
+    var editingPlacementId by remember { mutableStateOf<String?>(null) }
     var resizingWidgetId by remember { mutableStateOf<String?>(null) }
     var dismissDefaultBanner by remember { mutableStateOf(false) }
     var currentHomePage by remember { mutableStateOf(0) }
@@ -536,7 +536,21 @@ fun LauncherApp(
                         if (database.lockDesktop) {
                             showMessage(appResources.getString(R.string.msg_layout_locked))
                         } else {
-                            editingPlacement = placement
+                            editingPlacementId = placement.id
+                        }
+                    },
+                    onTogglePlacementFreePosition = { id, free ->
+                        if (database.lockDesktop) {
+                            showMessage(appResources.getString(R.string.msg_layout_locked))
+                        } else {
+                            repository.setPlacementFreePosition(id, free)
+                        }
+                    },
+                    onSetPlacementZLayer = { id, z ->
+                        if (database.lockDesktop) {
+                            showMessage(appResources.getString(R.string.msg_layout_locked))
+                        } else {
+                            repository.setPlacementZLayer(id, z)
                         }
                     },
                     onTriggerGesture = ::triggerGesture,
@@ -1248,46 +1262,57 @@ fun LauncherApp(
         )
     }
 
-    editingPlacement?.let { item ->
-        PlacementEditDialog(
-            placement = item,
-            pageCount = database.pageCount,
-            onDismiss = { editingPlacement = null },
-            onResize = { w, h -> repository.resizePlacement(item.id, w, h) },
-            onStartOnScreenResize = if (item.kind == HomeItemKind.WIDGET) {
-                {
-                    resizingWidgetId = item.id
-                    editingPlacement = null
-                }
-            } else {
-                null
-            },
-            onConfigureWidget = if (item.kind == HomeItemKind.WIDGET && item.appWidgetId >= 0) {
-                {
-                    onConfigureWidget(item.appWidgetId)
-                    editingPlacement = null
-                }
-            } else {
-                null
-            },
-            onMovePage = { page -> repository.movePlacementToPage(item.id, page) },
-            onRemove = {
-                if (item.kind == HomeItemKind.WIDGET && item.appWidgetId >= 0) {
-                    onDeleteWidgetId(item.appWidgetId)
-                }
-                if (resizingWidgetId == item.id) resizingWidgetId = null
-                repository.removePlacement(item.id)
-                editingPlacement = null
-            },
-            onOpenAppInfo = if (item.kind == HomeItemKind.APP && item.packageName.isNotBlank()) {
-                {
-                    InstalledLauncherAppsLoader.openAppInfo(context, item.packageName)
-                    editingPlacement = null
-                }
-            } else {
-                null
-            },
-        )
+    editingPlacementId?.let { editId ->
+        val item = database.freeformPlacements.firstOrNull { it.id == editId }
+        if (item == null) {
+            editingPlacementId = null
+        } else {
+            PlacementEditDialog(
+                placement = item,
+                defaultSnapToGrid = database.homeLayout == HomeLayoutMode.GRID || database.snapToGrid,
+                defaultIconSizeDp = database.appearance.homeIconSizeDp,
+                pageCount = database.pageCount,
+                onDismiss = { editingPlacementId = null },
+                onToggleFreePosition = { free -> repository.setPlacementFreePosition(item.id, free) },
+                onSetZLayer = { z -> repository.setPlacementZLayer(item.id, z) },
+                onSetCustomIconSize = { dp -> repository.setPlacementCustomIconSize(item.id, dp) },
+                onResize = { w, h -> repository.resizePlacement(item.id, w, h) },
+                onResetDefaultSize = { repository.resetPlacementDefaultSize(item.id) },
+                onStartOnScreenResize = if (item.kind == HomeItemKind.WIDGET) {
+                    {
+                        resizingWidgetId = item.id
+                        editingPlacementId = null
+                    }
+                } else {
+                    null
+                },
+                onConfigureWidget = if (item.kind == HomeItemKind.WIDGET && item.appWidgetId >= 0) {
+                    {
+                        onConfigureWidget(item.appWidgetId)
+                        editingPlacementId = null
+                    }
+                } else {
+                    null
+                },
+                onMovePage = { page -> repository.movePlacementToPage(item.id, page) },
+                onRemove = {
+                    if (item.kind == HomeItemKind.WIDGET && item.appWidgetId >= 0) {
+                        onDeleteWidgetId(item.appWidgetId)
+                    }
+                    if (resizingWidgetId == item.id) resizingWidgetId = null
+                    repository.removePlacement(item.id)
+                    editingPlacementId = null
+                },
+                onOpenAppInfo = if (item.kind == HomeItemKind.APP && item.packageName.isNotBlank()) {
+                    {
+                        InstalledLauncherAppsLoader.openAppInfo(context, item.packageName)
+                        editingPlacementId = null
+                    }
+                } else {
+                    null
+                },
+            )
+        }
     }
 
     if (showDockEditorDialog) {

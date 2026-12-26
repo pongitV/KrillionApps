@@ -415,4 +415,63 @@ class LauncherEngineTest {
             .map { (it.xFraction * 4f).toInt() to (it.yFraction * 6f).toInt() }
         assertEquals(2, page0Cells.toSet().size)
     }
+
+    @Test
+    fun jsonCodecAndReflowPreserveFreePositionZLayerAndCustomIconSize() {
+        val freeItem = LauncherHomePlacement(
+            id = "free_1",
+            kind = HomeItemKind.APP,
+            page = 0,
+            packageName = "pkg.free",
+            xFraction = 0.37f,
+            yFraction = 0.21f,
+            freePosition = true,
+            zLayer = 7,
+            customIconSizeDp = 84,
+        )
+        val gridItem = LauncherHomePlacement(
+            id = "grid_1",
+            kind = HomeItemKind.APP,
+            page = 0,
+            packageName = "pkg.grid",
+            xFraction = 0.50f,
+            yFraction = 0.50f,
+            freePosition = false,
+            zLayer = -3,
+            customIconSizeDp = null,
+        )
+        val db = LauncherDatabase(freeformPlacements = listOf(freeItem, gridItem))
+        val decoded = LauncherJsonCodec.decode(LauncherJsonCodec.encode(db))
+        assertNotNull(decoded)
+        val decFree = decoded!!.freeformPlacements.first { it.id == "free_1" }
+        val decGrid = decoded.freeformPlacements.first { it.id == "grid_1" }
+        assertEquals(true, decFree.freePosition)
+        assertEquals(7, decFree.zLayer)
+        assertEquals(84, decFree.customIconSizeDp)
+        assertEquals(false, decGrid.freePosition)
+        assertEquals(-3, decGrid.zLayer)
+        assertNull(decGrid.customIconSizeDp)
+
+        val legacy = LauncherJsonCodec.decode("{\"freeformPlacements\":[{\"id\":\"old_1\",\"kind\":\"APP\",\"page\":0,\"packageName\":\"pkg.old\"}]}")
+        assertNotNull(legacy)
+        val oldItem = legacy!!.freeformPlacements.first()
+        assertNull(oldItem.freePosition)
+        assertEquals(0, oldItem.zLayer)
+        assertNull(oldItem.customIconSizeDp)
+
+        val reflowed = LauncherCategoryEngine.reflowPlacementsForGrid(
+            placements = listOf(freeItem, gridItem),
+            pageCount = 1,
+            newCols = 3,
+            newRows = 5,
+        )
+        val refFree = reflowed.placements.first { it.id == "free_1" }
+        val refGrid = reflowed.placements.first { it.id == "grid_1" }
+        assertEquals(0.37f, refFree.xFraction, 0.0001f)
+        assertEquals(0.21f, refFree.yFraction, 0.0001f)
+        assertEquals(7, refFree.zLayer)
+        assertEquals(84, refFree.customIconSizeDp)
+        assertEquals(1f / 3f, refGrid.widthFraction, 0.001f)
+        assertEquals(-3, refGrid.zLayer)
+    }
 }

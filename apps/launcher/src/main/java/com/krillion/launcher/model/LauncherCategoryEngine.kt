@@ -145,8 +145,18 @@ object LauncherCategoryEngine {
         }
 
         val appCellsByPage = mutableMapOf<Int, MutableSet<Pair<Int, Int>>>()
-        val icons = cleaned
-            .filter { it.kind == HomeItemKind.APP || it.kind == HomeItemKind.FOLDER }
+        val allIcons = cleaned.filter { it.kind == HomeItemKind.APP || it.kind == HomeItemKind.FOLDER }
+        val freeIcons = allIcons
+            .filter { it.freePosition == true }
+            .map { item ->
+                item.copy(
+                    page = item.page.coerceIn(0, effectivePageCount - 1),
+                    xFraction = item.xFraction.coerceIn(0f, 0.94f),
+                    yFraction = item.yFraction.coerceIn(0f, 0.94f),
+                )
+            }
+        val icons = allIcons
+            .filter { it.freePosition != true }
             .sortedWith(compareBy<LauncherHomePlacement> { it.page }.thenBy { it.yFraction }.thenBy { it.xFraction }.thenBy { it.id })
 
         val cellW = 1f / cols.toFloat()
@@ -202,7 +212,7 @@ object LauncherCategoryEngine {
         }
 
         return GridReflowResult(
-            placements = widgets + reflowedIcons,
+            placements = widgets + freeIcons + reflowedIcons,
             pageCount = effectivePageCount,
         )
     }
