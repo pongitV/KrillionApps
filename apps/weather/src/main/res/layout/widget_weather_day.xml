@@ -19,7 +19,9 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:autoStart="true"
-        android:flipInterval="280"
+        android:flipInterval="1100"
+        android:inAnimation="@anim/widget_shrimp_fade_in"
+        android:outAnimation="@anim/widget_shrimp_fade_out"
         android:visibility="gone">
 
         <ImageView android:id="@+id/widget_shrimp_frame_0" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@null" android:scaleType="centerCrop" />
@@ -39,6 +41,7 @@
         android:src="@drawable/bg_weather_widget_border" />
 
     <LinearLayout
+        android:id="@+id/widget_content_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center_vertical"
@@ -80,36 +83,37 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/widget_day_slots_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <LinearLayout android:id="@+id/slot_0_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                 <TextView android:id="@+id/slot_0_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CBD5E1" android:textSize="10sp" />
                 <TextView android:id="@+id/slot_0_emoji" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
                 <TextView android:id="@+id/slot_0_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
                 <TextView android:id="@+id/slot_0_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#7DD3FC" android:textSize="9sp" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <LinearLayout android:id="@+id/slot_1_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                 <TextView android:id="@+id/slot_1_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CBD5E1" android:textSize="10sp" />
                 <TextView android:id="@+id/slot_1_emoji" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
                 <TextView android:id="@+id/slot_1_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
                 <TextView android:id="@+id/slot_1_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#7DD3FC" android:textSize="9sp" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <LinearLayout android:id="@+id/slot_2_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                 <TextView android:id="@+id/slot_2_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CBD5E1" android:textSize="10sp" />
                 <TextView android:id="@+id/slot_2_emoji" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
                 <TextView android:id="@+id/slot_2_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
                 <TextView android:id="@+id/slot_2_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#7DD3FC" android:textSize="9sp" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <LinearLayout android:id="@+id/slot_3_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                 <TextView android:id="@+id/slot_3_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CBD5E1" android:textSize="10sp" />
                 <TextView android:id="@+id/slot_3_emoji" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
                 <TextView android:id="@+id/slot_3_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
                 <TextView android:id="@+id/slot_3_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#7DD3FC" android:textSize="9sp" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <LinearLayout android:id="@+id/slot_4_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                 <TextView android:id="@+id/slot_4_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CBD5E1" android:textSize="10sp" />
                 <TextView android:id="@+id/slot_4_emoji" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
                 <TextView android:id="@+id/slot_4_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />

@@ -16,7 +16,7 @@ class WeatherDetailedWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle,
     ) {
-        WeatherWidgetUpdater.updateWidgets(context, appWidgetManager, intArrayOf(appWidgetId), WeatherWidgetKind.DETAILED)
+        WeatherWidgetUpdater.updateWidgetWithOptions(context, appWidgetManager, appWidgetId, WeatherWidgetKind.DETAILED, newOptions)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -36,7 +36,7 @@ class WeatherDayWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle,
     ) {
-        WeatherWidgetUpdater.updateWidgets(context, appWidgetManager, intArrayOf(appWidgetId), WeatherWidgetKind.DAY_HOURLY)
+        WeatherWidgetUpdater.updateWidgetWithOptions(context, appWidgetManager, appWidgetId, WeatherWidgetKind.DAY_HOURLY, newOptions)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -56,7 +56,7 @@ class WeatherWeekWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle,
     ) {
-        WeatherWidgetUpdater.updateWidgets(context, appWidgetManager, intArrayOf(appWidgetId), WeatherWidgetKind.WEEK_DAILY)
+        WeatherWidgetUpdater.updateWidgetWithOptions(context, appWidgetManager, appWidgetId, WeatherWidgetKind.WEEK_DAILY, newOptions)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {

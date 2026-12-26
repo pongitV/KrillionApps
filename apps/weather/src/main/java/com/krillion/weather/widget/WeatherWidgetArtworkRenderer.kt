@@ -98,13 +98,14 @@ object WeatherWidgetArtworkRenderer {
 
         return (0 until safeFrames).map { frameIdx ->
             val t = frameIdx.toFloat() / safeFrames.toFloat()
-            val wavePhase = t * twoPi
-            val backWavePhase = t * twoPi
-            val bob = WeatherAnimationMath.harmonicOscillation(t * twoPi)
-            val drift = WeatherAnimationMath.harmonicOscillation(t * twoPi)
-            val sunSpinDeg = t * 360f
+            val harmonic = WeatherAnimationMath.harmonicOscillation(t * twoPi)
+            val wavePhase = harmonic * 0.45f
+            val backWavePhase = -harmonic * 0.35f
+            val bob = harmonic * 0.65f
+            val drift = harmonic * 0.35f
+            val sunSpinDeg = harmonic * 10f
             val fall = t
-            val flash = t
+            val flash = if (isThunderstorm && frameIdx == 3) 0.74f else 0f
             val zzzPhase = t
 
             val bmp = Bitmap.createBitmap(widthPx, heightPx, bitmapConfig)
@@ -350,7 +351,7 @@ object WeatherWidgetArtworkRenderer {
                 for (i in 0 until 26) {
                     val xSeed = ((i * 37) % 100) / 100f
                     val p = (fall + i * 0.13f) % 1f
-                    val alpha = 0.56f * WeatherAnimationMath.particleEnvelope(p, 0.14f, 0.80f)
+                    val alpha = 0.38f * WeatherAnimationMath.particleEnvelope(p, 0.14f, 0.80f)
                     val sx = w * xSeed - p * 22f * dp
                     val sy = -22f * dp + p * (waterY + 34f * dp)
                     rainPaint.color = withAlpha(0x93, 0xC5, 0xFD, alpha)
@@ -441,7 +442,7 @@ object WeatherWidgetArtworkRenderer {
                 )
                 val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
                 nightStars.forEachIndexed { idx, (fx, fy, sr) ->
-                    val a = WeatherAnimationMath.harmonicTwinkle(backWavePhase + idx * 1.4f, 0.32f, 1.0f)
+                    val a = WeatherAnimationMath.harmonicTwinkle(backWavePhase + idx * 1.4f, 0.55f, 1.0f)
                     starPaint.color = withAlpha(0xFF, 0xF8, 0xE1, a)
                     canvas.drawCircle(w * fx, h * fy, sr * dp, starPaint)
                 }
@@ -709,7 +710,7 @@ object WeatherWidgetArtworkRenderer {
                 for (i in 0 until 20) {
                     val xSeed = ((i * 29) % 100) / 100f
                     val p = (fall + i * 0.17f) % 1f
-                    val alpha = 0.85f * WeatherAnimationMath.particleEnvelope(p, 0.12f, 0.78f)
+                    val alpha = 0.68f * WeatherAnimationMath.particleEnvelope(p, 0.12f, 0.78f)
                     val fx = w * xSeed + sin(p * 2 * PI + i).toFloat() * 8f * dp
                     val fy = -6f * dp + p * (h * 0.86f + 6f * dp)
                     flakePaint.color = withAlpha(0xFF, 0xFF, 0xFF, alpha)

@@ -8,6 +8,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.FileProvider
@@ -38,6 +42,22 @@ object WeatherWidgetUpdater {
         Triple(R.id.day_2_label, R.id.day_2_emoji, R.id.day_2_temps) to R.id.day_2_rain,
         Triple(R.id.day_3_label, R.id.day_3_emoji, R.id.day_3_temps) to R.id.day_3_rain,
         Triple(R.id.day_4_label, R.id.day_4_emoji, R.id.day_4_temps) to R.id.day_4_rain,
+    )
+
+    private val hourlyColIds = listOf(
+        R.id.slot_0_col,
+        R.id.slot_1_col,
+        R.id.slot_2_col,
+        R.id.slot_3_col,
+        R.id.slot_4_col,
+    )
+
+    private val dailyColIds = listOf(
+        R.id.day_0_col,
+        R.id.day_1_col,
+        R.id.day_2_col,
+        R.id.day_3_col,
+        R.id.day_4_col,
     )
 
     fun loadDatabase(context: Context): WeatherDatabase {
@@ -85,6 +105,18 @@ object WeatherWidgetUpdater {
         }
     }
 
+    fun updateWidgetWithOptions(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        defaultKind: WeatherWidgetKind,
+        optionsOverride: Bundle,
+    ) {
+        val db = loadDatabase(context)
+        val config = WeatherWidgetConfigStore.get(context, appWidgetId, defaultKind)
+        updateSingleWidget(context, manager, db, config, optionsOverride = optionsOverride)
+    }
+
     fun updateSingleWidget(
         context: Context,
         manager: AppWidgetManager,
@@ -93,7 +125,15 @@ object WeatherWidgetUpdater {
         pendingIntent: PendingIntent? = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
             PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         },
+        optionsOverride: Bundle? = null,
     ) {
+        val options = optionsOverride ?: runCatching { manager.getAppWidgetOptions(config.appWidgetId) }.getOrNull()
+        val (sizeWidthDp, sizeHeightDp) = extractWidgetSizeDp(options)
+        val layout = WeatherWidgetConfigStore.computeResponsiveLayout(
+            kind = config.kind,
+            rawWidthDp = sizeWidthDp,
+            rawHeightDp = sizeHeightDp,
+        )
         val data = WeatherWidgetConfigStore.buildWidgetViewData(
             database = db,
             locationId = config.locationId,
@@ -130,14 +170,11 @@ object WeatherWidgetUpdater {
         if (config.bgMode == WeatherWidgetBgMode.SHRIMP_ANIMATED) {
             views.setViewVisibility(R.id.widget_bg_solid, View.GONE)
             views.setViewVisibility(R.id.widget_bg_shrimp_flipper, View.VISIBLE)
-            val opts = runCatching { manager.getAppWidgetOptions(config.appWidgetId) }.getOrNull()
-            val maxW = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0) ?: 0
-            val maxH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
             val density = context.resources.displayMetrics.density
             val (targetW, targetH) = WeatherWidgetArtworkRenderer.resolveTargetBitmapSize(
                 kind = config.kind,
-                maxWidthDp = maxW,
-                maxHeightDp = maxH,
+                maxWidthDp = sizeWidthDp,
+                maxHeightDp = sizeHeightDp,
                 density = density,
             )
             val publishedUris = runCatching {
@@ -187,27 +224,66 @@ object WeatherWidgetUpdater {
             views.setInt(R.id.widget_bg_border, "setImageAlpha", borderAlpha)
         }
 
+        val padPx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            layout.paddingDp.toFloat(),
+            context.resources.displayMetrics,
+        ).toInt()
+        views.setViewPadding(R.id.widget_content_container, padPx, padPx, padPx, padPx)
+
         views.setTextViewText(R.id.widget_weather_city, data.cityName)
         views.setTextColor(R.id.widget_weather_city, primaryText)
+        views.setTextViewTextSize(R.id.widget_weather_city, TypedValue.COMPLEX_UNIT_SP, layout.citySp)
         views.setTextViewText(R.id.widget_weather_temp, data.currentTemp)
         views.setTextColor(R.id.widget_weather_temp, accentText)
+        views.setTextViewTextSize(R.id.widget_weather_temp, TypedValue.COMPLEX_UNIT_SP, layout.tempSp)
 
         when (config.kind) {
             WeatherWidgetKind.SIMPLE -> {
                 views.setTextViewText(R.id.widget_weather_emoji, data.emoji)
+                views.setTextViewTextSize(R.id.widget_weather_emoji, TypedValue.COMPLEX_UNIT_SP, layout.emojiSp)
+                views.setViewVisibility(
+                    R.id.widget_weather_emoji,
+                    if (layout.showSimpleEmoji) View.VISIBLE else View.GONE,
+                )
                 views.setTextViewText(
                     R.id.widget_weather_meta,
                     if (data.hasForecast) data.highLow else context.getString(R.string.widget_weather_no_data),
                 )
                 views.setTextColor(R.id.widget_weather_meta, secondaryText)
+                views.setTextViewTextSize(R.id.widget_weather_meta, TypedValue.COMPLEX_UNIT_SP, layout.metaSp)
+                views.setViewVisibility(
+                    R.id.widget_weather_meta,
+                    if (layout.showSimpleMeta) View.VISIBLE else View.GONE,
+                )
             }
 
             WeatherWidgetKind.DETAILED -> {
                 views.setTextViewText(R.id.widget_weather_emoji, data.emoji)
+                views.setTextViewTextSize(R.id.widget_weather_emoji, TypedValue.COMPLEX_UNIT_SP, layout.emojiSp)
                 views.setTextViewText(R.id.widget_weather_feels, context.getString(R.string.widget_feels_short, data.feelsLike))
                 views.setTextColor(R.id.widget_weather_feels, secondaryText)
+                views.setTextViewTextSize(R.id.widget_weather_feels, TypedValue.COMPLEX_UNIT_SP, layout.metaSp)
+                views.setViewVisibility(
+                    R.id.widget_weather_feels,
+                    if (layout.showDetailedFeels) View.VISIBLE else View.GONE,
+                )
                 views.setTextViewText(R.id.widget_weather_hl, data.highLow)
                 views.setTextColor(R.id.widget_weather_hl, secondaryText)
+                views.setTextViewTextSize(R.id.widget_weather_hl, TypedValue.COMPLEX_UNIT_SP, layout.metaSp)
+
+                views.setViewVisibility(
+                    R.id.widget_detailed_metrics_row,
+                    if (layout.showDetailedMetricsRow) View.VISIBLE else View.GONE,
+                )
+                views.setViewVisibility(
+                    R.id.widget_metric_uv_col,
+                    if (layout.showDetailedExtraMetrics) View.VISIBLE else View.GONE,
+                )
+                views.setViewVisibility(
+                    R.id.widget_metric_aqi_col,
+                    if (layout.showDetailedExtraMetrics) View.VISIBLE else View.GONE,
+                )
 
                 views.setTextViewText(R.id.widget_metric_rh_val, data.humidity)
                 views.setTextViewText(R.id.widget_metric_wind_val, data.wind)
@@ -217,38 +293,72 @@ object WeatherWidgetUpdater {
 
                 listOf(R.id.widget_metric_rh_label, R.id.widget_metric_wind_label, R.id.widget_metric_uv_label, R.id.widget_metric_aqi_label).forEach {
                     views.setTextColor(it, secondaryText)
+                    views.setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_SP, layout.slotLabelSp)
                 }
                 listOf(R.id.widget_metric_rh_val, R.id.widget_metric_wind_val, R.id.widget_metric_uv_val, R.id.widget_metric_aqi_val).forEach {
                     views.setTextColor(it, primaryText)
+                    views.setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_SP, layout.slotTempSp)
                 }
             }
 
             WeatherWidgetKind.DAY_HOURLY -> {
                 views.setTextViewText(R.id.widget_weather_emoji, data.emoji)
+                views.setTextViewTextSize(R.id.widget_weather_emoji, TypedValue.COMPLEX_UNIT_SP, layout.emojiSp)
+                views.setViewVisibility(
+                    R.id.widget_day_slots_row,
+                    if (layout.showForecastRow) View.VISIBLE else View.GONE,
+                )
                 hourlyIds.forEachIndexed { idx, (triple, rainId) ->
                     val slot = data.hourlySlots[idx]
+                    views.setViewVisibility(
+                        hourlyColIds[idx],
+                        if (idx < layout.visibleSlots) View.VISIBLE else View.GONE,
+                    )
                     views.setTextViewText(triple.first, slot.hourLabel)
                     views.setTextColor(triple.first, secondaryText)
+                    views.setTextViewTextSize(triple.first, TypedValue.COMPLEX_UNIT_SP, layout.slotLabelSp)
                     views.setTextViewText(triple.second, slot.emoji)
+                    views.setTextViewTextSize(triple.second, TypedValue.COMPLEX_UNIT_SP, layout.slotEmojiSp)
                     views.setTextViewText(triple.third, slot.tempLabel)
                     views.setTextColor(triple.third, primaryText)
+                    views.setTextViewTextSize(triple.third, TypedValue.COMPLEX_UNIT_SP, layout.slotTempSp)
                     views.setTextViewText(rainId, slot.rainPctLabel)
                     views.setTextColor(rainId, rainText)
+                    views.setTextViewTextSize(rainId, TypedValue.COMPLEX_UNIT_SP, layout.slotRainSp)
+                    views.setViewVisibility(rainId, if (layout.showForecastRain) View.VISIBLE else View.GONE)
                 }
             }
 
             WeatherWidgetKind.WEEK_DAILY -> {
                 views.setTextViewText(R.id.widget_weather_hl, data.highLow)
                 views.setTextColor(R.id.widget_weather_hl, secondaryText)
+                views.setTextViewTextSize(R.id.widget_weather_hl, TypedValue.COMPLEX_UNIT_SP, layout.metaSp)
+                views.setViewVisibility(
+                    R.id.widget_weather_hl,
+                    if (layout.showWeekHeaderHl) View.VISIBLE else View.GONE,
+                )
+                views.setViewVisibility(
+                    R.id.widget_week_days_row,
+                    if (layout.showForecastRow) View.VISIBLE else View.GONE,
+                )
                 dailyIds.forEachIndexed { idx, (triple, rainId) ->
                     val day = data.dailySlots[idx]
+                    views.setViewVisibility(
+                        dailyColIds[idx],
+                        if (idx < layout.visibleSlots) View.VISIBLE else View.GONE,
+                    )
                     views.setTextViewText(triple.first, day.dayLabel)
                     views.setTextColor(triple.first, secondaryText)
+                    views.setTextViewTextSize(triple.first, TypedValue.COMPLEX_UNIT_SP, layout.slotLabelSp)
                     views.setTextViewText(triple.second, day.emoji)
+                    views.setTextViewTextSize(triple.second, TypedValue.COMPLEX_UNIT_SP, layout.slotEmojiSp)
                     views.setTextViewText(triple.third, "${day.maxLabel}/${day.minLabel}")
                     views.setTextColor(triple.third, primaryText)
+                    views.setTextViewTextSize(triple.third, TypedValue.COMPLEX_UNIT_SP, layout.slotTempSp)
                     views.setTextViewText(rainId, day.rainPctLabel)
                     views.setTextColor(rainId, rainText)
+                    views.setTextViewTextSize(rainId, TypedValue.COMPLEX_UNIT_SP, layout.slotRainSp)
+                    views.setViewVisibility(rainId, if (layout.showForecastRain) View.VISIBLE else View.GONE)
                 }
             }
         }
@@ -295,13 +405,41 @@ object WeatherWidgetUpdater {
         }
     }
 
+    private fun extractWidgetSizeDp(options: Bundle?): Pair<Int, Int> {
+        if (options == null) return 0 to 0
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            @Suppress("DEPRECATION")
+            val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+            val first = sizes?.firstOrNull()
+            if (first != null && first.width > 0f && first.height > 0f) {
+                return first.width.toInt() to first.height.toInt()
+            }
+        }
+        val minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        val minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        val maxW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)
+        val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        val resolvedW = if (minW > 0) minW else maxW
+        val resolvedH = if (minH > 0) minH else maxH
+        return resolvedW to resolvedH
+    }
+
     private fun resolveHomeLauncherPackages(context: Context): Set<String> {
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val packages = runCatching {
-            context.packageManager.queryIntentActivities(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            val all = context.packageManager.queryIntentActivities(homeIntent, PackageManager.MATCH_ALL)
                 .mapNotNull { it.activityInfo?.packageName }
                 .toMutableSet()
+            if (all.isEmpty()) {
+                context.packageManager.queryIntentActivities(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+                    .mapNotNull { it.activityInfo?.packageName }
+                    .forEach { all.add(it) }
+            }
+            all
         }.getOrDefault(mutableSetOf())
+        packages.add("com.krillion.launcher")
+        packages.add("com.sec.android.app.launcher")
+        packages.add("com.google.android.apps.nexuslauncher")
         packages.add("com.android.systemui")
         return packages
     }

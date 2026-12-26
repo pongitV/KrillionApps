@@ -19,7 +19,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle,
     ) {
-        WeatherWidgetUpdater.updateWidgets(context, appWidgetManager, intArrayOf(appWidgetId), WeatherWidgetKind.SIMPLE)
+        WeatherWidgetUpdater.updateWidgetWithOptions(context, appWidgetManager, appWidgetId, WeatherWidgetKind.SIMPLE, newOptions)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {

@@ -106,4 +106,41 @@ class WeatherWidgetConfigTest {
         assertEquals(0, evenW % 2)
         assertEquals(0, evenH % 2)
     }
+
+    @Test
+    fun responsiveLayoutAdaptsFontsPaddingAndVisibilityBySize() {
+        val compactSimple = WeatherWidgetConfigStore.computeResponsiveLayout(WeatherWidgetKind.SIMPLE, 110, 65)
+        val largeSimple = WeatherWidgetConfigStore.computeResponsiveLayout(WeatherWidgetKind.SIMPLE, 360, 200)
+        assertFalse(compactSimple.showSimpleEmoji)
+        assertFalse(compactSimple.showSimpleMeta)
+        assertTrue(largeSimple.showSimpleEmoji)
+        assertTrue(largeSimple.showSimpleMeta)
+        assertTrue(largeSimple.tempSp > compactSimple.tempSp)
+        assertTrue(largeSimple.paddingDp > compactSimple.paddingDp)
+
+        val compactDetailed = WeatherWidgetConfigStore.computeResponsiveLayout(WeatherWidgetKind.DETAILED, 170, 80)
+        val medDetailed = WeatherWidgetConfigStore.computeResponsiveLayout(WeatherWidgetKind.DETAILED, 220, 120)
+        assertFalse(compactDetailed.showDetailedFeels)
+        assertFalse(compactDetailed.showDetailedMetricsRow)
+        assertFalse(compactDetailed.showDetailedExtraMetrics)
+        assertTrue(medDetailed.showDetailedFeels)
+        assertTrue(medDetailed.showDetailedMetricsRow)
+        assertTrue(medDetailed.showDetailedExtraMetrics)
+
+        val narrowDay = WeatherWidgetConfigStore.computeResponsiveLayout(WeatherWidgetKind.DAY_HOURLY, 170, 90)
+        val medDay = WeatherWidgetConfigStore.computeResponsiveLayout(WeatherWidgetKind.DAY_HOURLY, 220, 110)
+        val wideDay = WeatherWidgetConfigStore.computeResponsiveLayout(WeatherWidgetKind.DAY_HOURLY, 340, 160)
+        assertEquals(3, narrowDay.visibleSlots)
+        assertFalse(narrowDay.showForecastRain)
+        assertEquals(4, medDay.visibleSlots)
+        assertTrue(medDay.showForecastRain)
+        assertEquals(5, wideDay.visibleSlots)
+
+        val narrowWeek = WeatherWidgetConfigStore.computeResponsiveLayout(WeatherWidgetKind.WEEK_DAILY, 180, 70)
+        val wideWeek = WeatherWidgetConfigStore.computeResponsiveLayout(WeatherWidgetKind.WEEK_DAILY, 340, 150)
+        assertFalse(narrowWeek.showForecastRow)
+        assertFalse(narrowWeek.showWeekHeaderHl)
+        assertTrue(wideWeek.showForecastRow)
+        assertTrue(wideWeek.showWeekHeaderHl)
+    }
 }

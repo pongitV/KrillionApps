@@ -3,7 +3,6 @@ package com.krillion.launcher.ui
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -142,60 +140,53 @@ fun NiagaraAlphabetScroller(
             alphabet[it.roundToInt().coerceIn(0, alphabet.lastIndex)]
         }
 
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = textColor.copy(alpha = 0.08f),
-            border = BorderStroke(1.dp, textColor.copy(alpha = 0.14f)),
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .padding(vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                alphabet.forEachIndexed { index, letter ->
-                    val intensity = if (activeIdx != null) {
-                        LauncherCategoryEngine.niagaraWaveIntensity(index, activeIdx)
-                    } else {
-                        0f
-                    }
-                    val isActive = activeLetter == letter
-                    val isPopulated = letter in populatedLetters
-                    val color = when {
-                        isActive -> accentColor
-                        isPopulated -> textColor.copy(alpha = 0.90f)
-                        else -> textColor.copy(alpha = 0.34f)
-                    }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(
-                            text = letter.toString(),
-                            style = TextStyle(
-                                fontSize = letterFontSize,
-                                lineHeight = letterLineHeight,
-                                fontWeight = if (isActive || isPopulated) FontWeight.SemiBold else FontWeight.Normal,
-                                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                            ),
-                            maxLines = 1,
-                            softWrap = false,
-                            color = color,
-                            modifier = Modifier
-                                .semantics { contentDescription = letter.toString() }
-                                .graphicsLayer {
-                                    if (!reducedMotion) {
-                                        translationX = -maxWaveOffsetPx * intensity * waveAmplitude
-                                        val scale = 1f + 0.55f * intensity * waveAmplitude
-                                        scaleX = scale
-                                        scaleY = scale
-                                    }
-                                },
-                        )
-                    }
+            alphabet.forEachIndexed { index, letter ->
+                val intensity = if (activeIdx != null) {
+                    LauncherCategoryEngine.niagaraWaveIntensity(index, activeIdx)
+                } else {
+                    0f
+                }
+                val isActive = activeLetter == letter
+                val isPopulated = letter in populatedLetters
+                val color = when {
+                    isActive -> accentColor
+                    isPopulated -> textColor.copy(alpha = 0.90f)
+                    else -> textColor.copy(alpha = 0.34f)
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = letter.toString(),
+                        style = TextStyle(
+                            fontSize = letterFontSize,
+                            lineHeight = letterLineHeight,
+                            fontWeight = if (isActive || isPopulated) FontWeight.SemiBold else FontWeight.Normal,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        ),
+                        maxLines = 1,
+                        softWrap = false,
+                        color = color,
+                        modifier = Modifier
+                            .semantics { contentDescription = letter.toString() }
+                            .graphicsLayer {
+                                clip = false
+                                if (!reducedMotion) {
+                                    translationX = -maxWaveOffsetPx * intensity * waveAmplitude
+                                    val scale = 1f + 0.55f * intensity * waveAmplitude
+                                    scaleX = scale
+                                    scaleY = scale
+                                }
+                            },
+                    )
                 }
             }
         }

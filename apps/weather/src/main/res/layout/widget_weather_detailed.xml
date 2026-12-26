@@ -19,7 +19,9 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:autoStart="true"
-        android:flipInterval="280"
+        android:flipInterval="1100"
+        android:inAnimation="@anim/widget_shrimp_fade_in"
+        android:outAnimation="@anim/widget_shrimp_fade_out"
         android:visibility="gone">
 
         <ImageView
@@ -74,6 +76,7 @@
         android:src="@drawable/bg_weather_widget_border" />
 
     <LinearLayout
+        android:id="@+id/widget_content_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center_vertical"
@@ -135,6 +138,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/widget_detailed_metrics_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -189,6 +193,7 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/widget_metric_uv_col"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -213,6 +218,7 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/widget_metric_aqi_col"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"

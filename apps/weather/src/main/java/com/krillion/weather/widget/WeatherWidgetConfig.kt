@@ -68,6 +68,29 @@ data class WeatherWidgetViewData(
     val dailySlots: List<WidgetDailySlot>,
 )
 
+data class WidgetResponsiveLayout(
+    val widthDp: Int,
+    val heightDp: Int,
+    val paddingDp: Int,
+    val citySp: Float,
+    val tempSp: Float,
+    val emojiSp: Float,
+    val metaSp: Float,
+    val slotLabelSp: Float,
+    val slotEmojiSp: Float,
+    val slotTempSp: Float,
+    val slotRainSp: Float,
+    val showSimpleEmoji: Boolean,
+    val showSimpleMeta: Boolean,
+    val showDetailedFeels: Boolean,
+    val showDetailedMetricsRow: Boolean,
+    val showDetailedExtraMetrics: Boolean,
+    val visibleSlots: Int,
+    val showForecastRow: Boolean,
+    val showForecastRain: Boolean,
+    val showWeekHeaderHl: Boolean,
+)
+
 /**
  * Armazenamento local e helpers puros para configuração e formatação dos 4 widgets de Clima.
  */
@@ -303,6 +326,68 @@ object WeatherWidgetConfigStore {
             aqiOrPressureLabel = aqiLabel,
             hourlySlots = hourlySlots,
             dailySlots = dailySlots,
+        )
+    }
+
+    fun computeResponsiveLayout(
+        kind: WeatherWidgetKind,
+        rawWidthDp: Int,
+        rawHeightDp: Int,
+    ): WidgetResponsiveLayout {
+        val (defW, defH) = when (kind) {
+            WeatherWidgetKind.SIMPLE -> 180 to 110
+            WeatherWidgetKind.DETAILED -> 300 to 150
+            WeatherWidgetKind.DAY_HOURLY,
+            WeatherWidgetKind.WEEK_DAILY,
+            -> 320 to 145
+        }
+        val widthDp = if (rawWidthDp > 0) rawWidthDp else defW
+        val heightDp = if (rawHeightDp > 0) rawHeightDp else defH
+        val minDim = minOf(widthDp, heightDp).toFloat()
+        val widthScale = (widthDp / defW.toFloat()).coerceIn(0.68f, 1.45f)
+        val heightScale = (heightDp / defH.toFloat()).coerceIn(0.68f, 1.45f)
+        val scale = (widthScale * 0.55f + heightScale * 0.45f).coerceIn(0.70f, 1.42f)
+
+        val paddingDp = (minDim * 0.085f).toInt().coerceIn(8, 18)
+        val visibleSlots = when {
+            widthDp < 190 -> 3
+            widthDp < 250 -> 4
+            else -> 5
+        }
+
+        return WidgetResponsiveLayout(
+            widthDp = widthDp,
+            heightDp = heightDp,
+            paddingDp = paddingDp,
+            citySp = (13.5f * scale).coerceIn(10f, 20f),
+            tempSp = when (kind) {
+                WeatherWidgetKind.SIMPLE -> (28f * scale).coerceIn(18f, 44f)
+                WeatherWidgetKind.DETAILED -> (32f * scale).coerceIn(20f, 48f)
+                WeatherWidgetKind.DAY_HOURLY,
+                WeatherWidgetKind.WEEK_DAILY,
+                -> (20f * scale).coerceIn(15f, 32f)
+            },
+            emojiSp = when (kind) {
+                WeatherWidgetKind.SIMPLE -> (20f * scale).coerceIn(14f, 32f)
+                WeatherWidgetKind.DETAILED -> (26f * scale).coerceIn(16f, 38f)
+                WeatherWidgetKind.DAY_HOURLY,
+                WeatherWidgetKind.WEEK_DAILY,
+                -> (16f * scale).coerceIn(13f, 26f)
+            },
+            metaSp = (11f * scale).coerceIn(9f, 16f),
+            slotLabelSp = (10f * scale).coerceIn(8.5f, 14f),
+            slotEmojiSp = (15f * scale).coerceIn(12f, 22f),
+            slotTempSp = (11.5f * scale).coerceIn(9.5f, 16f),
+            slotRainSp = (9f * scale).coerceIn(8f, 12.5f),
+            showSimpleEmoji = widthDp >= 120,
+            showSimpleMeta = heightDp >= 72,
+            showDetailedFeels = heightDp >= 88,
+            showDetailedMetricsRow = heightDp >= 105,
+            showDetailedExtraMetrics = widthDp >= 210,
+            visibleSlots = visibleSlots,
+            showForecastRow = heightDp >= 72,
+            showForecastRain = heightDp >= 96,
+            showWeekHeaderHl = widthDp >= 210,
         )
     }
 
