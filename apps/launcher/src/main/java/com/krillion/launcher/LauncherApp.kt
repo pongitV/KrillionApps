@@ -25,12 +25,10 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
@@ -58,7 +56,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -228,8 +225,7 @@ fun LauncherApp(
     var showGridSortDialog by remember { mutableStateOf(false) }
 
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
-    var searchQuery by remember { mutableStateOf("") }
-    var searchExpanded by remember { mutableStateOf(false) }
+    var showUniversalSearch by remember { mutableStateOf(false) }
     var isScrubbingAlphabet by remember { mutableStateOf(false) }
     var actionTargetApp by remember { mutableStateOf<LauncherAppItem?>(null) }
     var openFolder by remember { mutableStateOf<LauncherFolder?>(null) }
@@ -244,8 +240,6 @@ fun LauncherApp(
 
     LaunchedEffect(showDrawer) {
         if (!showDrawer) {
-            searchExpanded = false
-            searchQuery = ""
             isScrubbingAlphabet = false
             drawerReorderMode = false
             selectedReorderPkg = null
@@ -275,8 +269,7 @@ fun LauncherApp(
     }
 
     fun launchWithTracking(app: LauncherAppItem) {
-        searchExpanded = false
-        searchQuery = ""
+        showUniversalSearch = false
         repository.recordLaunch(app.packageName)
         InstalledLauncherAppsLoader.launchApp(context, app.packageName)
     }
@@ -286,9 +279,7 @@ fun LauncherApp(
             GestureAction.NONE -> Unit
             GestureAction.OPEN_DRAWER -> onShowDrawer(true)
             GestureAction.OPEN_SEARCH -> {
-                selectedCategoryId = null
-                onShowDrawer(true)
-                searchExpanded = true
+                showUniversalSearch = true
             }
             GestureAction.OPEN_SETTINGS -> onShowSettingsScreen(true)
             GestureAction.EXPAND_NOTIFICATIONS -> InstalledLauncherAppsLoader.expandNotifications(context)
@@ -343,13 +334,10 @@ fun LauncherApp(
     val alphabetColor = resolveHexColor(appearance.alphabetColorHex, effectiveAccent)
     val pageIndicatorColor = resolveHexColor(appearance.pageIndicatorColorHex, Color.White)
 
-    BackHandler(enabled = showSettingsScreen || showDrawer || showHomeOverview || resizingWidgetId != null) {
+    BackHandler(enabled = showUniversalSearch || showSettingsScreen || showDrawer || showHomeOverview || resizingWidgetId != null) {
         when {
+            showUniversalSearch -> showUniversalSearch = false
             showSettingsScreen -> onShowSettingsScreen(false)
-            searchExpanded || searchQuery.isNotEmpty() -> {
-                searchExpanded = false
-                searchQuery = ""
-            }
             drawerReorderMode -> {
                 drawerReorderMode = false
                 selectedReorderPkg = null
@@ -389,7 +377,6 @@ fun LauncherApp(
         database.categoryOverrides,
         database.usageCounts,
         database.drawerCustomOrder,
-        searchQuery,
         gridSort.sortAscending,
     ) {
         val list = LauncherCategoryEngine.filterAndSortDrawer(
@@ -400,23 +387,16 @@ fun LauncherApp(
             customLabels = database.customLabels,
             categoryOverrides = database.categoryOverrides,
             usageCounts = database.usageCounts,
-            query = searchQuery,
+            query = "",
             customOrder = database.drawerCustomOrder,
         )
         if (!gridSort.sortAscending && database.drawerSort != DrawerSortMode.CUSTOM) list.reversed() else list
     }
 
-    val mathResult = remember(searchQuery) { LauncherCategoryEngine.evaluateQuickMath(searchQuery) }
     val drawerAlphabet = remember { ('A'..'Z').toList() + '#' }
     val drawerListState = rememberLazyListState()
     val drawerGridState = rememberLazyGridState()
     var pendingAlphabetJump by remember { mutableStateOf<Char?>(null) }
-
-    fun updateSearchQuery(query: String) {
-        searchQuery = query
-        if (gridSort.isGrid) drawerGridState.requestScrollToItem(0)
-        else drawerListState.requestScrollToItem(0)
-    }
 
     val showAlphaHeaders = database.drawerSort == DrawerSortMode.ALPHA_ASC && !drawerReorderMode
 
@@ -759,13 +739,12 @@ fun LauncherApp(
                     }
 
                     val visiblePkgs = remember(drawerApps) { drawerApps.map { it.packageName } }
-                    val isSearchingDrawer = searchExpanded || searchQuery.isNotBlank()
-                    val showAlphabetStrip = !isSearchingDrawer && !drawerReorderMode && drawerApps.isNotEmpty()
+                    val showAlphabetStrip = !drawerReorderMode && drawerApps.isNotEmpty()
                     val drawerContentPadding = PaddingValues(
                         start = 12.dp,
                         top = 8.dp,
                         end = if (showAlphabetStrip) 76.dp else 12.dp,
-                        bottom = if (searchExpanded) 80.dp else 96.dp + innerPadding.calculateBottomPadding(),
+                        bottom = 96.dp + innerPadding.calculateBottomPadding(),
                     )
                     Surface(
                         shape = RectangleShape,
@@ -779,12 +758,7 @@ fun LauncherApp(
                             Column(
                                 modifier = Modifier.fillMaxSize().imePadding(),
                             ) {
-                                // Região superior (TopAppBar + reordenação + filtros) recolhe durante a busca
-                                AnimatedVisibility(
-                                    visible = !isSearchingDrawer,
-                                    enter = expandVertically(tween(200)) + fadeIn(tween(180)),
-                                    exit = shrinkVertically(tween(180)) + fadeOut(tween(140)),
-                                ) {
+                                // Região superior (TopAppBar + reordenação + filtros) fecha a gaveta ao deslizar para baixo
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -821,8 +795,6 @@ fun LauncherApp(
                                         actions = {
                                             IconButton(
                                                 onClick = {
-                                                    searchExpanded = false
-                                                    searchQuery = ""
                                                     drawerReorderMode = !drawerReorderMode
                                                     selectedReorderPkg = null
                                                     if (drawerReorderMode) {
@@ -891,28 +863,8 @@ fun LauncherApp(
                                 )
 
                                 }
-                                }
 
-                                if (isSearchingDrawer) {
-                                    Spacer(modifier = Modifier.statusBarsPadding())
-                                }
-
-                                if (!searchExpanded) {
-                                    KrillionActiveSearchChip(
-                                        query = searchQuery,
-                                        onOpenSearch = { searchExpanded = true },
-                                        onClear = { updateSearchQuery("") },
-                                    )
-                                }
-
-                                if (mathResult != null) {
-                                    Text(
-                                        text = appString(R.string.quick_math_result, mathResult),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(16.dp),
-                                    )
-                                } else if (drawerApps.isEmpty()) {
+                                if (drawerApps.isEmpty()) {
                                     KrillionEmptyState(
                                         icon = Icons.Outlined.Apps,
                                         title = appString(R.string.empty_apps),
@@ -1268,34 +1220,51 @@ fun LauncherApp(
                             }
 
                             AnimatedVisibility(
-                                visible = !isScrubbingAlphabet || searchExpanded,
+                                visible = !isScrubbingAlphabet,
                                 enter = fadeIn(tween(150)) + scaleIn(tween(150), initialScale = 0.85f),
                                 exit = fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 0.85f),
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(
-                                        end = if (searchExpanded) 16.dp else 12.dp,
-                                        bottom = if (searchExpanded) 12.dp else 20.dp + innerPadding.calculateBottomPadding(),
+                                        end = 12.dp,
+                                        bottom = 20.dp + innerPadding.calculateBottomPadding(),
                                     ),
                             ) {
                                 KrillionExpandableSearchFab(
-                                    expanded = searchExpanded,
-                                    query = searchQuery,
-                                    placeholder = appString(R.string.search_apps_hint),
+                                    expanded = false,
+                                    query = "",
+                                    placeholder = appString(R.string.universal_search_hint),
                                     accentColor = effectiveAccent,
                                     onExpandedChange = { expanded ->
-                                        searchExpanded = expanded
                                         if (expanded) {
                                             isScrubbingAlphabet = false
                                             drawerReorderMode = false
                                             selectedReorderPkg = null
+                                            showUniversalSearch = true
                                         }
                                     },
-                                    onQueryChange = ::updateSearchQuery,
+                                    onQueryChange = {},
                                 )
                             }
                         }
                     }
+                }
+
+                AnimatedVisibility(
+                    visible = showUniversalSearch,
+                    enter = fadeIn(tween(160)) + slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it / 10 },
+                    exit = fadeOut(tween(130)) + slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { it / 12 },
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    LauncherUniversalSearchScreen(
+                        folders = database.folders,
+                        accentColor = effectiveAccent,
+                        onOpenFolder = { folder ->
+                            showUniversalSearch = false
+                            openFolder = folder
+                        },
+                        onDismiss = { showUniversalSearch = false },
+                    )
                 }
             }
         }

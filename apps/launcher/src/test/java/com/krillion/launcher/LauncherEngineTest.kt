@@ -1,5 +1,7 @@
 package com.krillion.launcher
 
+import com.krillion.launcher.data.LauncherUniversalSearchEngine
+import com.krillion.launcher.data.UniversalFileCategory
 import com.krillion.launcher.model.DrawerListEntry
 import com.krillion.launcher.model.DrawerSortMode
 import com.krillion.launcher.model.GestureAction
@@ -535,5 +537,43 @@ class LauncherEngineTest {
             mapOf('#' to 0, 'Z' to 2, 'B' to 4, 'A' to 6),
             reversedSections.headerIndexByLetter,
         )
+    }
+
+    @Test
+    fun universalSearchHelpersBuildGoogleUrlDetectLinksAndSearchSettings() {
+        assertEquals(
+            "https://www.google.com/search?q=receita+pao+de+queijo",
+            LauncherUniversalSearchEngine.buildGoogleSearchUrl("  receita pao de queijo  "),
+        )
+        assertEquals("https://bundlednotes.com", LauncherUniversalSearchEngine.detectDirectUrl("bundlednotes.com"))
+        assertEquals("http://example.org/docs", LauncherUniversalSearchEngine.detectDirectUrl("http://example.org/docs"))
+        assertNull(LauncherUniversalSearchEngine.detectDirectUrl("hello world"))
+        assertNull(LauncherUniversalSearchEngine.detectDirectUrl("wifi"))
+
+        assertEquals("configuracoes", LauncherUniversalSearchEngine.normalizeSearchText("Configurações"))
+
+        val wifiHits = LauncherUniversalSearchEngine.searchSystemSettings("wi-fi")
+        assertEquals(true, wifiHits.any { it.id == "wifi" })
+        val ptHits = LauncherUniversalSearchEngine.searchSystemSettings("notificações")
+        assertEquals(true, ptHits.any { it.id == "notifications" })
+
+        val folderHits = LauncherUniversalSearchEngine.searchFolders(
+            "midia",
+            listOf(
+                LauncherFolder("f1", "Mídia", listOf("com.krillion.music")),
+                LauncherFolder("f2", "Trabalho", listOf("com.krillion.notes")),
+            ),
+        )
+        assertEquals(listOf("f1"), folderHits.map { it.id })
+
+        assertEquals(UniversalFileCategory.DOCUMENT, LauncherUniversalSearchEngine.classifyFileCategory("contrato.pdf", ""))
+        assertEquals(UniversalFileCategory.IMAGE, LauncherUniversalSearchEngine.classifyFileCategory("foto.webp", ""))
+        assertEquals(UniversalFileCategory.VIDEO, LauncherUniversalSearchEngine.classifyFileCategory("clip.mp4", ""))
+        assertEquals(UniversalFileCategory.AUDIO, LauncherUniversalSearchEngine.classifyFileCategory("song.flac", ""))
+        assertEquals(UniversalFileCategory.OTHER, LauncherUniversalSearchEngine.classifyFileCategory("archive.zip", "application/zip"))
+
+        assertEquals("512 B", LauncherUniversalSearchEngine.formatFileSize(512))
+        assertEquals("2.0 KB", LauncherUniversalSearchEngine.formatFileSize(2048))
+        assertEquals("1.5 MB", LauncherUniversalSearchEngine.formatFileSize((1.5 * 1024 * 1024).toLong()))
     }
 }
