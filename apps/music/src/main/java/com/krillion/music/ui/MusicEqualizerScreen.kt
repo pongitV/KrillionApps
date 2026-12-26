@@ -369,6 +369,13 @@ internal fun DspScreen(
 
         // Seção 3: Motor de Áudio, ReplayGain e Saída USB DAC
         item {
+            var showOceanDspDialog by remember { mutableStateOf(false) }
+            val tideActive = database.replayGainEnabled || kotlin.math.abs(database.preampDb) > 0.05f
+            val shrimpEqActive = database.eqEnabled || database.irEnabled || database.parametricBands.isNotEmpty()
+            val currentsActive = database.crossfeedEnabled || kotlin.math.abs(database.balance) > 0.02f
+            val shellActive = database.limiterEnabled || database.ditherEnabled
+            val activeCount = listOf(tideActive, shrimpEqActive, currentsActive, shellActive, database.bitPerfectUsbDac).count { it }
+
             KrillionSectionHeader(title = appString(R.string.section_dsp_engine))
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -383,6 +390,64 @@ internal fun DspScreen(
                         Text(appString(R.string.signal_path_idle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                onClick = { showOceanDspDialog = true },
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    androidx.compose.foundation.Canvas(modifier = Modifier.size(44.dp)) {
+                        drawCircle(color = androidx.compose.ui.graphics.Color(0xFF0A3D62))
+                        drawArc(
+                            color = androidx.compose.ui.graphics.Color(0xFF38BDF8),
+                            startAngle = 0f,
+                            sweepAngle = 180f,
+                            useCenter = true,
+                        )
+                        drawCircle(
+                            color = androidx.compose.ui.graphics.Color(0xFFFF6D1A),
+                            radius = size.minDimension * 0.22f,
+                            center = androidx.compose.ui.geometry.Offset(size.width * 0.52f, size.height * 0.50f),
+                        )
+                        drawCircle(
+                            color = androidx.compose.ui.graphics.Color(0xFF14100E),
+                            radius = size.minDimension * 0.055f,
+                            center = androidx.compose.ui.geometry.Offset(size.width * 0.60f, size.height * 0.46f),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = appString(R.string.btn_ocean_dsp_map),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = appResources.getString(R.string.btn_ocean_dsp_map_sub, activeCount),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            if (showOceanDspDialog) {
+                OceanDspPipelineDialog(
+                    database = database,
+                    pipelineInfo = pipelineInfo,
+                    onDismiss = { showOceanDspDialog = false },
+                )
             }
             Spacer(Modifier.height(6.dp))
             SwitchSettingRow(appString(R.string.hires_enable_label), appString(R.string.hires_enable_sub), database.hiResEngineEnabled, onSetHiResEnabled)
@@ -482,4 +547,129 @@ internal fun SwitchSettingRow(
         }
         KrillionSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
+}
+
+@Composable
+private fun OceanDspPipelineDialog(
+    database: MusicDatabase,
+    pipelineInfo: AudioPipelineInfo?,
+    onDismiss: () -> Unit,
+) {
+    val tideActive = database.replayGainEnabled || kotlin.math.abs(database.preampDb) > 0.05f
+    val shrimpEqActive = database.eqEnabled || database.irEnabled || database.parametricBands.isNotEmpty()
+    val currentsActive = database.crossfeedEnabled || kotlin.math.abs(database.balance) > 0.02f
+    val shellActive = database.limiterEnabled || database.ditherEnabled
+    val bypass = database.bitPerfectUsbDac
+
+    val stages = listOf(
+        Triple(appString(R.string.ocean_dsp_stage_source), pipelineInfo?.let { "${it.sampleRateHz / 1000} kHz • ${it.bitDepth}-bit" } ?: "PCM / DSD", true),
+        Triple(appString(R.string.ocean_dsp_stage_tide), if (bypass) "Bypass" else "${database.replayGainMode.name} • ${String.format(Locale.US, "%+.1f dB", database.preampDb)}", !bypass && tideActive),
+        Triple(appString(R.string.ocean_dsp_stage_shrimp_eq), if (bypass) "Bypass" else database.eqPreset.name, !bypass && shrimpEqActive),
+        Triple(appString(R.string.ocean_dsp_stage_currents), if (bypass) "Bypass" else if (currentsActive) "Stereo Shaped" else "Neutral", !bypass && currentsActive),
+        Triple(appString(R.string.ocean_dsp_stage_shell), if (bypass) "Bypass" else listOfNotNull("Limiter".takeIf { database.limiterEnabled }, "TPDF".takeIf { database.ditherEnabled }).joinToString(" + ").ifBlank { "Off" }, !bypass && shellActive),
+        Triple(appString(R.string.ocean_dsp_stage_pearl), if (bypass) "Bit-Perfect USB" else if (database.dopOutputEnabled) "DoP Output" else "AudioTrack", true),
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(appString(R.string.ocean_dsp_dialog_title), fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.foundation.Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(110.dp)
+                        .clip(RoundedCornerShape(14.dp)),
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    drawRect(
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(
+                                androidx.compose.ui.graphics.Color(0xFF0A2E6E),
+                                androidx.compose.ui.graphics.Color(0xFF041736),
+                            ),
+                        ),
+                    )
+                    val xs = List(stages.size) { idx -> (w * 0.10f) + (w * 0.80f) * (idx.toFloat() / (stages.size - 1).coerceAtLeast(1)) }
+                    val midY = h * 0.54f
+
+                    // Linha de corrente principal
+                    drawLine(
+                        color = if (bypass) androidx.compose.ui.graphics.Color(0x5594A3B8) else androidx.compose.ui.graphics.Color(0xFF38BDF8),
+                        start = androidx.compose.ui.geometry.Offset(xs.first(), midY),
+                        end = androidx.compose.ui.geometry.Offset(xs.last(), midY),
+                        strokeWidth = 4.dp.toPx(),
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    )
+
+                    // Arco dourado Bit-Perfect ignorando o DSP
+                    if (bypass) {
+                        val bypassPath = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(xs.first(), midY)
+                            quadraticTo(w * 0.5f, h * 0.08f, xs.last(), midY)
+                        }
+                        drawPath(
+                            path = bypassPath,
+                            color = androidx.compose.ui.graphics.Color(0xFFFBBF24),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()),
+                        )
+                    }
+
+                    // Nós marinhos (recife, maré, camarão EQ, correntes, náutilus, pérola)
+                    stages.forEachIndexed { idx, (_, _, active) ->
+                        val nodeColor = when {
+                            idx == 2 && active -> androidx.compose.ui.graphics.Color(0xFFFF6D1A)
+                            idx == 5 -> androidx.compose.ui.graphics.Color(0xFFFDE68A)
+                            active -> androidx.compose.ui.graphics.Color(0xFF38BDF8)
+                            else -> androidx.compose.ui.graphics.Color(0xFF475569)
+                        }
+                        val radius = if (idx == 0 || idx == 2 || idx == 5) 11.dp.toPx() else 8.dp.toPx()
+                        drawCircle(color = nodeColor.copy(alpha = 0.28f), radius = radius * 1.45f, center = androidx.compose.ui.geometry.Offset(xs[idx], midY))
+                        drawCircle(color = nodeColor, radius = radius, center = androidx.compose.ui.geometry.Offset(xs[idx], midY))
+                        if (idx == 2) {
+                            drawCircle(
+                                color = androidx.compose.ui.graphics.Color(0xFF14100E),
+                                radius = 2.dp.toPx(),
+                                center = androidx.compose.ui.geometry.Offset(xs[idx] + 4.dp.toPx(), midY - 2.dp.toPx()),
+                            )
+                        }
+                    }
+                }
+                if (bypass) {
+                    Text(
+                        text = appString(R.string.ocean_dsp_bitperfect_bypass),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = androidx.compose.ui.graphics.Color(0xFFFBBF24),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                stages.forEach { (name, detail, active) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(appString(DesignR.string.krillion_btn_close))
+            }
+        },
+    )
 }

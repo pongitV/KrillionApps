@@ -120,4 +120,12 @@
     <string name="studio_draw_hint">Drag on the photo to draw or censor with mosaic.</string>
     <string name="btn_delete_media">Delete</string>
     <string name="msg_media_deleted">Media deleted</string>
+    <string name="widget_gallery_label">Gallery Summary</string>
+    <string name="widget_gallery_desc">Photos, videos, and rated items count</string>
+    <string name="widget_gallery_badge">MEDIA</string>
+    <string name="widget_gallery_sub">%1$d photos, %2$d videos</string>
+    <string name="widget_gallery_perm">Open app to grant media access</string>
+    <string name="widget_gallery_photos">Photos</string>
+    <string name="widget_gallery_videos">Videos</string>
+    <string name="widget_gallery_favs">Rated</string>
 </resources>

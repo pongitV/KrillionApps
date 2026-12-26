@@ -14,6 +14,7 @@ import com.krillion.appmanager.data.AppManagerPrefsRepository
 import com.krillion.appmanager.data.PackageInspector
 import com.krillion.appmanager.model.ManagedAppEntry
 import com.krillion.appmanager.model.PackageSortMode
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import kotlinx.coroutines.launch
@@ -42,7 +43,9 @@ class MainActivity : KrillionActivity() {
 
         var packages by remember { mutableStateOf<List<ManagedAppEntry>?>(null) }
         var refreshNonce by remember { mutableIntStateOf(0) }
-        val rootAvailable = remember { PackageInspector.isRootAvailable() }
+        val shizukuState by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) { KrillionShizukuBridge.init(applicationContext) }
+        val rootAvailable = shizukuState.isReady || remember { PackageInspector.isRootAvailable() }
 
         LaunchedEffect(refreshNonce) {
             packages = PackageInspector.inspectAll(applicationContext)
@@ -90,7 +93,7 @@ class MainActivity : KrillionActivity() {
                 onRefresh = { refreshNonce++ },
                 onRunRootScript = { pkgs, script, onDone ->
                     scope.launch {
-                        val res = PackageInspector.executeRootShell(script)
+                        val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, script)
                         if (res.isSuccess) {
                             sessionHistory = (sessionHistory + pkgs).distinct()
                             refreshNonce++

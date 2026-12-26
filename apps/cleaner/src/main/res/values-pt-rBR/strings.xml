@@ -55,4 +55,13 @@
     <string name="swiper_keep">Manter</string>
     <string name="swiper_delete">Excluir</string>
     <string name="swiper_done">Todos os arquivos grandes revisados</string>
+    <string name="widget_cleaner_label">Limpador de Armazenamento</string>
+    <string name="widget_cleaner_desc">Espaço livre e verificação rápida</string>
+    <string name="widget_cleaner_badge">LIMPAR</string>
+    <string name="widget_cleaner_sub">%1$d%% do armazenamento em uso</string>
+    <string name="widget_cleaner_scan">Abrir Limpador</string>
+    <string name="shizuku_cleaner_benefit">Limpe os caches de apps do sistema com um toque via Shizuku.</string>
+    <string name="btn_shizuku_trim_caches">Limpar caches de apps (Shizuku)</string>
+    <string name="msg_shizuku_trim_ok">Caches de apps limpos via Shizuku.</string>
+    <string name="msg_shizuku_trim_fail">Falha ao limpar caches via Shizuku: %1$s</string>
 </resources>

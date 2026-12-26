@@ -405,6 +405,106 @@ fun CalendarApp(
                 extraSections = {
                     val calPrefs = remember { context.getSharedPreferences("krillion_calendar_prefs", android.content.Context.MODE_PRIVATE) }
                     var writeDeviceCal by remember { mutableStateOf(calPrefs.getBoolean("write_device_calendar", false)) }
+                    var hasReadCal by remember {
+                        mutableStateOf(
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
+                        )
+                    }
+                    var googleCalAccounts by remember { mutableStateOf<List<com.krillion.calendar.data.GoogleCalendarAccountInfo>>(emptyList()) }
+                    var googleSyncTick by remember { mutableStateOf(0) }
+                    val readCalPermLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.RequestPermission(),
+                    ) { granted ->
+                        hasReadCal = granted
+                        googleSyncTick++
+                    }
+                    LaunchedEffect(hasReadCal, googleSyncTick) {
+                        googleCalAccounts = if (hasReadCal) {
+                            com.krillion.calendar.data.DeviceCalendarReader.queryGoogleAccounts(context)
+                        } else {
+                            emptyList()
+                        }
+                    }
+                    KrillionSectionHeader(title = appString(R.string.section_google_account))
+                    KrillionBundledCard(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        contentPadding = PaddingValues(14.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = appString(R.string.google_cal_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            when {
+                                !hasReadCal -> {
+                                    Text(
+                                        text = appString(R.string.google_cal_perm_needed),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                googleCalAccounts.isEmpty() -> {
+                                    Text(
+                                        text = appString(R.string.google_cal_not_linked),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                else -> {
+                                    googleCalAccounts.forEach { acc ->
+                                        Text(
+                                            text = appString(R.string.google_cal_linked_fmt, acc.accountName, acc.calendarCount),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                Button(
+                                    onClick = {
+                                        if (!hasReadCal) {
+                                            readCalPermLauncher.launch(Manifest.permission.READ_CALENDAR)
+                                        } else {
+                                            runCatching {
+                                                context.startActivity(
+                                                    android.content.Intent(android.provider.Settings.ACTION_ADD_ACCOUNT).apply {
+                                                        putExtra(android.provider.Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google"))
+                                                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                    },
+                                                )
+                                            }.onFailure {
+                                                runCatching {
+                                                    context.startActivity(
+                                                        android.content.Intent(android.provider.Settings.ACTION_SYNC_SETTINGS)
+                                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(appString(R.string.btn_link_google), maxLines = 1)
+                                }
+                                if (googleCalAccounts.isNotEmpty()) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            googleCalAccounts.forEach { acc ->
+                                                com.krillion.calendar.data.DeviceCalendarReader.requestGoogleCalendarSync(acc.accountName)
+                                            }
+                                            googleSyncTick++
+                                            com.krillion.calendar.widget.CalendarWidgetProvider.requestUpdate(context)
+                                            showMessage(appResources.getString(R.string.msg_google_sync_requested))
+                                        },
+                                    ) {
+                                        Text(appString(R.string.btn_sync_google_now), maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     val writeCalPermLauncher = rememberLauncherForActivityResult(
                         contract = ActivityResultContracts.RequestPermission(),
                     ) { granted ->

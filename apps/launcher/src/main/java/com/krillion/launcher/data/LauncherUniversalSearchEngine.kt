@@ -13,6 +13,7 @@ import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import com.krillion.launcher.model.LauncherAppItem
 import com.krillion.launcher.model.LauncherCategoryEngine
 import com.krillion.launcher.model.LauncherFolder
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +72,7 @@ data class UniversalSearchResults(
     val query: String = "",
     val googleUrl: String = "",
     val directUrl: String? = null,
+    val apps: List<LauncherAppItem> = emptyList(),
     val mathResult: String? = null,
     val contacts: List<UniversalContactHit> = emptyList(),
     val files: List<UniversalFileHit> = emptyList(),
@@ -80,7 +82,8 @@ data class UniversalSearchResults(
     val settings: List<UniversalSettingShortcut> = emptyList(),
 ) {
     val hasAnyLocalResult: Boolean
-        get() = mathResult != null ||
+        get() = apps.isNotEmpty() ||
+            mathResult != null ||
             contacts.isNotEmpty() ||
             files.isNotEmpty() ||
             media.isNotEmpty() ||
@@ -192,6 +195,30 @@ object LauncherUniversalSearchEngine {
         }.take(6)
     }
 
+    fun searchApps(
+        query: String,
+        installedApps: List<LauncherAppItem>,
+        customLabels: Map<String, String>,
+    ): List<LauncherAppItem> {
+        val q = normalizeSearchText(query)
+        if (q.isEmpty() || installedApps.isEmpty()) return emptyList()
+        return installedApps.mapNotNull { app ->
+            val label = customLabels[app.packageName] ?: app.label
+            val normLabel = normalizeSearchText(label)
+            val normPkg = normalizeSearchText(app.packageName)
+            val rank = when {
+                normLabel.startsWith(q) -> 0
+                normLabel.contains(q) -> 1
+                normPkg.contains(q) -> 2
+                else -> return@mapNotNull null
+            }
+            Triple(rank, normLabel, app)
+        }
+            .sortedWith(compareBy({ it.first }, { it.second }))
+            .map { it.third }
+            .take(10)
+    }
+
     fun searchFolders(query: String, folders: List<LauncherFolder>): List<LauncherFolder> {
         val q = normalizeSearchText(query)
         if (q.isEmpty()) return emptyList()
@@ -229,6 +256,9 @@ object LauncherUniversalSearchEngine {
         context: Context,
         query: String,
         folders: List<LauncherFolder>,
+        includeApps: Boolean = false,
+        installedApps: List<LauncherAppItem> = emptyList(),
+        customLabels: Map<String, String> = emptyMap(),
     ): UniversalSearchResults = withContext(Dispatchers.IO) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
@@ -243,6 +273,7 @@ object LauncherUniversalSearchEngine {
             query = trimmed,
             googleUrl = buildGoogleSearchUrl(trimmed),
             directUrl = detectDirectUrl(trimmed),
+            apps = if (includeApps) searchApps(trimmed, installedApps, customLabels) else emptyList(),
             mathResult = LauncherCategoryEngine.evaluateQuickMath(trimmed),
             contacts = if (hasContactsPermission(context)) queryContacts(context, trimmed) else emptyList(),
             files = fileHits,

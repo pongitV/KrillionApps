@@ -190,6 +190,25 @@ object InternalApkInstaller {
     }
 
     /**
+     * Instala silenciosamente via Shizuku se disponível, com fallback automático para o instalador padrão.
+     */
+    suspend fun installViaShizukuOrFallback(context: Context, apkFile: File): Boolean = withContext(Dispatchers.IO) {
+        if (apkFile.exists() && isValidApkHeader(apkFile) && com.krillion.core.common.shizuku.KrillionShizukuBridge.isReady()) {
+            val escaped = apkFile.absolutePath.replace("'", "'\\''")
+            val size = apkFile.length()
+            val res = com.krillion.core.common.shizuku.KrillionShizukuBridge.runShizukuCommand(
+                context = context,
+                command = "cat '$escaped' | pm install -r -S $size",
+                timeoutMs = 45_000L,
+            )
+            if (res.isSuccess && res.getOrNull().orEmpty().contains("Success", ignoreCase = true)) {
+                return@withContext true
+            }
+        }
+        withContext(Dispatchers.Main) { launchInstaller(context, apkFile) }
+    }
+
+    /**
      * Abre a tela nativa de confirmação do instalador de pacotes do Android para [apkFile].
      */
     fun launchInstaller(context: Context, apkFile: File): Boolean = runCatching {

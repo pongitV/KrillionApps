@@ -18,7 +18,7 @@
     <string name="sort_size">Tamanho (maior primeiro)</string>
     <string name="sort_date">Modificação (mais recente)</string>
     <string name="hint_search_files">Filtrar arquivos e pastas…</string>
-    <string name="workspace_root_label">Espaço do App</string>
+    <string name="workspace_root_label">Armazenamento Interno</string>
     <string name="kind_folder">Pasta</string>
 
     <!-- Estados Vazios -->
@@ -128,4 +128,11 @@
     <string name="inspect_mode_hex">Hex</string>
     <string name="storage_treemap_title">Mapa de Espaço</string>
     <string name="storage_treemap_other">Outros</string>
+    <string name="widget_files_label">Resumo do Armazenamento</string>
+    <string name="widget_files_desc">Uso interno e pastas salvas</string>
+    <string name="widget_files_badge">DISCO</string>
+    <string name="widget_files_free">Livre</string>
+    <string name="widget_files_bookmarks">Salvos</string>
+    <string name="widget_files_act_browse">Explorar Arquivos</string>
+    <string name="shizuku_files_benefit">Habilita diagnósticos avançados de armazenamento e operações privilegiadas via Shizuku.</string>
 </resources>

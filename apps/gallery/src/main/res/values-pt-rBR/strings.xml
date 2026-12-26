@@ -120,4 +120,12 @@
     <string name="studio_draw_hint">Arraste na foto para desenhar ou censurar com mosaico.</string>
     <string name="btn_delete_media">Apagar</string>
     <string name="msg_media_deleted">Mídia apagada</string>
+    <string name="widget_gallery_label">Resumo da Galeria</string>
+    <string name="widget_gallery_desc">Contagem de fotos, vídeos e avaliados</string>
+    <string name="widget_gallery_badge">MÍDIA</string>
+    <string name="widget_gallery_sub">%1$d fotos, %2$d vídeos</string>
+    <string name="widget_gallery_perm">Abra o app para conceder acesso à mídia</string>
+    <string name="widget_gallery_photos">Fotos</string>
+    <string name="widget_gallery_videos">Vídeos</string>
+    <string name="widget_gallery_favs">Avaliados</string>
 </resources>

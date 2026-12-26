@@ -104,4 +104,7 @@
     <string name="editor_preset_invert">Invert</string>
     <string name="editor_aspect_original">Original</string>
     <string name="editor_res_original">Original</string>
+    <string name="widget_video_label">Continue Watching</string>
+    <string name="widget_video_desc">Videos with saved resume positions</string>
+    <string name="widget_video_empty">No saved videos in progress</string>
 </resources>

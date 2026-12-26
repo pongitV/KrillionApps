@@ -76,4 +76,17 @@
     <string name="cal_reminder_body">Evento agendado no calendário</string>
     <string name="pref_write_device_cal_title">Espelhar novos eventos no Calendário do Aparelho</string>
     <string name="pref_write_device_cal_sub">Também grava eventos criados no calendário principal gravável do sistema</string>
+    <string name="widget_calendar_label">Próximos Eventos</string>
+    <string name="widget_calendar_desc">Eventos de hoje e próximos 7 dias</string>
+    <string name="widget_calendar_empty">Sem próximos eventos</string>
+    <string name="widget_calendar_mode_week">Próximos 7 dias</string>
+    <string name="widget_calendar_mode_today">Somente hoje</string>
+    <string name="section_google_account">Conta Google</string>
+    <string name="google_cal_title">Sincronização Google Agenda</string>
+    <string name="google_cal_linked_fmt">%1$s (%2$d agendas)</string>
+    <string name="google_cal_not_linked">Nenhuma conta Google vinculada neste aparelho.</string>
+    <string name="google_cal_perm_needed">Conceda permissão de calendário para ver contas Google vinculadas.</string>
+    <string name="btn_link_google">Vincular Conta Google</string>
+    <string name="btn_sync_google_now">Sincronizar Agora</string>
+    <string name="msg_google_sync_requested">Sincronização do Google Agenda solicitada.</string>
 </resources>

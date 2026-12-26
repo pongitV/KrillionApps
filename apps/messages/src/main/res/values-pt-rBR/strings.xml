@@ -87,4 +87,10 @@
     <string name="sms_channel_name">Mensagens Recebidas</string>
     <string name="mms_incoming_title">Novo MMS recebido</string>
     <string name="mms_incoming_body">Toque para abrir o Messages (download de MMS depende do APN da operadora)</string>
+    <string name="widget_messages_label">Mensagens</string>
+    <string name="widget_messages_desc">Contagem de SMS não lidos e recentes</string>
+    <string name="widget_messages_empty">Nenhuma mensagem ainda</string>
+    <string name="widget_messages_perm">Abra o app para conceder permissão de SMS</string>
+    <string name="widget_messages_mode_unread">Somente não lidos</string>
+    <string name="widget_messages_mode_recent">SMS recentes</string>
 </resources>

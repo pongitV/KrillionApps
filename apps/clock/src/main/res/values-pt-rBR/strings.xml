@@ -133,4 +133,9 @@
     <string name="btn_export_csv">Exportar CSV</string>
     <string name="msg_csv_exported">Voltas exportadas em CSV</string>
     <string name="btn_create_custom_timer">Criar Timer Personalizado</string>
+    <string name="widget_clock_label">Relógio e Alarme</string>
+    <string name="widget_clock_desc">Hora ao vivo, próximo alarme e fusos</string>
+    <string name="widget_clock_no_alarm">Nenhum alarme ativo</string>
+    <string name="widget_clock_mode_alarm">Relógio e próximo alarme</string>
+    <string name="widget_clock_mode_world">Foco em relógios mundiais</string>
 </resources>

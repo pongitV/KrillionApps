@@ -74,7 +74,7 @@ object LauncherJsonCodec {
         append(",\"gestures\":{\"swipeUp\":"); KrillionJson.appendQuoted(this, db.gestures.swipeUp.name)
         append(",\"swipeDown\":"); KrillionJson.appendQuoted(this, db.gestures.swipeDown.name)
         append(",\"doubleTap\":"); KrillionJson.appendQuoted(this, db.gestures.doubleTap.name)
-        append('}')
+        append("},\"gesturesMigratedV2\":").append(db.gesturesMigratedV2)
         val a = db.appearance
         append(",\"appearance\":{\"homeIconSizeDp\":").append(a.homeIconSizeDp)
         append(",\"drawerIconSizeDp\":").append(a.drawerIconSizeDp)
@@ -189,11 +189,21 @@ object LauncherJsonCodec {
                 categoryOverrides = parseStringMap(root["categoryOverrides"]),
                 usageCounts = parseIntMap(root["usageCounts"]),
                 categories = categories,
-                gestures = LauncherGestureConfig(
-                    swipeUp = enumOrDefault(gObj?.get("swipeUp"), GestureAction.OPEN_DRAWER),
-                    swipeDown = enumOrDefault(gObj?.get("swipeDown"), GestureAction.EXPAND_NOTIFICATIONS),
-                    doubleTap = enumOrDefault(gObj?.get("doubleTap"), GestureAction.OPEN_SEARCH),
-                ),
+                gestures = run {
+                    val migratedV2 = (root["gesturesMigratedV2"] as? Boolean) ?: false
+                    val rawSwipeDown = enumOrDefault(gObj?.get("swipeDown"), GestureAction.OPEN_SEARCH)
+                    val resolvedSwipeDown = if (!migratedV2 && rawSwipeDown == GestureAction.EXPAND_NOTIFICATIONS) {
+                        GestureAction.OPEN_SEARCH
+                    } else {
+                        rawSwipeDown
+                    }
+                    LauncherGestureConfig(
+                        swipeUp = enumOrDefault(gObj?.get("swipeUp"), GestureAction.OPEN_DRAWER),
+                        swipeDown = resolvedSwipeDown,
+                        doubleTap = enumOrDefault(gObj?.get("doubleTap"), GestureAction.OPEN_SEARCH),
+                    )
+                },
+                gesturesMigratedV2 = true,
                 appearance = appearance,
             )
         }.getOrNull()

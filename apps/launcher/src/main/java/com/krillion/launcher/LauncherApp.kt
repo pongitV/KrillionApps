@@ -204,6 +204,7 @@ fun LauncherApp(
     onShowDrawer: (Boolean) -> Unit,
     showSettingsScreen: Boolean,
     onShowSettingsScreen: (Boolean) -> Unit,
+    openSearchTrigger: Int = 0,
     onRefresh: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -227,7 +228,16 @@ fun LauncherApp(
 
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     var showUniversalSearch by remember { mutableStateOf(false) }
+    var universalSearchIncludesApps by remember { mutableStateOf(false) }
     var actionTargetApp by remember { mutableStateOf<LauncherAppItem?>(null) }
+    LaunchedEffect(openSearchTrigger) {
+        if (openSearchTrigger > 0) {
+            onShowDrawer(false)
+            onShowSettingsScreen(false)
+            universalSearchIncludesApps = true
+            showUniversalSearch = true
+        }
+    }
     var openFolder by remember { mutableStateOf<LauncherFolder?>(null) }
     var showHomeOverview by remember { mutableStateOf(false) }
     var showDockEditorDialog by remember { mutableStateOf(false) }
@@ -278,6 +288,7 @@ fun LauncherApp(
             GestureAction.NONE -> Unit
             GestureAction.OPEN_DRAWER -> onShowDrawer(true)
             GestureAction.OPEN_SEARCH -> {
+                universalSearchIncludesApps = true
                 showUniversalSearch = true
             }
             GestureAction.OPEN_SETTINGS -> onShowSettingsScreen(true)
@@ -866,6 +877,7 @@ fun LauncherApp(
                                             onClick = {
                                                 drawerReorderMode = false
                                                 selectedReorderPkg = null
+                                                universalSearchIncludesApps = false
                                                 showUniversalSearch = true
                                             },
                                             modifier = Modifier
@@ -1253,6 +1265,11 @@ fun LauncherApp(
                     LauncherUniversalSearchScreen(
                         folders = database.folders,
                         accentColor = effectiveAccent,
+                        includeApps = universalSearchIncludesApps,
+                        installedApps = remember(apps, hiddenSet) { apps.filterNot { it.packageName in hiddenSet } },
+                        customLabels = database.customLabels,
+                        iconShape = iconShape,
+                        onLaunchApp = ::launchWithTracking,
                         onOpenFolder = { folder ->
                             showUniversalSearch = false
                             openFolder = folder

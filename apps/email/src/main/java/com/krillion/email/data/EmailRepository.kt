@@ -19,7 +19,8 @@ import java.util.UUID
  * Repositório local em JSON para contas IMAP/SMTP, preferências de privacidade, filtros editáveis e mensagens.
  */
 class EmailRepository(context: Context) {
-    private val file = context.filesDir.resolve("krillion_email_db.json")
+    private val appContext = context.applicationContext
+    private val file = appContext.filesDir.resolve("krillion_email_db.json")
     private val _database = MutableStateFlow(loadInitial())
     val database: StateFlow<EmailDatabase> = _database.asStateFlow()
 
@@ -124,6 +125,7 @@ class EmailRepository(context: Context) {
         val next = transform(_database.value)
         _database.value = next
         AtomicFileStore.writeTextAtomic(file, EmailJsonCodec.encode(encryptDatabaseSecrets(next)))
+        runCatching { com.krillion.email.widget.EmailWidgetProvider.requestUpdate(appContext) }
     }
 
     private fun loadInitial(): EmailDatabase {

@@ -1,18 +1,11 @@
 package com.krillion.music.ui
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -21,16 +14,15 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.krillion.core.designsystem.theme.LocalKrillionIsDark
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
- * Espectrograma em forma de onda oceânica azul (escura no tema AMOLED, clara no tema claro)
- * com camarões estilizados nadando horizontalmente conforme a água acompanha as barras de frequência.
+ * Espectrograma oceânico estático (ondas sem animação) representando o perfil da faixa,
+ * enquanto um cardume de camarões atravessa da esquerda para a direita seguindo estritamente
+ * o progresso atual da música (`progressFraction`).
  */
 @Composable
 fun OceanShrimpSpectrogram(
@@ -41,31 +33,12 @@ fun OceanShrimpSpectrogram(
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalKrillionIsDark.current
-    val infinite = rememberInfiniteTransition(label = "ocean_shrimp")
-    val wavePhase by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isPlaying) 2400 else 5200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "wave_phase",
-    )
-    val swimProgress by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isPlaying) 6200 else 12000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "shrimp_swim",
-    )
-
     val deepWater = if (isDark) Color(0xFF0A2E6E) else Color(0xFF64B5F6)
     val crestWater = if (isDark) Color(0xFF1A65C2) else Color(0xFFB3E5FC)
     val playedWater = if (isDark) Color(0xFF2186EB) else Color(0xFF29B6F6)
-    val foamColor = if (isDark) Color(0xFF7CC4FA).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.85f)
+    val foamColor = if (isDark) Color(0xFF7CC4FA).copy(alpha = 0.78f) else Color.White.copy(alpha = 0.90f)
     val shrimpColor = if (isDark) Color(0xFFFF8A47) else Color(0xFFE65100)
+    val progress = progressFraction.coerceIn(0f, 1f)
 
     Canvas(
         modifier = modifier
@@ -76,23 +49,28 @@ fun OceanShrimpSpectrogram(
                     val frac = (offset.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
                     onSeekFraction(frac)
                 }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures { change, _ ->
+                    change.consume()
+                    val frac = (change.position.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    onSeekFraction(frac)
+                }
             },
     ) {
         val w = size.width
         val h = size.height
         val count = bars.size.coerceAtLeast(1)
 
-        // Onda traseira suave
+        // Onda traseira estática representando a profundidade do espectrograma
         val backPath = Path().apply {
             moveTo(0f, h)
-            val steps = 48
+            val steps = 64
             for (i in 0..steps) {
                 val t = i.toFloat() / steps.toFloat()
                 val barIdx = (t * (count - 1)).toInt().coerceIn(0, count - 1)
-                val amp = bars.getOrElse(barIdx) { 0.3f }
-                val dynamicAmp = if (isPlaying) amp * (0.75f + 0.25f * sin(wavePhase + t * 10f)) else amp * 0.45f
-                val swell = sin(wavePhase * 0.8f + t * 6.28f) * 6f
-                val y = h - (h * (0.28f + dynamicAmp * 0.56f)) + swell
+                val amp = bars.getOrElse(barIdx) { 0.3f }.coerceIn(0.05f, 1f)
+                val y = h - (h * (0.34f + amp * 0.50f))
                 lineTo(t * w, y.coerceIn(6f, h - 8f))
             }
             lineTo(w, h)
@@ -103,65 +81,77 @@ fun OceanShrimpSpectrogram(
             brush = Brush.verticalGradient(colors = listOf(crestWater.copy(alpha = 0.55f), deepWater.copy(alpha = 0.88f))),
         )
 
-        // Onda frontal representando o espectrograma
+        // Onda frontal estática representando o espectrograma
         val frontPath = Path().apply {
             moveTo(0f, h)
-            val steps = 64
+            val steps = 72
             for (i in 0..steps) {
                 val t = i.toFloat() / steps.toFloat()
                 val barIdx = (t * (count - 1)).toInt().coerceIn(0, count - 1)
-                val amp = bars.getOrElse(barIdx) { 0.35f }
-                val pulse = if (isPlaying) 0.72f + 0.28f * cos(wavePhase * 1.3f + t * 14f) else 0.5f
-                val y = h - (h * (0.22f + amp * pulse * 0.58f)) + sin(wavePhase + t * 8f) * 4f
+                val amp = bars.getOrElse(barIdx) { 0.35f }.coerceIn(0.05f, 1f)
+                val y = h - (h * (0.24f + amp * 0.52f))
                 lineTo(t * w, y.coerceIn(10f, h - 4f))
             }
             lineTo(w, h)
             close()
         }
+        val split = progress.coerceIn(0.005f, 0.995f)
         drawPath(
             path = frontPath,
             brush = Brush.horizontalGradient(
                 colorStops = arrayOf(
-                    0f to playedWater.copy(alpha = 0.92f),
-                    progressFraction.coerceIn(0.01f, 0.99f) to playedWater.copy(alpha = 0.92f),
-                    progressFraction.coerceIn(0.01f, 0.99f) + 0.005f to deepWater.copy(alpha = 0.88f),
+                    0f to playedWater.copy(alpha = 0.94f),
+                    split to playedWater.copy(alpha = 0.94f),
+                    (split + 0.004f).coerceAtMost(1f) to deepWater.copy(alpha = 0.88f),
                     1f to deepWater.copy(alpha = 0.88f),
                 ),
             ),
         )
 
-        // Linha de espuma na crista da onda
+        // Linha estática de espuma na crista da onda
         val crestStroke = Path().apply {
-            val steps = 64
+            val steps = 72
             for (i in 0..steps) {
                 val t = i.toFloat() / steps.toFloat()
                 val barIdx = (t * (count - 1)).toInt().coerceIn(0, count - 1)
-                val amp = bars.getOrElse(barIdx) { 0.35f }
-                val pulse = if (isPlaying) 0.72f + 0.28f * cos(wavePhase * 1.3f + t * 14f) else 0.5f
-                val y = (h - (h * (0.22f + amp * pulse * 0.58f)) + sin(wavePhase + t * 8f) * 4f).coerceIn(10f, h - 4f)
+                val amp = bars.getOrElse(barIdx) { 0.35f }.coerceIn(0.05f, 1f)
+                val y = (h - (h * (0.24f + amp * 0.52f))).coerceIn(10f, h - 4f)
                 if (i == 0) moveTo(t * w, y) else lineTo(t * w, y)
             }
         }
         drawPath(crestStroke, color = foamColor, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
 
-        // Camarões nadando horizontalmente dentro da água
-        val shrimps = listOf(
-            Triple(0f, 0.68f, 1.0f),
-            Triple(0.36f, 0.79f, 0.82f),
-            Triple(0.71f, 0.62f, 0.70f),
+        // Cardume em linha/grupo seguindo estritamente o progresso da música (0..1)
+        val headX = progress * w
+        val pod = listOf(
+            Triple(0.dp.toPx(), 0.72f, 1.05f),
+            Triple((-18).dp.toPx(), 0.64f, 0.88f),
+            Triple((-34).dp.toPx(), 0.80f, 0.82f),
+            Triple((-52).dp.toPx(), 0.70f, 0.78f),
+            Triple((-68).dp.toPx(), 0.79f, 0.72f),
+            Triple((-86).dp.toPx(), 0.68f, 0.66f),
         )
-        shrimps.forEach { (offsetFrac, depthFrac, scale) ->
-            val xNorm = (swimProgress + offsetFrac) % 1f
-            val cx = xNorm * (w + 40f) - 20f
-            val cy = h * depthFrac + sin(wavePhase * 1.4f + offsetFrac * 12f) * 4f
-            drawShrimp(center = Offset(cx, cy), scale = scale * 1.1f, color = shrimpColor)
+        clipRect(0f, 0f, w, h) {
+            pod.forEachIndexed { idx, (offsetPx, depthFrac, scale) ->
+                val cx = headX + offsetPx
+                if (cx < -16.dp.toPx() || cx > w + 16.dp.toPx()) return@forEachIndexed
+                val barIdx = ((cx / w.coerceAtLeast(1f)).coerceIn(0f, 1f) * (count - 1)).toInt().coerceIn(0, count - 1)
+                val amp = bars.getOrElse(barIdx) { 0.35f }.coerceIn(0.05f, 1f)
+                val crestY = (h - (h * (0.24f + amp * 0.52f))).coerceIn(10f, h - 18.dp.toPx())
+                val cy = (h * depthFrac).coerceIn(crestY + 10.dp.toPx(), h - 10.dp.toPx())
+                val alpha = if (idx == 0) 1f else (0.94f - idx * 0.08f).coerceAtLeast(0.55f)
+                drawShrimp(
+                    center = Offset(cx, cy),
+                    scale = scale * (if (isPlaying) 1.04f else 0.96f),
+                    color = shrimpColor.copy(alpha = alpha),
+                )
+            }
         }
     }
 }
 
 private fun DrawScope.drawShrimp(center: Offset, scale: Float, color: Color) {
     val s = 7.dp.toPx() * scale
-    // Corpo curvado do camarão
     val body = Path().apply {
         moveTo(center.x + s * 0.9f, center.y - s * 0.1f)
         cubicTo(
@@ -177,7 +167,6 @@ private fun DrawScope.drawShrimp(center: Offset, scale: Float, color: Color) {
         close()
     }
     drawPath(body, color = color)
-    // Cauda em leque
     val tail = Path().apply {
         moveTo(center.x - s * 0.82f, center.y + s * 0.15f)
         lineTo(center.x - s * 1.25f, center.y - s * 0.05f)
@@ -185,7 +174,6 @@ private fun DrawScope.drawShrimp(center: Offset, scale: Float, color: Color) {
         close()
     }
     drawPath(tail, color = color.copy(alpha = 0.9f))
-    // Antenas finas para frente
     drawLine(
         color = color.copy(alpha = 0.85f),
         start = Offset(center.x + s * 0.82f, center.y - s * 0.15f),
@@ -200,7 +188,6 @@ private fun DrawScope.drawShrimp(center: Offset, scale: Float, color: Color) {
         strokeWidth = 1.dp.toPx(),
         cap = StrokeCap.Round,
     )
-    // Olho escuro
     drawCircle(
         color = Color(0xFF111111),
         radius = (1.1.dp.toPx() * scale).coerceAtLeast(1f),

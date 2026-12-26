@@ -106,4 +106,8 @@
     <string name="matrix_a">Matriz A</string>
     <string name="matrix_b">Matriz B</string>
     <string name="matrix_singular">Matriz singular (det = 0, sem inversa)</string>
+    <string name="widget_calc_label">Histórico da Calculadora</string>
+    <string name="widget_calc_desc">Resultados recentes e abertura rápida</string>
+    <string name="widget_calc_empty">Nenhum cálculo ainda</string>
+    <string name="widget_calc_open">Abrir Calculadora</string>
 </resources>

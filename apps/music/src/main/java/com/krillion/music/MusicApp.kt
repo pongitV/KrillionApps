@@ -901,7 +901,7 @@ private fun LibraryScreen(
     var selectedPlaylistId by remember { mutableStateOf<String?>(null) }
     var newPlaylistName by remember { mutableStateOf("") }
 
-    val activeFilter = remember(database.filters, selectedFilterId) { database.filters.firstOrNull { it.id == selectedFilterId } }
+    val activeFilter: com.krillion.core.common.KrillionFilterItem? = null
     val filtered = remember(tracks, activeFilter, searchQuery, database.favoriteUris, database.savedPositionsMs, gridSort) {
         val q = searchQuery.trim().lowercase()
         val matched = tracks.filter { track ->
@@ -949,40 +949,33 @@ private fun LibraryScreen(
                     onClear = { onSearchQueryChange("") },
                 )
 
-                KrillionEditableFilterBar(
-                    filters = database.filters,
-                    selectedFilterId = selectedFilterId,
-                    onSelectFilter = onSelectFilter,
-                    onCreateFilter = onCreateFilter,
-                    onUpdateFilter = onUpdateFilter,
-                    onDeleteFilter = onDeleteFilter,
-                    onMoveFilter = onMoveFilter,
-                    onResetDefaults = onResetFilters,
-                    showRuleField = true,
-                    ruleHint = appString(R.string.music_filter_rule_hint),
-                    leadingContent = {
-                        KrillionDropdownSelector(
-                            items = LibraryBrowseMode.entries,
-                            selectedItem = browseMode,
-                            itemLabel = { mode ->
-                                val labelRes = when (mode) {
-                                    LibraryBrowseMode.TRACKS -> R.string.browse_tracks
-                                    LibraryBrowseMode.ALBUMS -> R.string.browse_albums
-                                    LibraryBrowseMode.ARTISTS -> R.string.browse_artists
-                                    LibraryBrowseMode.FOLDERS -> R.string.browse_folders
-                                    LibraryBrowseMode.PLAYLISTS -> R.string.browse_playlists
-                                }
-                                appString(labelRes)
-                            },
-                            onSelect = { mode ->
-                                browseMode = mode
-                                selectedGroupKey = null
-                                selectedPlaylistId = null
-                            },
-                            leadingIcon = Icons.Outlined.LibraryMusic,
-                        )
-                    },
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    KrillionDropdownSelector(
+                        items = LibraryBrowseMode.entries,
+                        selectedItem = browseMode,
+                        itemLabel = { mode ->
+                            val labelRes = when (mode) {
+                                LibraryBrowseMode.TRACKS -> R.string.browse_tracks
+                                LibraryBrowseMode.ALBUMS -> R.string.browse_albums
+                                LibraryBrowseMode.ARTISTS -> R.string.browse_artists
+                                LibraryBrowseMode.FOLDERS -> R.string.browse_folders
+                                LibraryBrowseMode.PLAYLISTS -> R.string.browse_playlists
+                            }
+                            appString(labelRes)
+                        },
+                        onSelect = { mode ->
+                            browseMode = mode
+                            selectedGroupKey = null
+                            selectedPlaylistId = null
+                        },
+                        leadingIcon = Icons.Outlined.LibraryMusic,
+                    )
+                }
 
                 if (gridSort.isGrid) {
                     LazyVerticalGrid(

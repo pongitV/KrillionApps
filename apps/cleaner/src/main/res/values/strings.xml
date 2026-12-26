@@ -55,4 +55,13 @@
     <string name="swiper_keep">Keep</string>
     <string name="swiper_delete">Delete</string>
     <string name="swiper_done">All large files reviewed</string>
+    <string name="widget_cleaner_label">Storage Cleaner</string>
+    <string name="widget_cleaner_desc">Free space overview and quick scan</string>
+    <string name="widget_cleaner_badge">CLEAN</string>
+    <string name="widget_cleaner_sub">%1$d%% storage used</string>
+    <string name="widget_cleaner_scan">Open Cleaner</string>
+    <string name="shizuku_cleaner_benefit">Trim app caches across the system with one tap via Shizuku.</string>
+    <string name="btn_shizuku_trim_caches">Trim App Caches (Shizuku)</string>
+    <string name="msg_shizuku_trim_ok">System app caches trimmed via Shizuku.</string>
+    <string name="msg_shizuku_trim_fail">Shizuku trim failed: %1$s</string>
 </resources>

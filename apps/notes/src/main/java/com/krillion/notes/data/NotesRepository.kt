@@ -397,6 +397,7 @@ class NotesRepository(context: Context) {
         runCatching {
             com.krillion.core.common.AtomicFileStore.writeTextAtomic(dbFile, NotesJsonCodec.encode(db))
         }
+        runCatching { com.krillion.notes.widget.NotesWidgetProvider.requestUpdate(appContext) }
     }
 
     private fun pruneUnusedAttachments(remainingNotes: List<NoteItem>) {

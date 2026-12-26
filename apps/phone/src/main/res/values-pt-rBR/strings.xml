@@ -91,4 +91,18 @@
     <string name="call_btn_answer">Atender</string>
     <string name="call_btn_reject">Recusar</string>
     <string name="call_btn_hangup">Desligar</string>
+    <string name="widget_phone_label">Telefone e Contatos</string>
+    <string name="widget_phone_desc">Ligações recentes ou contatos favoritos</string>
+    <string name="widget_phone_empty">Nenhum registro ainda</string>
+    <string name="widget_phone_perm">Abra o app para conceder permissão</string>
+    <string name="widget_phone_mode_recents">Chamadas recentes</string>
+    <string name="widget_phone_mode_contacts">Contatos favoritos</string>
+    <string name="section_google_account">Conta Google</string>
+    <string name="google_contacts_title">Sincronização Contatos Google</string>
+    <string name="google_contacts_linked_fmt">%1$s (%2$d contatos)</string>
+    <string name="google_contacts_not_linked">Nenhuma conta Google vinculada neste aparelho.</string>
+    <string name="google_contacts_perm_needed">Conceda permissão de contatos para ver contas Google vinculadas.</string>
+    <string name="btn_link_google">Vincular Conta Google</string>
+    <string name="btn_sync_google_now">Sincronizar Agora</string>
+    <string name="msg_google_sync_requested">Sincronização dos Contatos Google solicitada.</string>
 </resources>

@@ -84,6 +84,7 @@ import com.krillion.core.designsystem.components.KrillionSkeletonHandoff
 import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionFilterMutations
 import com.krillion.core.common.KrillionViewPrefsRepository
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
@@ -104,6 +105,7 @@ import com.krillion.core.designsystem.components.KrillionPermissionCard
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionShizukuSettingsCard
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
@@ -112,6 +114,8 @@ import com.krillion.core.designsystem.components.KrillionIconBadge
 import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 @Composable
@@ -156,6 +160,8 @@ fun CleanerApp(
     var selectedPaths by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingConfirmDelete by remember { mutableStateOf<Set<String>?>(null) }
     var showSwiper by remember { mutableStateOf(false) }
+    val shizukuState by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { KrillionShizukuBridge.init(context) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -282,6 +288,9 @@ fun CleanerApp(
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
+                    KrillionShizukuSettingsCard(
+                        benefitDescription = appString(R.string.shizuku_cleaner_benefit),
+                    )
                     KrillionSectionHeader(title = appString(R.string.tab_storage))
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -391,6 +400,29 @@ fun CleanerApp(
                                             }
                                             Button(onClick = ::runScan, modifier = Modifier.fillMaxWidth()) {
                                                 Text(appString(R.string.btn_scan_now))
+                                            }
+                                            if (shizukuState.isReady) {
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        scope.launch {
+                                                            val res = KrillionShizukuBridge.runShizukuCommand(
+                                                                context,
+                                                                "pm trim-caches 999999999999",
+                                                            )
+                                                            snackbarHostState.showSnackbar(
+                                                                if (res.isSuccess) {
+                                                                    appResources.getString(R.string.msg_shizuku_trim_ok)
+                                                                } else {
+                                                                    appResources.getString(R.string.msg_shizuku_trim_fail, res.exceptionOrNull()?.message.orEmpty())
+                                                                },
+                                                            )
+                                                            runScan()
+                                                        }
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                ) {
+                                                    Text(appString(R.string.btn_shizuku_trim_caches))
+                                                }
                                             }
                                         }
                                     }

@@ -93,4 +93,11 @@
     <string name="msg_presets_reset">Presets restored</string>
 
     <string name="pref_privacy_sub">Local • EXIF/GPS strip on capture, silent video toggle, zero network</string>
+    <string name="widget_camera_label">Camera Shortcuts</string>
+    <string name="widget_camera_desc">Quick launch for Photo, Video, and Pro</string>
+    <string name="widget_camera_hero">Capture</string>
+    <string name="widget_camera_sub">Instant local launch</string>
+    <string name="widget_camera_photo">Photo</string>
+    <string name="widget_camera_video">Video</string>
+    <string name="widget_camera_pro">Pro</string>
 </resources>

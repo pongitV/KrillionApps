@@ -43,9 +43,9 @@ data class StorageOverview(
 class FilesRepository(context: Context) {
     private val appContext = context.applicationContext
     // Abre diretamente na raiz do armazenamento interno do aparelho (/storage/emulated/0)
-    val workspaceDir: File = Environment.getExternalStorageDirectory()
+    val storageRootDir: File = Environment.getExternalStorageDirectory()
         .takeIf { it.exists() }
-        ?: File(appContext.filesDir, "workspace").apply { mkdirs() }
+        ?: (appContext.getExternalFilesDir(null) ?: appContext.filesDir)
     val receivedDir: File = File(
         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
         "KrillionFiles",
@@ -168,7 +168,7 @@ class FilesRepository(context: Context) {
         if (clean.isEmpty()) return@withContext false
         if (entry.localPath != null) {
             val src = File(entry.localPath)
-            val dst = File(src.parentFile ?: workspaceDir, clean)
+            val dst = File(src.parentFile ?: storageRootDir, clean)
             src.renameTo(dst)
         } else if (entry.documentUriString != null) {
             runCatching {
@@ -235,20 +235,21 @@ class FilesRepository(context: Context) {
         }.getOrDefault(emptyList())
     }
 
-    suspend fun extractZipToWorkspace(entry: FileEntry): Pair<Int, File>? = withContext(Dispatchers.IO) {
+    suspend fun extractZipToDirectory(entry: FileEntry, fallbackDir: File = receivedDir): Pair<Int, File>? = withContext(Dispatchers.IO) {
         runCatching {
             val folderName = entry.name.removeSuffix(".zip").ifBlank { "extracted" }
-            val dest = File(workspaceDir, "${folderName}_extracted").apply { mkdirs() }
+            val parentDir = entry.localPath?.let { File(it).parentFile } ?: fallbackDir
+            val dest = File(parentDir, "${folderName}_extracted").apply { mkdirs() }
             val input = openInputStream(entry) ?: return@runCatching null
             val count = input.use { ZipInspector.extractAll(it, dest) }
             count to dest
         }.getOrNull()
     }
 
-    suspend fun extractZipUriToWorkspace(uri: Uri, archiveName: String): Pair<Int, File>? = withContext(Dispatchers.IO) {
+    suspend fun extractZipUriToDirectory(uri: Uri, archiveName: String, destParent: File = receivedDir): Pair<Int, File>? = withContext(Dispatchers.IO) {
         runCatching {
             val folderName = archiveName.removeSuffix(".zip").ifBlank { "extracted" }
-            val dest = File(workspaceDir, "${folderName}_extracted").apply { mkdirs() }
+            val dest = File(destParent, "${folderName}_extracted").apply { mkdirs() }
             val input = appContext.contentResolver.openInputStream(uri) ?: return@runCatching null
             val count = input.use { ZipInspector.extractAll(it, dest) }
             count to dest
@@ -294,7 +295,7 @@ class FilesRepository(context: Context) {
 
     suspend fun addLocalBookmark(dir: File) {
         val bm = FileBookmark(
-            label = dir.name.ifBlank { "Workspace" },
+            label = dir.name.ifBlank { "Internal Storage" },
             isSafTree = false,
             target = dir.absolutePath,
         )
@@ -349,7 +350,7 @@ class FilesRepository(context: Context) {
         var renamed = 0
         pairs.forEach { (entry, targetName) ->
             val local = entry.localPath?.let(::File) ?: return@forEach
-            val dest = File(local.parentFile ?: workspaceDir, targetName)
+            val dest = File(local.parentFile ?: storageRootDir, targetName)
             if (!dest.exists() && local.renameTo(dest)) {
                 renamed++
             }
@@ -369,14 +370,14 @@ class FilesRepository(context: Context) {
         runCatching { FileCryptoEngine.decryptFile(src, password) }.getOrNull()
     }
 
-    suspend fun computeFolderUsage(root: File = workspaceDir): List<Pair<String, Long>> = withContext(Dispatchers.IO) {
+    suspend fun computeFolderUsage(root: File = storageRootDir): List<Pair<String, Long>> = withContext(Dispatchers.IO) {
         root.listFiles().orEmpty().map { child ->
             val bytes = if (child.isDirectory) directorySizeBytes(child) else child.length()
             child.name to bytes
         }.sortedByDescending { it.second }
     }
 
-    suspend fun findDuplicatesInDirectory(root: File = workspaceDir): List<List<String>> = withContext(Dispatchers.IO) {
+    suspend fun findDuplicatesInDirectory(root: File = storageRootDir): List<List<String>> = withContext(Dispatchers.IO) {
         val allFiles = root.walkTopDown().filter { it.isFile && it.length() > 0L }.toList()
         val sizeCandidates = allFiles.groupBy { it.length() }.values.filter { it.size >= 2 }.flatten()
         val pathsAndHashes = sizeCandidates.mapNotNull { file ->

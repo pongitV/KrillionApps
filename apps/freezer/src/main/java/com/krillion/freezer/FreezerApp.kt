@@ -97,6 +97,7 @@ import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionShizukuSettingsCard
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
@@ -318,6 +319,9 @@ fun FreezerApp(
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
+                    KrillionShizukuSettingsCard(
+                        benefitDescription = appString(R.string.shizuku_freezer_benefit),
+                    )
                     KrillionBackupSection(
                         onExportClick = { backupLaunchers.launchExport("krillion-freezer-backup.json") },
 onImportClick = { backupLaunchers.launchImport() },
@@ -356,6 +360,7 @@ onImportClick = { backupLaunchers.launchImport() },
                 FreezerTab.UNFROZEN -> FreezerAppsScreen(
                     database = database,
                     apps = apps.filterNot { it.isFrozen },
+                    privilegedAvailable = rootAvailable,
                     gridSort = gridSort,
                     selectedFilterId = selectedFilterId,
                     onSelectFilter = onSelectFilter,
@@ -375,6 +380,7 @@ onImportClick = { backupLaunchers.launchImport() },
                 FreezerTab.FROZEN -> FreezerAppsScreen(
                     database = database,
                     apps = apps.filter { it.isFrozen },
+                    privilegedAvailable = rootAvailable,
                     gridSort = gridSort,
                     selectedFilterId = selectedFilterId,
                     onSelectFilter = onSelectFilter,
@@ -480,6 +486,7 @@ onImportClick = { backupLaunchers.launchImport() },
 private fun FreezerAppsScreen(
     database: FreezerDatabase,
     apps: List<FreezerAppEntry>,
+    privilegedAvailable: Boolean,
     gridSort: KrillionGridSortConfig,
     selectedFilterId: String?,
     onSelectFilter: (String?) -> Unit,
@@ -520,6 +527,12 @@ private fun FreezerAppsScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
+            if (!privilegedAvailable) {
+                KrillionShizukuSettingsCard(
+                    benefitDescription = appString(R.string.shizuku_freezer_benefit),
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+            }
             KrillionActiveSearchChip(
                 query = searchQuery,
                 onOpenSearch = { showSearchDialog = true },

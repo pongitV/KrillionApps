@@ -77,4 +77,23 @@
     <string name="pref_email_bg_sync_title">Background IMAP sync</string>
     <string name="pref_email_bg_sync_sub">Check accounts every 30 min using Android JobScheduler</string>
     <string name="oauth_token_label">OAuth2 Access Token (optional)</string>
+    <string name="widget_email_label">Email Inbox</string>
+    <string name="widget_email_desc">Unread count and latest emails</string>
+    <string name="widget_email_empty">No messages to show</string>
+    <string name="widget_email_mode_unread">Unread only</string>
+    <string name="widget_email_mode_inbox">All inbox messages</string>
+    <string name="section_google_account">Google Account</string>
+    <string name="google_gmail_title">Gmail (Direct TLS)</string>
+    <string name="google_gmail_linked_fmt">Linked: %1$s</string>
+    <string name="google_gmail_not_linked">Use a revocable Google App Password encrypted in Android Keystore (AES-256-GCM). No main password stored.</string>
+    <string name="google_gmail_sec_note">Connects directly to imap.gmail.com:993 and smtp.gmail.com:465 over TLS with zero intermediary servers. Credentials stay encrypted in Android Keystore.</string>
+    <string name="btn_link_gmail">Link Google Account (Gmail)</string>
+    <string name="btn_open_app_passwords">Open Google App Passwords</string>
+    <string name="btn_verify_and_link">Verify &amp; Link</string>
+    <string name="btn_unlink_gmail">Unlink</string>
+    <string name="field_gmail_address">Gmail address</string>
+    <string name="field_gmail_app_password">16-character App Password</string>
+    <string name="msg_gmail_linked">Gmail account verified and linked securely.</string>
+    <string name="msg_gmail_link_failed">Could not verify Gmail: %1$s</string>
+    <string name="btn_sync_now">Sync</string>
 </resources>

@@ -99,4 +99,7 @@
     <string name="tasks_reminder_channel_name">Lembretes de Tarefas</string>
     <string name="tasks_reminder_body">Vence hoje</string>
     <string name="tasks_action_mark_done">Concluir</string>
+    <string name="widget_tasks_mode_all">Todas as pendentes</string>
+    <string name="widget_tasks_mode_priority">Urgentes e alta prioridade</string>
+    <string name="widget_tasks_mode_today">Hoje ou atrasadas</string>
 </resources>

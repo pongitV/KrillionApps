@@ -242,4 +242,8 @@
     <string name="appearance_dock_not_used">This app does not use a bottom navigation dock.</string>
     <string name="appearance_tab_order_select_app_hint">Select an individual app above to customize its tab order.</string>
     <string name="appearance_tab_order_for_app">Tab Order (%1$s)</string>
+    <string name="widget_manager_label">Krillion Suite</string>
+    <string name="widget_manager_desc">Installed suite apps status</string>
+    <string name="widget_manager_sub">%1$d of %2$d suite apps installed</string>
+    <string name="shizuku_manager_benefit">Install and update Krillion Suite APKs silently with one tap via Shizuku.</string>
 </resources>

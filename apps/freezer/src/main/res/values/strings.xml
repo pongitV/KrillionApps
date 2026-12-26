@@ -55,4 +55,13 @@
     <string name="btn_pin_shortcut">Pin shortcut</string>
     <string name="msg_shortcut_pinned">Shortcut requested</string>
     <string name="msg_shortcut_unsupported">Launcher does not support pinned shortcuts</string>
+    <string name="widget_freezer_label">App Freezer</string>
+    <string name="widget_freezer_desc">Frozen count and quick freeze button</string>
+    <string name="widget_freezer_sub">%1$d active, %2$d grouped</string>
+    <string name="widget_freezer_frozen">Frozen</string>
+    <string name="widget_freezer_active">Active</string>
+    <string name="widget_freezer_groups">Groups</string>
+    <string name="widget_freezer_open">Open</string>
+    <string name="widget_freezer_freeze_now">Freeze Group</string>
+    <string name="shizuku_freezer_benefit">Freeze, disable, suspend, and unfreeze apps with one tap using Shizuku (no root or manual ADB commands).</string>
 </resources>

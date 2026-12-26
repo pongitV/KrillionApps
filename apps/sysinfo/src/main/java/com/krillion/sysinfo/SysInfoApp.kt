@@ -65,7 +65,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -92,6 +94,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionShareHelper
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
@@ -105,6 +108,7 @@ import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionShizukuSettingsCard
 import com.krillion.core.designsystem.components.KrillionBundledCard
 import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.components.KrillionTokens
@@ -281,8 +285,11 @@ fun SysInfoApp(
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
-                extraSections = if (report != null) {
-                    {
+                extraSections = {
+                    KrillionShizukuSettingsCard(
+                        benefitDescription = appString(R.string.shizuku_sysinfo_benefit),
+                    )
+                    if (report != null) {
                         KrillionSectionHeader(title = appString(DesignR.string.krillion_section_backup))
                         OutlinedButton(
                             onClick = {
@@ -299,8 +306,6 @@ fun SysInfoApp(
                             )
                         }
                     }
-                } else {
-                    null
                 },
             )
         } else if (report == null) {
@@ -394,12 +399,45 @@ private fun OverviewTab(
     val o = report.overview
     val m = report.memory
     val s = report.storage
+    val shizukuContext = LocalContext.current
+    val shizukuState by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
+    var shizukuDiag by remember { mutableStateOf("") }
+    var shizukuRefreshTick by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) { KrillionShizukuBridge.init(shizukuContext) }
+    LaunchedEffect(shizukuState.isReady, shizukuRefreshTick) {
+        if (shizukuState.isReady) {
+            shizukuDiag = KrillionShizukuBridge.runShizukuCommand(
+                shizukuContext,
+                "uptime; echo '--- BATTERY ---'; dumpsys battery | head -n 14; echo '--- THERMAL ---'; dumpsys thermalservice | head -n 10",
+            ).getOrElse { it.message.orEmpty() }
+        } else {
+            shizukuDiag = ""
+        }
+    }
 
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (shizukuState.isReady) {
+            item {
+                InfoCard(title = appString(R.string.shizuku_diag_title)) {
+                    Text(
+                        text = shizukuDiag.ifBlank { appString(R.string.shizuku_diag_loading) },
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(
+                        onClick = { shizukuRefreshTick++ },
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    ) {
+                        Text(appString(DesignR.string.krillion_cd_refresh))
+                    }
+                }
+            }
+        }
         item {
             InfoCard(title = appString(R.string.section_device)) {
                 InfoLine(appString(R.string.label_model), "${o.manufacturer} ${o.model} (${o.device})")

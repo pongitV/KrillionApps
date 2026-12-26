@@ -180,4 +180,19 @@
     <string name="default_app_music_title">Player de Música Padrão</string>
     <string name="default_app_music_sub">Abrir arquivos de áudio com o Krillion Music</string>
     <string name="hint_search_all_music">Buscar título, artista, álbum...</string>
+    <string name="widget_music_label">Reprodutor de Música</string>
+    <string name="widget_music_desc">Faixa atual e controles rápidos de reprodução</string>
+    <string name="widget_music_idle">Pronto para tocar</string>
+    <string name="widget_music_ready">ÁUDIO</string>
+    <string name="btn_ocean_dsp_map">Mapa Oceânico do DSP</string>
+    <string name="btn_ocean_dsp_map_sub">Analogia visual com camarões e elementos do mar (%1$d ativos)</string>
+    <string name="ocean_dsp_dialog_title">Mapa Oceânico de Processamento DSP</string>
+    <string name="ocean_dsp_stage_source">Recife Fonte</string>
+    <string name="ocean_dsp_stage_tide">Medidor de Maré (ReplayGain e Pre-Amp)</string>
+    <string name="ocean_dsp_stage_shrimp_eq">Cardume Escultor (EQ, AutoEQ e IR)</string>
+    <string name="ocean_dsp_stage_currents">Correntes Gêmeas (Crossfeed e Balanço)</string>
+    <string name="ocean_dsp_stage_shell">Concha Náutilus e Areia (Limiter e Dither)</string>
+    <string name="ocean_dsp_stage_pearl">Saída Pérola (USB DAC / DoP)</string>
+    <string name="ocean_dsp_bitperfect_bypass">Corrente direta Bit-Perfect ativa (DSP ignorado)</string>
+    <string name="ocean_dsp_active_count">%1$d ativos</string>
 </resources>

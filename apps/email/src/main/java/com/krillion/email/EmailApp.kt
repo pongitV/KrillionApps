@@ -294,6 +294,157 @@ fun EmailApp(
                 showBatteryOptimizationOption = true,
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
+                    var showGmailDialog by remember { mutableStateOf(false) }
+                    val gmailAccounts = remember(database.accounts) {
+                        database.accounts.filter { it.imapHost.equals("imap.gmail.com", ignoreCase = true) }
+                    }
+                    KrillionSectionHeader(title = appString(R.string.section_google_account))
+                    KrillionBundledCard(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        contentPadding = PaddingValues(14.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = appString(R.string.google_gmail_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            if (gmailAccounts.isEmpty()) {
+                                Text(
+                                    text = appString(R.string.google_gmail_not_linked),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else {
+                                gmailAccounts.forEach { acc ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            text = appString(R.string.google_gmail_linked_fmt, acc.emailAddress.ifBlank { acc.username }),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        TextButton(onClick = { syncAccount(acc) }) {
+                                            Text(appString(R.string.btn_sync_now))
+                                        }
+                                        TextButton(onClick = { repository.deleteAccount(acc.id) }) {
+                                            Text(appString(R.string.btn_unlink_gmail))
+                                        }
+                                    }
+                                }
+                            }
+                            Button(
+                                onClick = { showGmailDialog = true },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(appString(R.string.btn_link_gmail))
+                            }
+                        }
+                    }
+
+                    if (showGmailDialog) {
+                        var gmailAddr by remember { mutableStateOf("") }
+                        var appPassword by remember { mutableStateOf("") }
+                        var verifying by remember { mutableStateOf(false) }
+                        var verifyError by remember { mutableStateOf<String?>(null) }
+                        AlertDialog(
+                            onDismissRequest = { if (!verifying) showGmailDialog = false },
+                            title = { Text(appString(R.string.google_gmail_title), fontWeight = FontWeight.Bold) },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        text = appString(R.string.google_gmail_sec_note),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    OutlinedButton(
+                                        onClick = {
+                                            runCatching {
+                                                context.startActivity(
+                                                    android.content.Intent(
+                                                        android.content.Intent.ACTION_VIEW,
+                                                        android.net.Uri.parse("https://myaccount.google.com/apppasswords"),
+                                                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                                )
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(appString(R.string.btn_open_app_passwords))
+                                    }
+                                    OutlinedTextField(
+                                        value = gmailAddr,
+                                        onValueChange = { gmailAddr = it; verifyError = null },
+                                        label = { Text(appString(R.string.field_gmail_address)) },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    OutlinedTextField(
+                                        value = appPassword,
+                                        onValueChange = { appPassword = it; verifyError = null },
+                                        label = { Text(appString(R.string.field_gmail_app_password)) },
+                                        singleLine = true,
+                                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    verifyError?.let { err ->
+                                        Text(
+                                            text = err,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                Button(
+                                    enabled = !verifying && gmailAddr.contains("@") && appPassword.replace(" ", "").length >= 16,
+                                    onClick = {
+                                        val cleanEmail = gmailAddr.trim()
+                                        val cleanPass = appPassword.replace(" ", "").trim()
+                                        val candidate = MailAccount(
+                                            id = java.util.UUID.randomUUID().toString(),
+                                            displayName = cleanEmail.substringBefore('@'),
+                                            emailAddress = cleanEmail,
+                                            imapHost = "imap.gmail.com",
+                                            imapPort = 993,
+                                            smtpHost = "smtp.gmail.com",
+                                            smtpPort = 465,
+                                            smtpUseSsl = true,
+                                            username = cleanEmail,
+                                            password = cleanPass,
+                                        )
+                                        verifying = true
+                                        verifyError = null
+                                        scope.launch {
+                                            val res = DirectMailClient.syncInbox(candidate, maxMessages = 10)
+                                            verifying = false
+                                            if (res.ok) {
+                                                repository.saveAccount(candidate)
+                                                repository.addOrMergeMessages(res.messages)
+                                                showGmailDialog = false
+                                                Toast.makeText(context, appRes.getString(R.string.msg_gmail_linked), Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                verifyError = appRes.getString(R.string.msg_gmail_link_failed, res.statusMessage)
+                                            }
+                                        }
+                                    },
+                                ) {
+                                    Text(if (verifying) "..." else appString(R.string.btn_verify_and_link))
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(enabled = !verifying, onClick = { showGmailDialog = false }) {
+                                    Text(appString(com.krillion.core.designsystem.R.string.krillion_btn_cancel))
+                                }
+                            },
+                        )
+                    }
+
                     var bgSyncEnabled by remember { mutableStateOf(EmailSyncScheduler.isScheduled(context)) }
                     KrillionBundledCard(
                         modifier = Modifier.padding(horizontal = 16.dp),

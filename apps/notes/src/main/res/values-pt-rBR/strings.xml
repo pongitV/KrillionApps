@@ -166,4 +166,9 @@
     <string name="graph_empty">Nenhuma nota disponível para o grafo.</string>
     <string name="btn_reset_graph">Redefinir</string>
     <string name="btn_open_note">Abrir Nota</string>
+    <string name="widget_notes_label">Lista de Notas</string>
+    <string name="widget_notes_desc">Acesso rápido às notas fixadas e recentes</string>
+    <string name="widget_notes_empty">Nenhuma nota ainda</string>
+    <string name="widget_notes_mode_recent">Notas recentes</string>
+    <string name="widget_notes_mode_pinned">Somente fixadas</string>
 </resources>

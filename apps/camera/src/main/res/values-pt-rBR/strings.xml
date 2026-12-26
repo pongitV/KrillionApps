@@ -93,4 +93,11 @@
     <string name="msg_presets_reset">Presets restaurados</string>
 
     <string name="pref_privacy_sub">Local • Remoção de EXIF/GPS, vídeo mudo opcional, zero rede</string>
+    <string name="widget_camera_label">Atalhos da Câmera</string>
+    <string name="widget_camera_desc">Abertura rápida em Foto, Vídeo e Pro</string>
+    <string name="widget_camera_hero">Capturar</string>
+    <string name="widget_camera_sub">Abertura local instantânea</string>
+    <string name="widget_camera_photo">Foto</string>
+    <string name="widget_camera_video">Vídeo</string>
+    <string name="widget_camera_pro">Pro</string>
 </resources>

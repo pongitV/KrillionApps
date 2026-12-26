@@ -2,6 +2,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <queries>
         <package android:name="com.krillion.manager" />
+        <package android:name="moe.shizuku.privileged.api" />
         <provider android:authorities="com.krillion.manager.suite_theme" />
     </queries>
+    <application>
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+        <service
+            android:name="com.krillion.core.common.shizuku.KrillionShizukuUserService"
+            android:enabled="true"
+            android:exported="false"
+            android:process=":shizuku" />
+    </application>
 </manifest>

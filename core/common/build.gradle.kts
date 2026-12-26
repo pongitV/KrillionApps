@@ -11,6 +11,10 @@ android {
         consumerProguardFiles("consumer-rules.pro")
     }
 
+    buildFeatures {
+        aidl = true
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
@@ -24,5 +28,7 @@ android {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.datastore.preferences)
+    api(libs.shizuku.api)
+    api(libs.shizuku.provider)
     testImplementation(libs.junit)
 }

@@ -69,9 +69,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -82,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.krillion.core.designsystem.R as DesignR
+import com.krillion.core.designsystem.components.KrillionAppIcon
 import com.krillion.core.designsystem.components.KrillionBundledCard
 import com.krillion.core.designsystem.components.KrillionIconBadge
 import com.krillion.core.designsystem.components.KrillionSectionHeader
@@ -91,6 +94,7 @@ import com.krillion.launcher.R
 import com.krillion.launcher.data.LauncherUniversalSearchEngine
 import com.krillion.launcher.data.UniversalFileCategory
 import com.krillion.launcher.data.UniversalSearchResults
+import com.krillion.launcher.model.LauncherAppItem
 import com.krillion.launcher.model.LauncherFolder
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -109,6 +113,11 @@ fun LauncherUniversalSearchScreen(
     onOpenFolder: (LauncherFolder) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    includeApps: Boolean = false,
+    installedApps: List<LauncherAppItem> = emptyList(),
+    customLabels: Map<String, String> = emptyMap(),
+    iconShape: Shape = CircleShape,
+    onLaunchApp: (LauncherAppItem) -> Unit = {},
 ) {
     val context = LocalContext.current
     val appResources = LocalAppResources.current
@@ -147,14 +156,21 @@ fun LauncherUniversalSearchScreen(
         runCatching { focusRequester.requestFocus() }
     }
 
-    LaunchedEffect(query, folders, permTick) {
+    LaunchedEffect(query, folders, permTick, includeApps, installedApps) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
             results = UniversalSearchResults()
             return@LaunchedEffect
         }
         delay(90)
-        results = LauncherUniversalSearchEngine.searchAll(context, trimmed, folders)
+        results = LauncherUniversalSearchEngine.searchAll(
+            context = context,
+            query = trimmed,
+            folders = folders,
+            includeApps = includeApps,
+            installedApps = installedApps,
+            customLabels = customLabels,
+        )
     }
 
     fun launchGoogle(q: String) {
@@ -237,7 +253,9 @@ fun LauncherUniversalSearchScreen(
                         ) {
                             if (query.isEmpty()) {
                                 Text(
-                                    text = appString(R.string.universal_search_hint),
+                                    text = appString(
+                                        if (includeApps) R.string.universal_search_hint_home else R.string.universal_search_hint,
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -446,6 +464,43 @@ fun LauncherUniversalSearchScreen(
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 1.5. Aplicativos (apenas quando aberto pela tela inicial / widget de pesquisa)
+                    if (includeApps && results.apps.isNotEmpty()) {
+                        item(key = "hdr_apps") {
+                            KrillionSectionHeader(title = appString(R.string.universal_section_apps))
+                        }
+                        items(items = results.apps, key = { "app_${it.packageName}" }) { app ->
+                            val label = customLabels[app.packageName] ?: app.label
+                            KrillionBundledCard(
+                                onClick = {
+                                    saveQueryIfNeeded(query)
+                                    onLaunchApp(app)
+                                },
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    KrillionAppIcon(
+                                        packageName = app.packageName,
+                                        contentDescription = label,
+                                        modifier = Modifier.size(40.dp).clip(iconShape),
+                                    )
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
                                     )
                                 }
                             }

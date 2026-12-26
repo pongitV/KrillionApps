@@ -64,10 +64,20 @@
             </intent-filter>
         </receiver>
 
+        <activity
+            android:name=".widget.TasksWidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Krillion.Dark">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- Widget nativo da tela inicial exibindo as proximas tarefas pendentes -->
         <receiver
             android:name=".widget.TasksWidgetProvider"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

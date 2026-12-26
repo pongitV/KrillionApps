@@ -43,6 +43,7 @@ class CalendarRepository(context: Context) {
                 next
             }
             CalendarReminderScheduler.rescheduleAll(appContext, updated.events)
+            runCatching { com.krillion.calendar.widget.CalendarWidgetProvider.requestUpdate(appContext) }
         }
     }
 

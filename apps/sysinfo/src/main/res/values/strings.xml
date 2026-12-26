@@ -153,4 +153,10 @@
     <string name="wifi_channel_label">Channel</string>
     <string name="wifi_signal_label">Signal / Link</string>
     <string name="wifi_unavailable">Wi-Fi details unavailable</string>
+    <string name="widget_sysinfo_label">System Monitor</string>
+    <string name="widget_sysinfo_desc">Battery, RAM, and storage snapshot</string>
+    <string name="widget_sysinfo_sub">RAM: %1$s</string>
+    <string name="shizuku_sysinfo_benefit">Read privileged uptime, battery, and thermal dumpsys diagnostics via Shizuku.</string>
+    <string name="shizuku_diag_title">Shizuku System Diagnostics</string>
+    <string name="shizuku_diag_loading">Reading system diagnostics...</string>
 </resources>

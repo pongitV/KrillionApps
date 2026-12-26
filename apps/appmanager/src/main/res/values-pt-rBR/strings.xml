@@ -62,4 +62,11 @@
     <string name="canta_db_title">Banco de Debloat Canta / UAD-NG</string>
     <string name="canta_db_loaded_fmt">%1$d pacotes carregados do cache</string>
     <string name="canta_db_fallback">Usando lista local integrada. Toque em Sincronizar para baixar o Canta do GitHub.</string>
+    <string name="widget_appmgr_label">App Manager</string>
+    <string name="widget_appmgr_desc">Contagem de apps de usuário e sistema</string>
+    <string name="widget_appmgr_sub">%1$d usuário, %2$d sistema</string>
+    <string name="widget_appmgr_user">Usuário</string>
+    <string name="widget_appmgr_sys">Sistema</string>
+    <string name="shizuku_appmgr_benefit">Execute alterações de AppOps e debloat do Canta diretamente com um toque via Shizuku.</string>
+    <string name="btn_run_debloat_privileged">Executar via Shizuku / Root (%1$d)</string>
 </resources>

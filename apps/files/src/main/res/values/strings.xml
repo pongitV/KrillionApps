@@ -18,7 +18,7 @@
     <string name="sort_size">Size (largest first)</string>
     <string name="sort_date">Modified (newest first)</string>
     <string name="hint_search_files">Filter files and folders…</string>
-    <string name="workspace_root_label">App Workspace</string>
+    <string name="workspace_root_label">Internal Storage</string>
     <string name="kind_folder">Folder</string>
 
     <!-- Empty States -->
@@ -43,7 +43,7 @@
     <string name="prop_size">Size</string>
     <string name="prop_modified">Modified</string>
     <string name="btn_copy_sha">Copy SHA-256</string>
-    <string name="btn_extract_zip">Extract to workspace</string>
+    <string name="btn_extract_zip">Extract here</string>
     <string name="btn_ok">OK</string>
     <string name="zip_empty">ZIP archive is empty.</string>
 
@@ -69,7 +69,7 @@
     <string name="msg_renamed">Renamed</string>
     <string name="msg_deleted">Deleted</string>
     <string name="msg_sha_copied">SHA-256 copied</string>
-    <string name="msg_zip_extracted">Extracted %1$d file(s) to workspace</string>
+    <string name="msg_zip_extracted">Extracted %1$d file(s)</string>
     <string name="msg_zip_created">Created ZIP with %1$d file(s)</string>
     <string name="msg_no_viewer">No compatible viewer found</string>
     <string name="msg_action_failed">Operation could not be completed</string>
@@ -91,9 +91,9 @@
     <string name="field_password">Passphrase</string>
     <string name="msg_encrypted">Encrypted file created</string>
     <string name="msg_decrypted">File decrypted</string>
-    <string name="section_analyzer">Workspace Breakdown</string>
+    <string name="section_analyzer">Storage Breakdown</string>
     <string name="btn_scan_duplicates">Find Duplicate Files (SHA-256)</string>
-    <string name="duplicates_none">No duplicate files found in workspace.</string>
+    <string name="duplicates_none">No duplicate files found.</string>
     <string name="duplicates_group_title">Duplicate group (%1$d copies)</string>
     <string name="btn_delete_copy">Delete</string>
 
@@ -128,4 +128,11 @@
     <string name="inspect_mode_hex">Hex</string>
     <string name="storage_treemap_title">Storage Treemap</string>
     <string name="storage_treemap_other">Other</string>
+    <string name="widget_files_label">Storage Overview</string>
+    <string name="widget_files_desc">Internal storage usage and pinned folders</string>
+    <string name="widget_files_badge">DISK</string>
+    <string name="widget_files_free">Free</string>
+    <string name="widget_files_bookmarks">Saved</string>
+    <string name="widget_files_act_browse">Browse Files</string>
+    <string name="shizuku_files_benefit">Enables elevated storage diagnostics and future privileged operations via Shizuku.</string>
 </resources>

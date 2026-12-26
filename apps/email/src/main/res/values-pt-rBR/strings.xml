@@ -77,4 +77,23 @@
     <string name="pref_email_bg_sync_title">Sincronização IMAP em segundo plano</string>
     <string name="pref_email_bg_sync_sub">Consulta contas a cada 30 min via JobScheduler</string>
     <string name="oauth_token_label">Token de Acesso OAuth2 (opcional)</string>
+    <string name="widget_email_label">Caixa de Entrada</string>
+    <string name="widget_email_desc">Não lidos e e-mails recentes</string>
+    <string name="widget_email_empty">Nenhuma mensagem para exibir</string>
+    <string name="widget_email_mode_unread">Somente não lidos</string>
+    <string name="widget_email_mode_inbox">Toda a caixa de entrada</string>
+    <string name="section_google_account">Conta Google</string>
+    <string name="google_gmail_title">Gmail (TLS Direto)</string>
+    <string name="google_gmail_linked_fmt">Vinculada: %1$s</string>
+    <string name="google_gmail_not_linked">Use uma Senha de App revogável do Google criptografada no Android Keystore (AES-256-GCM). A senha principal nunca é salva.</string>
+    <string name="google_gmail_sec_note">Conecta diretamente em imap.gmail.com:993 e smtp.gmail.com:465 via TLS sem servidores intermediários. Credenciais ficam criptografadas no Android Keystore.</string>
+    <string name="btn_link_gmail">Vincular Conta Google (Gmail)</string>
+    <string name="btn_open_app_passwords">Abrir Senhas de App do Google</string>
+    <string name="btn_verify_and_link">Verificar e Vincular</string>
+    <string name="btn_unlink_gmail">Desvincular</string>
+    <string name="field_gmail_address">Endereço Gmail</string>
+    <string name="field_gmail_app_password">Senha de App (16 caracteres)</string>
+    <string name="msg_gmail_linked">Conta Gmail verificada e vinculada com segurança.</string>
+    <string name="msg_gmail_link_failed">Falha ao verificar Gmail: %1$s</string>
+    <string name="btn_sync_now">Sincronizar</string>
 </resources>

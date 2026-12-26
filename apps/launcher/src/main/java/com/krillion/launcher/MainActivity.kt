@@ -43,6 +43,18 @@ class MainActivity : KrillionActivity() {
 
     private var pendingWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
     private var pendingWidgetPage: Int = 0
+    private var openSearchTrigger by mutableIntStateOf(0)
+
+    private fun handleSearchIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(
+                com.krillion.launcher.widget.LauncherSearchWidgetProvider.EXTRA_OPEN_UNIVERSAL_SEARCH,
+                false,
+            ) == true
+        ) {
+            intent.removeExtra(com.krillion.launcher.widget.LauncherSearchWidgetProvider.EXTRA_OPEN_UNIVERSAL_SEARCH)
+            openSearchTrigger++
+        }
+    }
 
     private val pickWidgetLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -86,7 +98,13 @@ class MainActivity : KrillionActivity() {
         appWidgetManager = AppWidgetManager.getInstance(applicationContext)
         launcherViewModel = ViewModelProvider(this)[LauncherViewModel::class.java]
         repository = launcherViewModel.repository
+        handleSearchIntent(intent)
         super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleSearchIntent(intent)
     }
 
     override fun onStart() {
@@ -214,6 +232,7 @@ class MainActivity : KrillionActivity() {
                 onShowDrawer = { showDrawer = it },
                 showSettingsScreen = showSettings,
                 onShowSettingsScreen = { showSettings = it },
+                openSearchTrigger = openSearchTrigger,
                 onRefresh = { refreshNonce++ },
             )
         }

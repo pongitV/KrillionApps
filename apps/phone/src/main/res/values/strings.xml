@@ -91,4 +91,18 @@
     <string name="call_btn_answer">Answer</string>
     <string name="call_btn_reject">Reject</string>
     <string name="call_btn_hangup">Hang up</string>
+    <string name="widget_phone_label">Phone &amp; Contacts</string>
+    <string name="widget_phone_desc">Recent calls or favorite contacts</string>
+    <string name="widget_phone_empty">No entries yet</string>
+    <string name="widget_phone_perm">Open app to grant permission</string>
+    <string name="widget_phone_mode_recents">Recent calls</string>
+    <string name="widget_phone_mode_contacts">Favorite contacts</string>
+    <string name="section_google_account">Google Account</string>
+    <string name="google_contacts_title">Google Contacts Sync</string>
+    <string name="google_contacts_linked_fmt">%1$s (%2$d contacts)</string>
+    <string name="google_contacts_not_linked">No Google account linked on this device.</string>
+    <string name="google_contacts_perm_needed">Grant contacts permission to inspect linked Google accounts.</string>
+    <string name="btn_link_google">Link Google Account</string>
+    <string name="btn_sync_google_now">Sync Now</string>
+    <string name="msg_google_sync_requested">Google Contacts sync requested.</string>
 </resources>

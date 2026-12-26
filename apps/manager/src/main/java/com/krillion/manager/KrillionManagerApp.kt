@@ -107,7 +107,6 @@ import com.krillion.core.designsystem.components.KrillionProgressButton
 import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionConfirmDialog
-import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
 import com.krillion.core.designsystem.components.KrillionGridSortConfig
@@ -117,6 +116,7 @@ import com.krillion.core.designsystem.components.KrillionPreferenceRow
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionShizukuSettingsCard
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.components.KrillionTabTransition
@@ -380,6 +380,9 @@ fun KrillionManagerApp(
                 showBatteryOptimizationOption = true,
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
+                    KrillionShizukuSettingsCard(
+                        benefitDescription = appString(R.string.shizuku_manager_benefit),
+                    )
                     KrillionSectionHeader(title = appString(R.string.section_updates))
                     var bgUpdatesEnabled by remember { mutableStateOf(UpdateScheduler.isScheduled(context)) }
                     KrillionSettingsCard {
@@ -666,9 +669,7 @@ private fun AppsCatalogScreen(
     var showSearchDialog by remember { mutableStateOf(false) }
     val allApps = KrillionAppCatalog.allApps
     val installedCount = installedMap.values.count { it.installed }
-    val activeFilter = remember(filters, selectedFilterId) {
-        filters.firstOrNull { it.id == selectedFilterId }
-    }
+    val activeFilter: KrillionFilterItem? = null
     val filteredApps = remember(activeFilter, searchQuery, installedMap, matchedUpdates, appResources, gridSort.sortFieldId, gridSort.sortAscending) {
         val q = searchQuery.trim().lowercase()
         val matched = allApps.filter { app ->
@@ -715,21 +716,6 @@ private fun AppsCatalogScreen(
                     )
                 }
             }
-
-        item(key = "status_filters") {
-            KrillionEditableFilterBar(
-                filters = filters,
-                selectedFilterId = selectedFilterId,
-                onSelectFilter = onSelectFilter,
-                onCreateFilter = onCreateFilter,
-                onUpdateFilter = onUpdateFilter,
-                onDeleteFilter = onDeleteFilter,
-                onMoveFilter = onMoveFilter,
-                onResetDefaults = onResetFilters,
-                showRuleField = true,
-                ruleHint = appString(R.string.manager_filter_rule_hint),
-            )
-        }
 
         if (gridSort.isGrid) {
             item(key = "catalog_grid") {

@@ -67,4 +67,24 @@
     <string name="krillion_cd_increase">Increase</string>
     <string name="krillion_cd_move_left">Move left</string>
     <string name="krillion_cd_move_right">Move right</string>
+    <string name="krillion_section_shizuku">Shizuku System Access</string>
+    <string name="krillion_shizuku_title">Shizuku Integration</string>
+    <string name="krillion_shizuku_status_adb">Active (ADB)</string>
+    <string name="krillion_shizuku_status_root">Active (Root)</string>
+    <string name="krillion_shizuku_status_perm">Permission needed</string>
+    <string name="krillion_shizuku_status_stopped">Service stopped</string>
+    <string name="krillion_shizuku_status_missing">Not installed</string>
+    <string name="krillion_shizuku_btn_grant">Grant Shizuku Access</string>
+    <string name="krillion_shizuku_btn_open">Open Shizuku</string>
+    <string name="krillion_shizuku_btn_install">Install Shizuku</string>
+    <string name="krillion_widget_cfg_title">Customize Widget</string>
+    <string name="krillion_widget_cfg_mode">Widget content</string>
+    <string name="krillion_widget_cfg_style">Appearance</string>
+    <string name="krillion_widget_cfg_title_label">Custom title (optional)</string>
+    <string name="krillion_widget_cfg_bg_color">Background color</string>
+    <string name="krillion_widget_cfg_accent_color">Accent color</string>
+    <string name="krillion_widget_cfg_opacity">Opacity (%1$d%%)</string>
+    <string name="krillion_widget_cfg_max_items">Max items (%1$d)</string>
+    <string name="krillion_widget_cfg_show_meta">Show details</string>
+    <string name="krillion_widget_cfg_save">Save widget</string>
 </resources>

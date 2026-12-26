@@ -210,4 +210,9 @@
     <string name="universal_cd_sms">Message contact</string>
     <string name="universal_folder_apps_count">%1$d app(s)</string>
     <string name="universal_no_local_results">No local items found. Tap Google above to search the web.</string>
+    <string name="widget_launcher_label">Quick Search</string>
+    <string name="widget_launcher_desc">Universal search bar with apps and web</string>
+    <string name="widget_search_hint">Search apps, web, files...</string>
+    <string name="universal_section_apps">Apps</string>
+    <string name="universal_search_hint_home">Search web, apps, contacts, files...</string>
 </resources>

@@ -118,6 +118,7 @@ import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionShizukuSettingsCard
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
@@ -282,6 +283,9 @@ fun AppManagerApp(
                 modifier = Modifier.padding(innerPadding),
                 extraSections = if (packages != null) {
                     {
+                        KrillionShizukuSettingsCard(
+                            benefitDescription = appString(R.string.shizuku_appmgr_benefit),
+                        )
                         val snapshotFile = remember { context.filesDir.resolve("pkg_snapshot.json") }
                         val currentSnaps = remember(packages) {
                             packages.map { PackageSnapshot(it.packageName, it.versionCode, it.requestedPermissions) }
@@ -365,6 +369,13 @@ fun AppManagerApp(
                 AppManagerTab.DEBLOAT -> DebloatScreen(
                     packages = packages,
                     selectedPackages = selectedPackages,
+                    privilegedAvailable = rootAvailable,
+                    onRunDebloat = { pkgs ->
+                        val script = DebloatScriptGenerator.buildBatchScript(pkgs, PackageCommandAction.UNINSTALL_USER)
+                        onRunRootScript(pkgs, script) { ok, err ->
+                            showMessage(if (ok) appResources.getString(R.string.msg_root_ok) else appResources.getString(R.string.msg_root_fail, err.orEmpty()))
+                        }
+                    },
                     onToggleSelect = onTogglePackageSelection,
                     onInspect = { onInspectPackage(it.packageName) },
                     onOpenScripts = { onSelectTab(AppManagerTab.SCRIPTS) },
@@ -669,6 +680,8 @@ private fun PackageCard(
 private fun DebloatScreen(
     packages: List<ManagedAppEntry>,
     selectedPackages: Set<String>,
+    privilegedAvailable: Boolean,
+    onRunDebloat: (List<String>) -> Unit,
     onToggleSelect: (String) -> Unit,
     onInspect: (ManagedAppEntry) -> Unit,
     onOpenScripts: () -> Unit,
@@ -742,6 +755,14 @@ private fun DebloatScreen(
                             modifier = Modifier.weight(1f),
                         ) {
                             Text(if (fetchingCanta) "Syncing..." else "Sync Canta GitHub", maxLines = 1)
+                        }
+                    }
+                    if (privilegedAvailable && selectedPackages.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = { onRunDebloat(selectedPackages.toList()) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(appString(R.string.btn_run_debloat_privileged, selectedPackages.size))
                         }
                     }
                     KrillionDropdownSelector(

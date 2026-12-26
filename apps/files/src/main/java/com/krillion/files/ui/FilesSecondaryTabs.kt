@@ -180,7 +180,6 @@ internal fun StorageTab(
     storage: StorageOverview?,
     folderUsage: List<Pair<String, Long>>,
     bookmarks: List<FileBookmark>,
-    onOpenWorkspace: () -> Unit,
     onLinkFolder: () -> Unit,
     onInspectZip: () -> Unit,
     onComputeSha256: () -> Unit,
@@ -229,12 +228,6 @@ internal fun StorageTab(
             KrillionSectionHeader(title = appString(R.string.section_quick_tools))
             Spacer(modifier = Modifier.height(6.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                KrillionPreferenceRow(
-                    title = appString(R.string.tool_workspace_title),
-                    subtitle = appString(R.string.tool_workspace_sub),
-                    icon = Icons.Outlined.Folder,
-                    onClick = onOpenWorkspace,
-                )
                 KrillionPreferenceRow(
                     title = appString(R.string.tool_link_saf_title),
                     subtitle = appString(R.string.tool_link_saf_sub),

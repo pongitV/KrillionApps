@@ -45,6 +45,12 @@ class MainActivity : KrillionActivity() {
     }
 
     private fun extractCaptureIntent(intent: Intent?) {
+        val widgetMode = intent?.getStringExtra(com.krillion.camera.widget.CameraWidgetProvider.EXTRA_CAMERA_MODE)
+        if (widgetMode == "VIDEO") {
+            externalCaptureMode = CameraCaptureMode.VIDEO
+        } else if (widgetMode == "PHOTO" || widgetMode == "PRO") {
+            externalCaptureMode = CameraCaptureMode.PHOTO
+        }
         val action = intent?.action ?: return
         when (action) {
             MediaStore.ACTION_IMAGE_CAPTURE,

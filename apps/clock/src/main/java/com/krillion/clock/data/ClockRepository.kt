@@ -47,6 +47,7 @@ class ClockRepository(context: Context) {
                 if (rescheduleAlarms) {
                     AlarmScheduler.rescheduleAll(appContext, updated.alarms)
                 }
+                runCatching { com.krillion.clock.widget.ClockWidgetProvider.requestUpdate(appContext) }
             }
         }
     }

@@ -104,4 +104,7 @@
     <string name="editor_preset_invert">Inverter</string>
     <string name="editor_aspect_original">Original</string>
     <string name="editor_res_original">Original</string>
+    <string name="widget_video_label">Continuar Assistindo</string>
+    <string name="widget_video_desc">Vídeos com posição salva</string>
+    <string name="widget_video_empty">Nenhum vídeo em andamento</string>
 </resources>

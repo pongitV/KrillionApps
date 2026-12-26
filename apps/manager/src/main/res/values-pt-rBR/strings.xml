@@ -242,4 +242,8 @@
     <string name="appearance_dock_not_used">Este app não usa barra de navegação inferior.</string>
     <string name="appearance_tab_order_select_app_hint">Selecione um app individual acima para personalizar a ordem das abas.</string>
     <string name="appearance_tab_order_for_app">Ordem das Abas (%1$s)</string>
+    <string name="widget_manager_label">Suite Krillion</string>
+    <string name="widget_manager_desc">Status dos apps instalados da suite</string>
+    <string name="widget_manager_sub">%1$d de %2$d apps instalados</string>
+    <string name="shizuku_manager_benefit">Instale e atualize os APKs da suite Krillion silenciosamente com um toque via Shizuku.</string>
 </resources>

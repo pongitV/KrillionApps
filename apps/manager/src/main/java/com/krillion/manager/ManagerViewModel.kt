@@ -160,7 +160,7 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             _downloadingUrl.value = null
             _cacheSizeBytes.value = InternalApkInstaller.getDownloadCacheSizeBytes(appContext)
             result.onSuccess { downloaded ->
-                val launched = InternalApkInstaller.launchInstaller(appContext, downloaded.file)
+                val launched = InternalApkInstaller.installViaShizukuOrFallback(appContext, downloaded.file)
                 onFeedback(launched, downloaded.sha256, null)
             }.onFailure { err ->
                 onFeedback(false, null, err.localizedMessage ?: "error")

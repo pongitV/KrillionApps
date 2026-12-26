@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.messages"
-        versionCode = 15
-        versionName = "0.2.10"
+        versionCode = 16
+        versionName = "0.2.11"
     }
 }

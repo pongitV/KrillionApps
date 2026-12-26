@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.freezer.model.FreezeMode
 import com.krillion.freezer.model.FreezerAppEntry
 import com.krillion.freezer.model.FreezerEngine
@@ -64,6 +65,23 @@ object FreezerController {
             FreezerEngine.buildUnfreezeCommand(packageName, mode)
         }
         return runScriptWithRoot(cmd)
+    }
+
+    suspend fun executeBatch(context: Context, script: String): Result<String> =
+        KrillionShizukuBridge.runPrivilegedCommand(context, script)
+
+    suspend fun executeSingle(
+        context: Context,
+        packageName: String,
+        mode: FreezeMode,
+        freeze: Boolean,
+    ): Result<String> {
+        val cmd = if (freeze) {
+            FreezerEngine.buildFreezeCommand(packageName, mode)
+        } else {
+            FreezerEngine.buildUnfreezeCommand(packageName, mode)
+        }
+        return KrillionShizukuBridge.runPrivilegedCommand(context, cmd)
     }
 
     fun launchApp(context: Context, packageName: String): Boolean {

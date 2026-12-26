@@ -197,6 +197,7 @@ class MusicPlaybackService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+        runCatching { com.krillion.music.widget.MusicWidgetProvider.requestUpdate(this) }
     }
 
     private fun serviceActionIntent(action: String, requestCode: Int): PendingIntent {

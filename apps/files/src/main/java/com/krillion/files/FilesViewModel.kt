@@ -24,7 +24,7 @@ class FilesViewModel(application: Application) : AndroidViewModel(application) {
     val lanState = repository.localSendEngine.state
     val externalRefreshTick = repository.externalRefreshTick
 
-    private val _currentLocation = MutableStateFlow<BrowseLocation>(BrowseLocation.Local(repository.workspaceDir))
+    private val _currentLocation = MutableStateFlow<BrowseLocation>(BrowseLocation.Local(repository.storageRootDir))
     val currentLocation: StateFlow<BrowseLocation> = _currentLocation.asStateFlow()
 
     private val _entries = MutableStateFlow<List<FileEntry>>(emptyList())
@@ -44,7 +44,7 @@ class FilesViewModel(application: Application) : AndroidViewModel(application) {
                 is BrowseLocation.Saf -> repository.listSafDirectory(Uri.parse(loc.treeUriString), loc.docId)
             }
             _storageOverview.value = repository.getStorageOverview()
-            _folderUsage.value = repository.computeFolderUsage(repository.workspaceDir)
+            _folderUsage.value = repository.computeFolderUsage(repository.storageRootDir)
         }
     }
 
@@ -68,7 +68,7 @@ class FilesViewModel(application: Application) : AndroidViewModel(application) {
     fun navigateUp() {
         when (val loc = _currentLocation.value) {
             is BrowseLocation.Local -> {
-                if (loc.dir.absolutePath != repository.workspaceDir.absolutePath) {
+                if (loc.dir.absolutePath != repository.storageRootDir.absolutePath) {
                     loc.dir.parentFile?.let { parent ->
                         _currentLocation.value = BrowseLocation.Local(parent)
                     }
@@ -83,7 +83,7 @@ class FilesViewModel(application: Application) : AndroidViewModel(application) {
                         trail = nextTrail,
                     )
                 } else {
-                    _currentLocation.value = BrowseLocation.Local(repository.workspaceDir)
+                    _currentLocation.value = BrowseLocation.Local(repository.storageRootDir)
                 }
             }
         }

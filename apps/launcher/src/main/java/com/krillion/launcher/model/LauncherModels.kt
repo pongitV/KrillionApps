@@ -101,7 +101,7 @@ data class LauncherFolder(
 @Immutable
 data class LauncherGestureConfig(
     val swipeUp: GestureAction = GestureAction.OPEN_DRAWER,
-    val swipeDown: GestureAction = GestureAction.EXPAND_NOTIFICATIONS,
+    val swipeDown: GestureAction = GestureAction.OPEN_SEARCH,
     val doubleTap: GestureAction = GestureAction.OPEN_SEARCH,
 )
 
@@ -205,6 +205,7 @@ data class LauncherDatabase(
     val usageCounts: Map<String, Int> = emptyMap(),
     val categories: List<KrillionFilterItem> = defaultLauncherCategories(),
     val gestures: LauncherGestureConfig = LauncherGestureConfig(),
+    val gesturesMigratedV2: Boolean = true,
     val appearance: LauncherAppearanceConfig = LauncherAppearanceConfig(),
 )
 

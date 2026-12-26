@@ -62,4 +62,11 @@
     <string name="canta_db_title">Canta / UAD-NG Debloat Database</string>
     <string name="canta_db_loaded_fmt">%1$d packages loaded from cache</string>
     <string name="canta_db_fallback">Using built-in local list. Tap Sync to pull Canta from GitHub.</string>
+    <string name="widget_appmgr_label">App Manager</string>
+    <string name="widget_appmgr_desc">Installed user and system package count</string>
+    <string name="widget_appmgr_sub">%1$d user, %2$d system</string>
+    <string name="widget_appmgr_user">User</string>
+    <string name="widget_appmgr_sys">System</string>
+    <string name="shizuku_appmgr_benefit">Run AppOps toggles and Canta debloat commands directly with one tap via Shizuku.</string>
+    <string name="btn_run_debloat_privileged">Run via Shizuku / Root (%1$d)</string>
 </resources>

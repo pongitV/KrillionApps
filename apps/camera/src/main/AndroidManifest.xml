@@ -61,6 +61,27 @@
             </intent-filter>
         </activity-alias>
 
+        <activity
+            android:name=".widget.CameraWidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Krillion.Dark">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".widget.CameraWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_camera_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/camera_widget_info" />
+        </receiver>
+
     </application>
 
 </manifest>

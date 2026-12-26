@@ -76,4 +76,17 @@
     <string name="cal_reminder_body">Scheduled calendar event</string>
     <string name="pref_write_device_cal_title">Mirror new events to Device Calendar</string>
     <string name="pref_write_device_cal_sub">Also save created events into your primary writable system calendar</string>
+    <string name="widget_calendar_label">Upcoming Events</string>
+    <string name="widget_calendar_desc">Today and next 7 days events</string>
+    <string name="widget_calendar_empty">No upcoming events</string>
+    <string name="widget_calendar_mode_week">Next 7 days</string>
+    <string name="widget_calendar_mode_today">Today only</string>
+    <string name="section_google_account">Google Account</string>
+    <string name="google_cal_title">Google Calendar Sync</string>
+    <string name="google_cal_linked_fmt">%1$s (%2$d calendars)</string>
+    <string name="google_cal_not_linked">No Google account linked on this device.</string>
+    <string name="google_cal_perm_needed">Grant calendar permission to inspect linked Google accounts.</string>
+    <string name="btn_link_google">Link Google Account</string>
+    <string name="btn_sync_google_now">Sync Now</string>
+    <string name="msg_google_sync_requested">Google Calendar sync requested.</string>
 </resources>

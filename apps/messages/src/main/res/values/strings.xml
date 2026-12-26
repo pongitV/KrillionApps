@@ -87,4 +87,10 @@
     <string name="sms_channel_name">Incoming Messages</string>
     <string name="mms_incoming_title">New MMS received</string>
     <string name="mms_incoming_body">Tap to open Messages (carrier MMS download requires native APN configuration)</string>
+    <string name="widget_messages_label">Messages</string>
+    <string name="widget_messages_desc">Unread SMS count and recent messages</string>
+    <string name="widget_messages_empty">No messages yet</string>
+    <string name="widget_messages_perm">Open app to grant SMS permission</string>
+    <string name="widget_messages_mode_unread">Unread only</string>
+    <string name="widget_messages_mode_recent">Recent SMS</string>
 </resources>

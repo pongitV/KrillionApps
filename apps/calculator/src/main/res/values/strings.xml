@@ -106,4 +106,8 @@
     <string name="matrix_a">Matrix A</string>
     <string name="matrix_b">Matrix B</string>
     <string name="matrix_singular">Singular matrix (det = 0, no inverse)</string>
+    <string name="widget_calc_label">Calculator History</string>
+    <string name="widget_calc_desc">Recent results with quick launch</string>
+    <string name="widget_calc_empty">No calculations yet</string>
+    <string name="widget_calc_open">Open Calculator</string>
 </resources>

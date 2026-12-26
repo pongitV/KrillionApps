@@ -10,12 +10,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.freezer.data.FreezerController
 import com.krillion.freezer.data.FreezerRepository
 import com.krillion.freezer.data.FreezerShortcutHelper
 import com.krillion.freezer.model.FreezerAppEntry
+import com.krillion.freezer.widget.FreezerWidgetProvider
 import kotlinx.coroutines.launch
 
 /**
@@ -39,18 +41,24 @@ class MainActivity : KrillionActivity() {
 
         var apps by remember { mutableStateOf<List<FreezerAppEntry>?>(null) }
         var refreshNonce by remember { mutableIntStateOf(0) }
+        val shizukuState by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
         val rootAvailable = remember { FreezerController.isRootAvailable() }
+        LaunchedEffect(Unit) {
+            KrillionShizukuBridge.init(applicationContext)
+        }
+        val privilegedAvailable = shizukuState.isReady || rootAvailable
 
         LaunchedEffect(refreshNonce) {
             apps = FreezerController.scanPackages(applicationContext)
+            FreezerWidgetProvider.requestUpdate(applicationContext)
         }
 
         val shortcutPkg = remember { intent?.getStringExtra(FreezerShortcutHelper.EXTRA_LAUNCH_PACKAGE) }
         LaunchedEffect(shortcutPkg) {
             if (!shortcutPkg.isNullOrBlank()) {
                 intent?.removeExtra(FreezerShortcutHelper.EXTRA_LAUNCH_PACKAGE)
-                if (rootAvailable) {
-                    FreezerController.runSingleWithRoot(shortcutPkg, db.freezeMode, freeze = false)
+                if (privilegedAvailable) {
+                    FreezerController.executeSingle(applicationContext, shortcutPkg, db.freezeMode, freeze = false)
                 }
                 FreezerController.launchApp(applicationContext, shortcutPkg)
             }
@@ -61,7 +69,7 @@ class MainActivity : KrillionActivity() {
                 appState = appState,
                 database = db,
                 apps = apps,
-                rootAvailable = rootAvailable,
+                rootAvailable = privilegedAvailable,
                 selectedTab = selectedTab,
                 onSelectTab = { selectedTab = it },
                 selectedFilterId = selectedFilterId,
@@ -92,7 +100,7 @@ class MainActivity : KrillionActivity() {
                 onImportJson = repository::importJson,
                 onExecuteRootScript = { script, onDone ->
                     scope.launch {
-                        val res = FreezerController.runScriptWithRoot(script)
+                        val res = FreezerController.executeBatch(applicationContext, script)
                         if (res.isSuccess) {
                             refreshNonce++
                             onDone(true, null)
@@ -103,7 +111,7 @@ class MainActivity : KrillionActivity() {
                 },
                 onExecuteRootSingle = { pkg, freeze, onDone ->
                     scope.launch {
-                        val res = FreezerController.runSingleWithRoot(pkg, db.freezeMode, freeze)
+                        val res = FreezerController.executeSingle(applicationContext, pkg, db.freezeMode, freeze)
                         if (res.isSuccess) {
                             refreshNonce++
                             onDone(true, null)

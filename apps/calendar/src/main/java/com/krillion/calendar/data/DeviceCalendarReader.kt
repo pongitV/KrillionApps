@@ -1,7 +1,10 @@
 package com.krillion.calendar.data
 
+import android.accounts.Account
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
+import android.os.Bundle
 import android.provider.CalendarContract
 import com.krillion.calendar.model.CalendarEvent
 import kotlinx.coroutines.Dispatchers
@@ -9,11 +12,51 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 
+data class GoogleCalendarAccountInfo(
+    val accountName: String,
+    val calendarCount: Int,
+)
+
 /**
  * Leitor local somente leitura dos calendários sincronizados no Android (incluindo Google Calendar
  * e aniversários de contatos) via `CalendarContract`.
  */
 object DeviceCalendarReader {
+    suspend fun queryGoogleAccounts(context: Context): List<GoogleCalendarAccountInfo> = withContext(Dispatchers.IO) {
+        runCatching {
+            val counts = LinkedHashMap<String, Int>()
+            context.contentResolver.query(
+                CalendarContract.Calendars.CONTENT_URI,
+                arrayOf(
+                    CalendarContract.Calendars.ACCOUNT_NAME,
+                    CalendarContract.Calendars.ACCOUNT_TYPE,
+                ),
+                "${CalendarContract.Calendars.ACCOUNT_TYPE} = ?",
+                arrayOf("com.google"),
+                null,
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val name = c.getString(0).orEmpty().trim()
+                    if (name.isNotBlank()) {
+                        counts[name] = (counts[name] ?: 0) + 1
+                    }
+                }
+            }
+            counts.map { (name, count) -> GoogleCalendarAccountInfo(name, count) }
+        }.getOrDefault(emptyList())
+    }
+
+    fun requestGoogleCalendarSync(accountName: String) {
+        if (accountName.isBlank()) return
+        runCatching {
+            val extras = Bundle().apply {
+                putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true)
+                putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true)
+            }
+            ContentResolver.requestSync(Account(accountName, "com.google"), CalendarContract.AUTHORITY, extras)
+        }
+    }
+
     suspend fun readInstances(
         context: Context,
         startMillis: Long,

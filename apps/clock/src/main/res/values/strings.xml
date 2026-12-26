@@ -133,4 +133,9 @@
     <string name="btn_export_csv">Export CSV</string>
     <string name="msg_csv_exported">Laps exported to CSV</string>
     <string name="btn_create_custom_timer">Create Custom Timer</string>
+    <string name="widget_clock_label">Clock &amp; Alarm</string>
+    <string name="widget_clock_desc">Live time, next alarm, and world clocks</string>
+    <string name="widget_clock_no_alarm">No active alarm</string>
+    <string name="widget_clock_mode_alarm">Clock and next alarm</string>
+    <string name="widget_clock_mode_world">World clocks focus</string>
 </resources>

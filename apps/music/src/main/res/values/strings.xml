@@ -180,4 +180,19 @@
     <string name="default_app_music_title">Default Music Player</string>
     <string name="default_app_music_sub">Open audio files with Krillion Music</string>
     <string name="hint_search_all_music">Search title, artist, album...</string>
+    <string name="widget_music_label">Music Player</string>
+    <string name="widget_music_desc">Current track and quick playback controls</string>
+    <string name="widget_music_idle">Ready to play</string>
+    <string name="widget_music_ready">AUDIO</string>
+    <string name="btn_ocean_dsp_map">Ocean Processing Map</string>
+    <string name="btn_ocean_dsp_map_sub">Visual shrimp &amp; sea analogy of your live DSP chain (%1$d active)</string>
+    <string name="ocean_dsp_dialog_title">Ocean DSP Processing Map</string>
+    <string name="ocean_dsp_stage_source">Coral Source</string>
+    <string name="ocean_dsp_stage_tide">Tide Gauge (ReplayGain &amp; Pre-Amp)</string>
+    <string name="ocean_dsp_stage_shrimp_eq">Sculpting Shrimp Pod (EQ, AutoEQ &amp; IR)</string>
+    <string name="ocean_dsp_stage_currents">Twin Currents (Crossfeed &amp; Balance)</string>
+    <string name="ocean_dsp_stage_shell">Nautilus Shell &amp; Sand (Limiter &amp; Dither)</string>
+    <string name="ocean_dsp_stage_pearl">Pearl Stream Output (DAC / DoP)</string>
+    <string name="ocean_dsp_bitperfect_bypass">Bit-Perfect direct current active (DSP bypassed)</string>
+    <string name="ocean_dsp_active_count">%1$d active</string>
 </resources>

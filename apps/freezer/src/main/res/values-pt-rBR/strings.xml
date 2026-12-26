@@ -55,4 +55,13 @@
     <string name="btn_pin_shortcut">Fixar atalho</string>
     <string name="msg_shortcut_pinned">Atalho solicitado</string>
     <string name="msg_shortcut_unsupported">Launcher não suporta atalhos fixados</string>
+    <string name="widget_freezer_label">App Freezer</string>
+    <string name="widget_freezer_desc">Apps congelados e congelamento rápido</string>
+    <string name="widget_freezer_sub">%1$d ativos, %2$d em grupos</string>
+    <string name="widget_freezer_frozen">Congelados</string>
+    <string name="widget_freezer_active">Ativos</string>
+    <string name="widget_freezer_groups">Grupos</string>
+    <string name="widget_freezer_open">Abrir</string>
+    <string name="widget_freezer_freeze_now">Congelar Grupo</string>
+    <string name="shizuku_freezer_benefit">Congele, desative, suspenda e reative apps com um toque via Shizuku (sem root e sem comandos ADB manuais).</string>
 </resources>

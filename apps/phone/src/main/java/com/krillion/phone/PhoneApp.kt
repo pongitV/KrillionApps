@@ -93,6 +93,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -425,6 +426,113 @@ fun PhoneApp(
                 ),
                 showBatteryOptimizationOption = true,
                 extraSections = {
+                    var hasReadContacts by remember {
+                        mutableStateOf(
+                            androidx.core.content.ContextCompat.checkSelfPermission(
+                                context,
+                                android.Manifest.permission.READ_CONTACTS,
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED,
+                        )
+                    }
+                    var googleContactAccounts by remember { mutableStateOf<List<com.krillion.phone.data.GoogleContactsAccountInfo>>(emptyList()) }
+                    var googleSyncTick by remember { mutableStateOf(0) }
+                    val readContactsLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.RequestPermission(),
+                    ) { granted ->
+                        hasReadContacts = granted
+                        googleSyncTick++
+                    }
+                    LaunchedEffect(hasReadContacts, googleSyncTick) {
+                        googleContactAccounts = if (hasReadContacts) {
+                            PhoneSystemBridge.queryGoogleContactsAccounts(context)
+                        } else {
+                            emptyList()
+                        }
+                    }
+                    KrillionSectionHeader(title = appString(R.string.section_google_account))
+                    com.krillion.core.designsystem.components.KrillionBundledCard(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        contentPadding = PaddingValues(14.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = appString(R.string.google_contacts_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            when {
+                                !hasReadContacts -> {
+                                    Text(
+                                        text = appString(R.string.google_contacts_perm_needed),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                googleContactAccounts.isEmpty() -> {
+                                    Text(
+                                        text = appString(R.string.google_contacts_not_linked),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                else -> {
+                                    googleContactAccounts.forEach { acc ->
+                                        Text(
+                                            text = appString(R.string.google_contacts_linked_fmt, acc.accountName, acc.contactCount),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                Button(
+                                    onClick = {
+                                        if (!hasReadContacts) {
+                                            readContactsLauncher.launch(android.Manifest.permission.READ_CONTACTS)
+                                        } else {
+                                            runCatching {
+                                                context.startActivity(
+                                                    android.content.Intent(android.provider.Settings.ACTION_ADD_ACCOUNT).apply {
+                                                        putExtra(android.provider.Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google"))
+                                                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                    },
+                                                )
+                                            }.onFailure {
+                                                runCatching {
+                                                    context.startActivity(
+                                                        android.content.Intent(android.provider.Settings.ACTION_SYNC_SETTINGS)
+                                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(appString(R.string.btn_link_google), maxLines = 1)
+                                }
+                                if (googleContactAccounts.isNotEmpty()) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            googleContactAccounts.forEach { acc ->
+                                                PhoneSystemBridge.requestGoogleContactsSync(acc.accountName)
+                                            }
+                                            googleSyncTick++
+                                            com.krillion.phone.widget.PhoneWidgetProvider.requestUpdate(context)
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    appResources.getString(R.string.msg_google_sync_requested),
+                                                )
+                                            }
+                                        },
+                                    ) {
+                                        Text(appString(R.string.btn_sync_google_now), maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     KrillionBackupSection(
                         onExportClick = { exportBackup.launch("krillion-phone-backup.json") },
                         onImportClick = { importBackup.launch(arrayOf("application/json", "*/*")) },

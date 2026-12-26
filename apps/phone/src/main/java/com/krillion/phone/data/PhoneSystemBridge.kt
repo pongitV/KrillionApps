@@ -1,12 +1,15 @@
 package com.krillion.phone.data
 
+import android.accounts.Account
 import android.annotation.SuppressLint
 import android.content.ContentProviderOperation
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.net.Uri
+import android.os.Bundle
 import android.os.Environment
 import android.provider.CallLog
 import android.provider.ContactsContract
@@ -23,6 +26,11 @@ data class SimSlotInfo(
     val slotIndex: Int,
     val displayName: String,
     val carrierName: String,
+)
+
+data class GoogleContactsAccountInfo(
+    val accountName: String,
+    val contactCount: Int,
 )
 
 /**
@@ -395,5 +403,37 @@ object PhoneSystemBridge {
     fun release() {
         runCatching { toneGenerator?.release() }
         toneGenerator = null
+    }
+
+    suspend fun queryGoogleContactsAccounts(context: Context): List<GoogleContactsAccountInfo> = withContext(Dispatchers.IO) {
+        runCatching {
+            val counts = LinkedHashMap<String, Int>()
+            context.contentResolver.query(
+                ContactsContract.RawContacts.CONTENT_URI,
+                arrayOf(ContactsContract.RawContacts.ACCOUNT_NAME, ContactsContract.RawContacts.ACCOUNT_TYPE),
+                "${ContactsContract.RawContacts.ACCOUNT_TYPE} = ? AND ${ContactsContract.RawContacts.DELETED} = 0",
+                arrayOf("com.google"),
+                null,
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val name = c.getString(0).orEmpty().trim()
+                    if (name.isNotBlank()) {
+                        counts[name] = (counts[name] ?: 0) + 1
+                    }
+                }
+            }
+            counts.map { (name, count) -> GoogleContactsAccountInfo(name, count) }
+        }.getOrDefault(emptyList())
+    }
+
+    fun requestGoogleContactsSync(accountName: String) {
+        if (accountName.isBlank()) return
+        runCatching {
+            val extras = Bundle().apply {
+                putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true)
+                putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true)
+            }
+            ContentResolver.requestSync(Account(accountName, "com.google"), ContactsContract.AUTHORITY, extras)
+        }
     }
 }

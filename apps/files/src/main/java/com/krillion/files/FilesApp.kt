@@ -302,19 +302,6 @@ fun FilesApp(
         }
     }
 
-    val importFileToWorkspaceLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val destDir = (currentLocation as? BrowseLocation.Local)?.dir ?: repository.workspaceDir
-        val displayName = resolveDisplayName(context, uri) ?: "imported_${System.currentTimeMillis()}"
-        coroutineScope.launch {
-            val ok = repository.importUriIntoDirectory(uri, destDir, displayName)
-            if (ok) onRefresh()
-            showMessage(appResources.getString(if (ok) R.string.msg_file_imported else R.string.msg_action_failed))
-        }
-    }
-
     val inspectExternalZipLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -358,7 +345,7 @@ fun FilesApp(
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val displayName = resolveDisplayName(context, uri) ?: "shared_${System.currentTimeMillis()}"
-        val stageDir = File(repository.workspaceDir, ".lan_stage").apply { mkdirs() }
+        val stageDir = File(context.cacheDir, "lan_stage").apply { mkdirs() }
         coroutineScope.launch {
             val ok = repository.importUriIntoDirectory(uri, stageDir, displayName)
             if (ok) {
@@ -370,16 +357,12 @@ fun FilesApp(
         }
     }
 
-    val activeFilter = remember(database.filters, selectedFilterId) {
-        database.filters.firstOrNull { it.id == selectedFilterId }
-    }
-
-    val filteredEntries = remember(entries, searchQuery, sortOrder, activeFilter) {
-        FilesEngine.sortAndFilter(entries, searchQuery, sortOrder, activeFilter)
+    val filteredEntries = remember(entries, searchQuery, sortOrder) {
+        FilesEngine.sortAndFilter(entries, searchQuery, sortOrder, null)
     }
 
     val canNavigateUp = when (currentLocation) {
-        is BrowseLocation.Local -> currentLocation.dir.absolutePath != repository.workspaceDir.absolutePath
+        is BrowseLocation.Local -> currentLocation.dir.absolutePath != repository.storageRootDir.absolutePath
         is BrowseLocation.Saf -> true
     }
 
@@ -484,16 +467,9 @@ fun FilesApp(
                 ),
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
-                    OutlinedButton(
-                        onClick = { importFileToWorkspaceLauncher.launch(arrayOf("*/*")) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                    ) {
-                        Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(appString(R.string.cd_import_file))
-                    }
+                    com.krillion.core.designsystem.components.KrillionShizukuSettingsCard(
+                        benefitDescription = appString(R.string.shizuku_files_benefit),
+                    )
                 },
             )
         } else {
@@ -506,7 +482,7 @@ fun FilesApp(
                 FilesTab.BROWSE -> BrowseTab(
                     location = currentLocation,
                     canNavigateUp = canNavigateUp,
-                    workspaceRoot = repository.workspaceDir,
+                    workspaceRoot = repository.storageRootDir,
                     entries = if (gridSort.sortAscending) filteredEntries else filteredEntries.reversed(),
                     gridSort = gridSort,
                     hasAllFilesAccess = hasAllFilesAccess,
@@ -647,13 +623,12 @@ fun FilesApp(
                     storage = storageOverview,
                     folderUsage = folderUsage,
                     bookmarks = database.bookmarks,
-                    onOpenWorkspace = { onOpenLocalRoot(repository.workspaceDir) },
                     onLinkFolder = { linkFolderLauncher.launch(null) },
                     onInspectZip = { inspectExternalZipLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*")) },
                     onComputeSha256 = { computeExternalShaLauncher.launch(arrayOf("*/*")) },
                     onScanDuplicates = {
                         coroutineScope.launch {
-                            duplicateGroups = repository.findDuplicatesInDirectory(repository.workspaceDir)
+                            duplicateGroups = repository.findDuplicatesInDirectory(repository.storageRootDir)
                         }
                     },
                     onOpenBookmark = { bm ->
@@ -877,8 +852,8 @@ fun FilesApp(
                         zipDialogTitle = null
                         coroutineScope.launch {
                             val res = when {
-                                localEntry != null -> repository.extractZipToWorkspace(localEntry)
-                                uriPair != null -> repository.extractZipUriToWorkspace(uriPair.first, uriPair.second)
+                                localEntry != null -> repository.extractZipToDirectory(localEntry)
+                                uriPair != null -> repository.extractZipUriToDirectory(uriPair.first, uriPair.second)
                                 else -> null
                             }
                             if (res != null) {
@@ -911,7 +886,7 @@ fun FilesApp(
             onConfirm = { name ->
                 showCompressDialog = false
                 val selectedItems = entries.filter { it.id in selectedEntryIds }
-                val destDir = (currentLocation as? BrowseLocation.Local)?.dir ?: repository.workspaceDir
+                val destDir = (currentLocation as? BrowseLocation.Local)?.dir ?: repository.storageRootDir
                 coroutineScope.launch {
                     val count = repository.compressLocalEntries(selectedItems, destDir, name)
                     onClearSelection()
@@ -967,11 +942,11 @@ fun FilesApp(
     duplicateGroups?.let { groups ->
         DuplicateFinderDialog(
             groups = groups,
-            workspaceRoot = repository.workspaceDir,
+            workspaceRoot = repository.storageRootDir,
             onDeleteCopy = { path ->
                 coroutineScope.launch {
                     if (repository.deleteFilePath(path)) {
-                        duplicateGroups = repository.findDuplicatesInDirectory(repository.workspaceDir)
+                        duplicateGroups = repository.findDuplicatesInDirectory(repository.storageRootDir)
                         onRefresh()
                     }
                 }
@@ -1100,19 +1075,6 @@ private fun BrowseTab(
             query = searchQuery,
             onOpenSearch = { onSearchExpandedChange(true) },
             onClear = { onSearchQueryChange("") },
-        )
-
-        KrillionEditableFilterBar(
-            filters = filters,
-            selectedFilterId = selectedFilterId,
-            onSelectFilter = onSelectFilter,
-            onCreateFilter = onCreateFilter,
-            onUpdateFilter = onUpdateFilter,
-            onDeleteFilter = onDeleteFilter,
-            onMoveFilter = onMoveFilter,
-            onResetDefaults = onResetDefaultFilters,
-            showRuleField = true,
-            ruleHint = appString(R.string.filter_rule_hint),
         )
 
         if (!hasAllFilesAccess) {
