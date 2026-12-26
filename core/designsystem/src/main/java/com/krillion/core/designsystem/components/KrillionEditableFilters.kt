@@ -82,6 +82,7 @@ fun KrillionEditableFilterBar(
     ruleHint: String = "",
     allLabel: String = appString(R.string.krillion_filter_all),
     leadingContent: (@Composable RowScope.() -> Unit)? = null,
+    trailingContent: (@Composable RowScope.() -> Unit)? = null,
     fillWidth: Boolean = false,
     accentColor: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier,
@@ -292,6 +293,10 @@ fun KrillionEditableFilterBar(
                     )
                 }
             }
+        }
+
+        if (trailingContent != null) {
+            trailingContent()
         }
     }
 

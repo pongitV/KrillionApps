@@ -7,7 +7,14 @@ import android.os.Bundle
 
 class WeatherDetailedWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        WeatherWidgetUpdater.updateWidgets(context, appWidgetManager, appWidgetIds, WeatherWidgetKind.DETAILED)
+        val pending = goAsync()
+        WeatherWidgetUpdater.refreshAndUpdateWidgets(
+            context = context,
+            manager = appWidgetManager,
+            appWidgetIds = appWidgetIds,
+            defaultKind = WeatherWidgetKind.DETAILED,
+            pendingResult = pending,
+        )
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -27,7 +34,14 @@ class WeatherDetailedWidgetProvider : AppWidgetProvider() {
 
 class WeatherDayWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        WeatherWidgetUpdater.updateWidgets(context, appWidgetManager, appWidgetIds, WeatherWidgetKind.DAY_HOURLY)
+        val pending = goAsync()
+        WeatherWidgetUpdater.refreshAndUpdateWidgets(
+            context = context,
+            manager = appWidgetManager,
+            appWidgetIds = appWidgetIds,
+            defaultKind = WeatherWidgetKind.DAY_HOURLY,
+            pendingResult = pending,
+        )
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -47,7 +61,14 @@ class WeatherDayWidgetProvider : AppWidgetProvider() {
 
 class WeatherWeekWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        WeatherWidgetUpdater.updateWidgets(context, appWidgetManager, appWidgetIds, WeatherWidgetKind.WEEK_DAILY)
+        val pending = goAsync()
+        WeatherWidgetUpdater.refreshAndUpdateWidgets(
+            context = context,
+            manager = appWidgetManager,
+            appWidgetIds = appWidgetIds,
+            defaultKind = WeatherWidgetKind.WEEK_DAILY,
+            pendingResult = pending,
+        )
     }
 
     override fun onAppWidgetOptionsChanged(

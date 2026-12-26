@@ -841,8 +841,8 @@ fun NotesApp(
                     enter = fadeIn(tween(150)) + scaleIn(tween(150)),
                     exit = fadeOut(tween(120)) + scaleOut(tween(120)),
                     modifier = Modifier.align(Alignment.BottomEnd).padding(
-                        end = 16.dp,
-                        bottom = if (searchActive) 12.dp else 84.dp,
+                        end = if (searchActive) 0.dp else 16.dp,
+                        bottom = if (searchActive) 0.dp else 84.dp,
                     ),
                 ) {
                     KrillionExpandableSearchFab(

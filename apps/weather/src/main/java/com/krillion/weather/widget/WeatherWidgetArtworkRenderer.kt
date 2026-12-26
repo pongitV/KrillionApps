@@ -81,6 +81,57 @@ object WeatherWidgetArtworkRenderer {
         return bmp
     }
 
+    fun renderShrimpSceneBitmap(
+        weatherCode: Int,
+        isDay: Boolean,
+        scrimAlphaPct: Int = 34,
+        widthPx: Int = 880,
+        heightPx: Int = 440,
+        bitmapConfig: Bitmap.Config = Bitmap.Config.ARGB_8888,
+    ): Bitmap {
+        val scene = WeatherAstronomyEngine.resolveShrimpScene(weatherCode, isDay)
+        val isThunderstorm = weatherCode in 95..99
+        val isFog = weatherCode in setOf(45, 48)
+        val bmp = Bitmap.createBitmap(widthPx, heightPx, bitmapConfig)
+        val canvas = Canvas(bmp)
+        drawScene(
+            canvas = canvas,
+            w = widthPx.toFloat(),
+            h = heightPx.toFloat(),
+            scene = scene,
+            isThunderstorm = isThunderstorm,
+            isFog = isFog,
+            wavePhase = 0f,
+            backWavePhase = 0f,
+            bob = 0f,
+            drift = 0f,
+            sunSpinDeg = 0f,
+            fall = 0.28f,
+            flash = 0f,
+            zzzPhase = 0.35f,
+        )
+        drawScrim(canvas, widthPx, heightPx, scrimAlphaPct)
+        return bmp
+    }
+
+    private fun drawScrim(canvas: Canvas, widthPx: Int, heightPx: Int, scrimAlphaPct: Int) {
+        val scrimAlpha = (scrimAlphaPct.coerceIn(0, 75) * 255 / 100)
+        if (scrimAlpha > 0) {
+            val scrimPaint = Paint().apply {
+                shader = LinearGradient(
+                    0f,
+                    0f,
+                    0f,
+                    heightPx.toFloat(),
+                    Color.argb((scrimAlpha * 0.78f).roundToInt(), 8, 12, 20),
+                    Color.argb(scrimAlpha, 8, 12, 20),
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawRect(0f, 0f, widthPx.toFloat(), heightPx.toFloat(), scrimPaint)
+        }
+    }
+
     fun renderShrimpSceneFrames(
         weatherCode: Int,
         isDay: Boolean,

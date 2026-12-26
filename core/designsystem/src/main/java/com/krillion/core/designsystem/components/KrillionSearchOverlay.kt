@@ -52,12 +52,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.krillion.core.designsystem.R
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
+import kotlinx.coroutines.delay
 
 /**
  * Botão flutuante em squircle obsidiana estilo Bundled que substitui barras de pesquisa fixas no topo.
@@ -115,10 +117,15 @@ fun KrillionExpandableSearchFab(
     accentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val reducedMotion = rememberReducedMotion()
-    val cornerRadius by animateDpAsState(
-        targetValue = if (expanded) 27.dp else 28.dp,
-        animationSpec = tween(220),
-        label = "expand_search_corner",
+    val cornerTop by animateDpAsState(
+        targetValue = if (expanded) 20.dp else 28.dp,
+        animationSpec = tween(200),
+        label = "expand_search_corner_top",
+    )
+    val cornerBottom by animateDpAsState(
+        targetValue = if (expanded) 0.dp else 28.dp,
+        animationSpec = tween(200),
+        label = "expand_search_corner_bottom",
     )
     val hasActive = query.isNotBlank()
     val onAccent = if (accentColor.luminance() < 0.5f) Color.White else Color.Black
@@ -133,10 +140,15 @@ fun KrillionExpandableSearchFab(
     }
 
     Surface(
-        shape = RoundedCornerShape(cornerRadius),
+        shape = RoundedCornerShape(
+            topStart = cornerTop,
+            topEnd = cornerTop,
+            bottomStart = cornerBottom,
+            bottomEnd = cornerBottom,
+        ),
         color = containerColor,
         contentColor = contentColor,
-        shadowElevation = if (expanded) 6.dp else 8.dp,
+        shadowElevation = if (expanded) 10.dp else 8.dp,
         border = BorderStroke(
             width = 1.dp,
             color = if (expanded) {
@@ -159,15 +171,14 @@ fun KrillionExpandableSearchFab(
                 animationSpec = if (reducedMotion) {
                     snap()
                 } else {
-                    spring(dampingRatio = 0.78f, stiffness = 420f)
+                    spring(dampingRatio = 0.82f, stiffness = 460f)
                 },
             )
             .then(
                 if (expanded) {
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp)
-                        .height(54.dp)
+                        .height(56.dp)
                 } else {
                     Modifier
                         .size(56.dp)
@@ -181,21 +192,24 @@ fun KrillionExpandableSearchFab(
                 if (reducedMotion) {
                     fadeIn(tween(100)) togetherWith fadeOut(tween(80))
                 } else {
-                    fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
                 }
             },
             label = "expand_search_content",
         ) { isOpen ->
             if (isOpen) {
                 val focusRequester = remember { FocusRequester() }
+                val keyboardController = LocalSoftwareKeyboardController.current
                 LaunchedEffect(Unit) {
+                    delay(40)
                     runCatching { focusRequester.requestFocus() }
+                    keyboardController?.show()
                 }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
-                        .padding(horizontal = 8.dp),
+                        .height(56.dp)
+                        .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -204,7 +218,7 @@ fun KrillionExpandableSearchFab(
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
-                            .padding(start = 8.dp)
+                            .padding(start = 6.dp)
                             .size(22.dp),
                     )
                     Box(
@@ -231,7 +245,12 @@ fun KrillionExpandableSearchFab(
                             ),
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { onExpandedChange(false) }),
+                            keyboardActions = KeyboardActions(
+                                onSearch = {
+                                    keyboardController?.hide()
+                                    onExpandedChange(false)
+                                },
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .focusRequester(focusRequester),
@@ -250,7 +269,10 @@ fun KrillionExpandableSearchFab(
                         }
                     }
                     TextButton(
-                        onClick = { onExpandedChange(false) },
+                        onClick = {
+                            keyboardController?.hide()
+                            onExpandedChange(false)
+                        },
                         modifier = Modifier.padding(end = 2.dp),
                     ) {
                         Text(appString(R.string.krillion_search_done))

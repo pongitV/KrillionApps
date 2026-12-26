@@ -1342,8 +1342,8 @@ private fun BrowseTab(
             onExpandedChange = onSearchExpandedChange,
             onQueryChange = onSearchQueryChange,
             modifier = Modifier.align(Alignment.BottomEnd).padding(
-                end = 16.dp,
-                bottom = if (searchExpanded) 12.dp else 84.dp,
+                end = if (searchExpanded) 0.dp else 16.dp,
+                bottom = if (searchExpanded) 0.dp else 84.dp,
             ),
         )
     }

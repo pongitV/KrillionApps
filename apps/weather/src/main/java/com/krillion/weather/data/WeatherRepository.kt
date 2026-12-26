@@ -140,6 +140,10 @@ class WeatherRepository(private val appContext: Context) {
         runCatching { com.krillion.weather.widget.WeatherWidgetUpdater.requestUpdateAll(appContext) }
     }
 
+    fun reloadFromDisk() {
+        _database.value = loadInitial()
+    }
+
     fun exportJson(): String = WeatherJsonCodec.encodeDatabase(_database.value)
 
     fun importJson(raw: String): Boolean {

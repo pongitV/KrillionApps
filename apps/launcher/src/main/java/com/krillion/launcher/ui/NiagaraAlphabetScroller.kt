@@ -80,13 +80,13 @@ fun NiagaraAlphabetScroller(
 
     val maxWaveOffsetPx = with(density) { 40.dp.toPx() }
     val bubbleSizeDp = 56.dp
-    val bubbleOffsetXPx = with(density) { -88.dp.toPx() }
+    val bubbleOffsetXPx = with(density) { -76.dp.toPx() }
     val bubbleHalfPx = with(density) { (bubbleSizeDp / 2).toPx() }
 
     BoxWithConstraints(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .width(56.dp)
+            .width(40.dp)
             .fillMaxHeight()
             .heightIn(min = 260.dp, max = 600.dp)
             .systemGestureExclusion()

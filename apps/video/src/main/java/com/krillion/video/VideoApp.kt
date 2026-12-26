@@ -507,8 +507,8 @@ private fun VideosListScreen(
             onExpandedChange = { showSearchDialog = it },
             onQueryChange = onSearchQueryChange,
             modifier = Modifier.align(Alignment.BottomEnd).padding(
-                end = 16.dp,
-                bottom = if (showSearchDialog) 12.dp else 16.dp,
+                end = if (showSearchDialog) 0.dp else 16.dp,
+                bottom = if (showSearchDialog) 0.dp else 16.dp,
             ),
         )
     }

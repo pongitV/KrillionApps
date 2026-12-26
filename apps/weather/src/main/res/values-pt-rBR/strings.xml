@@ -107,7 +107,7 @@
     <string name="alert_freeze">Alerta de Geada (%1$s)</string>
     <string name="alert_heat">Alerta de Calor (%1$s)</string>
     <string name="alert_aqi_poor">Qualidade do Ar Ruim (%1$s)</string>
-    <string name="widget_weather_desc">Temperatura e condição atual do cache local</string>
+    <string name="widget_weather_desc">Temperatura e condição atualizadas</string>
     <string name="widget_weather_no_data">Abra o app para atualizar</string>
     <string name="section_official_alerts">Alertas Oficiais do Governo (INMET)</string>
     <string name="btn_use_gps">Usar Localização Atual</string>
@@ -125,7 +125,7 @@
     <string name="widget_config_title">Personalizar Widget do Clima</string>
     <string name="widget_bg_mode">Estilo do fundo</string>
     <string name="widget_bg_solid">Cor sólida</string>
-    <string name="widget_bg_shrimp">Camarão animado</string>
+    <string name="widget_bg_shrimp">Cena do camarão</string>
     <string name="widget_solid_color">Cor de fundo</string>
     <string name="widget_transparency">Opacidade (%1$d%%)</string>
     <string name="widget_scrim">Contraste do texto (%1$d%%)</string>

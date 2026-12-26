@@ -2,6 +2,7 @@ package com.krillion.weather.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -17,8 +18,14 @@ import android.widget.RemoteViews
 import androidx.core.content.FileProvider
 import com.krillion.core.common.AtomicFileStore
 import com.krillion.weather.R
+import com.krillion.weather.data.OpenMeteoClient
 import com.krillion.weather.model.WeatherDatabase
+import com.krillion.weather.model.WeatherForecastSnapshot
 import com.krillion.weather.model.WeatherJsonCodec
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
 
@@ -27,6 +34,8 @@ import java.io.FileOutputStream
  */
 object WeatherWidgetUpdater {
     private const val DB_FILE_NAME = "krillion_weather_db.json"
+    private val widgetRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val dbWriteLock = Any()
 
     private val hourlyIds = listOf(
         Triple(R.id.slot_0_label, R.id.slot_0_emoji, R.id.slot_0_temp) to R.id.slot_0_rain,
@@ -80,6 +89,113 @@ object WeatherWidgetUpdater {
                 updateWidgets(context, manager, ids, kind)
             }
         }
+    }
+
+    fun refreshAllWidgetsAsync(
+        context: Context,
+        pendingResult: BroadcastReceiver.PendingResult? = null,
+    ) {
+        val appCtx = context.applicationContext
+        val manager = AppWidgetManager.getInstance(appCtx) ?: run {
+            pendingResult?.finish()
+            return
+        }
+        val targets = listOf(
+            WeatherWidgetProvider::class.java to WeatherWidgetKind.SIMPLE,
+            WeatherDetailedWidgetProvider::class.java to WeatherWidgetKind.DETAILED,
+            WeatherDayWidgetProvider::class.java to WeatherWidgetKind.DAY_HOURLY,
+            WeatherWeekWidgetProvider::class.java to WeatherWidgetKind.WEEK_DAILY,
+        ).mapNotNull { (clazz, kind) ->
+            val ids = manager.getAppWidgetIds(ComponentName(appCtx, clazz))
+            if (ids.isNotEmpty()) ids to kind else null
+        }
+
+        if (targets.isEmpty()) {
+            pendingResult?.finish()
+            return
+        }
+
+        // Renderiza cache imediato antes da busca de rede
+        targets.forEach { (ids, kind) ->
+            updateWidgets(appCtx, manager, ids, kind)
+        }
+
+        val configs = targets.flatMap { (ids, kind) ->
+            ids.map { id -> WeatherWidgetConfigStore.get(appCtx, id, kind) }
+        }
+        widgetRefreshScope.launch {
+            try {
+                if (fetchAndPersistLocations(appCtx, configs)) {
+                    requestUpdateAll(appCtx)
+                }
+            } finally {
+                pendingResult?.finish()
+            }
+        }
+    }
+
+    fun refreshAndUpdateWidgets(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetIds: IntArray,
+        defaultKind: WeatherWidgetKind,
+        pendingResult: BroadcastReceiver.PendingResult? = null,
+    ) {
+        val appCtx = context.applicationContext
+        updateWidgets(appCtx, manager, appWidgetIds, defaultKind)
+        if (appWidgetIds.isEmpty()) {
+            pendingResult?.finish()
+            return
+        }
+        val configs = appWidgetIds.map { id ->
+            WeatherWidgetConfigStore.get(appCtx, id, defaultKind)
+        }
+        widgetRefreshScope.launch {
+            try {
+                if (fetchAndPersistLocations(appCtx, configs)) {
+                    requestUpdateAll(appCtx)
+                }
+            } finally {
+                pendingResult?.finish()
+            }
+        }
+    }
+
+    private suspend fun fetchAndPersistLocations(
+        appCtx: Context,
+        configs: List<WeatherWidgetConfig>,
+    ): Boolean {
+        val db = loadDatabase(appCtx)
+        val locationsToFetch = configs.mapNotNull { cfg ->
+            val targetId = cfg.locationId.ifBlank { db.selectedLocationId }
+            db.locations.firstOrNull { it.id == targetId } ?: db.locations.firstOrNull()
+        }.distinctBy { it.id }
+
+        if (locationsToFetch.isEmpty()) return false
+
+        val freshById = mutableMapOf<String, WeatherForecastSnapshot>()
+        locationsToFetch.forEach { loc ->
+            OpenMeteoClient.fetchForecast(loc.latitude, loc.longitude)
+                .onSuccess { snapshot ->
+                    freshById[loc.id] = snapshot
+                }
+        }
+        if (freshById.isEmpty()) return false
+
+        synchronized(dbWriteLock) {
+            val latest = loadDatabase(appCtx)
+            val updated = latest.copy(
+                locations = latest.locations.map { loc ->
+                    val fresh = freshById[loc.id]
+                    if (fresh != null) loc.copy(cachedForecast = fresh) else loc
+                },
+            )
+            AtomicFileStore.writeTextAtomic(
+                File(appCtx.filesDir, DB_FILE_NAME),
+                WeatherJsonCodec.encodeDatabase(updated),
+            )
+        }
+        return true
     }
 
     fun updateWidgets(
@@ -158,18 +274,9 @@ object WeatherWidgetUpdater {
         val accentText = if (isLightSolid) Color.rgb(217, 79, 30) else Color.rgb(255, 138, 61)
         val rainText = if (isLightSolid) Color.rgb(2, 132, 199) else Color.rgb(125, 211, 252)
 
-        val frameIds = listOf(
-            R.id.widget_shrimp_frame_0,
-            R.id.widget_shrimp_frame_1,
-            R.id.widget_shrimp_frame_2,
-            R.id.widget_shrimp_frame_3,
-            R.id.widget_shrimp_frame_4,
-            R.id.widget_shrimp_frame_5,
-        )
-
         if (config.bgMode == WeatherWidgetBgMode.SHRIMP_ANIMATED) {
             views.setViewVisibility(R.id.widget_bg_solid, View.GONE)
-            views.setViewVisibility(R.id.widget_bg_shrimp_flipper, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_bg_shrimp, View.VISIBLE)
             val density = context.resources.displayMetrics.density
             val (targetW, targetH) = WeatherWidgetArtworkRenderer.resolveTargetBitmapSize(
                 kind = config.kind,
@@ -177,41 +284,35 @@ object WeatherWidgetUpdater {
                 maxHeightDp = sizeHeightDp,
                 density = density,
             )
-            val publishedUris = runCatching {
-                val frames = WeatherWidgetArtworkRenderer.renderShrimpSceneFrames(
+            val publishedUri = runCatching {
+                val bmp = WeatherWidgetArtworkRenderer.renderShrimpSceneBitmap(
                     weatherCode = data.conditionCode,
                     isDay = data.isDay,
                     scrimAlphaPct = config.bgOpacityPct.coerceIn(0, 75),
                     widthPx = targetW,
                     heightPx = targetH,
-                    frameCount = frameIds.size,
                     bitmapConfig = Bitmap.Config.ARGB_8888,
                 )
-                publishFrameUris(context, config.appWidgetId, frames)
+                publishImageUri(context, config.appWidgetId, bmp)
             }.getOrNull()
 
-            if (!publishedUris.isNullOrEmpty() && publishedUris.size == frameIds.size) {
-                frameIds.forEachIndexed { idx, viewId ->
-                    views.setImageViewUri(viewId, publishedUris[idx])
-                }
+            if (publishedUri != null) {
+                views.setImageViewUri(R.id.widget_bg_shrimp, publishedUri)
             } else {
-                val fallbackFrames = WeatherWidgetArtworkRenderer.renderShrimpSceneFrames(
+                val fallbackBmp = WeatherWidgetArtworkRenderer.renderShrimpSceneBitmap(
                     weatherCode = data.conditionCode,
                     isDay = data.isDay,
                     scrimAlphaPct = config.bgOpacityPct.coerceIn(0, 75),
-                    widthPx = 320,
-                    heightPx = 160,
-                    frameCount = frameIds.size,
+                    widthPx = 360,
+                    heightPx = 200,
                     bitmapConfig = Bitmap.Config.RGB_565,
                 )
-                frameIds.forEachIndexed { idx, viewId ->
-                    fallbackFrames.getOrNull(idx)?.let { views.setImageViewBitmap(viewId, it) }
-                }
+                views.setImageViewBitmap(R.id.widget_bg_shrimp, fallbackBmp)
             }
             views.setInt(R.id.widget_bg_border, "setColorFilter", Color.WHITE)
             views.setInt(R.id.widget_bg_border, "setImageAlpha", 62)
         } else {
-            views.setViewVisibility(R.id.widget_bg_shrimp_flipper, View.GONE)
+            views.setViewVisibility(R.id.widget_bg_shrimp, View.GONE)
             views.setViewVisibility(R.id.widget_bg_solid, View.VISIBLE)
             val (r, g, b) = WeatherWidgetConfigStore.parseRgb(config.bgColorHex)
             val alpha = (config.bgOpacityPct.coerceIn(0, 100) * 255 / 100).coerceIn(0, 255)
@@ -378,31 +479,29 @@ object WeatherWidgetUpdater {
         }
     }
 
-    private fun publishFrameUris(
+    private fun publishImageUri(
         context: Context,
         appWidgetId: Int,
-        frames: List<Bitmap>,
-    ): List<android.net.Uri> {
+        bitmap: Bitmap,
+    ): android.net.Uri {
         val dir = File(context.cacheDir, "widget_frames")
         if (!dir.exists()) dir.mkdirs()
         cleanupCachedFrames(context, intArrayOf(appWidgetId))
         val stamp = System.currentTimeMillis()
         val authority = "${context.packageName}.widgetfiles"
         val grantTargets = resolveHomeLauncherPackages(context)
-        return frames.mapIndexed { idx, bmp ->
-            val file = File(dir, "w_${appWidgetId}_${stamp}_f${idx}.png")
-            FileOutputStream(file).use { out ->
-                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
-            }
-            bmp.recycle()
-            val uri = FileProvider.getUriForFile(context, authority, file)
-            grantTargets.forEach { pkg ->
-                runCatching {
-                    context.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-            }
-            uri
+        val file = File(dir, "w_${appWidgetId}_${stamp}.png")
+        FileOutputStream(file).use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
+        bitmap.recycle()
+        val uri = FileProvider.getUriForFile(context, authority, file)
+        grantTargets.forEach { pkg ->
+            runCatching {
+                context.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        }
+        return uri
     }
 
     private fun extractWidgetSizeDp(options: Bundle?): Pair<Int, Int> {

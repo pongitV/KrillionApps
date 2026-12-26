@@ -22,8 +22,11 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     fun refreshIfMissing(locationId: String, latitude: Double, longitude: Double) {
+        repository.reloadFromDisk()
         val loc = database.value.locations.firstOrNull { it.id == locationId } ?: return
-        if (loc.cachedForecast != null || _isRefreshing.value) return
+        val cached = loc.cachedForecast
+        val isStale = cached == null || (System.currentTimeMillis() - cached.fetchedAtMillis > 15 * 60_000L)
+        if (!isStale || _isRefreshing.value) return
         viewModelScope.launch {
             _isRefreshing.value = true
             try {

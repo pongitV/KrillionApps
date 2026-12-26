@@ -111,7 +111,13 @@ class WeatherWidgetConfigActivity : KrillionActivity() {
                         val finalCfg = saved.copy(appWidgetId = appWidgetId)
                         WeatherWidgetConfigStore.save(ctx, finalCfg)
                         AppWidgetManager.getInstance(ctx)?.let { mgr ->
-                            WeatherWidgetUpdater.updateSingleWidget(ctx, mgr, db, finalCfg)
+                            WeatherWidgetUpdater.refreshAndUpdateWidgets(
+                                context = ctx.applicationContext,
+                                manager = mgr,
+                                appWidgetIds = intArrayOf(appWidgetId),
+                                defaultKind = finalCfg.kind,
+                                pendingResult = null,
+                            )
                         }
                         val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
                         setResult(Activity.RESULT_OK, result)

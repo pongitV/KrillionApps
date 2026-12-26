@@ -107,7 +107,7 @@
     <string name="alert_freeze">Freeze Warning (%1$s)</string>
     <string name="alert_heat">Heat Advisory (%1$s)</string>
     <string name="alert_aqi_poor">Poor Air Quality (%1$s)</string>
-    <string name="widget_weather_desc">Current temperature and conditions from local cache</string>
+    <string name="widget_weather_desc">Live temperature and conditions</string>
     <string name="widget_weather_no_data">Open app to refresh</string>
     <string name="section_official_alerts">Official Government Alerts (INMET)</string>
     <string name="btn_use_gps">Use Current Location</string>
@@ -125,7 +125,7 @@
     <string name="widget_config_title">Customize Weather Widget</string>
     <string name="widget_bg_mode">Background style</string>
     <string name="widget_bg_solid">Solid color</string>
-    <string name="widget_bg_shrimp">Animated shrimp</string>
+    <string name="widget_bg_shrimp">Shrimp scene</string>
     <string name="widget_solid_color">Background color</string>
     <string name="widget_transparency">Opacity (%1$d%%)</string>
     <string name="widget_scrim">Text readability scrim (%1$d%%)</string>

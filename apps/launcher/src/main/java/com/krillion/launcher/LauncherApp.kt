@@ -81,6 +81,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Tune
@@ -135,6 +136,7 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
+import com.krillion.core.designsystem.components.krillionMagneticPress
 import com.krillion.core.designsystem.components.krillionScrollVelocityTilt
 import com.krillion.core.designsystem.components.KrillionActionInputBar
 import com.krillion.core.designsystem.components.KrillionAppIcon
@@ -145,7 +147,6 @@ import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
-import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionGridSortConfig
 import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
@@ -226,7 +227,6 @@ fun LauncherApp(
 
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     var showUniversalSearch by remember { mutableStateOf(false) }
-    var isScrubbingAlphabet by remember { mutableStateOf(false) }
     var actionTargetApp by remember { mutableStateOf<LauncherAppItem?>(null) }
     var openFolder by remember { mutableStateOf<LauncherFolder?>(null) }
     var showHomeOverview by remember { mutableStateOf(false) }
@@ -240,7 +240,6 @@ fun LauncherApp(
 
     LaunchedEffect(showDrawer) {
         if (!showDrawer) {
-            isScrubbingAlphabet = false
             drawerReorderMode = false
             selectedReorderPkg = null
         } else {
@@ -743,8 +742,8 @@ fun LauncherApp(
                     val drawerContentPadding = PaddingValues(
                         start = 12.dp,
                         top = 8.dp,
-                        end = if (showAlphabetStrip) 76.dp else 12.dp,
-                        bottom = 96.dp + innerPadding.calculateBottomPadding(),
+                        end = if (showAlphabetStrip) 60.dp else 12.dp,
+                        bottom = 24.dp + innerPadding.calculateBottomPadding(),
                     )
                     Surface(
                         shape = RectangleShape,
@@ -857,6 +856,30 @@ fun LauncherApp(
                                     onResetDefaults = {
                                         selectedCategoryId = null
                                         repository.resetCategories()
+                                    },
+                                    trailingContent = {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = effectiveAccent,
+                                            contentColor = resolveAutoContentColor(effectiveAccent),
+                                            shadowElevation = 4.dp,
+                                            onClick = {
+                                                drawerReorderMode = false
+                                                selectedReorderPkg = null
+                                                showUniversalSearch = true
+                                            },
+                                            modifier = Modifier
+                                                .size(44.dp)
+                                                .krillionMagneticPress(),
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Search,
+                                                    contentDescription = appString(DesignR.string.krillion_search_title),
+                                                    modifier = Modifier.size(22.dp),
+                                                )
+                                            }
+                                        }
                                     },
                                     fillWidth = true,
                                     accentColor = effectiveAccent,
@@ -1175,7 +1198,6 @@ fun LauncherApp(
                                                 populatedLetters = populatedAlphabetLetters,
                                                 accentColor = alphabetColor,
                                                 textColor = drawerTextColor,
-                                                onScrubbingChange = { isScrubbingAlphabet = it },
                                                 onSelectLetter = { letter ->
                                                     if (database.drawerSort != DrawerSortMode.ALPHA_ASC || !gridSort.sortAscending) {
                                                         repository.setDrawerSort(DrawerSortMode.ALPHA_ASC)
@@ -1207,44 +1229,16 @@ fun LauncherApp(
                                                     }
                                                 },
                                                 modifier = Modifier
-                                                    .align(Alignment.BottomEnd)
+                                                    .align(Alignment.CenterEnd)
                                                     .padding(
                                                         top = 8.dp,
-                                                        end = 12.dp,
-                                                        bottom = 88.dp + innerPadding.calculateBottomPadding(),
+                                                        end = 17.dp,
+                                                        bottom = 16.dp + innerPadding.calculateBottomPadding(),
                                                     ),
                                             )
                                         }
                                     }
                                 }
-                            }
-
-                            AnimatedVisibility(
-                                visible = !isScrubbingAlphabet,
-                                enter = fadeIn(tween(150)) + scaleIn(tween(150), initialScale = 0.85f),
-                                exit = fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 0.85f),
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(
-                                        end = 12.dp,
-                                        bottom = 20.dp + innerPadding.calculateBottomPadding(),
-                                    ),
-                            ) {
-                                KrillionExpandableSearchFab(
-                                    expanded = false,
-                                    query = "",
-                                    placeholder = appString(R.string.universal_search_hint),
-                                    accentColor = effectiveAccent,
-                                    onExpandedChange = { expanded ->
-                                        if (expanded) {
-                                            isScrubbingAlphabet = false
-                                            drawerReorderMode = false
-                                            selectedReorderPkg = null
-                                            showUniversalSearch = true
-                                        }
-                                    },
-                                    onQueryChange = {},
-                                )
                             }
                         }
                     }

@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.freezer"
-        versionCode = 12
-        versionName = "0.2.9"
+        versionCode = 13
+        versionName = "0.2.10"
     }
 }
