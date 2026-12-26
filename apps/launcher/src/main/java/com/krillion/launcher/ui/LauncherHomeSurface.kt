@@ -202,11 +202,12 @@ internal fun HomeSurface(
     onMovePlacementToPage: (String, Int) -> Unit,
     onLongPressPlacement: (LauncherHomePlacement) -> Unit,
     onTriggerGesture: (GestureAction) -> Unit,
+    selectedHomePage: Int,
     onPageChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val pageCount = database.pageCount.coerceIn(1, 8)
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { pageCount })
+    val pagerState = rememberPagerState(initialPage = selectedHomePage.coerceIn(0, pageCount - 1), pageCount = { pageCount })
     val pagerScope = rememberCoroutineScope()
     var activeDragId by remember { mutableStateOf<String?>(null) }
     val appearance = database.appearance
@@ -216,6 +217,12 @@ internal fun HomeSurface(
     val dockBgColor = dockBaseBg.copy(alpha = appearance.dockBgOpacityPct.coerceIn(0, 100) / 100f)
     val dockContentColor = resolveAutoContentColor(dockBaseBg)
     val pageIndicatorColor = resolveHexColor(appearance.pageIndicatorColorHex, Color.White)
+    LaunchedEffect(selectedHomePage, pageCount) {
+        val target = selectedHomePage.coerceIn(0, pageCount - 1)
+        if (pagerState.currentPage != target) {
+            pagerState.scrollToPage(target)
+        }
+    }
     LaunchedEffect(pagerState.currentPage) {
         onPageChanged(pagerState.currentPage)
     }
@@ -984,7 +991,7 @@ internal fun StructuredHomePage(
             val fBg = fBase.copy(alpha = database.appearance.folderBgOpacityPct.coerceIn(0, 100) / 100f)
             val fLblColor = resolveHexColor(database.appearance.folderLabelColorHex, Color.White)
             LazyVerticalGrid(
-                columns = GridCells.Fixed(database.gridColumns.coerceIn(3, 7)),
+                columns = GridCells.Fixed(database.homeGridColumns.coerceIn(2, 7)),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = if (database.homeLayout == HomeLayoutMode.SMART_ERGONOMIC) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth(),

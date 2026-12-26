@@ -99,6 +99,240 @@ object LauncherCategoryEngine {
     }
 
     /**
+     * Reposiciona automaticamente apps e pastas ao redimensionar a grade da tela inicial,
+     * evitando colisões entre ícones e widgets e expandindo páginas em caso de overflow.
+     */
+    fun reflowPlacementsForGrid(
+        placements: List<LauncherHomePlacement>,
+        pageCount: Int,
+        newCols: Int,
+        newRows: Int,
+        maxPages: Int = 8,
+    ): GridReflowResult {
+        val cols = newCols.coerceIn(2, 10)
+        val rows = newRows.coerceIn(3, 12)
+        val safeMaxPages = maxPages.coerceIn(1, 8)
+        var effectivePageCount = pageCount.coerceIn(1, safeMaxPages)
+
+        val cleaned = placements.filterNot { it.kind == HomeItemKind.CLOCK }
+        val widgets = cleaned.filter { it.kind == HomeItemKind.WIDGET }.map { w ->
+            val clampedW = w.widthFraction.coerceIn(0.14f, 1f)
+            val clampedH = w.heightFraction.coerceIn(0.08f, 0.95f)
+            w.copy(
+                page = w.page.coerceIn(0, effectivePageCount - 1),
+                xFraction = w.xFraction.coerceIn(0f, (1f - clampedW).coerceAtLeast(0f)),
+                yFraction = w.yFraction.coerceIn(0f, (1f - clampedH).coerceAtLeast(0f)),
+                widthFraction = clampedW,
+                heightFraction = clampedH,
+            )
+        }
+
+        val widgetCellsByPage = mutableMapOf<Int, MutableSet<Pair<Int, Int>>>()
+        widgets.forEach { widget ->
+            val covered = widgetCellsByPage.getOrPut(widget.page) { mutableSetOf() }
+            val right = widget.xFraction + widget.widthFraction
+            val bottom = widget.yFraction + widget.heightFraction
+            for (r in 0 until rows) {
+                val centerY = (r + 0.5f) / rows.toFloat()
+                if (centerY < widget.yFraction || centerY > bottom) continue
+                for (c in 0 until cols) {
+                    val centerX = (c + 0.5f) / cols.toFloat()
+                    if (centerX >= widget.xFraction && centerX <= right) {
+                        covered.add(c to r)
+                    }
+                }
+            }
+        }
+
+        val appCellsByPage = mutableMapOf<Int, MutableSet<Pair<Int, Int>>>()
+        val icons = cleaned
+            .filter { it.kind == HomeItemKind.APP || it.kind == HomeItemKind.FOLDER }
+            .sortedWith(compareBy<LauncherHomePlacement> { it.page }.thenBy { it.yFraction }.thenBy { it.xFraction }.thenBy { it.id })
+
+        val cellW = 1f / cols.toFloat()
+        val cellH = 1f / rows.toFloat()
+
+        val reflowedIcons = icons.map { item ->
+            val startPage = item.page.coerceIn(0, effectivePageCount - 1)
+            val desiredCol = ((item.xFraction + 0.0001f) * cols).toInt().coerceIn(0, cols - 1)
+            val desiredRow = ((item.yFraction + 0.0001f) * rows).toInt().coerceIn(0, rows - 1)
+
+            var chosenPage = startPage
+            var chosenCell: Pair<Int, Int>? = findNearestFreeCell(
+                desiredCol = desiredCol,
+                desiredRow = desiredRow,
+                cols = cols,
+                rows = rows,
+                blocked = (widgetCellsByPage[startPage].orEmpty()) + (appCellsByPage[startPage].orEmpty()),
+            )
+
+            if (chosenCell == null) {
+                for (p in (startPage + 1) until safeMaxPages) {
+                    val occupied = (widgetCellsByPage[p].orEmpty()) + (appCellsByPage[p].orEmpty())
+                    val firstFree = findFirstFreeCell(cols, rows, occupied)
+                    if (firstFree != null) {
+                        chosenPage = p
+                        chosenCell = firstFree
+                        effectivePageCount = maxOf(effectivePageCount, p + 1)
+                        break
+                    }
+                }
+            }
+
+            if (chosenCell == null) {
+                // Todas as páginas até maxPages estão bloqueadas por widgets; evita sobrepor outro app/pasta
+                chosenPage = startPage
+                chosenCell = findNearestFreeCell(
+                    desiredCol = desiredCol,
+                    desiredRow = desiredRow,
+                    cols = cols,
+                    rows = rows,
+                    blocked = appCellsByPage[startPage].orEmpty(),
+                ) ?: (desiredCol to desiredRow)
+            }
+
+            appCellsByPage.getOrPut(chosenPage) { mutableSetOf() }.add(chosenCell)
+            item.copy(
+                page = chosenPage,
+                xFraction = chosenCell.first.toFloat() / cols.toFloat(),
+                yFraction = chosenCell.second.toFloat() / rows.toFloat(),
+                widthFraction = cellW,
+                heightFraction = cellH,
+            )
+        }
+
+        return GridReflowResult(
+            placements = widgets + reflowedIcons,
+            pageCount = effectivePageCount,
+        )
+    }
+
+    /**
+     * Troca de posição todos os itens entre duas telas válidas da tela inicial.
+     */
+    fun swapHomePages(
+        placements: List<LauncherHomePlacement>,
+        pageA: Int,
+        pageB: Int,
+        pageCount: Int,
+    ): List<LauncherHomePlacement> {
+        if (pageA == pageB || pageA !in 0 until pageCount || pageB !in 0 until pageCount) {
+            return placements
+        }
+        return placements.map { p ->
+            when (p.page) {
+                pageA -> p.copy(page = pageB)
+                pageB -> p.copy(page = pageA)
+                else -> p
+            }
+        }
+    }
+
+    /**
+     * Remove uma tela inicial deslocando as páginas seguintes e migrando itens com resolução de colisão.
+     */
+    fun removeHomePage(
+        placements: List<LauncherHomePlacement>,
+        pageCount: Int,
+        pageToRemove: Int,
+        cols: Int,
+        rows: Int,
+    ): GridReflowResult {
+        if (pageCount <= 1 || pageToRemove !in 0 until pageCount) {
+            return GridReflowResult(placements = placements, pageCount = pageCount.coerceIn(1, 8))
+        }
+        val newPageCount = (pageCount - 1).coerceAtLeast(1)
+        val fallbackPage = (pageToRemove - 1).coerceAtLeast(0)
+        val hadIconsOnRemovedPage = placements.any {
+            it.page == pageToRemove && (it.kind == HomeItemKind.APP || it.kind == HomeItemKind.FOLDER)
+        }
+
+        val remapped = placements
+            .filterNot { it.kind == HomeItemKind.CLOCK }
+            .map { p ->
+                val nextPage = when {
+                    p.page == pageToRemove -> fallbackPage
+                    p.page > pageToRemove -> p.page - 1
+                    else -> p.page
+                }
+                p.copy(page = nextPage.coerceIn(0, newPageCount - 1))
+            }
+
+        if (!hadIconsOnRemovedPage) {
+            return GridReflowResult(placements = remapped, pageCount = newPageCount)
+        }
+
+        val otherPages = remapped.filter { it.page != fallbackPage }
+        val fallbackItems = remapped.filter { it.page == fallbackPage }
+        val reflowedFallback = reflowPlacementsForGrid(
+            placements = fallbackItems,
+            pageCount = 1,
+            newCols = cols,
+            newRows = rows,
+            maxPages = 8,
+        )
+        val resolvedFallback = if (reflowedFallback.pageCount == 1) {
+            reflowedFallback.placements.map { it.copy(page = fallbackPage) }
+        } else {
+            // Se houver overflow após mesclar na página anterior, faz reflow global seguro
+            val globalReflow = reflowPlacementsForGrid(
+                placements = remapped,
+                pageCount = newPageCount,
+                newCols = cols,
+                newRows = rows,
+                maxPages = 8,
+            )
+            return globalReflow
+        }
+
+        return GridReflowResult(
+            placements = otherPages + resolvedFallback,
+            pageCount = newPageCount,
+        )
+    }
+
+    private fun findNearestFreeCell(
+        desiredCol: Int,
+        desiredRow: Int,
+        cols: Int,
+        rows: Int,
+        blocked: Set<Pair<Int, Int>>,
+    ): Pair<Int, Int>? {
+        var bestCell: Pair<Int, Int>? = null
+        var bestScore = Int.MAX_VALUE
+        for (r in 0 until rows) {
+            for (c in 0 until cols) {
+                val cell = c to r
+                if (cell in blocked) continue
+                val dx = c - desiredCol
+                val dy = r - desiredRow
+                // Desempate prefere manter o item na mesma linha ou abaixo, evitando inverter ordem vertical
+                val upwardPenalty = if (r < desiredRow) 1 else 0
+                val score = (dx * dx + dy * dy) * 2 + upwardPenalty
+                if (score < bestScore) {
+                    bestScore = score
+                    bestCell = cell
+                }
+            }
+        }
+        return bestCell
+    }
+
+    private fun findFirstFreeCell(
+        cols: Int,
+        rows: Int,
+        blocked: Set<Pair<Int, Int>>,
+    ): Pair<Int, Int>? {
+        for (r in 0 until rows) {
+            for (c in 0 until cols) {
+                val cell = c to r
+                if (cell !in blocked) return cell
+            }
+        }
+        return null
+    }
+
+    /**
      * Normaliza a inicial de um rótulo removendo acentos (A..Z ou '#' para números/símbolos).
      */
     fun normalizeInitialBucket(label: String): Char {

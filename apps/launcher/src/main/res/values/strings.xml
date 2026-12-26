@@ -119,4 +119,23 @@
     <string name="pref_notif_badges_title">Notification Badges</string>
     <string name="pref_notif_badges_enabled_sub">Active: showing unread counts on home icons</string>
     <string name="pref_notif_badges_disabled_sub">Tap to grant Notification Access for icon badges</string>
+    <string name="overview_title">Home screens</string>
+    <string name="overview_page_indicator">Screen %1$d of %2$d</string>
+    <string name="overview_add_screen">Add screen</string>
+    <string name="overview_empty_screen">Empty screen</string>
+    <string name="overview_move_left">Move screen left</string>
+    <string name="overview_move_right">Move screen right</string>
+    <string name="overview_delete_screen">Remove screen</string>
+    <string name="overview_btn_layout_settings">Layout</string>
+    <string name="overview_btn_edit_grid">Edit grid</string>
+    <string name="overview_btn_widgets">Widgets</string>
+    <string name="overview_btn_dock">Dock</string>
+    <string name="overview_grid_title">Home grid (%1$d x %2$d)</string>
+    <string name="overview_grid_auto_hint">Apps adjust automatically</string>
+    <string name="overview_cols_short">Columns</string>
+    <string name="overview_rows_short">Rows</string>
+    <string name="overview_msg_swapped">Swapped screen %1$d and %2$d</string>
+    <string name="overview_msg_added">Added screen %1$d</string>
+    <string name="overview_msg_removed">Screen removed</string>
+    <string name="overview_max_pages">Maximum of 8 screens reached</string>
 </resources>

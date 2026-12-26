@@ -276,4 +276,143 @@ class LauncherEngineTest {
         assertEquals(56, legacy.appearance.dockIconSizeDp)
         assertEquals(100, legacy.appearance.drawerBgOpacityPct)
     }
+
+    @Test
+    fun reflowPlacementsAvoidsCollisionsSpillsOverflowAndProtectsWidgets() {
+        val apps = (0 until 8).map { i ->
+            val col = i % 4
+            val row = i / 4
+            LauncherHomePlacement(
+                id = "app_$i",
+                kind = HomeItemKind.APP,
+                page = 0,
+                packageName = "pkg.$i",
+                xFraction = col / 4f,
+                yFraction = row / 6f,
+                widthFraction = 1f / 4f,
+                heightFraction = 1f / 6f,
+            )
+        }
+        val resized = LauncherCategoryEngine.reflowPlacementsForGrid(
+            placements = apps,
+            pageCount = 1,
+            newCols = 3,
+            newRows = 5,
+        )
+        assertEquals(1, resized.pageCount)
+        assertEquals(8, resized.placements.size)
+        val cells = resized.placements.map { Triple(it.page, (it.xFraction * 3f).toInt(), (it.yFraction * 5f).toInt()) }
+        assertEquals(8, cells.toSet().size)
+        resized.placements.forEach { p ->
+            assertEquals(1f / 3f, p.widthFraction, 0.001f)
+            assertEquals(1f / 5f, p.heightFraction, 0.001f)
+        }
+
+        // Overflow: 15 apps into 3x4 (12 slots) spills 3 apps onto page 1
+        val manyApps = (0 until 15).map { i ->
+            LauncherHomePlacement(
+                id = "many_$i",
+                kind = HomeItemKind.APP,
+                page = 0,
+                packageName = "many.$i",
+                xFraction = (i % 5) / 5f,
+                yFraction = (i / 5) / 6f,
+            )
+        }
+        val spilled = LauncherCategoryEngine.reflowPlacementsForGrid(
+            placements = manyApps,
+            pageCount = 1,
+            newCols = 3,
+            newRows = 4,
+        )
+        assertEquals(2, spilled.pageCount)
+        assertEquals(12, spilled.placements.count { it.page == 0 })
+        assertEquals(3, spilled.placements.count { it.page == 1 })
+
+        // Widget protection: apps avoid top widget cells and widget stays clamped
+        val widget = LauncherHomePlacement(
+            id = "w_1",
+            kind = HomeItemKind.WIDGET,
+            page = 0,
+            appWidgetId = 42,
+            xFraction = 0.0f,
+            yFraction = 0.0f,
+            widthFraction = 1.0f,
+            heightFraction = 0.34f,
+        )
+        val topApp = LauncherHomePlacement(
+            id = "top_app",
+            kind = HomeItemKind.APP,
+            page = 0,
+            packageName = "pkg.top",
+            xFraction = 0.25f,
+            yFraction = 0.05f,
+        )
+        val withWidget = LauncherCategoryEngine.reflowPlacementsForGrid(
+            placements = listOf(widget, topApp),
+            pageCount = 1,
+            newCols = 4,
+            newRows = 6,
+        )
+        val outWidget = withWidget.placements.first { it.id == "w_1" }
+        val outApp = withWidget.placements.first { it.id == "top_app" }
+        assertEquals(0f, outWidget.xFraction, 0.001f)
+        assertEquals(true, outApp.yFraction >= 2f / 6f - 0.001f)
+
+        // Switching 4x6 -> 5x6 -> 4x5 preserves vertical row order (top row stays above bottom row)
+        val rowA = (0 until 4).map { c ->
+            LauncherHomePlacement(id = "top_$c", kind = HomeItemKind.APP, page = 0, packageName = "t.$c", xFraction = c / 4f, yFraction = 3f / 6f)
+        }
+        val rowB = (1 until 4).map { c ->
+            LauncherHomePlacement(id = "bot_$c", kind = HomeItemKind.APP, page = 0, packageName = "b.$c", xFraction = c / 4f, yFraction = 4f / 6f)
+        }
+        val r56 = LauncherCategoryEngine.reflowPlacementsForGrid(rowA + rowB, 1, 5, 6)
+        val r45 = LauncherCategoryEngine.reflowPlacementsForGrid(r56.placements, r56.pageCount, 4, 5)
+        val maxTopY = r45.placements.filter { it.id.startsWith("top_") }.maxOf { it.yFraction }
+        val minBotY = r45.placements.filter { it.id.startsWith("bot_") }.minOf { it.yFraction }
+        assertEquals(true, maxTopY < minBotY)
+    }
+
+    @Test
+    fun swapAndRemoveHomePagesPreserveItemsWithoutCollisions() {
+        val placements = listOf(
+            LauncherHomePlacement(id = "p0_a", kind = HomeItemKind.APP, page = 0, packageName = "a", xFraction = 0f, yFraction = 0f),
+            LauncherHomePlacement(id = "p1_b", kind = HomeItemKind.APP, page = 1, packageName = "b", xFraction = 0f, yFraction = 0f),
+            LauncherHomePlacement(id = "p2_c", kind = HomeItemKind.APP, page = 2, packageName = "c", xFraction = 0f, yFraction = 0f),
+        )
+        val swapped = LauncherCategoryEngine.swapHomePages(placements, pageA = 0, pageB = 1, pageCount = 3)
+        assertEquals(1, swapped.first { it.id == "p0_a" }.page)
+        assertEquals(0, swapped.first { it.id == "p1_b" }.page)
+        assertEquals(2, swapped.first { it.id == "p2_c" }.page)
+
+        // Remove empty middle page shifts page 2 -> 1
+        val afterEmptyRemove = LauncherCategoryEngine.removeHomePage(
+            placements = listOf(
+                LauncherHomePlacement(id = "a", kind = HomeItemKind.APP, page = 0, packageName = "a"),
+                LauncherHomePlacement(id = "c", kind = HomeItemKind.APP, page = 2, packageName = "c"),
+            ),
+            pageCount = 3,
+            pageToRemove = 1,
+            cols = 4,
+            rows = 6,
+        )
+        assertEquals(2, afterEmptyRemove.pageCount)
+        assertEquals(0, afterEmptyRemove.placements.first { it.id == "a" }.page)
+        assertEquals(1, afterEmptyRemove.placements.first { it.id == "c" }.page)
+
+        // Remove non-empty page migrates items onto fallbackPage with zero cell collisions
+        val afterNonEmptyRemove = LauncherCategoryEngine.removeHomePage(
+            placements = placements,
+            pageCount = 3,
+            pageToRemove = 1,
+            cols = 4,
+            rows = 6,
+        )
+        assertEquals(2, afterNonEmptyRemove.pageCount)
+        assertEquals(1, afterNonEmptyRemove.placements.first { it.id == "p2_c" }.page)
+        val page0Cells = afterNonEmptyRemove.placements
+            .filter { it.page == 0 }
+            .map { (it.xFraction * 4f).toInt() to (it.yFraction * 6f).toInt() }
+        assertEquals(2, page0Cells.toSet().size)
+    }
 }

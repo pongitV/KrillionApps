@@ -32,9 +32,68 @@ class LauncherRepository(context: Context) {
     fun setIconShape(shape: IconShapeMode) = update { it.copy(iconShape = shape) }
     fun setDrawerSort(sort: DrawerSortMode) = update { it.copy(drawerSort = sort) }
     fun setGridColumns(cols: Int) = update { it.copy(gridColumns = cols.coerceIn(3, 7)) }
-    fun setHomeGridColumns(cols: Int) = update { it.copy(homeGridColumns = cols.coerceIn(2, 10)) }
-    fun setHomeGridRows(rows: Int) = update { it.copy(homeGridRows = rows.coerceIn(3, 12)) }
+    fun setHomeGridColumns(cols: Int) {
+        resizeHomeGridWithAutoReflow(newCols = cols, newRows = _database.value.homeGridRows, ignoreLock = true)
+    }
+    fun setHomeGridRows(rows: Int) {
+        resizeHomeGridWithAutoReflow(newCols = _database.value.homeGridColumns, newRows = rows, ignoreLock = true)
+    }
     fun setSnapToGrid(snap: Boolean) = update { it.copy(snapToGrid = snap) }
+
+    fun addHomePage(): Int? {
+        val db = _database.value
+        if (db.lockDesktop || db.pageCount >= 8) return null
+        val nextCount = (db.pageCount + 1).coerceIn(1, 8)
+        update { it.copy(pageCount = nextCount) }
+        return nextCount - 1
+    }
+
+    fun swapHomePages(pageA: Int, pageB: Int): Boolean {
+        val db = _database.value
+        if (db.lockDesktop || pageA == pageB || pageA !in 0 until db.pageCount || pageB !in 0 until db.pageCount) {
+            return false
+        }
+        val swapped = LauncherCategoryEngine.swapHomePages(db.freeformPlacements, pageA, pageB, db.pageCount)
+        update { it.copy(freeformPlacements = swapped) }
+        return true
+    }
+
+    fun removeHomePage(pageIndex: Int): Boolean {
+        val db = _database.value
+        if (db.lockDesktop || db.pageCount <= 1 || pageIndex !in 0 until db.pageCount) return false
+        val result = LauncherCategoryEngine.removeHomePage(
+            placements = db.freeformPlacements,
+            pageCount = db.pageCount,
+            pageToRemove = pageIndex,
+            cols = db.homeGridColumns,
+            rows = db.homeGridRows,
+        )
+        update { it.copy(pageCount = result.pageCount, freeformPlacements = result.placements) }
+        return true
+    }
+
+    fun resizeHomeGridWithAutoReflow(newCols: Int, newRows: Int, ignoreLock: Boolean = false): Boolean {
+        val db = _database.value
+        if (!ignoreLock && db.lockDesktop) return false
+        val cols = newCols.coerceIn(2, 10)
+        val rows = newRows.coerceIn(3, 12)
+        val reflowed = LauncherCategoryEngine.reflowPlacementsForGrid(
+            placements = db.freeformPlacements,
+            pageCount = db.pageCount,
+            newCols = cols,
+            newRows = rows,
+            maxPages = 8,
+        )
+        update {
+            it.copy(
+                homeGridColumns = cols,
+                homeGridRows = rows,
+                pageCount = reflowed.pageCount,
+                freeformPlacements = reflowed.placements,
+            )
+        }
+        return true
+    }
     fun setIconSizeDp(dp: Int) = update { db ->
         val clamped = dp.coerceIn(28, 88)
         db.copy(iconSizeDp = clamped, appearance = db.appearance.copy(homeIconSizeDp = clamped))

@@ -119,4 +119,23 @@
     <string name="pref_notif_badges_title">Contadores de Notificação</string>
     <string name="pref_notif_badges_enabled_sub">Ativo: exibindo alertas não lidos nos ícones</string>
     <string name="pref_notif_badges_disabled_sub">Toque para conceder Acesso a Notificações</string>
+    <string name="overview_title">Telas iniciais</string>
+    <string name="overview_page_indicator">Tela %1$d de %2$d</string>
+    <string name="overview_add_screen">Adicionar tela</string>
+    <string name="overview_empty_screen">Tela vazia</string>
+    <string name="overview_move_left">Mover tela para a esquerda</string>
+    <string name="overview_move_right">Mover tela para a direita</string>
+    <string name="overview_delete_screen">Remover tela</string>
+    <string name="overview_btn_layout_settings">Layout</string>
+    <string name="overview_btn_edit_grid">Editar grade</string>
+    <string name="overview_btn_widgets">Widgets</string>
+    <string name="overview_btn_dock">Dock</string>
+    <string name="overview_grid_title">Grade inicial (%1$d x %2$d)</string>
+    <string name="overview_grid_auto_hint">Apps se ajustam automaticamente</string>
+    <string name="overview_cols_short">Colunas</string>
+    <string name="overview_rows_short">Linhas</string>
+    <string name="overview_msg_swapped">Telas %1$d e %2$d trocadas</string>
+    <string name="overview_msg_added">Tela %1$d adicionada</string>
+    <string name="overview_msg_removed">Tela removida</string>
+    <string name="overview_max_pages">Limite de 8 telas atingido</string>
 </resources>

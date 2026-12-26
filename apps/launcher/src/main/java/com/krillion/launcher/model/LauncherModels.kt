@@ -35,6 +35,12 @@ data class LauncherHomePlacement(
     val heightFraction: Float = 0.12f,
 )
 
+@Immutable
+data class GridReflowResult(
+    val placements: List<LauncherHomePlacement>,
+    val pageCount: Int,
+)
+
 enum class IconShapeMode {
     CIRCLE,
     SQUIRCLE,

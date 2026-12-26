@@ -225,7 +225,7 @@ fun LauncherApp(
     var isScrubbingAlphabet by remember { mutableStateOf(false) }
     var actionTargetApp by remember { mutableStateOf<LauncherAppItem?>(null) }
     var openFolder by remember { mutableStateOf<LauncherFolder?>(null) }
-    var showHomeEditDialog by remember { mutableStateOf(false) }
+    var showHomeOverview by remember { mutableStateOf(false) }
     var showDockEditorDialog by remember { mutableStateOf(false) }
     var editingPlacement by remember { mutableStateOf<LauncherHomePlacement?>(null) }
     var resizingWidgetId by remember { mutableStateOf<String?>(null) }
@@ -243,11 +243,15 @@ fun LauncherApp(
             selectedReorderPkg = null
         } else {
             resizingWidgetId = null
+            showHomeOverview = false
         }
     }
     LaunchedEffect(showSettingsScreen, database.lockDesktop) {
         if (showSettingsScreen || database.lockDesktop) {
             resizingWidgetId = null
+        }
+        if (showSettingsScreen) {
+            showHomeOverview = false
         }
     }
 
@@ -331,7 +335,7 @@ fun LauncherApp(
     val alphabetColor = resolveHexColor(appearance.alphabetColorHex, effectiveAccent)
     val pageIndicatorColor = resolveHexColor(appearance.pageIndicatorColorHex, Color.White)
 
-    BackHandler(enabled = showSettingsScreen || showDrawer || resizingWidgetId != null) {
+    BackHandler(enabled = showSettingsScreen || showDrawer || showHomeOverview || resizingWidgetId != null) {
         when {
             showSettingsScreen -> onShowSettingsScreen(false)
             searchExpanded || searchQuery.isNotEmpty() -> {
@@ -343,14 +347,24 @@ fun LauncherApp(
                 selectedReorderPkg = null
             }
             showDrawer -> onShowDrawer(false)
+            showHomeOverview -> showHomeOverview = false
             resizingWidgetId != null -> resizingWidgetId = null
         }
     }
 
     val homeScale by animateFloatAsState(
-        targetValue = if (showDrawer) 0.96f else 1f,
+        targetValue = when {
+            showDrawer -> 0.96f
+            showHomeOverview -> 0.92f
+            else -> 1f
+        },
         animationSpec = tween(220, easing = FastOutSlowInEasing),
         label = "home_scale",
+    )
+    val homeAlpha by animateFloatAsState(
+        targetValue = if (showHomeOverview) 0f else 1f,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "home_alpha",
     )
     val drawerScrimAlpha by animateFloatAsState(
         targetValue = if (showDrawer) 0.55f else 0f,
@@ -496,7 +510,8 @@ fun LauncherApp(
                     onOpenDrawer = { onShowDrawer(true) },
                     onOpenHomeMenu = { page ->
                         currentHomePage = page
-                        showHomeEditDialog = true
+                        resizingWidgetId = null
+                        showHomeOverview = true
                     },
                     onMovePlacement = { id, x, y, snap ->
                         if (database.lockDesktop) {
@@ -525,6 +540,7 @@ fun LauncherApp(
                         }
                     },
                     onTriggerGesture = ::triggerGesture,
+                    selectedHomePage = currentHomePage,
                     onPageChanged = { currentHomePage = it },
                     modifier = Modifier
                         .fillMaxSize()
@@ -532,8 +548,103 @@ fun LauncherApp(
                         .graphicsLayer {
                             scaleX = homeScale
                             scaleY = homeScale
+                            alpha = homeAlpha
                         },
                 )
+
+                AnimatedVisibility(
+                    visible = showHomeOverview,
+                    enter = fadeIn(tween(180)) + scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 1.06f),
+                    exit = fadeOut(tween(150)) + scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 1.04f),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    LauncherHomeOverview(
+                        database = database,
+                        appMap = appMap,
+                        hiddenSet = hiddenSet,
+                        iconShape = iconShape,
+                        appWidgetManager = appWidgetManager,
+                        initialPage = currentHomePage,
+                        onSelectPage = { page ->
+                            currentHomePage = page.coerceIn(0, (database.pageCount - 1).coerceAtLeast(0))
+                            showHomeOverview = false
+                        },
+                        onSwapPages = { pageA, pageB ->
+                            if (database.lockDesktop) {
+                                showMessage(appResources.getString(R.string.msg_layout_locked))
+                                false
+                            } else {
+                                val ok = repository.swapHomePages(pageA, pageB)
+                                if (ok) {
+                                    currentHomePage = pageB
+                                    showMessage(appResources.getString(R.string.overview_msg_swapped, pageA + 1, pageB + 1))
+                                }
+                                ok
+                            }
+                        },
+                        onAddPage = {
+                            when {
+                                database.lockDesktop -> {
+                                    showMessage(appResources.getString(R.string.msg_layout_locked))
+                                    null
+                                }
+                                database.pageCount >= 8 -> {
+                                    showMessage(appResources.getString(R.string.overview_max_pages))
+                                    null
+                                }
+                                else -> {
+                                    val newIdx = repository.addHomePage()
+                                    if (newIdx != null) {
+                                        currentHomePage = newIdx
+                                        showMessage(appResources.getString(R.string.overview_msg_added, newIdx + 1))
+                                    }
+                                    newIdx
+                                }
+                            }
+                        },
+                        onRemovePage = { pageIndex ->
+                            if (database.lockDesktop) {
+                                showMessage(appResources.getString(R.string.msg_layout_locked))
+                                false
+                            } else {
+                                val ok = repository.removeHomePage(pageIndex)
+                                if (ok) {
+                                    currentHomePage = (pageIndex - 1).coerceAtLeast(0)
+                                    showMessage(appResources.getString(R.string.overview_msg_removed))
+                                }
+                                ok
+                            }
+                        },
+                        onResizeGrid = { newCols, newRows ->
+                            if (database.lockDesktop) {
+                                showMessage(appResources.getString(R.string.msg_layout_locked))
+                            } else {
+                                repository.resizeHomeGridWithAutoReflow(newCols, newRows)
+                            }
+                        },
+                        onToggleLock = {
+                            repository.setLockDesktop(!database.lockDesktop)
+                        },
+                        onOpenLayoutSettings = {
+                            showHomeOverview = false
+                            onShowSettingsScreen(true)
+                        },
+                        onOpenWidgets = { page ->
+                            if (database.lockDesktop) {
+                                showMessage(appResources.getString(R.string.msg_layout_locked))
+                            } else {
+                                currentHomePage = page
+                                showHomeOverview = false
+                                onPickWidget(page)
+                            }
+                        },
+                        onOpenDockEditor = {
+                            showDockEditorDialog = true
+                        },
+                        onDismiss = { showHomeOverview = false },
+                        contentPadding = innerPadding,
+                    )
+                }
 
                 if (drawerScrimAlpha > 0f) {
                     Box(
@@ -1134,115 +1245,6 @@ fun LauncherApp(
                 showGridSortDialog = false
             },
             onDismiss = { showGridSortDialog = false },
-        )
-    }
-
-    if (showHomeEditDialog) {
-        var homeColsInput by remember(database.homeGridColumns) { mutableStateOf(database.homeGridColumns.toString()) }
-        var homeRowsInput by remember(database.homeGridRows) { mutableStateOf(database.homeGridRows.toString()) }
-        AlertDialog(
-            onDismissRequest = { showHomeEditDialog = false },
-            title = { Text(appString(R.string.home_edit_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = appString(R.string.hint_drag_home),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        KrillionDirectNumberInput(
-                            value = homeColsInput,
-                            onValueChange = { raw ->
-                                homeColsInput = raw.filter(Char::isDigit).take(2)
-                                homeColsInput.toIntOrNull()?.let { repository.setHomeGridColumns(it) }
-                            },
-                            label = appString(R.string.label_home_grid_cols),
-                            suffix = "",
-                            modifier = Modifier.weight(1f),
-                        )
-                        KrillionDirectNumberInput(
-                            value = homeRowsInput,
-                            onValueChange = { raw ->
-                                homeRowsInput = raw.filter(Char::isDigit).take(2)
-                                homeRowsInput.toIntOrNull()?.let { repository.setHomeGridRows(it) }
-                            },
-                            label = appString(R.string.label_home_grid_rows),
-                            suffix = "",
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    KrillionToggleRow(appString(R.string.toggle_snap_grid), database.snapToGrid, repository::setSnapToGrid)
-                    OutlinedButton(
-                        onClick = {
-                            showHomeEditDialog = false
-                            if (database.lockDesktop) {
-                                showMessage(appResources.getString(R.string.msg_layout_locked))
-                            } else {
-                                onPickWidget(currentHomePage)
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(Icons.Outlined.Widgets, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(appString(R.string.btn_add_widget))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = { repository.setPageCount(database.pageCount + 1) },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Outlined.Add, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(appString(R.string.btn_add_page), maxLines = 1)
-                        }
-                        OutlinedButton(
-                            onClick = { repository.setPageCount(database.pageCount - 1) },
-                            enabled = database.pageCount > 1,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(appString(R.string.btn_remove_page), maxLines = 1)
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            repository.setLockDesktop(!database.lockDesktop)
-                            showHomeEditDialog = false
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(if (database.lockDesktop) Icons.Outlined.LockOpen else Icons.Outlined.Lock, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(appString(if (database.lockDesktop) R.string.btn_unlock_layout else R.string.btn_lock_layout))
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            showHomeEditDialog = false
-                            showDockEditorDialog = true
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(appString(R.string.btn_customize_dock))
-                    }
-                    Button(
-                        onClick = {
-                            showHomeEditDialog = false
-                            onShowSettingsScreen(true)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(Icons.Outlined.Settings, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(appString(DesignR.string.krillion_settings_title))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showHomeEditDialog = false }) {
-                    Text(appString(DesignR.string.krillion_btn_close))
-                }
-            },
         )
     }
 
