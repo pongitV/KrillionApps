@@ -75,6 +75,23 @@ data class LauncherAppItem(
     val isSystem: Boolean = false,
 )
 
+sealed interface DrawerListEntry {
+    val key: String
+
+    data class Header(val letter: Char) : DrawerListEntry {
+        override val key: String = "hdr_$letter"
+    }
+
+    data class App(val item: LauncherAppItem) : DrawerListEntry {
+        override val key: String = item.packageName
+    }
+}
+
+data class DrawerAlphabetSections(
+    val entries: List<DrawerListEntry>,
+    val headerIndexByLetter: Map<Char, Int>,
+)
+
 data class LauncherFolder(
     val id: String = UUID.randomUUID().toString(),
     val name: String,

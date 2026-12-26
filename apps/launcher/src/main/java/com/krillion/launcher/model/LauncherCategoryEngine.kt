@@ -71,9 +71,18 @@ object LauncherCategoryEngine {
                         .thenBy { (customLabels[it.packageName]?.takeIf { lbl -> lbl.isNotBlank() } ?: it.label).lowercase(Locale.US) },
                 )
             }
-            DrawerSortMode.ALPHA_ASC -> filtered.sortedBy {
-                (customLabels[it.packageName]?.takeIf { lbl -> lbl.isNotBlank() } ?: it.label).lowercase(Locale.US)
-            }
+            DrawerSortMode.ALPHA_ASC -> filtered.sortedWith(
+                compareBy<LauncherAppItem> {
+                    val displayLabel = customLabels[it.packageName]?.takeIf { lbl -> lbl.isNotBlank() } ?: it.label
+                    alphabetBucketSortOrder(normalizeInitialBucket(displayLabel))
+                }.thenBy {
+                    val displayLabel = customLabels[it.packageName]?.takeIf { lbl -> lbl.isNotBlank() } ?: it.label
+                    normalizeForAlphaSort(displayLabel)
+                }.thenBy {
+                    val displayLabel = customLabels[it.packageName]?.takeIf { lbl -> lbl.isNotBlank() } ?: it.label
+                    displayLabel.lowercase(Locale.US)
+                },
+            )
             DrawerSortMode.MOST_USED -> filtered.sortedWith(
                 compareByDescending<LauncherAppItem> { usageCounts[it.packageName] ?: 0 }
                     .thenBy { (customLabels[it.packageName] ?: it.label).lowercase(Locale.US) },
@@ -353,6 +362,46 @@ object LauncherCategoryEngine {
             ?: return '#'
         val upper = asciiChar.uppercaseChar()
         return if (upper in 'A'..'Z') upper else '#'
+    }
+
+    private fun alphabetBucketSortOrder(bucket: Char): Int =
+        if (bucket in 'A'..'Z') bucket - 'A' else 26
+
+    private fun normalizeForAlphaSort(label: String): String {
+        val normalized = Normalizer.normalize(label.trim(), Normalizer.Form.NFD)
+        return buildString(normalized.length) {
+            normalized.forEach { ch ->
+                if (Character.getType(ch) != Character.NON_SPACING_MARK.toInt()) {
+                    append(ch)
+                }
+            }
+        }.lowercase(Locale.US)
+    }
+
+    /**
+     * Constrói seções com cabeçalho por letra e mapa de índices planos (compatível com lista e grade).
+     */
+    fun buildDrawerAlphabetSections(
+        apps: List<LauncherAppItem>,
+        customLabels: Map<String, String>,
+    ): DrawerAlphabetSections {
+        val entries = mutableListOf<DrawerListEntry>()
+        val headerIndexByLetter = mutableMapOf<Char, Int>()
+        var lastBucket: Char? = null
+        apps.forEach { app ->
+            val label = customLabels[app.packageName]?.takeIf { it.isNotBlank() } ?: app.label
+            val bucket = normalizeInitialBucket(label)
+            if (bucket != lastBucket && bucket !in headerIndexByLetter) {
+                headerIndexByLetter[bucket] = entries.size
+                entries.add(DrawerListEntry.Header(bucket))
+            }
+            lastBucket = bucket
+            entries.add(DrawerListEntry.App(app))
+        }
+        return DrawerAlphabetSections(
+            entries = entries,
+            headerIndexByLetter = headerIndexByLetter,
+        )
     }
 
     /**

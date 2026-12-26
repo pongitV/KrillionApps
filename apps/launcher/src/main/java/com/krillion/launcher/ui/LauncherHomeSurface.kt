@@ -1186,18 +1186,6 @@ internal enum class WidgetResizeMode {
     MOVE,
 }
 
-internal sealed interface DrawerListEntry {
-    val key: String
-
-    data class Header(val letter: Char) : DrawerListEntry {
-        override val key: String = "hdr_$letter"
-    }
-
-    data class App(val item: LauncherAppItem) : DrawerListEntry {
-        override val key: String = item.packageName
-    }
-}
-
 /**
  * Contêiner nativo para widgets Android que usa coordenadas globais (`rawX`/`rawY`) para
  * arrastar widgets de forma fluida sem oscilação, preservando cliques e abrindo menu no toque longo.

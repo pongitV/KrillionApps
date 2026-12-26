@@ -60,6 +60,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -121,6 +122,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -156,6 +159,8 @@ import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.launcher.data.InstalledLauncherAppsLoader
 import com.krillion.launcher.data.LauncherRepository
+import com.krillion.launcher.model.DrawerAlphabetSections
+import com.krillion.launcher.model.DrawerListEntry
 import com.krillion.launcher.model.DrawerSortMode
 import com.krillion.launcher.model.GestureAction
 import com.krillion.launcher.model.HomeItemKind
@@ -411,47 +416,33 @@ fun LauncherApp(
         else drawerListState.requestScrollToItem(0)
     }
 
-    val showAlphaHeadersInList = !gridSort.isGrid &&
-        database.drawerSort == DrawerSortMode.ALPHA_ASC &&
-        gridSort.sortAscending &&
-        !drawerReorderMode
+    val showAlphaHeaders = database.drawerSort == DrawerSortMode.ALPHA_ASC && !drawerReorderMode
 
-    val (drawerListEntries, listHeaderIndexByLetter) = remember(drawerApps, database.customLabels, showAlphaHeadersInList) {
-        if (!showAlphaHeadersInList) {
-            emptyList<DrawerListEntry>() to emptyMap<Char, Int>()
+    val drawerAlphaSections = remember(drawerApps, database.customLabels, showAlphaHeaders) {
+        if (!showAlphaHeaders) {
+            DrawerAlphabetSections(emptyList(), emptyMap())
         } else {
-            val entries = mutableListOf<DrawerListEntry>()
-            val headerMap = mutableMapOf<Char, Int>()
-            var lastBucket: Char? = null
-            drawerApps.forEach { app ->
-                val label = database.customLabels[app.packageName]?.takeIf { it.isNotBlank() } ?: app.label
-                val bucket = LauncherCategoryEngine.normalizeInitialBucket(label)
-                if (bucket != lastBucket) {
-                    headerMap[bucket] = entries.size
-                    entries.add(DrawerListEntry.Header(bucket))
-                    lastBucket = bucket
-                }
-                entries.add(DrawerListEntry.App(app))
-            }
-            entries to headerMap
+            LauncherCategoryEngine.buildDrawerAlphabetSections(drawerApps, database.customLabels)
         }
     }
 
-    val gridIndexByLetter = remember(drawerApps, database.customLabels) {
-        LauncherCategoryEngine.buildDrawerAlphabetIndex(drawerApps, database.customLabels)
+    val populatedAlphabetLetters = remember(drawerApps, database.customLabels) {
+        LauncherCategoryEngine.buildDrawerAlphabetIndex(drawerApps, database.customLabels).keys
     }
-    val populatedAlphabetLetters = remember(gridIndexByLetter) { gridIndexByLetter.keys }
 
-    LaunchedEffect(pendingAlphabetJump, drawerApps, database.drawerSort, gridSort.isGrid, gridSort.sortAscending, listHeaderIndexByLetter, gridIndexByLetter) {
+    LaunchedEffect(pendingAlphabetJump, drawerApps, database.drawerSort, gridSort.isGrid, gridSort.sortAscending, drawerAlphaSections) {
         val letter = pendingAlphabetJump ?: return@LaunchedEffect
         if (database.drawerSort != DrawerSortMode.ALPHA_ASC || !gridSort.sortAscending) return@LaunchedEffect
-        if (gridSort.isGrid) {
-            LauncherCategoryEngine.nearestAlphabetTargetIndex(letter, gridIndexByLetter, drawerAlphabet)?.let {
-                drawerGridState.scrollToItem(it)
-            }
-        } else {
-            LauncherCategoryEngine.nearestAlphabetTargetIndex(letter, listHeaderIndexByLetter, drawerAlphabet)?.let {
-                drawerListState.scrollToItem(it)
+        val targetIndex = LauncherCategoryEngine.nearestAlphabetTargetIndex(
+            letter,
+            drawerAlphaSections.headerIndexByLetter,
+            drawerAlphabet,
+        )
+        if (targetIndex != null) {
+            if (gridSort.isGrid) {
+                drawerGridState.scrollToItem(targetIndex)
+            } else {
+                drawerListState.scrollToItem(targetIndex)
             }
         }
         pendingAlphabetJump = null
@@ -950,75 +941,131 @@ fun LauncherApp(
                                                     .fillMaxSize()
                                                     .krillionScrollVelocityTilt(maxDegrees = 2.6f),
                                             ) {
-                                                items(items = drawerApps, key = { it.packageName }) { app ->
-                                                    val label = database.customLabels[app.packageName] ?: app.label
-                                                    val isSelectedForMove = selectedReorderPkg == app.packageName
-                                                    Column(
-                                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                                        modifier = Modifier
-                                                            .animateItem()
-                                                            .clip(RoundedCornerShape(14.dp))
-                                                            .then(
-                                                                if (isSelectedForMove) {
-                                                                    Modifier.border(
-                                                                        1.5.dp,
-                                                                        MaterialTheme.colorScheme.primary,
-                                                                        RoundedCornerShape(14.dp),
+                                                if (showAlphaHeaders) {
+                                                    items(
+                                                        items = drawerAlphaSections.entries,
+                                                        key = { it.key },
+                                                        span = { entry ->
+                                                            when (entry) {
+                                                                is DrawerListEntry.Header -> GridItemSpan(maxLineSpan)
+                                                                is DrawerListEntry.App -> GridItemSpan(1)
+                                                            }
+                                                        },
+                                                        contentType = { entry ->
+                                                            if (entry is DrawerListEntry.Header) "drawer_header" else "drawer_app"
+                                                        },
+                                                    ) { entry ->
+                                                        when (entry) {
+                                                            is DrawerListEntry.Header -> {
+                                                                Text(
+                                                                    text = entry.letter.toString(),
+                                                                    style = MaterialTheme.typography.titleSmall,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    color = effectiveAccent,
+                                                                    modifier = Modifier
+                                                                        .fillMaxWidth()
+                                                                        .animateItem()
+                                                                        .semantics { heading() }
+                                                                        .padding(start = 6.dp, top = 6.dp, bottom = 0.dp),
+                                                                )
+                                                            }
+                                                            is DrawerListEntry.App -> {
+                                                                val app = entry.item
+                                                                val label = database.customLabels[app.packageName] ?: app.label
+                                                                Column(
+                                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                                    modifier = Modifier
+                                                                        .fillMaxWidth()
+                                                                        .animateItem()
+                                                                        .clip(RoundedCornerShape(14.dp)),
+                                                                ) {
+                                                                    LauncherIconTile(
+                                                                        packageName = app.packageName,
+                                                                        label = label,
+                                                                        iconSizeDp = appearance.drawerIconSizeDp,
+                                                                        shape = iconShape,
+                                                                        showLabel = database.showDrawerLabels,
+                                                                        textColor = drawerTextColor,
+                                                                        labelSizeSp = appearance.drawerLabelSizeSp,
+                                                                        iconPaddingDp = appearance.iconPaddingDp,
+                                                                        onClick = { launchWithTracking(app) },
+                                                                        onLongClick = { actionTargetApp = app },
                                                                     )
-                                                                } else {
-                                                                    Modifier
-                                                                },
-                                                            ),
-                                                    ) {
-                                                        LauncherIconTile(
-                                                            packageName = app.packageName,
-                                                            label = label,
-                                                            iconSizeDp = appearance.drawerIconSizeDp,
-                                                            shape = iconShape,
-                                                            showLabel = database.showDrawerLabels,
-                                                            textColor = drawerTextColor,
-                                                            labelSizeSp = appearance.drawerLabelSizeSp,
-                                                            iconPaddingDp = appearance.iconPaddingDp,
-                                                            onClick = {
-                                                                if (drawerReorderMode) {
-                                                                    val src = selectedReorderPkg
-                                                                    if (src == null) {
-                                                                        selectedReorderPkg = app.packageName
-                                                                    } else if (src == app.packageName) {
-                                                                        selectedReorderPkg = null
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                } else {
+                                                    items(items = drawerApps, key = { it.packageName }) { app ->
+                                                        val label = database.customLabels[app.packageName] ?: app.label
+                                                        val isSelectedForMove = selectedReorderPkg == app.packageName
+                                                        Column(
+                                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                                            modifier = Modifier
+                                                                .animateItem()
+                                                                .clip(RoundedCornerShape(14.dp))
+                                                                .then(
+                                                                    if (isSelectedForMove) {
+                                                                        Modifier.border(
+                                                                            1.5.dp,
+                                                                            MaterialTheme.colorScheme.primary,
+                                                                            RoundedCornerShape(14.dp),
+                                                                        )
                                                                     } else {
-                                                                        repository.moveDrawerAppToTarget(src, app.packageName, visiblePkgs)
-                                                                        selectedReorderPkg = null
+                                                                        Modifier
+                                                                    },
+                                                                ),
+                                                        ) {
+                                                            LauncherIconTile(
+                                                                packageName = app.packageName,
+                                                                label = label,
+                                                                iconSizeDp = appearance.drawerIconSizeDp,
+                                                                shape = iconShape,
+                                                                showLabel = database.showDrawerLabels,
+                                                                textColor = drawerTextColor,
+                                                                labelSizeSp = appearance.drawerLabelSizeSp,
+                                                                iconPaddingDp = appearance.iconPaddingDp,
+                                                                onClick = {
+                                                                    if (drawerReorderMode) {
+                                                                        val src = selectedReorderPkg
+                                                                        if (src == null) {
+                                                                            selectedReorderPkg = app.packageName
+                                                                        } else if (src == app.packageName) {
+                                                                            selectedReorderPkg = null
+                                                                        } else {
+                                                                            repository.moveDrawerAppToTarget(src, app.packageName, visiblePkgs)
+                                                                            selectedReorderPkg = null
+                                                                        }
+                                                                    } else {
+                                                                        launchWithTracking(app)
                                                                     }
-                                                                } else {
-                                                                    launchWithTracking(app)
-                                                                }
-                                                            },
-                                                            onLongClick = { actionTargetApp = app },
-                                                        )
-                                                        if (drawerReorderMode) {
-                                                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                                IconButton(
-                                                                    onClick = { repository.shiftDrawerApp(app.packageName, -1, visiblePkgs) },
-                                                                    modifier = Modifier.size(26.dp),
-                                                                ) {
-                                                                    Icon(
-                                                                        Icons.AutoMirrored.Outlined.ArrowBack,
-                                                                        contentDescription = appString(DesignR.string.krillion_cd_move_left),
-                                                                        tint = MaterialTheme.colorScheme.onBackground,
-                                                                        modifier = Modifier.size(14.dp),
-                                                                    )
-                                                                }
-                                                                IconButton(
-                                                                    onClick = { repository.shiftDrawerApp(app.packageName, 1, visiblePkgs) },
-                                                                    modifier = Modifier.size(26.dp),
-                                                                ) {
-                                                                    Icon(
-                                                                        Icons.AutoMirrored.Outlined.ArrowForward,
-                                                                        contentDescription = appString(DesignR.string.krillion_cd_move_right),
-                                                                        tint = MaterialTheme.colorScheme.onBackground,
-                                                                        modifier = Modifier.size(14.dp),
-                                                                    )
+                                                                },
+                                                                onLongClick = { actionTargetApp = app },
+                                                            )
+                                                            if (drawerReorderMode) {
+                                                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                                    IconButton(
+                                                                        onClick = { repository.shiftDrawerApp(app.packageName, -1, visiblePkgs) },
+                                                                        modifier = Modifier.size(26.dp),
+                                                                    ) {
+                                                                        Icon(
+                                                                            Icons.AutoMirrored.Outlined.ArrowBack,
+                                                                            contentDescription = appString(DesignR.string.krillion_cd_move_left),
+                                                                            tint = MaterialTheme.colorScheme.onBackground,
+                                                                            modifier = Modifier.size(14.dp),
+                                                                        )
+                                                                    }
+                                                                    IconButton(
+                                                                        onClick = { repository.shiftDrawerApp(app.packageName, 1, visiblePkgs) },
+                                                                        modifier = Modifier.size(26.dp),
+                                                                    ) {
+                                                                        Icon(
+                                                                            Icons.AutoMirrored.Outlined.ArrowForward,
+                                                                            contentDescription = appString(DesignR.string.krillion_cd_move_right),
+                                                                            tint = MaterialTheme.colorScheme.onBackground,
+                                                                            modifier = Modifier.size(14.dp),
+                                                                        )
+                                                                    }
                                                                 }
                                                             }
                                                         }
@@ -1034,8 +1081,14 @@ fun LauncherApp(
                                                     .fillMaxSize()
                                                     .krillionScrollVelocityTilt(maxDegrees = 2.6f),
                                             ) {
-                                                if (showAlphaHeadersInList) {
-                                                    items(items = drawerListEntries, key = { it.key }) { entry ->
+                                                if (showAlphaHeaders) {
+                                                    items(
+                                                        items = drawerAlphaSections.entries,
+                                                        key = { it.key },
+                                                        contentType = { entry ->
+                                                            if (entry is DrawerListEntry.Header) "drawer_header" else "drawer_app"
+                                                        },
+                                                    ) { entry ->
                                                         when (entry) {
                                                             is DrawerListEntry.Header -> {
                                                                 Text(
@@ -1045,6 +1098,7 @@ fun LauncherApp(
                                                                     color = effectiveAccent,
                                                                     modifier = Modifier
                                                                         .fillMaxWidth()
+                                                                        .semantics { heading() }
                                                                         .padding(start = 14.dp, top = 12.dp, bottom = 2.dp),
                                                                 )
                                                             }
@@ -1188,21 +1242,19 @@ fun LauncherApp(
                                                             true,
                                                         )
                                                         pendingAlphabetJump = letter
-                                                    } else if (gridSort.isGrid) {
-                                                        LauncherCategoryEngine.nearestAlphabetTargetIndex(
-                                                            letter,
-                                                            gridIndexByLetter,
-                                                            drawerAlphabet,
-                                                        )?.let { idx ->
-                                                            scope.launch { drawerGridState.scrollToItem(idx) }
-                                                        }
                                                     } else {
                                                         LauncherCategoryEngine.nearestAlphabetTargetIndex(
                                                             letter,
-                                                            listHeaderIndexByLetter,
+                                                            drawerAlphaSections.headerIndexByLetter,
                                                             drawerAlphabet,
                                                         )?.let { idx ->
-                                                            scope.launch { drawerListState.scrollToItem(idx) }
+                                                            scope.launch {
+                                                                if (gridSort.isGrid) {
+                                                                    drawerGridState.scrollToItem(idx)
+                                                                } else {
+                                                                    drawerListState.scrollToItem(idx)
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                 },

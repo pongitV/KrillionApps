@@ -1,5 +1,6 @@
 package com.krillion.launcher
 
+import com.krillion.launcher.model.DrawerListEntry
 import com.krillion.launcher.model.DrawerSortMode
 import com.krillion.launcher.model.GestureAction
 import com.krillion.launcher.model.HomeItemKind
@@ -485,5 +486,54 @@ class LauncherEngineTest {
 
         val replaced = LauncherCategoryEngine.addOrReplaceDockPackage(listOf("a", "b", "c", "d"), "e", maxSlots = 4)
         assertEquals(listOf("a", "b", "c", "e"), replaced)
+    }
+
+    @Test
+    fun alphabetSortingAndSectionsGroupAccentedAndReversedEntriesCorrectly() {
+        val apps = listOf(
+            LauncherAppItem("p.1", "M", "1Password"),
+            LauncherAppItem("p.b", "M", "Browser"),
+            LauncherAppItem("p.a2", "M", "Áudio"),
+            LauncherAppItem("p.a1", "M", "Alarm"),
+            LauncherAppItem("p.z", "M", "Zoom"),
+        )
+        val sorted = LauncherCategoryEngine.filterAndSortDrawer(
+            apps = apps,
+            categoryId = null,
+            sortMode = DrawerSortMode.ALPHA_ASC,
+            hiddenPackages = emptySet(),
+            customLabels = emptyMap(),
+            categoryOverrides = emptyMap(),
+            usageCounts = emptyMap(),
+            query = "",
+        )
+        assertEquals(listOf("p.a1", "p.a2", "p.b", "p.z", "p.1"), sorted.map { it.packageName })
+
+        val sections = LauncherCategoryEngine.buildDrawerAlphabetSections(sorted, emptyMap())
+        val keys = sections.entries.map { it.key }
+        assertEquals(keys.size, keys.toSet().size)
+        assertEquals(
+            listOf("hdr_A", "p.a1", "p.a2", "hdr_B", "p.b", "hdr_Z", "p.z", "hdr_#", "p.1"),
+            keys,
+        )
+        assertEquals(
+            mapOf('A' to 0, 'B' to 3, 'Z' to 5, '#' to 7),
+            sections.headerIndexByLetter,
+        )
+        sections.headerIndexByLetter.forEach { (letter, idx) ->
+            assertEquals(DrawerListEntry.Header(letter), sections.entries[idx])
+        }
+
+        val reversedSections = LauncherCategoryEngine.buildDrawerAlphabetSections(sorted.reversed(), emptyMap())
+        val revKeys = reversedSections.entries.map { it.key }
+        assertEquals(revKeys.size, revKeys.toSet().size)
+        assertEquals(
+            listOf("hdr_#", "p.1", "hdr_Z", "p.z", "hdr_B", "p.b", "hdr_A", "p.a2", "p.a1"),
+            revKeys,
+        )
+        assertEquals(
+            mapOf('#' to 0, 'Z' to 2, 'B' to 4, 'A' to 6),
+            reversedSections.headerIndexByLetter,
+        )
     }
 }
