@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.gallery"
-        versionCode = 11
-        versionName = "0.2.5"
+        versionCode = 12
+        versionName = "0.2.6"
     }
 }

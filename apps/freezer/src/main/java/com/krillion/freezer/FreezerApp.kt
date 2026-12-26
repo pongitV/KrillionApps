@@ -575,12 +575,33 @@ private fun FreezerAppsScreen(
                         ) {
                             KrillionAppIcon(packageName = app.packageName, contentDescription = app.label, size = 40.dp)
                             Text(app.label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            OutlinedButton(
+                            val freezeTint = if (app.isFrozen) {
+                                LocalKrillionSemanticColors.current.info
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            }
+                            val freezeEnabled = !isWhitelisted || app.isFrozen
+                            Surface(
                                 onClick = { onToggleFreezeSingle(app) },
-                                enabled = !isWhitelisted || app.isFrozen,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                enabled = freezeEnabled,
+                                shape = RoundedCornerShape(12.dp),
+                                color = freezeTint.copy(alpha = if (freezeEnabled) 0.14f else 0.06f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    freezeTint.copy(alpha = if (freezeEnabled) 0.35f else 0.14f),
+                                ),
+                                modifier = Modifier.size(38.dp),
                             ) {
-                                Text(appString(if (app.isFrozen) R.string.btn_unfreeze else R.string.btn_freeze), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.AcUnit,
+                                        contentDescription = appString(
+                                            if (app.isFrozen) R.string.btn_unfreeze else R.string.btn_freeze,
+                                        ),
+                                        tint = freezeTint.copy(alpha = if (freezeEnabled) 1f else 0.38f),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -628,13 +649,30 @@ private fun FreezerAppsScreen(
                                     groupIds.forEach { gid -> KrillionBadge(gid) }
                                 }
                             }
-                            OutlinedButton(
+                            Spacer(modifier = Modifier.width(8.dp))
+                            val freezeTint = if (app.isFrozen) sem.info else MaterialTheme.colorScheme.primary
+                            val freezeEnabled = !isWhitelisted || app.isFrozen
+                            Surface(
                                 onClick = { onToggleFreezeSingle(app) },
-                                enabled = !isWhitelisted || app.isFrozen,
+                                enabled = freezeEnabled,
+                                shape = RoundedCornerShape(14.dp),
+                                color = freezeTint.copy(alpha = if (freezeEnabled) 0.14f else 0.06f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    freezeTint.copy(alpha = if (freezeEnabled) 0.35f else 0.14f),
+                                ),
+                                modifier = Modifier.size(42.dp),
                             ) {
-                                Icon(Icons.Outlined.AcUnit, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(appString(if (app.isFrozen) R.string.btn_unfreeze else R.string.btn_freeze), maxLines = 1)
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.AcUnit,
+                                        contentDescription = appString(
+                                            if (app.isFrozen) R.string.btn_unfreeze else R.string.btn_freeze,
+                                        ),
+                                        tint = freezeTint.copy(alpha = if (freezeEnabled) 1f else 0.38f),
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
                             }
                         }
                     }

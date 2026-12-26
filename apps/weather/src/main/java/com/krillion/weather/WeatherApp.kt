@@ -511,8 +511,7 @@ private fun HeroForecastCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column {
             ShrimpOceanBanner(

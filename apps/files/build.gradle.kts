@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.files"
-        versionCode = 9
-        versionName = "0.2.5"
+        versionCode = 10
+        versionName = "0.2.6"
     }
 }

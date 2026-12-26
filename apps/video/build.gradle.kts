@@ -8,8 +8,8 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.video"
-        versionCode = 12
-        versionName = "0.2.5"
+        versionCode = 13
+        versionName = "0.2.6"
     }
 }
 

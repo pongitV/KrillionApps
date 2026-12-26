@@ -21,12 +21,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -49,6 +52,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +60,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.krillion.core.common.KrillionDockAlignment
+import com.krillion.core.common.KrillionDockLabelMode
+import com.krillion.core.common.KrillionDockStyle
+import com.krillion.core.common.KrillionSuiteAppearance
+import com.krillion.core.common.KrillionThemePalette
+import com.krillion.core.designsystem.theme.LocalKrillionIsDark
+import com.krillion.core.designsystem.theme.LocalKrillionSuiteAppearance
+import com.krillion.core.designsystem.theme.parseSuiteColorHex
 
 /**
  * Item model for [KrillionGlideNavigationBar] and [KrillionAdaptiveNavigationLayout].
@@ -69,8 +82,9 @@ data class KrillionNavItem(
 )
 
 /**
- * #4 Tap Pill Glide (Floating Obsidian Capsule Dock): Bundled-style floating navigation capsule
- * with an elastic active-tab pill (`stiffness = 620f` leading, `320f` trailing) and luminous border.
+ * #4 Tap Pill Glide (Floating Obsidian Capsule Dock): customizable navigation dock
+ * reacting live to [LocalKrillionSuiteAppearance] (colors, style, tab alignment, labels,
+ * bottom offset, reverse/per-app tab ordering) while keeping elastic pill glide intact.
  */
 @Composable
 fun KrillionGlideNavigationBar(
@@ -82,121 +96,193 @@ fun KrillionGlideNavigationBar(
     indicatorColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.17f),
     selectedContentColor: Color = MaterialTheme.colorScheme.primary,
     unselectedContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    packageNameOverride: String? = null,
+    applyNavigationBarsPadding: Boolean = true,
 ) {
     if (items.isEmpty()) return
+    val suiteAppearance = LocalKrillionSuiteAppearance.current
+    val isDark = LocalKrillionIsDark.current
+    val context = LocalContext.current
+    val pkgName = packageNameOverride ?: context.packageName
+    val displayOrder = remember(items.size, pkgName, suiteAppearance.appTabOrders, suiteAppearance.dockReverseOrder) {
+        KrillionSuiteAppearance.resolveTabDisplayOrder(
+            itemCount = items.size,
+            customOrder = suiteAppearance.appTabOrders[pkgName],
+            reverse = suiteAppearance.dockReverseOrder,
+        )
+    }
+    val displayItems = remember(items, displayOrder) { displayOrder.map { items[it] } }
+    val safeOriginalIndex = selectedIndex.coerceIn(0, items.lastIndex)
+    val visualSelectedIndex = displayOrder.indexOf(safeOriginalIndex).coerceAtLeast(0)
+
     val reducedMotion = rememberReducedMotion()
-    val safeIndex = selectedIndex.coerceIn(0, items.lastIndex)
-    var lastIndex by remember { mutableIntStateOf(safeIndex) }
-    val movingRight = safeIndex >= lastIndex
-    LaunchedEffect(safeIndex) { lastIndex = safeIndex }
+    var lastIndex by remember { mutableIntStateOf(visualSelectedIndex) }
+    val movingRight = visualSelectedIndex >= lastIndex
+    LaunchedEffect(visualSelectedIndex) { lastIndex = visualSelectedIndex }
 
     val fastSpec = if (reducedMotion) snap<Float>() else spring(dampingRatio = 0.80f, stiffness = 620f)
     val slowSpec = if (reducedMotion) snap<Float>() else spring(dampingRatio = 0.82f, stiffness = 320f)
 
     val leftEdgeState = animateFloatAsState(
-        targetValue = safeIndex.toFloat(),
+        targetValue = visualSelectedIndex.toFloat(),
         animationSpec = if (movingRight) slowSpec else fastSpec,
         label = "nav_pill_left",
     )
     val rightEdgeState = animateFloatAsState(
-        targetValue = (safeIndex + 1).toFloat(),
+        targetValue = (visualSelectedIndex + 1).toFloat(),
         animationSpec = if (movingRight) fastSpec else slowSpec,
         label = "nav_pill_right",
     )
 
-    // Always keep the capsule elevated against pure black even if callers pass surfaceContainerLow.
-    val resolvedCapsuleColor = if (containerColor == MaterialTheme.colorScheme.surfaceContainerLow) {
-        MaterialTheme.colorScheme.surfaceContainer
+    val palette = suiteAppearance.paletteFor(isDark)
+    val dockFallback = if (isDark) KrillionThemePalette.DefaultDark.dockSurfaceHex else KrillionThemePalette.DefaultLight.dockSurfaceHex
+    val resolvedCapsuleColor = if (
+        containerColor == MaterialTheme.colorScheme.surfaceContainerLow ||
+        containerColor == MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        parseSuiteColorHex(palette.dockSurfaceHex, dockFallback)
     } else {
         containerColor
     }
     val pillStrokeColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.34f)
+    val dockStyle = suiteAppearance.dockStyle
+    val dockAlignment = suiteAppearance.dockAlignment
+    val labelMode = suiteAppearance.dockLabelMode
+    val bottomOffset = suiteAppearance.dockBottomOffsetDp.dp
+    val isDocked = dockStyle == KrillionDockStyle.DOCKED
+    val isCompact = dockStyle == KrillionDockStyle.COMPACT
+    val boxAlignment = when (dockAlignment) {
+        KrillionDockAlignment.LEFT -> Alignment.CenterStart
+        KrillionDockAlignment.RIGHT -> Alignment.CenterEnd
+        KrillionDockAlignment.CENTER, KrillionDockAlignment.SPREAD -> Alignment.Center
+    }
+    val useCompactSlots = isCompact || dockAlignment != KrillionDockAlignment.SPREAD
+    val minHeight = when {
+        labelMode == KrillionDockLabelMode.ICONS_ONLY -> 54.dp
+        isCompact -> 54.dp
+        else -> 62.dp
+    }
+    val outerHorizontalPadding = if (isDocked) 0.dp else 12.dp
+    val outerBottomPadding = if (isDocked) 0.dp else bottomOffset
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-            .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .background(if (isDocked) resolvedCapsuleColor else MaterialTheme.colorScheme.background)
+            .then(if (applyNavigationBarsPadding) Modifier.navigationBarsPadding() else Modifier)
+            .padding(
+                start = outerHorizontalPadding,
+                end = outerHorizontalPadding,
+                top = if (isDocked) 0.dp else 4.dp,
+                bottom = outerBottomPadding,
+            ),
+        contentAlignment = boxAlignment,
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(26.dp),
+            modifier = if (useCompactSlots) {
+                Modifier.wrapContentWidth()
+            } else {
+                Modifier.fillMaxWidth()
+            },
+            shape = if (isDocked) RoundedCornerShape(0.dp) else RoundedCornerShape(if (isCompact) 22.dp else 26.dp),
             color = resolvedCapsuleColor,
             contentColor = unselectedContentColor,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shadowElevation = 6.dp,
+            border = if (isDocked) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = if (isDocked) 0.dp else 6.dp,
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 62.dp)
-                    .padding(horizontal = 6.dp, vertical = 5.dp)
-                    .selectableGroup()
-                    .drawBehind {
-                        val slotW = size.width / items.size.toFloat()
-                        val rawLeft = leftEdgeState.value * slotW
-                        val rawRight = rightEdgeState.value * slotW
-                        val insetX = 3.dp.toPx()
-                        val pillLeft = rawLeft + insetX
-                        val pillW = (rawRight - rawLeft - insetX * 2f).coerceAtLeast(36.dp.toPx())
-                        val pillH = size.height
-                        val cr = CornerRadius(20.dp.toPx(), 20.dp.toPx())
-                        drawRoundRect(
-                            color = indicatorColor,
-                            topLeft = Offset(pillLeft, 0f),
-                            size = Size(pillW, pillH),
-                            cornerRadius = cr,
-                        )
-                        drawRoundRect(
-                            color = pillStrokeColor,
-                            topLeft = Offset(pillLeft, 0f),
-                            size = Size(pillW, pillH),
-                            cornerRadius = cr,
-                            style = Stroke(width = 1.dp.toPx()),
-                        )
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                items.forEachIndexed { idx, item ->
-                    val isSelected = idx == safeIndex
-                    val tint = if (isSelected) selectedContentColor else unselectedContentColor
-                    val labelColor = if (isSelected) MaterialTheme.colorScheme.primary else unselectedContentColor
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 52.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .selectable(
-                                selected = isSelected,
-                                role = Role.Tab,
-                                onClick = { onSelect(idx) },
+            Column {
+                if (isDocked) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                }
+                Row(
+                    modifier = (if (useCompactSlots) Modifier.wrapContentWidth() else Modifier.fillMaxWidth())
+                        .heightIn(min = minHeight)
+                        .padding(horizontal = if (isCompact) 4.dp else 6.dp, vertical = 5.dp)
+                        .selectableGroup()
+                        .drawBehind {
+                            val slotW = size.width / displayItems.size.toFloat()
+                            val rawLeft = leftEdgeState.value * slotW
+                            val rawRight = rightEdgeState.value * slotW
+                            val insetX = 2.dp.toPx()
+                            val pillLeft = rawLeft + insetX
+                            val pillW = (rawRight - rawLeft - insetX * 2f).coerceAtLeast(36.dp.toPx())
+                            val pillH = size.height
+                            val cr = CornerRadius(if (isCompact) 18.dp.toPx() else 20.dp.toPx(), if (isCompact) 18.dp.toPx() else 20.dp.toPx())
+                            drawRoundRect(
+                                color = indicatorColor,
+                                topLeft = Offset(pillLeft, 0f),
+                                size = Size(pillW, pillH),
+                                cornerRadius = cr,
                             )
-                            .semantics {
-                                if (item.contentDescription != null) {
-                                    contentDescription = item.contentDescription
+                            drawRoundRect(
+                                color = pillStrokeColor,
+                                topLeft = Offset(pillLeft, 0f),
+                                size = Size(pillW, pillH),
+                                cornerRadius = cr,
+                                style = Stroke(width = 1.dp.toPx()),
+                            )
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    displayItems.forEachIndexed { vIdx, item ->
+                        val isSelected = vIdx == visualSelectedIndex
+                        val tint = if (isSelected) selectedContentColor else unselectedContentColor
+                        val labelColor = if (isSelected) MaterialTheme.colorScheme.primary else unselectedContentColor
+                        val showLabel = when (labelMode) {
+                            KrillionDockLabelMode.ALWAYS -> true
+                            KrillionDockLabelMode.SELECTED_ONLY -> isSelected
+                            KrillionDockLabelMode.ICONS_ONLY -> false
+                        }
+                        val slotModifier = if (useCompactSlots) {
+                            Modifier.width(if (labelMode == KrillionDockLabelMode.ICONS_ONLY || isCompact) 58.dp else 74.dp)
+                        } else {
+                            Modifier.weight(1f)
+                        }
+                        Column(
+                            modifier = slotModifier
+                                .heightIn(min = if (showLabel) 48.dp else 44.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .selectable(
+                                    selected = isSelected,
+                                    role = Role.Tab,
+                                    onClick = { onSelect(displayOrder[vIdx]) },
+                                )
+                                .semantics {
+                                    if (item.contentDescription != null) {
+                                        contentDescription = item.contentDescription
+                                    }
                                 }
-                            }
-                            .padding(vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier.height(26.dp),
-                            contentAlignment = Alignment.Center,
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                         ) {
-                            val iconVec = if (isSelected) item.selectedIcon else item.icon
-                            if (item.badgeCount > 0) {
-                                BadgedBox(
-                                    badge = {
-                                        Badge {
-                                            Text(
-                                                text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
-                                                maxLines = 1,
-                                            )
-                                        }
-                                    },
-                                ) {
+                            Box(
+                                modifier = Modifier.height(26.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val iconVec = if (isSelected) item.selectedIcon else item.icon
+                                if (item.badgeCount > 0) {
+                                    BadgedBox(
+                                        badge = {
+                                            Badge {
+                                                Text(
+                                                    text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
+                                                    maxLines = 1,
+                                                )
+                                            }
+                                        },
+                                    ) {
+                                        Icon(
+                                            imageVector = iconVec,
+                                            contentDescription = null,
+                                            tint = tint,
+                                            modifier = Modifier.size(21.dp),
+                                        )
+                                    }
+                                } else {
                                     Icon(
                                         imageVector = iconVec,
                                         contentDescription = null,
@@ -204,23 +290,26 @@ fun KrillionGlideNavigationBar(
                                         modifier = Modifier.size(21.dp),
                                     )
                                 }
-                            } else {
-                                Icon(
-                                    imageVector = iconVec,
-                                    contentDescription = null,
-                                    tint = tint,
-                                    modifier = Modifier.size(21.dp),
+                            }
+                            if (showLabel) {
+                                val navLabelStyle = if (displayItems.size >= 4) {
+                                    MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        letterSpacing = 0.sp,
+                                    )
+                                } else {
+                                    MaterialTheme.typography.labelSmall
+                                }
+                                Text(
+                                    text = item.label,
+                                    style = navLabelStyle,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = labelColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
-                        Text(
-                            text = item.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = labelColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
                 }
             }

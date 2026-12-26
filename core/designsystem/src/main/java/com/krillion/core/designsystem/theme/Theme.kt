@@ -14,27 +14,31 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.krillion.core.common.KrillionSuiteAppearance
 import com.krillion.core.common.ThemeMode
 
 val LocalKrillionIsDark = compositionLocalOf { true }
 val LocalKrillionSemanticColors = compositionLocalOf { KrillionDarkSemanticColors }
+val LocalKrillionSuiteAppearance = compositionLocalOf { KrillionSuiteAppearance.Default }
 
 /**
  * Shared Material 3 theme for all Krillion apps.
- * - Dark mode uses pure AMOLED Black (`#000000`).
- * - Light mode uses pure White (`#FFFFFF`).
+ * - Dark mode uses pure AMOLED Black (`#000000`) or the suite palette synced from Manager.
+ * - Light mode uses pure White (`#FFFFFF`) or the suite palette synced from Manager.
  */
 @Composable
 fun KrillionTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
     dynamicColor: Boolean = false,
     applySystemBars: Boolean = true,
+    suiteAppearance: KrillionSuiteAppearance = KrillionSuiteAppearance.Default,
     content: @Composable () -> Unit,
 ) {
     KrillionTheme(
         isDarkTheme = themeMode == ThemeMode.DARK,
         dynamicColor = dynamicColor,
         applySystemBars = applySystemBars,
+        suiteAppearance = suiteAppearance,
         content = content,
     )
 }
@@ -44,6 +48,7 @@ fun KrillionTheme(
     isDarkTheme: Boolean,
     dynamicColor: Boolean = false,
     applySystemBars: Boolean = true,
+    suiteAppearance: KrillionSuiteAppearance = KrillionSuiteAppearance.Default,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -55,10 +60,13 @@ fun KrillionTheme(
         else -> KrillionLightColorScheme
     }
 
-    val colorScheme = if (isDarkTheme) {
-        baseScheme.toAmoledColorScheme()
-    } else {
-        baseScheme.toPureWhiteColorScheme()
+    val colorScheme = when {
+        !dynamicColor -> baseScheme.applySuitePalette(
+            palette = suiteAppearance.paletteFor(isDarkTheme),
+            isDark = isDarkTheme,
+        )
+        isDarkTheme -> baseScheme.toAmoledColorScheme()
+        else -> baseScheme.toPureWhiteColorScheme()
     }
 
     val view = LocalView.current
@@ -76,6 +84,7 @@ fun KrillionTheme(
     CompositionLocalProvider(
         LocalKrillionIsDark provides isDarkTheme,
         LocalKrillionSemanticColors provides semanticColors,
+        LocalKrillionSuiteAppearance provides suiteAppearance,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

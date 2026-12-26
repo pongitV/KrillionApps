@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.InstallMobile
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
@@ -53,6 +54,7 @@ import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -137,10 +139,12 @@ import com.krillion.manager.data.ApkBackupEntry
 import com.krillion.manager.data.AppBackupManager
 import com.krillion.manager.data.AppUpdateStatus
 import com.krillion.manager.model.BackupRetentionEngine
+import com.krillion.core.common.KrillionSuiteAppearance
 import com.krillion.manager.data.GitHubRelease
 import com.krillion.manager.data.InstalledAppInfo
 import com.krillion.manager.data.InstalledAppsInspector
 import com.krillion.manager.data.InternalApkInstaller
+import com.krillion.manager.data.KrillionSuiteThemeStore
 import com.krillion.manager.data.ManagerFilterEngine
 import com.krillion.manager.data.MatchedAppRelease
 import com.krillion.manager.data.ReleaseUpdateMatcher
@@ -170,6 +174,11 @@ enum class ManagerTab(
         labelRes = R.string.tab_updates,
         selectedIcon = Icons.Rounded.SystemUpdate,
         unselectedIcon = Icons.Outlined.SystemUpdate,
+    ),
+    APPEARANCE(
+        labelRes = R.string.tab_appearance,
+        selectedIcon = Icons.Rounded.Palette,
+        unselectedIcon = Icons.Outlined.Palette,
     ),
     BACKUPS(
         labelRes = R.string.tab_backups,
@@ -527,6 +536,24 @@ fun KrillionManagerApp(
                     },
                     modifier = Modifier.padding(innerPadding),
                 )
+
+                ManagerTab.APPEARANCE -> {
+                    val savedAppearance = remember(appState.suiteAppearance) {
+                        KrillionSuiteThemeStore.load(context)
+                    }
+                    SuiteAppearanceStudioScreen(
+                        initialAppearance = savedAppearance,
+                        onApply = { next ->
+                            KrillionSuiteThemeStore.save(context, next)
+                            showMessage(appResources.getString(R.string.appearance_msg_applied))
+                        },
+                        onReset = {
+                            KrillionSuiteThemeStore.save(context, KrillionSuiteAppearance.Default)
+                            showMessage(appResources.getString(R.string.appearance_msg_reset))
+                        },
+                        modifier = Modifier.padding(innerPadding),
+                    )
+                }
 
                 ManagerTab.BACKUPS -> BackupsScreen(
                     backups = backups,

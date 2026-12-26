@@ -79,6 +79,11 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <provider
+            android:name=".data.KrillionSuiteThemeProvider"
+            android:authorities="com.krillion.manager.suite_theme"
+            android:exported="true" />
+
         <service
             android:name=".data.UpdateCheckJobService"
             android:exported="false"

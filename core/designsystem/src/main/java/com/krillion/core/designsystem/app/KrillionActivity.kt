@@ -1,10 +1,13 @@
 package com.krillion.core.designsystem.app
 
 import android.content.Intent
+import android.database.ContentObserver
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -30,10 +34,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.krillion.core.common.AppLanguage
 import com.krillion.core.common.KrillionShareHelper
+import com.krillion.core.common.KrillionSuiteAppearance
+import com.krillion.core.common.KrillionSuiteThemeContract
+import com.krillion.core.common.KrillionSuiteThemeSync
+import com.krillion.core.common.KrillionThemePalette
 import com.krillion.core.common.LauncherIconSwitcher
 import com.krillion.core.common.SharedTextPayload
 import com.krillion.core.common.ThemeMode
@@ -45,8 +55,10 @@ import com.krillion.core.designsystem.locale.ProvideAppLanguage
 import com.krillion.core.designsystem.theme.KrillionWaterThemeHost
 import com.krillion.core.designsystem.theme.ThemeWaterTransitionState
 import com.krillion.core.designsystem.theme.rememberThemeWaterTransitionState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Immutable
 data class KrillionAppState(
@@ -56,6 +68,7 @@ data class KrillionAppState(
     val onLanguageChange: (AppLanguage) -> Unit,
     val incomingSharedPayload: SharedTextPayload? = null,
     val onConsumeSharedPayload: () -> Unit = {},
+    val suiteAppearance: KrillionSuiteAppearance = KrillionSuiteAppearance.Default,
 )
 
 /**
@@ -118,8 +131,50 @@ abstract class KrillionActivity : ComponentActivity() {
             )
             val scope = rememberCoroutineScope()
             val isDarkTheme = themePreferences.themeMode == ThemeMode.DARK
+            var suiteAppearance by remember {
+                mutableStateOf(KrillionSuiteThemeSync.loadCachedSync(applicationContext))
+            }
 
-            LaunchedEffect(isDarkTheme, themePreferences.dynamicColor) {
+            fun refreshSuiteAppearance() {
+                scope.launch {
+                    val latest = withContext(Dispatchers.IO) {
+                        KrillionSuiteThemeSync.fetchFromManagerOrCache(applicationContext)
+                    }
+                    if (latest != suiteAppearance) {
+                        suiteAppearance = latest
+                    }
+                }
+            }
+
+            LaunchedEffect(Unit) {
+                refreshSuiteAppearance()
+            }
+
+            LifecycleEventEffect(Lifecycle.Event.ON_START) {
+                refreshSuiteAppearance()
+            }
+
+            DisposableEffect(applicationContext) {
+                val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                    override fun onChange(selfChange: Boolean) {
+                        refreshSuiteAppearance()
+                    }
+                }
+                runCatching {
+                    applicationContext.contentResolver.registerContentObserver(
+                        KrillionSuiteThemeContract.CONTENT_URI,
+                        true,
+                        observer,
+                    )
+                }
+                onDispose {
+                    runCatching {
+                        applicationContext.contentResolver.unregisterContentObserver(observer)
+                    }
+                }
+            }
+
+            LaunchedEffect(isDarkTheme, themePreferences.dynamicColor, suiteAppearance) {
                 ThemePreferencesRepository.cacheThemeModeSync(
                     applicationContext,
                     if (isDarkTheme) ThemeMode.DARK else ThemeMode.LIGHT,
@@ -131,9 +186,18 @@ abstract class KrillionActivity : ComponentActivity() {
                 if (useTransparentWallpaperWindow) {
                     window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
                 } else {
-                    window.setBackgroundDrawable(
-                        ColorDrawable(if (isDarkTheme) Color.BLACK else Color.WHITE),
-                    )
+                    val bgColorInt = if (themePreferences.dynamicColor) {
+                        if (isDarkTheme) Color.BLACK else Color.WHITE
+                    } else {
+                        val pal = suiteAppearance.paletteFor(isDarkTheme)
+                        val fb = if (isDarkTheme) {
+                            KrillionThemePalette.DefaultDark.backgroundHex
+                        } else {
+                            KrillionThemePalette.DefaultLight.backgroundHex
+                        }
+                        KrillionThemePalette.parseRgbInt(pal.backgroundHex, fb)
+                    }
+                    window.setBackgroundDrawable(ColorDrawable(bgColorInt))
                 }
                 LauncherIconSwitcher.applyTaskDescription(this@KrillionActivity, isDarkTheme)
             }
@@ -181,6 +245,7 @@ abstract class KrillionActivity : ComponentActivity() {
                 },
                 incomingSharedPayload = pendingSharedPayload,
                 onConsumeSharedPayload = { pendingSharedPayload = null },
+                suiteAppearance = suiteAppearance,
             )
 
             KrillionContent(appState = appState) { screenContent ->
@@ -188,6 +253,7 @@ abstract class KrillionActivity : ComponentActivity() {
                     KrillionWaterThemeHost(
                         state = themeTransitionState,
                         dynamicColor = themePreferences.dynamicColor,
+                        suiteAppearance = suiteAppearance,
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             screenContent()

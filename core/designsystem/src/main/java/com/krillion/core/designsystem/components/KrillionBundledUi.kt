@@ -68,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.krillion.core.designsystem.theme.LocalKrillionSuiteAppearance
 import kotlinx.coroutines.launch
 
 /**
@@ -152,20 +153,22 @@ fun KrillionBundledCard(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     accentStripeColor: Color? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    shape: Shape = RoundedCornerShape(KrillionTokens.CardRadius),
+    shape: Shape = RoundedCornerShape(LocalKrillionSuiteAppearance.current.cardCornerRadiusDp.dp),
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val suiteAppearance = LocalKrillionSuiteAppearance.current
+    val effectiveStripeColor = if (suiteAppearance.showCardAccentStripe) accentStripeColor else null
     val borderColor = if (selected) {
         accentColor.copy(alpha = 0.7f)
-    } else if (accentStripeColor != null) {
+    } else if (effectiveStripeColor != null) {
         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.95f)
     } else {
         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.9f)
     }
     val borderWidth = if (selected) 1.5.dp else 1.dp
     val layoutDirection = LocalLayoutDirection.current
-    val resolvedPadding = if (accentStripeColor != null) {
+    val resolvedPadding = if (effectiveStripeColor != null) {
         PaddingValues(
             start = contentPadding.calculateStartPadding(layoutDirection) + 8.dp,
             top = contentPadding.calculateTopPadding(),
@@ -175,7 +178,7 @@ fun KrillionBundledCard(
     } else {
         contentPadding
     }
-    val stripeModifier = if (accentStripeColor != null) {
+    val stripeModifier = if (effectiveStripeColor != null) {
         Modifier.drawWithContent {
             drawContent()
             val stripeW = 3.5.dp.toPx()
@@ -183,7 +186,7 @@ fun KrillionBundledCard(
             val insetY = 12.dp.toPx().coerceAtMost(size.height * 0.22f)
             val barH = (size.height - insetY * 2f).coerceAtLeast(stripeW)
             drawRoundRect(
-                color = accentStripeColor,
+                color = effectiveStripeColor,
                 topLeft = Offset(insetX, insetY),
                 size = Size(stripeW, barH),
                 cornerRadius = CornerRadius(stripeW / 2f, stripeW / 2f),

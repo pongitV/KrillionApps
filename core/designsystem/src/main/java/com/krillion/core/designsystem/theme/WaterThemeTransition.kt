@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.krillion.core.common.KrillionSuiteAppearance
+import com.krillion.core.common.KrillionThemePalette
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
@@ -215,6 +217,7 @@ private class RisingWaterShape(
 fun KrillionWaterThemeHost(
     state: ThemeWaterTransitionState,
     dynamicColor: Boolean = false,
+    suiteAppearance: KrillionSuiteAppearance = KrillionSuiteAppearance.Default,
     content: @Composable () -> Unit,
 ) {
     val switchBarsToTarget = state.isTransitioning && state.progress >= 0.88f
@@ -224,6 +227,7 @@ fun KrillionWaterThemeHost(
             isDarkTheme = state.displayedIsDark,
             dynamicColor = dynamicColor,
             applySystemBars = !switchBarsToTarget,
+            suiteAppearance = suiteAppearance,
         ) {
             content()
         }
@@ -238,6 +242,7 @@ fun KrillionWaterThemeHost(
                     isDarkTheme = state.targetIsDark,
                     dynamicColor = dynamicColor,
                     applySystemBars = switchBarsToTarget,
+                    suiteAppearance = suiteAppearance,
                 ) {
                     content()
                 }
@@ -245,11 +250,14 @@ fun KrillionWaterThemeHost(
 
             // Subtle liquid crest highlight along the rising wave edge
             if (state.progress > 0f && state.progress < 1f) {
-                val crestColor = if (state.targetIsDark) {
-                    Color(0xFFFF6D1A).copy(alpha = 0.65f)
+                val targetPalette = suiteAppearance.paletteFor(state.targetIsDark)
+                val defaultAccent = if (state.targetIsDark) {
+                    KrillionThemePalette.DefaultDark.accentHex
                 } else {
-                    Color(0xFF5A5E66).copy(alpha = 0.45f)
+                    KrillionThemePalette.DefaultLight.accentHex
                 }
+                val crestColor = parseSuiteColorHex(targetPalette.accentHex, defaultAccent)
+                    .copy(alpha = if (state.targetIsDark) 0.65f else 0.45f)
 
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val maxAmp = 20.dp.toPx().coerceAtMost(size.height * 0.04f)

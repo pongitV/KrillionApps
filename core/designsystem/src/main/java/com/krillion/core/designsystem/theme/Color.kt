@@ -4,6 +4,9 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import com.krillion.core.common.KrillionThemePalette
 
 // Pure White Light ColorScheme + light shrimp-gray tones
 val KrillionLightColorScheme = lightColorScheme(
@@ -101,6 +104,61 @@ fun ColorScheme.toAmoledColorScheme(): ColorScheme = copy(
     surfaceContainerHigh = Color(0xFF18181E),
     surfaceContainerHighest = Color(0xFF212128),
 )
+
+/**
+ * Converte `#RRGGBB` em Compose [Color] com fallback seguro.
+ */
+fun parseSuiteColorHex(hex: String, fallbackHex: String): Color =
+    Color(KrillionThemePalette.parseRgbInt(hex, fallbackHex))
+
+/**
+ * Aplica uma paleta global customizada (criada no Krillion Manager) garantindo contraste legível.
+ */
+fun ColorScheme.applySuitePalette(
+    palette: KrillionThemePalette,
+    isDark: Boolean,
+): ColorScheme {
+    val fallback = if (isDark) KrillionThemePalette.DefaultDark else KrillionThemePalette.DefaultLight
+    val accent = parseSuiteColorHex(palette.accentHex, fallback.accentHex)
+    val bg = parseSuiteColorHex(palette.backgroundHex, fallback.backgroundHex)
+    val card = parseSuiteColorHex(palette.cardSurfaceHex, fallback.cardSurfaceHex)
+    val border = parseSuiteColorHex(palette.cardBorderHex, fallback.cardBorderHex)
+
+    val onAccent = if (accent.luminance() > 0.42f) Color(0xFF141110) else Color.White
+    val onBg = if (bg.luminance() > 0.5f) Color(0xFF1B1D21) else Color(0xFFF4F1F0)
+    val onBgVariant = if (bg.luminance() > 0.5f) Color(0xFF4B4F57) else Color(0xFFC2BCBA)
+    val containerBase = lerp(bg, accent, if (isDark) 0.18f else 0.14f)
+    val onContainer = if (isDark) lerp(accent, Color.White, 0.25f) else lerp(accent, Color.Black, 0.45f)
+    val highMix = if (isDark) Color.White else Color.Black
+    val lowSurface = lerp(bg, card, 0.6f)
+    val highSurface = lerp(card, highMix, if (isDark) 0.05f else 0.04f)
+    val highestSurface = lerp(card, highMix, if (isDark) 0.10f else 0.08f)
+
+    return copy(
+        primary = accent,
+        onPrimary = onAccent,
+        primaryContainer = containerBase,
+        onPrimaryContainer = onContainer,
+        secondary = lerp(accent, highMix, 0.18f),
+        onSecondary = onAccent,
+        secondaryContainer = lerp(card, highMix, 0.04f),
+        onSecondaryContainer = onBg,
+        background = bg,
+        onBackground = onBg,
+        surface = bg,
+        onSurface = onBg,
+        surfaceTint = Color.Transparent,
+        surfaceVariant = card,
+        onSurfaceVariant = onBgVariant,
+        outline = lerp(border, highMix, 0.16f),
+        outlineVariant = border,
+        surfaceContainerLowest = bg,
+        surfaceContainerLow = lowSurface,
+        surfaceContainer = card,
+        surfaceContainerHigh = highSurface,
+        surfaceContainerHighest = highestSurface,
+    )
+}
 
 /**
  * Shared semantic status colors tuned for WCAG AA contrast across light and AMOLED dark themes.
