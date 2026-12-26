@@ -55,7 +55,6 @@ import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -170,11 +169,6 @@ enum class ManagerTab(
         selectedIcon = Icons.Rounded.Apps,
         unselectedIcon = Icons.Outlined.Apps,
     ),
-    UPDATES(
-        labelRes = R.string.tab_updates,
-        selectedIcon = Icons.Rounded.SystemUpdate,
-        unselectedIcon = Icons.Outlined.SystemUpdate,
-    ),
     APPEARANCE(
         labelRes = R.string.tab_appearance,
         selectedIcon = Icons.Rounded.Palette,
@@ -220,7 +214,6 @@ fun KrillionManagerApp(
     downloadingUrl: String?,
     downloadProgress: Float,
     onRefreshAll: () -> Unit,
-    onCheckUpdates: () -> Unit,
     onSaveGithubRepo: (String) -> Unit,
     onDownloadAndInstall: (url: String, fileName: String, onFeedback: (launched: Boolean, sha256: String?, error: String?) -> Unit) -> Unit,
     onBackupApp: (KrillionAppSpec, (success: Boolean, fileName: String?) -> Unit) -> Unit,
@@ -250,9 +243,6 @@ fun KrillionManagerApp(
         )
     }
     var showGridSortDialog by remember { mutableStateOf(false) }
-    val availableUpdateCount = remember(matchedUpdates) {
-        matchedUpdates.values.count { it.status == AppUpdateStatus.UPDATE_AVAILABLE }
-    }
 
     fun showMessage(message: String) {
         coroutineScope.launch {
@@ -324,7 +314,6 @@ fun KrillionManagerApp(
             label = tabLabel,
             icon = tab.unselectedIcon,
             selectedIcon = tab.selectedIcon,
-            badgeCount = if (tab == ManagerTab.UPDATES) availableUpdateCount else 0,
             contentDescription = tabLabel,
         )
     }
@@ -500,52 +489,15 @@ fun KrillionManagerApp(
                         .consumeWindowInsets(innerPadding),
                 )
 
-                ManagerTab.UPDATES -> UpdatesScreen(
-                    githubRepo = githubRepo,
-                    updateResult = updateResult,
-                    installedMap = installedMap,
-                    matchedUpdates = matchedUpdates,
-                    cacheSizeBytes = cacheSizeBytes,
-                    canInstallPackages = canInstallPackages,
-                    downloadingUrl = downloadingUrl,
-                    downloadProgress = downloadProgress,
-                    onAllowInstall = { InternalApkInstaller.openInstallPermissionSettings(context) },
-                    onCheckUpdates = onCheckUpdates,
-                    onConfigureRepo = { onShowRepoDialog(true) },
-                    onClearCache = {
-                        onClearCache { cleared ->
-                            showMessage(
-                                appResources.getString(
-                                    R.string.msg_cache_cleared,
-                                    ReleaseUpdateMatcher.formatSize(cleared),
-                                ),
-                            )
-                        }
-                    },
-                    onDownloadAsset = { asset -> triggerReleaseInstall(asset.downloadUrl, asset.name) },
-                    onOpenUrl = { url ->
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                },
-                            )
-                        }.onFailure {
-                            showMessage(appResources.getString(R.string.msg_cannot_open_browser))
-                        }
-                    },
-                    modifier = Modifier.padding(innerPadding),
-                )
-
                 ManagerTab.APPEARANCE -> {
                     val savedAppearance = remember(appState.suiteAppearance) {
                         KrillionSuiteThemeStore.load(context)
                     }
                     SuiteAppearanceStudioScreen(
                         initialAppearance = savedAppearance,
-                        onApply = { next ->
+                        onApply = { next, feedbackMessage ->
                             KrillionSuiteThemeStore.save(context, next)
-                            showMessage(appResources.getString(R.string.appearance_msg_applied))
+                            showMessage(feedbackMessage)
                         },
                         onReset = {
                             KrillionSuiteThemeStore.save(context, KrillionSuiteAppearance.Default)

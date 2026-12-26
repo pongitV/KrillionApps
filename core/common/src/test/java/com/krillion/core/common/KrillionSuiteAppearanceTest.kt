@@ -77,4 +77,82 @@ class KrillionSuiteAppearanceTest {
             KrillionSuiteAppearance.resolveTabDisplayOrder(3, null, reverse = true),
         )
     }
+
+    @Test
+    fun appOverridesRoundTripEncodeDecode() {
+        val original = KrillionSuiteAppearance(
+            appTabOrders = mapOf("com.krillion.calculator" to listOf(3, 0, 1, 2)),
+            appOverrides = mapOf(
+                "com.krillion.calculator" to KrillionAppAppearanceOverride(
+                    dark = KrillionPaletteOverride(accentHex = "#34D399", cardSurfaceHex = "#0C1813"),
+                    light = KrillionPaletteOverride(accentHex = "#059669"),
+                    dockStyle = KrillionDockStyle.COMPACT,
+                    dockAlignment = KrillionDockAlignment.RIGHT,
+                    dockLabelMode = KrillionDockLabelMode.SELECTED_ONLY,
+                    dockBottomOffsetDp = 10,
+                    dockReverseOrder = true,
+                    cardCornerRadiusDp = 14,
+                    showCardAccentStripe = false,
+                ),
+            ),
+            updatedAtMillis = 999L,
+        )
+
+        val decoded = KrillionSuiteAppearanceJson.decode(KrillionSuiteAppearanceJson.encode(original))
+        assertEquals(original, decoded)
+    }
+
+    @Test
+    fun resolveForPackageMergesPartialOverrideWithoutAffectingOthers() {
+        val base = KrillionSuiteAppearance(
+            dark = KrillionThemePalette.DefaultDark,
+            dockStyle = KrillionDockStyle.FLOATING,
+            cardCornerRadiusDp = 20,
+            appOverrides = mapOf(
+                "com.krillion.calculator" to KrillionAppAppearanceOverride(
+                    dark = KrillionPaletteOverride(accentHex = "#34D399"),
+                    dockStyle = KrillionDockStyle.DOCKED,
+                    cardCornerRadiusDp = 12,
+                ),
+            ),
+        )
+
+        val calc = base.resolveForPackage("com.krillion.calculator")
+        assertEquals("#34D399", calc.dark.accentHex)
+        assertEquals(KrillionThemePalette.DefaultDark.backgroundHex, calc.dark.backgroundHex)
+        assertEquals(KrillionDockStyle.DOCKED, calc.dockStyle)
+        assertEquals(12, calc.cardCornerRadiusDp)
+        assertTrue(calc.showCardAccentStripe)
+
+        val notes = base.resolveForPackage("com.krillion.notes")
+        assertEquals(KrillionThemePalette.DefaultDark.accentHex, notes.dark.accentHex)
+        assertEquals(KrillionDockStyle.FLOATING, notes.dockStyle)
+        assertEquals(20, notes.cardCornerRadiusDp)
+    }
+
+    @Test
+    fun withAppOverrideAndClearPruneEmptyEntries() {
+        var appearance = KrillionSuiteAppearance.Default
+        appearance = appearance.withAppOverride("com.krillion.notes") { ov ->
+            ov.withPaletteOverride(isDark = true, palette = KrillionPaletteOverride(accentHex = "#38BDF8"))
+        }
+        assertTrue(appearance.hasCustomizationsFor("com.krillion.notes"))
+
+        // Limpando o último campo deve podar tanto a paleta quanto o appOverride inteiro
+        appearance = appearance.withAppOverride("com.krillion.notes") { ov ->
+            ov.withPaletteOverride(isDark = true, palette = ov.dark?.copy(accentHex = null))
+        }
+        assertFalse(appearance.hasCustomizationsFor("com.krillion.notes"))
+        assertTrue(appearance.appOverrides.isEmpty())
+
+        appearance = appearance
+            .withAppOverride("com.krillion.calculator") { it.copy(cardCornerRadiusDp = 16) }
+            .copy(appTabOrders = mapOf("com.krillion.calculator" to listOf(1, 0, 2, 3)))
+        assertTrue(appearance.hasCustomizationsFor("com.krillion.calculator"))
+
+        appearance = appearance.clearAppCustomizations("com.krillion.calculator")
+        assertFalse(appearance.hasCustomizationsFor("com.krillion.calculator"))
+        assertFalse("com.krillion.calculator" in appearance.appTabOrders)
+        assertFalse("com.krillion.calculator" in appearance.appOverrides)
+    }
 }

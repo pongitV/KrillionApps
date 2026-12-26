@@ -134,6 +134,9 @@ abstract class KrillionActivity : ComponentActivity() {
             var suiteAppearance by remember {
                 mutableStateOf(KrillionSuiteThemeSync.loadCachedSync(applicationContext))
             }
+            val effectiveAppearance = remember(suiteAppearance) {
+                suiteAppearance.resolveForPackage(applicationContext.packageName)
+            }
 
             fun refreshSuiteAppearance() {
                 scope.launch {
@@ -174,7 +177,7 @@ abstract class KrillionActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(isDarkTheme, themePreferences.dynamicColor, suiteAppearance) {
+            LaunchedEffect(isDarkTheme, themePreferences.dynamicColor, effectiveAppearance) {
                 ThemePreferencesRepository.cacheThemeModeSync(
                     applicationContext,
                     if (isDarkTheme) ThemeMode.DARK else ThemeMode.LIGHT,
@@ -189,7 +192,7 @@ abstract class KrillionActivity : ComponentActivity() {
                     val bgColorInt = if (themePreferences.dynamicColor) {
                         if (isDarkTheme) Color.BLACK else Color.WHITE
                     } else {
-                        val pal = suiteAppearance.paletteFor(isDarkTheme)
+                        val pal = effectiveAppearance.paletteFor(isDarkTheme)
                         val fb = if (isDarkTheme) {
                             KrillionThemePalette.DefaultDark.backgroundHex
                         } else {
@@ -253,7 +256,7 @@ abstract class KrillionActivity : ComponentActivity() {
                     KrillionWaterThemeHost(
                         state = themeTransitionState,
                         dynamicColor = themePreferences.dynamicColor,
-                        suiteAppearance = suiteAppearance,
+                        suiteAppearance = effectiveAppearance,
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             screenContent()

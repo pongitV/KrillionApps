@@ -4,7 +4,6 @@
 
     <!-- Navigation & TopBar -->
     <string name="tab_apps">Apps</string>
-    <string name="tab_updates">Atualizações</string>
     <string name="tab_backups">Backups</string>
     <string name="cd_refresh_apps">Atualizar status dos apps</string>
     <string name="cd_krillion_logo">Logo Krillion</string>
@@ -212,6 +211,7 @@
     <string name="appearance_dock_offset">Espaço Inferior</string>
     <string name="appearance_dock_reverse">Inverter Ordem das Abas (Global)</string>
     <string name="appearance_dock_reverse_sub">Vale para apps sem ordem personalizada abaixo</string>
+    <string name="appearance_dock_reverse_app">Inverter Ordem das Abas</string>
     <string name="appearance_section_tab_order">Ordem das Abas por App</string>
     <string name="appearance_tab_order_app_label">App</string>
     <string name="appearance_tab_order_reset_app">Restaurar ordem do app</string>
@@ -230,4 +230,16 @@
     <string name="appearance_preview_app_label">App no preview</string>
     <string name="appearance_btn_fullscreen_preview">Preview em tela cheia</string>
     <string name="appearance_preview_close">Fechar preview</string>
+    <string name="appearance_edit_target_label">Editando</string>
+    <string name="appearance_target_global">Todos os Apps (Global)</string>
+    <string name="appearance_custom_badge_short">Personalizado</string>
+    <string name="appearance_inherited_label">Global</string>
+    <string name="appearance_cd_reset_param">Restaurar padrão</string>
+    <string name="appearance_btn_apply_app">Aplicar para %1$s</string>
+    <string name="appearance_btn_reset_app">Restaurar %1$s para Global</string>
+    <string name="appearance_msg_applied_app">Aparência salva para %1$s</string>
+    <string name="appearance_msg_reset_app">%1$s restaurado para a aparência global</string>
+    <string name="appearance_dock_not_used">Este app não usa barra de navegação inferior.</string>
+    <string name="appearance_tab_order_select_app_hint">Selecione um app individual acima para personalizar a ordem das abas.</string>
+    <string name="appearance_tab_order_for_app">Ordem das Abas (%1$s)</string>
 </resources>

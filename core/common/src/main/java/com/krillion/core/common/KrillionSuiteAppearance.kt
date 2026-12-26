@@ -62,6 +62,65 @@ data class KrillionThemePalette(
 }
 
 /**
+ * Sobrescrita parcial de paleta por app (campos `null` herdam o tema global).
+ */
+data class KrillionPaletteOverride(
+    val accentHex: String? = null,
+    val backgroundHex: String? = null,
+    val cardSurfaceHex: String? = null,
+    val cardBorderHex: String? = null,
+    val dockSurfaceHex: String? = null,
+) {
+    val isEmpty: Boolean
+        get() = accentHex == null &&
+            backgroundHex == null &&
+            cardSurfaceHex == null &&
+            cardBorderHex == null &&
+            dockSurfaceHex == null
+
+    fun applyOver(base: KrillionThemePalette): KrillionThemePalette = KrillionThemePalette(
+        accentHex = accentHex ?: base.accentHex,
+        backgroundHex = backgroundHex ?: base.backgroundHex,
+        cardSurfaceHex = cardSurfaceHex ?: base.cardSurfaceHex,
+        cardBorderHex = cardBorderHex ?: base.cardBorderHex,
+        dockSurfaceHex = dockSurfaceHex ?: base.dockSurfaceHex,
+    )
+}
+
+/**
+ * Sobrescrita parcial de aparência e dock para um app individual da suíte Krillion.
+ */
+data class KrillionAppAppearanceOverride(
+    val dark: KrillionPaletteOverride? = null,
+    val light: KrillionPaletteOverride? = null,
+    val dockStyle: KrillionDockStyle? = null,
+    val dockAlignment: KrillionDockAlignment? = null,
+    val dockLabelMode: KrillionDockLabelMode? = null,
+    val dockBottomOffsetDp: Int? = null,
+    val dockReverseOrder: Boolean? = null,
+    val cardCornerRadiusDp: Int? = null,
+    val showCardAccentStripe: Boolean? = null,
+) {
+    val isEmpty: Boolean
+        get() = (dark == null || dark.isEmpty) &&
+            (light == null || light.isEmpty) &&
+            dockStyle == null &&
+            dockAlignment == null &&
+            dockLabelMode == null &&
+            dockBottomOffsetDp == null &&
+            dockReverseOrder == null &&
+            cardCornerRadiusDp == null &&
+            showCardAccentStripe == null
+
+    fun paletteOverrideFor(isDark: Boolean): KrillionPaletteOverride? = if (isDark) dark else light
+
+    fun withPaletteOverride(isDark: Boolean, palette: KrillionPaletteOverride?): KrillionAppAppearanceOverride {
+        val cleaned = palette?.takeUnless { it.isEmpty }
+        return if (isDark) copy(dark = cleaned) else copy(light = cleaned)
+    }
+}
+
+/**
  * Configuração global de aparência e dock de navegação sincronizada via Krillion Manager.
  */
 data class KrillionSuiteAppearance(
@@ -75,12 +134,61 @@ data class KrillionSuiteAppearance(
     val cardCornerRadiusDp: Int = 20,
     val showCardAccentStripe: Boolean = true,
     val appTabOrders: Map<String, List<Int>> = emptyMap(),
+    val appOverrides: Map<String, KrillionAppAppearanceOverride> = emptyMap(),
     val updatedAtMillis: Long = 0L,
 ) {
     fun paletteFor(isDark: Boolean): KrillionThemePalette = if (isDark) dark else light
 
     fun withPalette(isDark: Boolean, palette: KrillionThemePalette): KrillionSuiteAppearance =
         if (isDark) copy(dark = palette) else copy(light = palette)
+
+    fun hasCustomizationsFor(packageName: String): Boolean =
+        (appOverrides[packageName]?.isEmpty == false) || (packageName in appTabOrders)
+
+    fun resolveForPackage(packageName: String): KrillionSuiteAppearance {
+        val ov = appOverrides[packageName] ?: return this
+        if (ov.isEmpty) return this
+        return copy(
+            dark = ov.dark?.applyOver(dark) ?: dark,
+            light = ov.light?.applyOver(light) ?: light,
+            dockStyle = ov.dockStyle ?: dockStyle,
+            dockAlignment = ov.dockAlignment ?: dockAlignment,
+            dockLabelMode = ov.dockLabelMode ?: dockLabelMode,
+            dockBottomOffsetDp = (ov.dockBottomOffsetDp ?: dockBottomOffsetDp).coerceIn(
+                MIN_DOCK_OFFSET_DP,
+                MAX_DOCK_OFFSET_DP,
+            ),
+            dockReverseOrder = ov.dockReverseOrder ?: dockReverseOrder,
+            cardCornerRadiusDp = (ov.cardCornerRadiusDp ?: cardCornerRadiusDp).coerceIn(
+                MIN_CARD_RADIUS_DP,
+                MAX_CARD_RADIUS_DP,
+            ),
+            showCardAccentStripe = ov.showCardAccentStripe ?: showCardAccentStripe,
+        )
+    }
+
+    fun withAppOverride(
+        packageName: String,
+        transform: (KrillionAppAppearanceOverride) -> KrillionAppAppearanceOverride,
+    ): KrillionSuiteAppearance {
+        val current = appOverrides[packageName] ?: KrillionAppAppearanceOverride()
+        val updated = transform(current)
+        val cleaned = updated.copy(
+            dark = updated.dark?.takeUnless { it.isEmpty },
+            light = updated.light?.takeUnless { it.isEmpty },
+        )
+        return if (cleaned.isEmpty) {
+            copy(appOverrides = appOverrides - packageName)
+        } else {
+            copy(appOverrides = appOverrides + (packageName to cleaned))
+        }
+    }
+
+    fun clearAppCustomizations(packageName: String): KrillionSuiteAppearance =
+        copy(
+            appOverrides = appOverrides - packageName,
+            appTabOrders = appTabOrders - packageName,
+        )
 
     companion object {
         val Default = KrillionSuiteAppearance()
@@ -159,6 +267,16 @@ object KrillionSuiteAppearanceJson {
             }
             sb.append(']')
         }
+        sb.append("},\"appOverrides\":{")
+        var firstOverride = true
+        appearance.appOverrides.forEach { (pkg, ov) ->
+            if (ov.isEmpty) return@forEach
+            if (!firstOverride) sb.append(',')
+            firstOverride = false
+            KrillionJson.appendQuoted(sb, pkg)
+            sb.append(':')
+            appendAppOverride(sb, ov)
+        }
         sb.append("}}")
         return sb.toString()
     }
@@ -200,6 +318,17 @@ object KrillionSuiteAppearanceJson {
                     }
                 }
             }
+            val appOverrides = buildMap<String, KrillionAppAppearanceOverride> {
+                val overridesMap = root["appOverrides"] as? Map<*, *> ?: return@buildMap
+                overridesMap.forEach { (key, value) ->
+                    val pkg = key as? String ?: return@forEach
+                    val ovMap = value as? Map<*, *> ?: return@forEach
+                    val decoded = decodeAppOverride(ovMap)
+                    if (!decoded.isEmpty) {
+                        put(pkg, decoded)
+                    }
+                }
+            }
             KrillionSuiteAppearance(
                 dark = dark,
                 light = light,
@@ -211,9 +340,137 @@ object KrillionSuiteAppearanceJson {
                 cardCornerRadiusDp = cardRadius,
                 showCardAccentStripe = showStripe,
                 appTabOrders = orders,
+                appOverrides = appOverrides,
                 updatedAtMillis = updatedAt,
             )
         }.getOrDefault(KrillionSuiteAppearance.Default)
+    }
+
+    private fun appendPaletteOverride(sb: StringBuilder, palette: KrillionPaletteOverride) {
+        sb.append('{')
+        var first = true
+        fun putHex(key: String, raw: String?) {
+            if (raw == null) return
+            val normalized = KrillionThemePalette.normalizeHex(raw, "")
+            if (normalized.length != 7) return
+            if (!first) sb.append(',')
+            first = false
+            KrillionJson.appendQuoted(sb, key)
+            sb.append(':')
+            KrillionJson.appendQuoted(sb, normalized)
+        }
+        putHex("accentHex", palette.accentHex)
+        putHex("backgroundHex", palette.backgroundHex)
+        putHex("cardSurfaceHex", palette.cardSurfaceHex)
+        putHex("cardBorderHex", palette.cardBorderHex)
+        putHex("dockSurfaceHex", palette.dockSurfaceHex)
+        sb.append('}')
+    }
+
+    private fun decodePaletteOverride(map: Map<*, *>?): KrillionPaletteOverride? {
+        if (map == null) return null
+        fun readHex(key: String): String? {
+            val raw = map[key] as? String ?: return null
+            val normalized = KrillionThemePalette.normalizeHex(raw, "")
+            return normalized.takeIf { it.length == 7 }
+        }
+        val parsed = KrillionPaletteOverride(
+            accentHex = readHex("accentHex"),
+            backgroundHex = readHex("backgroundHex"),
+            cardSurfaceHex = readHex("cardSurfaceHex"),
+            cardBorderHex = readHex("cardBorderHex"),
+            dockSurfaceHex = readHex("dockSurfaceHex"),
+        )
+        return parsed.takeUnless { it.isEmpty }
+    }
+
+    private fun appendAppOverride(sb: StringBuilder, ov: KrillionAppAppearanceOverride) {
+        sb.append('{')
+        var first = true
+        fun sep(key: String) {
+            if (!first) sb.append(',')
+            first = false
+            KrillionJson.appendQuoted(sb, key)
+            sb.append(':')
+        }
+        ov.dark?.takeUnless { it.isEmpty }?.let {
+            sep("dark")
+            appendPaletteOverride(sb, it)
+        }
+        ov.light?.takeUnless { it.isEmpty }?.let {
+            sep("light")
+            appendPaletteOverride(sb, it)
+        }
+        ov.dockStyle?.let {
+            sep("dockStyle")
+            KrillionJson.appendQuoted(sb, it.name)
+        }
+        ov.dockAlignment?.let {
+            sep("dockAlignment")
+            KrillionJson.appendQuoted(sb, it.name)
+        }
+        ov.dockLabelMode?.let {
+            sep("dockLabelMode")
+            KrillionJson.appendQuoted(sb, it.name)
+        }
+        ov.dockBottomOffsetDp?.let {
+            sep("dockBottomOffsetDp")
+            sb.append(
+                it.coerceIn(
+                    KrillionSuiteAppearance.MIN_DOCK_OFFSET_DP,
+                    KrillionSuiteAppearance.MAX_DOCK_OFFSET_DP,
+                ),
+            )
+        }
+        ov.dockReverseOrder?.let {
+            sep("dockReverseOrder")
+            sb.append(it)
+        }
+        ov.cardCornerRadiusDp?.let {
+            sep("cardCornerRadiusDp")
+            sb.append(
+                it.coerceIn(
+                    KrillionSuiteAppearance.MIN_CARD_RADIUS_DP,
+                    KrillionSuiteAppearance.MAX_CARD_RADIUS_DP,
+                ),
+            )
+        }
+        ov.showCardAccentStripe?.let {
+            sep("showCardAccentStripe")
+            sb.append(it)
+        }
+        sb.append('}')
+    }
+
+    private fun decodeAppOverride(map: Map<*, *>): KrillionAppAppearanceOverride {
+        val dockStyle = (map["dockStyle"] as? String)?.let { raw ->
+            runCatching { KrillionDockStyle.valueOf(raw) }.getOrNull()
+        }
+        val dockAlignment = (map["dockAlignment"] as? String)?.let { raw ->
+            runCatching { KrillionDockAlignment.valueOf(raw) }.getOrNull()
+        }
+        val dockLabelMode = (map["dockLabelMode"] as? String)?.let { raw ->
+            runCatching { KrillionDockLabelMode.valueOf(raw) }.getOrNull()
+        }
+        val dockOffset = (map["dockBottomOffsetDp"] as? Number)?.toInt()?.coerceIn(
+            KrillionSuiteAppearance.MIN_DOCK_OFFSET_DP,
+            KrillionSuiteAppearance.MAX_DOCK_OFFSET_DP,
+        )
+        val cardRadius = (map["cardCornerRadiusDp"] as? Number)?.toInt()?.coerceIn(
+            KrillionSuiteAppearance.MIN_CARD_RADIUS_DP,
+            KrillionSuiteAppearance.MAX_CARD_RADIUS_DP,
+        )
+        return KrillionAppAppearanceOverride(
+            dark = decodePaletteOverride(map["dark"] as? Map<*, *>),
+            light = decodePaletteOverride(map["light"] as? Map<*, *>),
+            dockStyle = dockStyle,
+            dockAlignment = dockAlignment,
+            dockLabelMode = dockLabelMode,
+            dockBottomOffsetDp = dockOffset,
+            dockReverseOrder = map["dockReverseOrder"] as? Boolean,
+            cardCornerRadiusDp = cardRadius,
+            showCardAccentStripe = map["showCardAccentStripe"] as? Boolean,
+        )
     }
 
     private fun appendPalette(

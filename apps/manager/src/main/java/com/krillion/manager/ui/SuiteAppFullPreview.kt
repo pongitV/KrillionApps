@@ -85,7 +85,6 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Tune
@@ -135,7 +134,6 @@ import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
@@ -203,7 +201,6 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
         label = "Krillion Manager",
         tabs = listOf(
             KrillionNavItem("Apps", Icons.Outlined.Apps, Icons.Rounded.Apps),
-            KrillionNavItem("Updates", Icons.Outlined.SystemUpdate, Icons.Rounded.SystemUpdate, badgeCount = 2),
             KrillionNavItem("Appearance", Icons.Outlined.Palette, Icons.Rounded.Palette),
             KrillionNavItem("Backups", Icons.Outlined.Backup, Icons.Rounded.Backup),
         ),
@@ -488,6 +485,9 @@ internal fun SuiteFullScreenPreviewDialog(
 ) {
     var selectedTab by remember(appSpec.id) { mutableIntStateOf(0) }
     val previewTransitionState = rememberThemeWaterTransitionState(isDarkTheme = editingDark) { }
+    val resolvedAppearance = remember(appearance, appSpec.packageName) {
+        appearance.resolveForPackage(appSpec.packageName)
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -500,7 +500,7 @@ internal fun SuiteFullScreenPreviewDialog(
             isDarkTheme = editingDark,
             dynamicColor = false,
             applySystemBars = false,
-            suiteAppearance = appearance,
+            suiteAppearance = resolvedAppearance,
         ) {
             Column(
                 modifier = Modifier

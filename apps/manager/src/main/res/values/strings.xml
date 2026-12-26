@@ -4,7 +4,6 @@
 
     <!-- Navigation & TopBar -->
     <string name="tab_apps">Apps</string>
-    <string name="tab_updates">Updates</string>
     <string name="tab_backups">Backups</string>
     <string name="cd_refresh_apps">Refresh app status</string>
     <string name="cd_krillion_logo">Krillion Logo</string>
@@ -212,6 +211,7 @@
     <string name="appearance_dock_offset">Bottom Spacing</string>
     <string name="appearance_dock_reverse">Reverse Tab Order (Global)</string>
     <string name="appearance_dock_reverse_sub">Applies to apps without a custom order below</string>
+    <string name="appearance_dock_reverse_app">Reverse Tab Order</string>
     <string name="appearance_section_tab_order">Per-App Tab Order</string>
     <string name="appearance_tab_order_app_label">App</string>
     <string name="appearance_tab_order_reset_app">Reset app order</string>
@@ -230,4 +230,16 @@
     <string name="appearance_preview_app_label">Preview app</string>
     <string name="appearance_btn_fullscreen_preview">Full-screen preview</string>
     <string name="appearance_preview_close">Close preview</string>
+    <string name="appearance_edit_target_label">Editing</string>
+    <string name="appearance_target_global">All Apps (Global)</string>
+    <string name="appearance_custom_badge_short">Custom</string>
+    <string name="appearance_inherited_label">Global</string>
+    <string name="appearance_cd_reset_param">Restore default</string>
+    <string name="appearance_btn_apply_app">Apply for %1$s</string>
+    <string name="appearance_btn_reset_app">Reset %1$s to Global</string>
+    <string name="appearance_msg_applied_app">Appearance saved for %1$s</string>
+    <string name="appearance_msg_reset_app">%1$s reset to global appearance</string>
+    <string name="appearance_dock_not_used">This app does not use a bottom navigation dock.</string>
+    <string name="appearance_tab_order_select_app_hint">Select an individual app above to customize its tab order.</string>
+    <string name="appearance_tab_order_for_app">Tab Order (%1$s)</string>
 </resources>

@@ -157,10 +157,6 @@ class MainActivity : KrillionActivity() {
                     refreshState()
                     if (githubRepo.isNotBlank()) vm.triggerUpdateCheck(githubRepo)
                 },
-                onCheckUpdates = {
-                    selectedTab = ManagerTab.UPDATES
-                    vm.triggerUpdateCheck()
-                },
                 onSaveGithubRepo = vm::saveGithubRepo,
                 onDownloadAndInstall = { url, fileName, onFeedback ->
                     if (!InternalApkInstaller.canRequestPackageInstalls(applicationContext)) {
