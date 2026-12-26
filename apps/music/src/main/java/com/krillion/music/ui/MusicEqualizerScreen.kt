@@ -437,7 +437,7 @@ internal fun DspScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    IconButton(onClick = { usbDacRefresh++ }) { Icon(Icons.Outlined.Refresh, contentDescription = null) }
+                    IconButton(onClick = { usbDacRefresh++ }) { Icon(Icons.Outlined.Refresh, contentDescription = appString(DesignR.string.krillion_cd_refresh)) }
                 }
             }
         }

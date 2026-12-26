@@ -1087,7 +1087,7 @@ private fun LibraryScreen(
                                         Icon(Icons.Outlined.ArrowDownward, contentDescription = appString(R.string.cd_move_down), modifier = Modifier.size(18.dp))
                                     }
                                     IconButton(onClick = { onRemovePlaylistTrack(openPlaylist.id, uri) }) {
-                                        Icon(Icons.Outlined.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_cd_delete), modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
@@ -1170,7 +1170,7 @@ private fun LibraryScreen(
                                         Text(pl.name, fontWeight = FontWeight.SemiBold)
                                         Text(appResources.getString(R.string.queue_tracks_count, pl.trackUris.size), style = MaterialTheme.typography.bodySmall)
                                     }
-                                    IconButton(onClick = { onDeletePlaylist(pl.id) }) { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) }
+                                    IconButton(onClick = { onDeletePlaylist(pl.id) }) { Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_cd_delete)) }
                                 }
                             }
                         }
@@ -1386,7 +1386,7 @@ private fun TrackRowCard(
             }
             Box(modifier = Modifier.padding(end = 2.dp)) {
                 IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Outlined.MoreVert, contentDescription = null)
+                    Icon(Icons.Outlined.MoreVert, contentDescription = appString(DesignR.string.krillion_cd_more))
                 }
                 KrillionOriginMenu(
                     expanded = menuExpanded,

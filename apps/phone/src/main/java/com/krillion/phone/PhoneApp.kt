@@ -588,7 +588,7 @@ private fun KeypadScreen(
                 enabled = dialInput.isNotEmpty(),
                 onClick = { onDialInputChange(dialInput.dropLast(1)) },
             ) {
-                Icon(Icons.AutoMirrored.Outlined.Backspace, contentDescription = null)
+                Icon(Icons.AutoMirrored.Outlined.Backspace, contentDescription = appString(DesignR.string.krillion_search_clear))
             }
         }
 
@@ -926,7 +926,7 @@ private fun BlockerScreen(
                     }
                     KrillionSwitch(checked = rule.enabled, onCheckedChange = { onToggleRule(rule.id) })
                     IconButton(onClick = { pendingDeleteId = rule.id to rule.label }) {
-                        Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_cd_delete), tint = MaterialTheme.colorScheme.error)
                     }
                 }
             }
@@ -1495,7 +1495,7 @@ private fun ContactRowItem(
                 )
             }
             IconButton(onClick = onOpenInfo) {
-                Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Outlined.Info, contentDescription = appString(DesignR.string.krillion_cd_info), tint = MaterialTheme.colorScheme.primary)
             }
         }
     }
@@ -1676,7 +1676,7 @@ private fun AddContactScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = null,
+                                        contentDescription = appString(DesignR.string.krillion_cd_delete),
                                         tint = MaterialTheme.colorScheme.error,
                                     )
                                 }

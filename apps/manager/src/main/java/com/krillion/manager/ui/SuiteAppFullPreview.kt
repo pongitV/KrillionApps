@@ -42,6 +42,7 @@ import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CameraAlt
+import com.krillion.core.designsystem.R as DesignR
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CleaningServices
@@ -588,7 +589,7 @@ internal fun SuiteFullScreenPreviewDialog(
                                 onBackFromSettings = {},
                                 actions = {
                                     IconButton(onClick = {}, modifier = Modifier.size(38.dp)) {
-                                        Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(20.dp))
+                                        Icon(Icons.Outlined.Refresh, contentDescription = appString(DesignR.string.krillion_cd_refresh), modifier = Modifier.size(20.dp))
                                     }
                                 },
                             )

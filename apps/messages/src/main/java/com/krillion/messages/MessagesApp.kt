@@ -1223,7 +1223,7 @@ private fun ComposeSmsScreen(
                                     selectedContactName = null
                                 },
                             ) {
-                                Icon(Icons.Outlined.Close, contentDescription = null)
+                                Icon(Icons.Outlined.Close, contentDescription = appString(DesignR.string.krillion_search_clear))
                             }
                         }
                         IconButton(

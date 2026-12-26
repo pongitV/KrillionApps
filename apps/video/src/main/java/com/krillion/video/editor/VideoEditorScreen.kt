@@ -1311,10 +1311,10 @@ private fun LayersInspectorPanel(
                         )
                     }
                     IconButton(onClick = { onEditText(layer) }) {
-                        Icon(Icons.Outlined.Edit, contentDescription = null)
+                        Icon(Icons.Outlined.Edit, contentDescription = appString(DesignR.string.krillion_cd_edit))
                     }
                     IconButton(onClick = { onDeleteText(layer.id) }) {
-                        Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_cd_delete))
                     }
                 }
             }
@@ -1374,7 +1374,7 @@ private fun AudioInspectorPanel(
                             modifier = Modifier.weight(1f),
                         )
                         IconButton(onClick = { onDeleteTrack(track.id) }) {
-                            Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
+                            Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_cd_delete))
                         }
                     }
                     EditorSliderRow(

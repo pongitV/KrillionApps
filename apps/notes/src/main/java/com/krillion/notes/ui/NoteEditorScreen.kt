@@ -1714,7 +1714,7 @@ private fun TemplatesManagerDialog(
                             ) {
                                 Text(tpl.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 IconButton(onClick = { editing = tpl }) {
-                                    Icon(Icons.Outlined.Description, contentDescription = null)
+                                    Icon(Icons.Outlined.Description, contentDescription = appString(DesignR.string.krillion_cd_edit))
                                 }
                                 IconButton(onClick = { onDeleteTemplate(tpl.id) }) {
                                     Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.btn_delete), tint = MaterialTheme.colorScheme.error)
