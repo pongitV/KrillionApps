@@ -411,6 +411,24 @@ object LauncherCategoryEngine {
     }
 
     /**
+     * Atualiza a lista do Dock: remove se já estiver fixado, adiciona se houver espaço
+     * ou substitui o último slot quando o Dock estiver cheio.
+     */
+    fun addOrReplaceDockPackage(
+        current: List<String>,
+        packageName: String,
+        maxSlots: Int,
+    ): List<String> {
+        val safeMax = maxSlots.coerceAtLeast(1)
+        if (packageName in current) return current - packageName
+        return if (current.size < safeMax) {
+            current + packageName
+        } else {
+            current.take(safeMax - 1) + packageName
+        }
+    }
+
+    /**
      * Avaliador leve de expressões aritméticas (`+`, `-`, `*`, `/`) para a busca universal.
      */
     fun evaluateQuickMath(rawQuery: String): String? {

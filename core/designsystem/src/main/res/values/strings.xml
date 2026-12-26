@@ -58,4 +58,13 @@
     <string name="krillion_pref_battery_title">Background battery usage</string>
     <string name="krillion_pref_battery_unrestricted_sub">Unrestricted (protected from One UI Deep Sleep)</string>
     <string name="krillion_pref_battery_optimized_sub">Optimized: tap to set Unrestricted and avoid One UI Deep Sleep</string>
+    <string name="krillion_cd_delete">Delete</string>
+    <string name="krillion_cd_edit">Edit</string>
+    <string name="krillion_cd_more">More options</string>
+    <string name="krillion_cd_refresh">Refresh</string>
+    <string name="krillion_cd_info">Info</string>
+    <string name="krillion_cd_decrease">Decrease</string>
+    <string name="krillion_cd_increase">Increase</string>
+    <string name="krillion_cd_move_left">Move left</string>
+    <string name="krillion_cd_move_right">Move right</string>
 </resources>

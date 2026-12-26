@@ -243,7 +243,7 @@ fun KrillionGlideNavigationBar(
                         }
                         Column(
                             modifier = slotModifier
-                                .heightIn(min = if (showLabel) 48.dp else 44.dp)
+                                .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(20.dp))
                                 .selectable(
                                     selected = isSelected,
@@ -251,8 +251,10 @@ fun KrillionGlideNavigationBar(
                                     onClick = { onSelect(displayOrder[vIdx]) },
                                 )
                                 .semantics {
-                                    if (item.contentDescription != null) {
-                                        contentDescription = item.contentDescription
+                                    contentDescription = item.contentDescription ?: if (item.badgeCount > 0) {
+                                        "${item.label} (${item.badgeCount})"
+                                    } else {
+                                        item.label
                                     }
                                 }
                                 .padding(horizontal = 6.dp, vertical = 4.dp),

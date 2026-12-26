@@ -474,4 +474,16 @@ class LauncherEngineTest {
         assertEquals(1f / 3f, refGrid.widthFraction, 0.001f)
         assertEquals(-3, refGrid.zLayer)
     }
+
+    @Test
+    fun dockAddRemoveAndReplaceWhenFullWorkCorrectly() {
+        val added = LauncherCategoryEngine.addOrReplaceDockPackage(listOf("a", "b"), "c", maxSlots = 4)
+        assertEquals(listOf("a", "b", "c"), added)
+
+        val removed = LauncherCategoryEngine.addOrReplaceDockPackage(added, "b", maxSlots = 4)
+        assertEquals(listOf("a", "c"), removed)
+
+        val replaced = LauncherCategoryEngine.addOrReplaceDockPackage(listOf("a", "b", "c", "d"), "e", maxSlots = 4)
+        assertEquals(listOf("a", "b", "c", "e"), replaced)
+    }
 }

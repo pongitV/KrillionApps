@@ -44,15 +44,61 @@
             </intent-filter>
         </activity-alias>
 
+        <activity
+            android:name=".widget.WeatherWidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Krillion.Dark">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".widget.WeatherWidgetProvider"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/widget_simple_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/weather_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WeatherDetailedWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_detailed_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_widget_detailed_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WeatherDayWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_day_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_widget_day_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WeatherWeekWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_week_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_widget_week_info" />
         </receiver>
 
     </application>

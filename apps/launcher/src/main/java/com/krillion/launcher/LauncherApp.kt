@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -474,6 +475,12 @@ fun LauncherApp(
                 appState = appState,
                 database = database,
                 appMap = appMap,
+                isDefaultHome = isDefaultHome,
+                onRequestDefaultHome = {
+                    InstalledLauncherAppsLoader.requestDefaultHomeLauncher(context) { roleIntent ->
+                        runCatching { roleLauncher.launch(roleIntent) }
+                    }
+                },
                 repository = repository,
                 onExportJson = { exportBackup.launch("krillion-launcher-layout.json") },
                 onImportJson = { importBackup.launch(arrayOf("application/json", "*/*")) },
@@ -508,6 +515,7 @@ fun LauncherApp(
                     onLongPressApp = { actionTargetApp = it },
                     onOpenFolder = { openFolder = it },
                     onOpenDrawer = { onShowDrawer(true) },
+                    onOpenDockEditor = { showDockEditorDialog = true },
                     onOpenHomeMenu = { page ->
                         currentHomePage = page
                         resizingWidgetId = null
@@ -762,8 +770,8 @@ fun LauncherApp(
                     val drawerContentPadding = PaddingValues(
                         start = 12.dp,
                         top = 8.dp,
-                        end = if (showAlphabetStrip) 40.dp else 12.dp,
-                        bottom = 88.dp + innerPadding.calculateBottomPadding(),
+                        end = if (showAlphabetStrip) 56.dp else 12.dp,
+                        bottom = 128.dp + innerPadding.calculateBottomPadding(),
                     )
                     Surface(
                         shape = RectangleShape,
@@ -804,6 +812,23 @@ fun LauncherApp(
                                             )
                                         },
                                 ) {
+                                    // Barrinha/notch no topo no tema do app (abaixo da status bar)
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .statusBarsPadding()
+                                            .padding(top = 8.dp, bottom = 2.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(48.dp)
+                                                .height(4.5.dp)
+                                                .clip(CircleShape)
+                                                .background(effectiveAccent.copy(alpha = 0.78f)),
+                                        )
+                                    }
+
                                     KrillionTopAppBar(
                                         title = appString(R.string.tab_drawer),
                                         showSettingsScreen = false,
@@ -832,21 +857,6 @@ fun LauncherApp(
                                             }
                                         },
                                     )
-
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(bottom = 4.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .width(42.dp)
-                                                .height(4.dp)
-                                                .clip(CircleShape)
-                                                .background(drawerTextColor.copy(alpha = 0.38f)),
-                                        )
-                                    }
 
                                     if (drawerReorderMode) {
                                     Surface(
@@ -894,6 +904,8 @@ fun LauncherApp(
                                         selectedCategoryId = null
                                         repository.resetCategories()
                                     },
+                                    fillWidth = true,
+                                    accentColor = effectiveAccent,
                                 )
 
                                 }
@@ -992,7 +1004,7 @@ fun LauncherApp(
                                                                 ) {
                                                                     Icon(
                                                                         Icons.AutoMirrored.Outlined.ArrowBack,
-                                                                        null,
+                                                                        contentDescription = appString(DesignR.string.krillion_cd_move_left),
                                                                         tint = MaterialTheme.colorScheme.onBackground,
                                                                         modifier = Modifier.size(14.dp),
                                                                     )
@@ -1003,7 +1015,7 @@ fun LauncherApp(
                                                                 ) {
                                                                     Icon(
                                                                         Icons.AutoMirrored.Outlined.ArrowForward,
-                                                                        null,
+                                                                        contentDescription = appString(DesignR.string.krillion_cd_move_right),
                                                                         tint = MaterialTheme.colorScheme.onBackground,
                                                                         modifier = Modifier.size(14.dp),
                                                                     )
@@ -1132,7 +1144,7 @@ fun LauncherApp(
                                                                 ) {
                                                                     Icon(
                                                                         Icons.AutoMirrored.Outlined.ArrowBack,
-                                                                        null,
+                                                                        contentDescription = appString(DesignR.string.krillion_cd_move_left),
                                                                         tint = MaterialTheme.colorScheme.onBackground,
                                                                         modifier = Modifier.size(16.dp),
                                                                     )
@@ -1143,7 +1155,7 @@ fun LauncherApp(
                                                                 ) {
                                                                     Icon(
                                                                         Icons.AutoMirrored.Outlined.ArrowForward,
-                                                                        null,
+                                                                        contentDescription = appString(DesignR.string.krillion_cd_move_right),
                                                                         tint = MaterialTheme.colorScheme.onBackground,
                                                                         modifier = Modifier.size(16.dp),
                                                                     )
@@ -1197,7 +1209,8 @@ fun LauncherApp(
                                                 modifier = Modifier
                                                     .align(Alignment.CenterEnd)
                                                     .padding(
-                                                        bottom = 8.dp + innerPadding.calculateBottomPadding(),
+                                                        top = 12.dp,
+                                                        bottom = 24.dp + innerPadding.calculateBottomPadding(),
                                                     ),
                                             )
                                         }
@@ -1212,14 +1225,15 @@ fun LauncherApp(
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(
-                                        end = if (showAlphabetStrip) 48.dp else 16.dp,
-                                        bottom = 16.dp + innerPadding.calculateBottomPadding(),
+                                        end = if (showAlphabetStrip) 62.dp else 20.dp,
+                                        bottom = (if (searchExpanded) 16.dp else 64.dp) + innerPadding.calculateBottomPadding(),
                                     ),
                             ) {
                                 KrillionExpandableSearchFab(
                                     expanded = searchExpanded,
                                     query = searchQuery,
                                     placeholder = appString(R.string.search_apps_hint),
+                                    accentColor = effectiveAccent,
                                     onExpandedChange = { expanded ->
                                         searchExpanded = expanded
                                         if (expanded) {
@@ -1332,6 +1346,10 @@ fun LauncherApp(
             database = database,
             repository = repository,
             onDismiss = { actionTargetApp = null },
+            onOpenDockEditor = {
+                actionTargetApp = null
+                showDockEditorDialog = true
+            },
             onAppInfo = {
                 InstalledLauncherAppsLoader.openAppInfo(context, target.packageName)
                 actionTargetApp = null

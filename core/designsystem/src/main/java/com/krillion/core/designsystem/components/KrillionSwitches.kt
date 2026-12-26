@@ -177,6 +177,7 @@ fun KrillionLiquidToggleIcon(
 
     Box(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .size(buttonSize)
             .clip(CircleShape)
             .toggleable(

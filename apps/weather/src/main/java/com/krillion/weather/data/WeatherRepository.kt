@@ -28,6 +28,7 @@ class WeatherRepository(private val appContext: Context) {
 
     fun selectLocation(id: String) {
         update { it.copy(selectedLocationId = id) }
+        runCatching { com.krillion.weather.widget.WeatherWidgetUpdater.requestUpdateAll(appContext) }
     }
 
     fun addLocation(name: String, country: String, lat: Double, lon: Double, tags: List<String> = emptyList()) {
@@ -126,14 +127,17 @@ class WeatherRepository(private val appContext: Context) {
 
     fun setFahrenheit(useFahrenheit: Boolean) {
         update { db -> db.copy(units = db.units.copy(useFahrenheit = useFahrenheit)) }
+        runCatching { com.krillion.weather.widget.WeatherWidgetUpdater.requestUpdateAll(appContext) }
     }
 
     fun setWindUnit(unit: WindUnit) {
         update { db -> db.copy(units = db.units.copy(windUnit = unit)) }
+        runCatching { com.krillion.weather.widget.WeatherWidgetUpdater.requestUpdateAll(appContext) }
     }
 
     fun setPressureUnit(unit: PressureUnit) {
         update { db -> db.copy(units = db.units.copy(pressureUnit = unit)) }
+        runCatching { com.krillion.weather.widget.WeatherWidgetUpdater.requestUpdateAll(appContext) }
     }
 
     fun exportJson(): String = WeatherJsonCodec.encodeDatabase(_database.value)

@@ -41,6 +41,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +82,8 @@ fun KrillionEditableFilterBar(
     ruleHint: String = "",
     allLabel: String = appString(R.string.krillion_filter_all),
     leadingContent: (@Composable RowScope.() -> Unit)? = null,
+    fillWidth: Boolean = false,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier,
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -111,24 +118,30 @@ fun KrillionEditableFilterBar(
                 leadingContent()
             }
 
-            Box(modifier = Modifier.weight(1f, fill = false)) {
+            Box(modifier = Modifier.weight(1f, fill = fillWidth)) {
             Surface(
                 onClick = { showFilterMenu = true },
                 shape = RoundedCornerShape(999.dp),
-                color = if (activeFilter != null) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                color = if (activeFilter != null || fillWidth) {
+                    accentColor.copy(alpha = 0.16f)
                 } else {
                     MaterialTheme.colorScheme.surfaceContainer
                 },
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (activeFilter != null) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                    color = if (activeFilter != null || fillWidth) {
+                        accentColor.copy(alpha = 0.55f)
                     } else {
                         MaterialTheme.colorScheme.outlineVariant
                     },
                 ),
-                modifier = Modifier.heightIn(min = 38.dp),
+                modifier = (if (fillWidth) {
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                } else {
+                    Modifier.heightIn(min = 44.dp)
+                })
+                    .minimumInteractiveComponentSize()
+                    .semantics { role = Role.DropdownList },
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -138,26 +151,26 @@ fun KrillionEditableFilterBar(
                     Icon(
                         imageVector = Icons.Outlined.FilterList,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = accentColor,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = triggerLabel,
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (activeFilter != null) {
-                            MaterialTheme.colorScheme.primary
+                        color = if (activeFilter != null || fillWidth) {
+                            accentColor
                         } else {
                             MaterialTheme.colorScheme.onSurface
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = Modifier.weight(1f, fill = fillWidth),
                     )
                     Icon(
                         imageVector = Icons.Outlined.ArrowDropDown,
                         contentDescription = null,
-                        tint = if (activeFilter != null) {
-                            MaterialTheme.colorScheme.primary
+                        tint = if (activeFilter != null || fillWidth) {
+                            accentColor
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },

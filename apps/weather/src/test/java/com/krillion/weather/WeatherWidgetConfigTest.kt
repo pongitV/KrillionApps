@@ -1,0 +1,97 @@
+package com.krillion.weather
+
+import com.krillion.weather.model.AirQualitySnapshot
+import com.krillion.weather.model.DailyForecastPoint
+import com.krillion.weather.model.HourlyForecastPoint
+import com.krillion.weather.model.WeatherDatabase
+import com.krillion.weather.model.WeatherForecastSnapshot
+import com.krillion.weather.model.WeatherLocation
+import com.krillion.weather.widget.WeatherWidgetBgMode
+import com.krillion.weather.widget.WeatherWidgetConfig
+import com.krillion.weather.widget.WeatherWidgetConfigStore
+import com.krillion.weather.widget.WeatherWidgetKind
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.Locale
+
+class WeatherWidgetConfigTest {
+    @Test
+    fun widgetConfigJsonRoundTripsAndClampsValues() {
+        val configs = listOf(
+            WeatherWidgetConfig(
+                appWidgetId = 12,
+                kind = WeatherWidgetKind.WEEK_DAILY,
+                locationId = "saopaulo",
+                bgMode = WeatherWidgetBgMode.SHRIMP_ANIMATED,
+                bgColorHex = "#0D1B2A",
+                bgOpacityPct = 42,
+                accentColorHex = "#FF6D1A",
+            ),
+            WeatherWidgetConfig(
+                appWidgetId = 25,
+                kind = WeatherWidgetKind.SIMPLE,
+                bgMode = WeatherWidgetBgMode.SOLID_COLOR,
+                bgColorHex = "ffffff",
+                bgOpacityPct = 150,
+            ),
+        )
+        val decoded = WeatherWidgetConfigStore.decodeConfigs(WeatherWidgetConfigStore.encodeConfigs(configs))
+        assertEquals(2, decoded.size)
+        val c1 = decoded[12]!!
+        assertEquals(WeatherWidgetKind.WEEK_DAILY, c1.kind)
+        assertEquals(WeatherWidgetBgMode.SHRIMP_ANIMATED, c1.bgMode)
+        assertEquals("saopaulo", c1.locationId)
+        assertEquals(42, c1.bgOpacityPct)
+
+        val c2 = decoded[25]!!
+        assertEquals("#FFFFFF", c2.bgColorHex)
+        assertEquals(100, c2.bgOpacityPct)
+    }
+
+    @Test
+    fun lightColorDetectionAndViewDataFormattingWork() {
+        assertTrue(WeatherWidgetConfigStore.isLightColorHex("#FFFFFF"))
+        assertFalse(WeatherWidgetConfigStore.isLightColorHex("#121418"))
+        assertEquals("☀", WeatherWidgetConfigStore.weatherEmojiForCode(0, isDay = true))
+        assertEquals("🌙", WeatherWidgetConfigStore.weatherEmojiForCode(0, isDay = false))
+        assertEquals("⛈", WeatherWidgetConfigStore.weatherEmojiForCode(95, isDay = true))
+
+        val forecast = WeatherForecastSnapshot(
+            fetchedAtMillis = 1000L,
+            currentTempC = 24f,
+            apparentTempC = 26f,
+            humidityPct = 62,
+            dewPointC = 16f,
+            pressureHpa = 1013f,
+            windSpeedKmh = 14f,
+            windDirDeg = 120,
+            windGustsKmh = 22f,
+            cloudCoverPct = 20,
+            weatherCode = 1,
+            uvIndex = 7f,
+            isDay = true,
+            hourly = (0 until 6).map { h ->
+                HourlyForecastPoint("2026-12-26T${String.format(Locale.US, "%02d:00", 12 + h)}", 22f + h, 10 * h, 1, 5f, 12f)
+            },
+            daily = (0 until 6).map { d ->
+                DailyForecastPoint("2026-12-${String.format(Locale.US, "%02d", 20 + d)}", 17f, 27f + d, 20, 61, "", "", 8f)
+            },
+            airQuality = AirQualitySnapshot(europeanAqi = 32),
+        )
+        val db = WeatherDatabase(
+            locations = listOf(WeatherLocation("sp", "São Paulo", "BR", -23.5, -46.6, cachedForecast = forecast)),
+            selectedLocationId = "sp",
+        )
+        val data = WeatherWidgetConfigStore.buildWidgetViewData(db, "", "Weather", Locale.US)
+        assertTrue(data.hasForecast)
+        assertEquals("24°C", data.currentTemp)
+        assertEquals("26°C", data.feelsLike)
+        assertEquals("AQI", data.aqiOrPressureLabel)
+        assertEquals("32", data.aqiOrPressure)
+        assertEquals(5, data.hourlySlots.size)
+        assertEquals("12:00", data.hourlySlots.first().hourLabel)
+        assertEquals(5, data.dailySlots.size)
+    }
+}

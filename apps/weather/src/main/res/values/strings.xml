@@ -114,4 +114,26 @@
     <string name="msg_gps_location_added">Current location added</string>
     <string name="msg_gps_unavailable">Could not read GPS location. Enable location or grant permission.</string>
     <string name="gps_location_name">Current Location</string>
+    <string name="widget_simple_label">Weather • Simple</string>
+    <string name="widget_simple_desc">Current temperature, condition, and high/low</string>
+    <string name="widget_detailed_label">Weather • Detailed</string>
+    <string name="widget_detailed_desc">Temperature, feels like, humidity, wind, UV, and AQI</string>
+    <string name="widget_day_label">Weather • Day (Hourly)</string>
+    <string name="widget_day_desc">Next hours forecast with rain chance</string>
+    <string name="widget_week_label">Weather • Week</string>
+    <string name="widget_week_desc">5-day outlook with high/low and rain chance</string>
+    <string name="widget_config_title">Customize Weather Widget</string>
+    <string name="widget_bg_mode">Background style</string>
+    <string name="widget_bg_solid">Solid color</string>
+    <string name="widget_bg_shrimp">Animated shrimp</string>
+    <string name="widget_solid_color">Background color</string>
+    <string name="widget_transparency">Opacity (%1$d%%)</string>
+    <string name="widget_scrim">Text readability scrim (%1$d%%)</string>
+    <string name="widget_city">Location</string>
+    <string name="widget_city_active">Active city in app</string>
+    <string name="widget_save">Save widget</string>
+    <string name="widget_metric_rh">RH</string>
+    <string name="widget_metric_wind">Wind</string>
+    <string name="widget_metric_uv">UV</string>
+    <string name="widget_feels_short">Feels %1$s</string>
 </resources>

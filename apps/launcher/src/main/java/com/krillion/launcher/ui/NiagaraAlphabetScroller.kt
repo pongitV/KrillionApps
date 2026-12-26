@@ -3,17 +3,22 @@ package com.krillion.launcher.ui
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,7 +35,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -38,11 +45,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.krillion.core.designsystem.components.rememberReducedMotion
 import com.krillion.launcher.model.LauncherCategoryEngine
 import kotlin.math.roundToInt
 
 /**
- * Alfabeto lateral com efeito de onda gaussiana e bolha flutuante inspirado no Niagara Launcher.
+ * Alfabeto lateral ergonômico estilo Niagara Launcher:
+ * cápsula compacta centralizada na zona do polegar, afastada das bordas e cantos,
+ * com exclusão do gesto Voltar do Android e suporte a TalkBack / movimento reduzido.
  */
 @Composable
 fun NiagaraAlphabetScroller(
@@ -57,11 +67,12 @@ fun NiagaraAlphabetScroller(
     if (alphabet.isEmpty()) return
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
+    val reducedMotion = rememberReducedMotion()
 
     var touchIndex by remember { mutableStateOf<Float?>(null) }
     var lastSelectedLetter by remember { mutableStateOf<Char?>(null) }
     val waveAmplitude by animateFloatAsState(
-        targetValue = if (touchIndex != null) 1f else 0f,
+        targetValue = if (touchIndex != null && !reducedMotion) 1f else 0f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium,
@@ -69,17 +80,19 @@ fun NiagaraAlphabetScroller(
         label = "niagara_wave_amp",
     )
 
-    val maxWaveOffsetPx = with(density) { 44.dp.toPx() }
-    val bubbleSizeDp = 58.dp
-    val bubbleOffsetXPx = with(density) { -78.dp.toPx() }
+    val maxWaveOffsetPx = with(density) { 40.dp.toPx() }
+    val bubbleSizeDp = 56.dp
+    val bubbleOffsetXPx = with(density) { -76.dp.toPx() }
     val bubbleHalfPx = with(density) { (bubbleSizeDp / 2).toPx() }
 
     BoxWithConstraints(
-        contentAlignment = Alignment.CenterEnd,
+        contentAlignment = Alignment.Center,
         modifier = modifier
-            .width(36.dp)
-            .fillMaxHeight()
-            .padding(vertical = 4.dp)
+            .padding(end = 8.dp)
+            .width(42.dp)
+            .fillMaxHeight(0.72f)
+            .heightIn(min = 240.dp, max = 460.dp)
+            .systemGestureExclusion()
             .pointerInput(alphabet) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -121,55 +134,69 @@ fun NiagaraAlphabetScroller(
             },
     ) {
         val heightPx = with(density) { maxHeight.toPx().coerceAtLeast(1f) }
-        val perItemDp = (maxHeight / alphabet.size.coerceAtLeast(1)).value
-        val letterFontSize = (perItemDp * 0.68f).coerceIn(7.5f, 11.5f).sp
-        val letterLineHeight = perItemDp.coerceAtLeast(8f).sp
+        val innerHeightDp = (maxHeight.value - 12f).coerceAtLeast(120f)
+        val perItemDp = innerHeightDp / alphabet.size.coerceAtLeast(1)
+        val letterFontSize = (perItemDp * 0.68f).coerceIn(8.5f, 11.5f).sp
+        val letterLineHeight = perItemDp.coerceAtLeast(8.5f).sp
         val activeIdx = touchIndex
         val activeLetter = activeIdx?.let {
             alphabet[it.roundToInt().coerceIn(0, alphabet.lastIndex)]
         }
 
-        Column(
-            modifier = Modifier.fillMaxHeight(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = textColor.copy(alpha = 0.08f),
+            border = BorderStroke(1.dp, textColor.copy(alpha = 0.14f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(),
         ) {
-            alphabet.forEachIndexed { index, letter ->
-                val intensity = if (activeIdx != null) {
-                    LauncherCategoryEngine.niagaraWaveIntensity(index, activeIdx)
-                } else {
-                    0f
-                }
-                val isActive = activeLetter == letter
-                val isPopulated = letter in populatedLetters
-                val color = when {
-                    isActive -> accentColor
-                    isPopulated -> textColor.copy(alpha = 0.85f)
-                    else -> textColor.copy(alpha = 0.30f)
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(
-                        text = letter.toString(),
-                        style = TextStyle(
-                            fontSize = letterFontSize,
-                            lineHeight = letterLineHeight,
-                            fontWeight = if (isActive || isPopulated) FontWeight.SemiBold else FontWeight.Normal,
-                            platformStyle = PlatformTextStyle(includeFontPadding = false),
-                        ),
-                        maxLines = 1,
-                        softWrap = false,
-                        color = color,
-                        modifier = Modifier
-                            .semantics { contentDescription = letter.toString() }
-                            .graphicsLayer {
-                                translationX = -maxWaveOffsetPx * intensity * waveAmplitude
-                                val scale = 1f + 0.65f * intensity * waveAmplitude
-                                scaleX = scale
-                                scaleY = scale
-                            },
-                    )
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                alphabet.forEachIndexed { index, letter ->
+                    val intensity = if (activeIdx != null) {
+                        LauncherCategoryEngine.niagaraWaveIntensity(index, activeIdx)
+                    } else {
+                        0f
+                    }
+                    val isActive = activeLetter == letter
+                    val isPopulated = letter in populatedLetters
+                    val color = when {
+                        isActive -> accentColor
+                        isPopulated -> textColor.copy(alpha = 0.90f)
+                        else -> textColor.copy(alpha = 0.34f)
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = letter.toString(),
+                            style = TextStyle(
+                                fontSize = letterFontSize,
+                                lineHeight = letterLineHeight,
+                                fontWeight = if (isActive || isPopulated) FontWeight.SemiBold else FontWeight.Normal,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            color = color,
+                            modifier = Modifier
+                                .semantics { contentDescription = letter.toString() }
+                                .graphicsLayer {
+                                    if (!reducedMotion) {
+                                        translationX = -maxWaveOffsetPx * intensity * waveAmplitude
+                                        val scale = 1f + 0.55f * intensity * waveAmplitude
+                                        scaleX = scale
+                                        scaleY = scale
+                                    }
+                                },
+                        )
+                    }
                 }
             }
         }
@@ -187,6 +214,10 @@ fun NiagaraAlphabetScroller(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .size(bubbleSizeDp)
+                    .semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        contentDescription = bubbleLetter.toString()
+                    }
                     .offset { IntOffset(bubbleOffsetXPx.roundToInt(), bubbleY.roundToInt()) },
             ) {
                 Box(contentAlignment = Alignment.Center) {

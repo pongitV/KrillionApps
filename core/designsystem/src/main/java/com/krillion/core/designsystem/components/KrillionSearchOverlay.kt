@@ -33,6 +33,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -106,36 +108,39 @@ fun KrillionExpandableSearchFab(
     onExpandedChange: (Boolean) -> Unit,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val reducedMotion = rememberReducedMotion()
     val cornerRadius by animateDpAsState(
-        targetValue = if (expanded) 22.dp else 18.dp,
+        targetValue = if (expanded) 27.dp else 28.dp,
         animationSpec = tween(220),
         label = "expand_search_corner",
     )
     val hasActive = query.isNotBlank()
+    val onAccent = if (accentColor.luminance() < 0.5f) Color.White else Color.Black
     val containerColor = when {
         expanded -> MaterialTheme.colorScheme.surfaceContainerHigh
-        hasActive -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerHigh
+        else -> accentColor
     }
     val contentColor = if (expanded) {
         MaterialTheme.colorScheme.onSurface
     } else {
-        MaterialTheme.colorScheme.primary
+        onAccent
     }
 
     Surface(
         shape = RoundedCornerShape(cornerRadius),
         color = containerColor,
         contentColor = contentColor,
-        shadowElevation = 6.dp,
+        shadowElevation = if (expanded) 6.dp else 8.dp,
         border = BorderStroke(
             width = 1.dp,
-            color = if (expanded || hasActive) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+            color = if (expanded) {
+                accentColor.copy(alpha = 0.65f)
+            } else if (hasActive) {
+                Color.White.copy(alpha = 0.55f)
             } else {
-                MaterialTheme.colorScheme.outlineVariant
+                Color.Transparent
             },
         ),
         modifier = modifier
@@ -155,7 +160,7 @@ fun KrillionExpandableSearchFab(
                         .height(54.dp)
                 } else {
                     Modifier
-                        .size(52.dp)
+                        .size(56.dp)
                         .krillionMagneticPress(maxPullDp = 4.dp)
                 },
             ),
@@ -243,18 +248,18 @@ fun KrillionExpandableSearchFab(
                 }
             } else {
                 Box(
-                    modifier = Modifier.size(52.dp),
+                    modifier = Modifier.size(56.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     IconButton(
                         onClick = { onExpandedChange(true) },
-                        modifier = Modifier.size(52.dp),
+                        modifier = Modifier.size(56.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Search,
                             contentDescription = appString(R.string.krillion_search_title),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
+                            tint = onAccent,
+                            modifier = Modifier.size(25.dp),
                         )
                     }
                 }

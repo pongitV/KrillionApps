@@ -114,4 +114,26 @@
     <string name="msg_gps_location_added">Localização atual adicionada</string>
     <string name="msg_gps_unavailable">Não foi possível obter a localização. Ative o GPS ou conceda a permissão.</string>
     <string name="gps_location_name">Localização Atual</string>
+    <string name="widget_simple_label">Clima • Simples</string>
+    <string name="widget_simple_desc">Temperatura atual, condição e máxima/mínima</string>
+    <string name="widget_detailed_label">Clima • Detalhado</string>
+    <string name="widget_detailed_desc">Temperatura, sensação, umidade, vento, UV e IQA</string>
+    <string name="widget_day_label">Clima • Dia (Por hora)</string>
+    <string name="widget_day_desc">Previsão das próximas horas com chance de chuva</string>
+    <string name="widget_week_label">Clima • Semana</string>
+    <string name="widget_week_desc">Previsão de 5 dias com máxima/mínima e chuva</string>
+    <string name="widget_config_title">Personalizar Widget do Clima</string>
+    <string name="widget_bg_mode">Estilo do fundo</string>
+    <string name="widget_bg_solid">Cor sólida</string>
+    <string name="widget_bg_shrimp">Camarão animado</string>
+    <string name="widget_solid_color">Cor de fundo</string>
+    <string name="widget_transparency">Opacidade (%1$d%%)</string>
+    <string name="widget_scrim">Contraste do texto (%1$d%%)</string>
+    <string name="widget_city">Localização</string>
+    <string name="widget_city_active">Cidade ativa no app</string>
+    <string name="widget_save">Salvar widget</string>
+    <string name="widget_metric_rh">Umid.</string>
+    <string name="widget_metric_wind">Vento</string>
+    <string name="widget_metric_uv">UV</string>
+    <string name="widget_feels_short">Sens. %1$s</string>
 </resources>

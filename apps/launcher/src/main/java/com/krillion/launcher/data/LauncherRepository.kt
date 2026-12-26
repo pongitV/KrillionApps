@@ -447,15 +447,12 @@ class LauncherRepository(context: Context) {
         db.copy(homePackages = next, freeformPlacements = nextPlacements)
     }
 
-    fun toggleDockPackage(packageName: String) = update { db ->
+    fun toggleDockPackage(packageName: String) = addOrReplaceDockPackage(packageName)
+
+    fun addOrReplaceDockPackage(packageName: String) = update { db ->
         if (db.lockDesktop) return@update db
         val maxDockApps = (db.dockSlots.coerceAtLeast(1) * db.dockRows.coerceIn(1, 2))
-        val next = if (packageName in db.dockPackages) {
-            db.dockPackages - packageName
-        } else {
-            (db.dockPackages + packageName).take(maxDockApps)
-        }
-        db.copy(dockPackages = next)
+        db.copy(dockPackages = LauncherCategoryEngine.addOrReplaceDockPackage(db.dockPackages, packageName, maxDockApps))
     }
 
     fun toggleHidden(packageName: String) = update { db ->

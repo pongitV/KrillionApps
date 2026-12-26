@@ -965,11 +965,11 @@ private fun LocationsScreen(
                         uncheckedTint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     IconButton(onClick = { onEditTags(loc) }) {
-                        Icon(Icons.Outlined.Edit, contentDescription = null)
+                        Icon(Icons.Outlined.Edit, contentDescription = appString(DesignR.string.krillion_cd_edit))
                     }
                     if (database.locations.size > 1) {
                         IconButton(onClick = { onDeleteLocation(loc.id) }) {
-                            Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
+                            Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_cd_delete))
                         }
                     }
                 }

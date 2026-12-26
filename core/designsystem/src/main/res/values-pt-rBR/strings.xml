@@ -58,4 +58,13 @@
     <string name="krillion_pref_battery_title">Uso de bateria em segundo plano</string>
     <string name="krillion_pref_battery_unrestricted_sub">Irrestrito (protegido contra suspensão profunda da One UI)</string>
     <string name="krillion_pref_battery_optimized_sub">Otimizado: toque para definir como Irrestrito na One UI</string>
+    <string name="krillion_cd_delete">Excluir</string>
+    <string name="krillion_cd_edit">Editar</string>
+    <string name="krillion_cd_more">Mais opções</string>
+    <string name="krillion_cd_refresh">Atualizar</string>
+    <string name="krillion_cd_info">Informações</string>
+    <string name="krillion_cd_decrease">Diminuir</string>
+    <string name="krillion_cd_increase">Aumentar</string>
+    <string name="krillion_cd_move_left">Mover para a esquerda</string>
+    <string name="krillion_cd_move_right">Mover para a direita</string>
 </resources>

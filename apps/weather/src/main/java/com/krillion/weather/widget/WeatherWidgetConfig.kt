@@ -1,0 +1,311 @@
+package com.krillion.weather.widget
+
+import android.content.Context
+import com.krillion.core.common.AtomicFileStore
+import com.krillion.core.common.KrillionJson
+import com.krillion.weather.model.PressureUnit
+import com.krillion.weather.model.WeatherDatabase
+import com.krillion.weather.model.WeatherLocation
+import com.krillion.weather.model.WeatherUnits
+import com.krillion.weather.model.WindUnit
+import java.io.File
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
+
+enum class WeatherWidgetKind {
+    SIMPLE,
+    DETAILED,
+    DAY_HOURLY,
+    WEEK_DAILY,
+}
+
+enum class WeatherWidgetBgMode {
+    SOLID_COLOR,
+    SHRIMP_ANIMATED,
+}
+
+data class WeatherWidgetConfig(
+    val appWidgetId: Int,
+    val kind: WeatherWidgetKind = WeatherWidgetKind.SIMPLE,
+    val locationId: String = "",
+    val bgMode: WeatherWidgetBgMode = WeatherWidgetBgMode.SOLID_COLOR,
+    val bgColorHex: String = "#121418",
+    val bgOpacityPct: Int = 84,
+    val accentColorHex: String = "#FF6D1A",
+)
+
+data class WidgetHourlySlot(
+    val hourLabel: String,
+    val emoji: String,
+    val tempLabel: String,
+    val rainPctLabel: String,
+)
+
+data class WidgetDailySlot(
+    val dayLabel: String,
+    val emoji: String,
+    val maxLabel: String,
+    val minLabel: String,
+    val rainPctLabel: String,
+)
+
+data class WeatherWidgetViewData(
+    val hasForecast: Boolean,
+    val cityName: String,
+    val emoji: String,
+    val conditionCode: Int,
+    val isDay: Boolean,
+    val currentTemp: String,
+    val feelsLike: String,
+    val highLow: String,
+    val humidity: String,
+    val wind: String,
+    val uv: String,
+    val aqiOrPressure: String,
+    val aqiOrPressureLabel: String,
+    val hourlySlots: List<WidgetHourlySlot>,
+    val dailySlots: List<WidgetDailySlot>,
+)
+
+/**
+ * Armazenamento local e helpers puros para configuração e formatação dos 4 widgets de Clima.
+ */
+object WeatherWidgetConfigStore {
+    private const val FILE_NAME = "krillion_weather_widgets.json"
+    private val hexRegex = Regex("^[0-9A-Fa-f]{6}$")
+
+    fun loadAll(context: Context): Map<Int, WeatherWidgetConfig> {
+        val raw = AtomicFileStore.readTextOrNull(File(context.filesDir, FILE_NAME)).orEmpty()
+        return decodeConfigs(raw)
+    }
+
+    fun get(context: Context, appWidgetId: Int, defaultKind: WeatherWidgetKind): WeatherWidgetConfig {
+        return loadAll(context)[appWidgetId] ?: WeatherWidgetConfig(
+            appWidgetId = appWidgetId,
+            kind = defaultKind,
+        )
+    }
+
+    fun save(context: Context, config: WeatherWidgetConfig) {
+        val current = loadAll(context).toMutableMap()
+        current[config.appWidgetId] = config.copy(
+            bgColorHex = normalizeHex(config.bgColorHex) ?: "#121418",
+            bgOpacityPct = config.bgOpacityPct.coerceIn(0, 100),
+            accentColorHex = normalizeHex(config.accentColorHex) ?: "#FF6D1A",
+        )
+        AtomicFileStore.writeTextAtomic(File(context.filesDir, FILE_NAME), encodeConfigs(current.values.toList()))
+    }
+
+    fun delete(context: Context, appWidgetIds: IntArray) {
+        if (appWidgetIds.isEmpty()) return
+        val current = loadAll(context).toMutableMap()
+        var changed = false
+        appWidgetIds.forEach { id ->
+            if (current.remove(id) != null) changed = true
+        }
+        if (changed) {
+            AtomicFileStore.writeTextAtomic(File(context.filesDir, FILE_NAME), encodeConfigs(current.values.toList()))
+        }
+    }
+
+    fun encodeConfigs(configs: List<WeatherWidgetConfig>): String = buildString {
+        append("{\"widgets\":[")
+        configs.forEachIndexed { idx, c ->
+            if (idx > 0) append(',')
+            append("{\"appWidgetId\":").append(c.appWidgetId)
+            append(",\"kind\":"); KrillionJson.appendQuoted(this, c.kind.name)
+            append(",\"locationId\":"); KrillionJson.appendQuoted(this, c.locationId)
+            append(",\"bgMode\":"); KrillionJson.appendQuoted(this, c.bgMode.name)
+            append(",\"bgColorHex\":"); KrillionJson.appendQuoted(this, normalizeHex(c.bgColorHex) ?: "#121418")
+            append(",\"bgOpacityPct\":").append(c.bgOpacityPct.coerceIn(0, 100))
+            append(",\"accentColorHex\":"); KrillionJson.appendQuoted(this, normalizeHex(c.accentColorHex) ?: "#FF6D1A")
+            append('}')
+        }
+        append("]}")
+    }
+
+    fun decodeConfigs(raw: String): Map<Int, WeatherWidgetConfig> {
+        if (raw.isBlank()) return emptyMap()
+        return runCatching {
+            val root = KrillionJson.parseObject(raw) ?: return emptyMap()
+            val list = root["widgets"] as? List<*> ?: return emptyMap()
+            buildMap {
+                list.forEach { entry ->
+                    val o = entry as? Map<*, *> ?: return@forEach
+                    val id = (o["appWidgetId"] as? Number)?.toInt() ?: return@forEach
+                    val kind = enumOrDefault(o["kind"], WeatherWidgetKind.SIMPLE)
+                    val bgMode = enumOrDefault(o["bgMode"], WeatherWidgetBgMode.SOLID_COLOR)
+                    put(
+                        id,
+                        WeatherWidgetConfig(
+                            appWidgetId = id,
+                            kind = kind,
+                            locationId = (o["locationId"] as? String).orEmpty(),
+                            bgMode = bgMode,
+                            bgColorHex = normalizeHex((o["bgColorHex"] as? String).orEmpty()) ?: "#121418",
+                            bgOpacityPct = ((o["bgOpacityPct"] as? Number)?.toInt() ?: 84).coerceIn(0, 100),
+                            accentColorHex = normalizeHex((o["accentColorHex"] as? String).orEmpty()) ?: "#FF6D1A",
+                        ),
+                    )
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
+
+    fun normalizeHex(raw: String): String? {
+        val clean = raw.trim().removePrefix("#")
+        return if (hexRegex.matches(clean)) "#${clean.uppercase(Locale.US)}" else null
+    }
+
+    fun parseRgb(hex: String): Triple<Int, Int, Int> {
+        val norm = normalizeHex(hex) ?: "#121418"
+        return Triple(
+            norm.substring(1, 3).toInt(16),
+            norm.substring(3, 5).toInt(16),
+            norm.substring(5, 7).toInt(16),
+        )
+    }
+
+    fun isLightColorHex(hex: String): Boolean {
+        val (r, g, b) = parseRgb(hex)
+        val luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        return luma >= 155.0
+    }
+
+    fun weatherEmojiForCode(code: Int, isDay: Boolean = true): String = when (code) {
+        0 -> if (isDay) "☀" else "🌙"
+        1, 2 -> if (isDay) "⛅" else "☁"
+        3 -> "☁"
+        45, 48 -> "🌫"
+        51, 53, 55, 56, 57 -> "🌦"
+        61, 63, 65, 66, 67, 80, 81, 82 -> "🌧"
+        71, 73, 75, 77, 85, 86 -> "❄"
+        95, 96, 99 -> "⛈"
+        else -> if (isDay) "⛅" else "☁"
+    }
+
+    fun formatTemp(tempC: Float, units: WeatherUnits, includeUnit: Boolean = true): String {
+        val value = if (units.useFahrenheit) tempC * 9f / 5f + 32f else tempC
+        val suffix = if (!includeUnit) "°" else if (units.useFahrenheit) "°F" else "°C"
+        return String.format(Locale.US, "%.0f%s", value, suffix)
+    }
+
+    fun formatWind(kmh: Float, units: WeatherUnits): String = when (units.windUnit) {
+        WindUnit.KMH -> String.format(Locale.US, "%.0f km/h", kmh)
+        WindUnit.MPH -> String.format(Locale.US, "%.0f mph", kmh * 0.621371f)
+        WindUnit.MS -> String.format(Locale.US, "%.1f m/s", kmh / 3.6f)
+    }
+
+    fun formatPressure(hpa: Float, units: WeatherUnits): String = when (units.pressureUnit) {
+        PressureUnit.HPA -> String.format(Locale.US, "%.0f hPa", hpa)
+        PressureUnit.INHG -> String.format(Locale.US, "%.1f inHg", hpa * 0.02953f)
+    }
+
+    fun resolveLocation(db: WeatherDatabase, locationId: String): WeatherLocation? {
+        if (locationId.isNotBlank()) {
+            db.locations.firstOrNull { it.id == locationId }?.let { return it }
+        }
+        return db.locations.firstOrNull { it.id == db.selectedLocationId } ?: db.locations.firstOrNull()
+    }
+
+    fun buildWidgetViewData(
+        database: WeatherDatabase,
+        locationId: String,
+        fallbackTitle: String,
+        locale: Locale = Locale.getDefault(),
+    ): WeatherWidgetViewData {
+        val loc = resolveLocation(database, locationId)
+        val forecast = loc?.cachedForecast
+        val units = database.units
+        val city = loc?.name ?: fallbackTitle
+
+        if (forecast == null) {
+            return WeatherWidgetViewData(
+                hasForecast = false,
+                cityName = city,
+                emoji = "☀",
+                conditionCode = 0,
+                isDay = true,
+                currentTemp = "--",
+                feelsLike = "--",
+                highLow = "-- / --",
+                humidity = "--%",
+                wind = "--",
+                uv = "--",
+                aqiOrPressure = "--",
+                aqiOrPressureLabel = "AQI",
+                hourlySlots = List(5) { WidgetHourlySlot("--", "·", "--", "--%") },
+                dailySlots = List(5) { WidgetDailySlot("--", "·", "--", "--", "--%") },
+            )
+        }
+
+        val today = forecast.daily.firstOrNull()
+        val hl = if (today != null) {
+            "${formatTemp(today.tempMaxC, units, false)} / ${formatTemp(today.tempMinC, units, false)}"
+        } else {
+            "-- / --"
+        }
+
+        val aq = forecast.airQuality
+        val aqiLabel = if (aq != null && aq.europeanAqi > 0) "AQI" else "hPa"
+        val aqiValue = if (aq != null && aq.europeanAqi > 0) {
+            aq.europeanAqi.toString()
+        } else {
+            formatPressure(forecast.pressureHpa, units)
+        }
+
+        val hourlySlots = forecast.hourly.take(5).map { pt ->
+            val hour = pt.timeIso.substringAfter('T', pt.timeIso).take(5).ifBlank { "--" }
+            WidgetHourlySlot(
+                hourLabel = hour,
+                emoji = weatherEmojiForCode(pt.weatherCode, true),
+                tempLabel = formatTemp(pt.tempC, units, false),
+                rainPctLabel = "${pt.precipProbPct}%",
+            )
+        }.let { list ->
+            if (list.size >= 5) list else list + List(5 - list.size) { WidgetHourlySlot("--", "·", "--", "--%") }
+        }
+
+        val dailySlots = forecast.daily.take(5).map { pt ->
+            val dayLabel = runCatching {
+                LocalDate.parse(pt.dateIso.take(10))
+                    .dayOfWeek
+                    .getDisplayName(TextStyle.SHORT, locale)
+                    .replace(".", "")
+                    .take(3)
+                    .replaceFirstChar { it.uppercase(locale) }
+            }.getOrDefault(pt.dateIso.takeLast(2))
+            WidgetDailySlot(
+                dayLabel = dayLabel,
+                emoji = weatherEmojiForCode(pt.weatherCode, true),
+                maxLabel = formatTemp(pt.tempMaxC, units, false),
+                minLabel = formatTemp(pt.tempMinC, units, false),
+                rainPctLabel = "${pt.precipProbMaxPct}%",
+            )
+        }.let { list ->
+            if (list.size >= 5) list else list + List(5 - list.size) { WidgetDailySlot("--", "·", "--", "--", "--%") }
+        }
+
+        return WeatherWidgetViewData(
+            hasForecast = true,
+            cityName = city,
+            emoji = weatherEmojiForCode(forecast.weatherCode, forecast.isDay),
+            conditionCode = forecast.weatherCode,
+            isDay = forecast.isDay,
+            currentTemp = formatTemp(forecast.currentTempC, units, true),
+            feelsLike = formatTemp(forecast.apparentTempC, units, true),
+            highLow = hl,
+            humidity = "${forecast.humidityPct}%",
+            wind = formatWind(forecast.windSpeedKmh, units),
+            uv = String.format(Locale.US, "%.0f", forecast.uvIndex),
+            aqiOrPressure = aqiValue,
+            aqiOrPressureLabel = aqiLabel,
+            hourlySlots = hourlySlots,
+            dailySlots = dailySlots,
+        )
+    }
+
+    private inline fun <reified T : Enum<T>> enumOrDefault(raw: Any?, fallback: T): T =
+        runCatching { enumValueOf<T>((raw as? String).orEmpty()) }.getOrDefault(fallback)
+}

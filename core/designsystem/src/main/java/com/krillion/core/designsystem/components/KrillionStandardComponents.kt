@@ -51,6 +51,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -63,6 +64,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -228,7 +232,13 @@ fun KrillionValueStepper(
                     onClick = onDecrement,
                     shape = RoundedCornerShape(KrillionTokens.BadgeRadius),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(34.dp)
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = "- $label"
+                        },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text("-", fontWeight = FontWeight.Bold)
@@ -246,13 +256,23 @@ fun KrillionValueStepper(
                     },
                     modifier = Modifier
                         .clickable(onClick = onReset)
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = "$label: $valueText"
+                        }
                         .padding(horizontal = 5.dp),
                 )
                 Surface(
                     onClick = onIncrement,
                     shape = RoundedCornerShape(KrillionTokens.BadgeRadius),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(34.dp)
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = "+ $label"
+                        },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text("+", fontWeight = FontWeight.Bold)

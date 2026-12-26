@@ -198,6 +198,7 @@ internal fun HomeSurface(
     onLongPressApp: (LauncherAppItem) -> Unit,
     onOpenFolder: (LauncherFolder) -> Unit,
     onOpenDrawer: () -> Unit,
+    onOpenDockEditor: () -> Unit,
     onOpenHomeMenu: (Int) -> Unit,
     onMovePlacement: (String, Float, Float, Boolean) -> Unit,
     onUpdatePlacementBounds: (String, Float, Float, Float, Float) -> Unit,
@@ -340,7 +341,7 @@ internal fun HomeSurface(
             }
         }
 
-        // Dock personalizável sobre o wallpaper
+        // Dock personalizável sobre o wallpaper (sem ícone de gaveta; toque longo abre editor do Dock)
         if (database.showDock && database.dockSlots > 0) {
             val dockContainer = if (database.showDockBackground) dockBgColor else Color.Transparent
             val dockShape = RoundedCornerShape(appearance.dockCornerRadiusDp.coerceIn(0, 36).dp)
@@ -351,7 +352,10 @@ internal fun HomeSurface(
                 border = if (database.showDockBackground) BorderStroke(1.dp, dockContentColor.copy(alpha = 0.16f)) else null,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .pointerInput(Unit) {
+                        detectTapGestures(onLongPress = { onOpenDockEditor() })
+                    },
             ) {
                 val rowsOfDock = remember(dockApps, dockCols) {
                     if (dockApps.isEmpty()) listOf(emptyList()) else dockApps.chunked(dockCols)
@@ -360,43 +364,50 @@ internal fun HomeSurface(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    rowsOfDock.forEachIndexed { rowIdx, rowApps ->
+                    if (dockApps.isEmpty()) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            rowApps.forEach { app ->
-                                LauncherIconTile(
-                                    packageName = app.packageName,
-                                    label = database.customLabels[app.packageName] ?: app.label,
-                                    iconSizeDp = appearance.dockIconSizeDp,
-                                    shape = iconShape,
-                                    showLabel = appearance.showDockLabels,
-                                    textColor = homeLabelColor,
-                                    labelSizeSp = appearance.homeLabelSizeSp,
-                                    iconPaddingDp = appearance.iconPaddingDp,
-                                    onClick = { onLaunchApp(app) },
-                                    onLongClick = { onLongPressApp(app) },
-                                )
+                            Surface(
+                                shape = iconShape,
+                                color = dockBaseBg.copy(alpha = 0.85f),
+                                contentColor = dockContentColor,
+                                modifier = Modifier
+                                    .size(appearance.dockIconSizeDp.dp)
+                                    .clip(iconShape)
+                                    .clickable { onOpenDockEditor() },
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Outlined.Add,
+                                        contentDescription = appString(R.string.btn_customize_dock),
+                                        tint = effectiveAccent,
+                                    )
+                                }
                             }
-                            if (rowIdx == 0) {
-                                Surface(
-                                    shape = iconShape,
-                                    color = dockBaseBg.copy(alpha = 0.85f),
-                                    contentColor = dockContentColor,
-                                    modifier = Modifier
-                                        .size(appearance.dockIconSizeDp.dp)
-                                        .clip(iconShape)
-                                        .clickable { onOpenDrawer() },
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            Icons.Outlined.Apps,
-                                            contentDescription = appString(R.string.tab_drawer),
-                                            tint = effectiveAccent,
-                                        )
-                                    }
+                        }
+                    } else {
+                        rowsOfDock.forEach { rowApps ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                rowApps.forEach { app ->
+                                    LauncherIconTile(
+                                        packageName = app.packageName,
+                                        label = database.customLabels[app.packageName] ?: app.label,
+                                        iconSizeDp = appearance.dockIconSizeDp,
+                                        shape = iconShape,
+                                        showLabel = appearance.showDockLabels,
+                                        textColor = homeLabelColor,
+                                        labelSizeSp = appearance.homeLabelSizeSp,
+                                        iconPaddingDp = appearance.iconPaddingDp,
+                                        onClick = { onLaunchApp(app) },
+                                        onLongClick = { onLongPressApp(app) },
+                                    )
                                 }
                             }
                         }

@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.components.KrillionAppIcon
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.launcher.R
@@ -1027,7 +1028,7 @@ private fun GridStepper(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Remove,
-                    contentDescription = null,
+                    contentDescription = appString(DesignR.string.krillion_cd_decrease),
                     tint = if (value > min) Color.White else Color.White.copy(alpha = 0.30f),
                     modifier = Modifier.size(18.dp),
                 )
@@ -1053,7 +1054,7 @@ private fun GridStepper(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Add,
-                    contentDescription = null,
+                    contentDescription = appString(DesignR.string.krillion_cd_increase),
                     tint = if (value < max) Color.White else Color.White.copy(alpha = 0.30f),
                     modifier = Modifier.size(18.dp),
                 )
