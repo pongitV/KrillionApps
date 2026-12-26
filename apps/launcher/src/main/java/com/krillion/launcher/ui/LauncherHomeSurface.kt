@@ -126,6 +126,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
@@ -152,6 +153,7 @@ import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.launcher.data.InstalledLauncherAppsLoader
+import com.krillion.launcher.data.KrillionNotificationBadgeService
 import com.krillion.launcher.data.LauncherRepository
 import com.krillion.launcher.model.DrawerSortMode
 import com.krillion.launcher.model.GestureAction
@@ -1400,15 +1402,37 @@ internal fun LauncherIconTileVisual(
     labelSizeSp: Int = 12,
     iconPaddingDp: Int = 4,
 ) {
+    val badgeCounts by KrillionNotificationBadgeService.badgeCounts.collectAsStateWithLifecycle()
+    val badgeCount = badgeCounts[packageName] ?: 0
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.padding(vertical = iconPaddingDp.coerceIn(0, 16).dp, horizontal = 2.dp),
     ) {
-        KrillionAppIcon(
-            packageName = packageName,
-            contentDescription = label,
-            modifier = Modifier.size(iconSizeDp.dp).clip(shape),
-        )
+        Box {
+            KrillionAppIcon(
+                packageName = packageName,
+                contentDescription = label,
+                modifier = Modifier.size(iconSizeDp.dp).clip(shape),
+            )
+            if (badgeCount > 0) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.background),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 3.dp, y = (-3).dp),
+                ) {
+                    Text(
+                        text = if (badgeCount > 99) "99" else badgeCount.toString(),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                    )
+                }
+            }
+        }
         if (showLabel) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(

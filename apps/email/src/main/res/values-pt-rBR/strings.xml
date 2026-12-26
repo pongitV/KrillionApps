@@ -72,4 +72,9 @@
     <string name="all_accounts_label">Todas as contas</string>
     <string name="attachments_section_label">Anexos</string>
     <string name="tip_app_password">Dica: Google, iCloud e Yahoo exigem uma Senha de App para clientes IMAP privados. Ative a verificação em 2 etapas e gere uma senha de app de 16 caracteres nas configurações de segurança da conta.</string>
+    <string name="email_channel_name">Novos E-mails</string>
+    <string name="email_notif_new_fmt">%1$d novo(s) e-mail(s)</string>
+    <string name="pref_email_bg_sync_title">Sincronização IMAP em segundo plano</string>
+    <string name="pref_email_bg_sync_sub">Consulta contas a cada 30 min via JobScheduler</string>
+    <string name="oauth_token_label">Token de Acesso OAuth2 (opcional)</string>
 </resources>

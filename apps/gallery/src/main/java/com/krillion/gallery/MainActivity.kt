@@ -1,8 +1,13 @@
 package com.krillion.gallery
 
 import android.Manifest
+import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,6 +29,46 @@ import com.krillion.gallery.model.GalleryMediaItem
  * Activity principal do Krillion Gallery com visualização offline, inspetor/removedor EXIF e cofre com PIN.
  */
 class MainActivity : KrillionActivity() {
+    private var incomingViewUri by mutableStateOf<Uri?>(null)
+    private var incomingViewMime by mutableStateOf<String?>(null)
+    private var isPickRequest by mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        handleIncomingGalleryIntent(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingGalleryIntent(intent)
+    }
+
+    private fun handleIncomingGalleryIntent(intent: Intent?) {
+        if (intent == null) return
+        when (intent.action) {
+            Intent.ACTION_VIEW -> {
+                intent.data?.let {
+                    incomingViewUri = it
+                    incomingViewMime = intent.type ?: contentResolver.getType(it)
+                }
+            }
+            Intent.ACTION_PICK, Intent.ACTION_GET_CONTENT -> {
+                isPickRequest = true
+            }
+        }
+    }
+
+    private fun queryDisplayName(uri: Uri): String {
+        val fromResolver = runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+        return fromResolver?.takeIf { it.isNotBlank() }
+            ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+            ?: "Media"
+    }
+
     @Composable
     override fun KrillionContent(
         appState: KrillionAppState,
@@ -49,6 +94,30 @@ class MainActivity : KrillionActivity() {
             viewModel.refreshMedia(hasPermission)
         }
 
+        LaunchedEffect(incomingViewUri) {
+            val uri = incomingViewUri ?: return@LaunchedEffect
+            val mime = incomingViewMime.orEmpty()
+            incomingViewUri = null
+            incomingViewMime = null
+            val displayName = queryDisplayName(uri)
+            val isVideo = mime.startsWith("video/", ignoreCase = true) ||
+                displayName.substringAfterLast('.', "").lowercase() in setOf("mp4", "mkv", "webm", "mov", "avi", "3gp")
+            val item = GalleryMediaItem(
+                uriString = uri.toString(),
+                displayName = displayName,
+                bucketName = "External",
+                mimeType = mime.ifBlank { if (isVideo) "video/*" else "image/*" },
+                sizeBytes = 0L,
+                width = 0,
+                height = 0,
+                durationMs = 0L,
+                dateModifiedSec = System.currentTimeMillis() / 1000L,
+                isVideo = isVideo,
+            )
+            viewModel.addSafMediaItem(item)
+            viewingUri = item.uriString
+        }
+
         hostContent {
             GalleryApp(
                 appState = appState,
@@ -62,6 +131,13 @@ class MainActivity : KrillionActivity() {
                 onAddSafMediaItem = { item ->
                     viewModel.addSafMediaItem(item)
                     viewingUri = item.uriString
+                },
+                isPickMode = isPickRequest,
+                onPickResult = { uriString ->
+                    val data = Intent().setData(Uri.parse(uriString))
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    setResult(Activity.RESULT_OK, data)
+                    finish()
                 },
                 selectedTab = selectedTab,
                 onSelectTab = { selectedTab = it },

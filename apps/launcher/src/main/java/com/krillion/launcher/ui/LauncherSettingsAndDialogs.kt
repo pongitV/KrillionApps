@@ -151,6 +151,7 @@ import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.launcher.data.InstalledLauncherAppsLoader
+import com.krillion.launcher.data.KrillionNotificationBadgeService
 import com.krillion.launcher.data.LauncherRepository
 import com.krillion.launcher.model.DrawerSortMode
 import com.krillion.launcher.model.GestureAction
@@ -466,8 +467,35 @@ internal fun LauncherSettingsContent(
             roleName = RoleManager.ROLE_HOME,
             fallbackSettingsAction = Settings.ACTION_HOME_SETTINGS,
         ),
+        showBatteryOptimizationOption = true,
         modifier = modifier,
         extraSections = {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val badgesEnabled = remember { KrillionNotificationBadgeService.isAccessEnabled(ctx) }
+            Surface(
+                onClick = { KrillionNotificationBadgeService.openAccessSettings(ctx) },
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = appString(R.string.pref_notif_badges_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = appString(
+                            if (badgesEnabled) R.string.pref_notif_badges_enabled_sub else R.string.pref_notif_badges_disabled_sub,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             // Look & Feel (Nova Launcher)
             KrillionSectionHeader(title = appString(R.string.section_look_feel))
             Column(

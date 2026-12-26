@@ -171,6 +171,8 @@ fun MessagesApp(
     openThreadAddress: String?,
     onOpenThread: (String?) -> Unit,
     showComposeDialog: Boolean,
+    initialComposeRecipient: String = "",
+    initialComposeBody: String = "",
     onToggleComposeDialog: (Boolean) -> Unit,
     showSettingsScreen: Boolean,
     onToggleSettings: (Boolean) -> Unit,
@@ -280,6 +282,8 @@ fun MessagesApp(
     if (showComposeDialog) {
         BackHandler { onToggleComposeDialog(false) }
         ComposeSmsScreen(
+            initialRecipient = initialComposeRecipient,
+            initialBody = initialComposeBody,
             templates = database.quickTemplates,
             contacts = contacts,
             hasContactsPerm = hasContactsPerm,
@@ -375,6 +379,7 @@ fun MessagesApp(
                         android.app.role.RoleManager.ROLE_SMS
                     } else null,
                 ),
+                showBatteryOptimizationOption = true,
                 extraSections = {
                     KrillionBackupSection(
                         onExportClick = { exportBackupLauncher.launch("krillion-messages-rules.json") },
@@ -1098,6 +1103,8 @@ private fun QuickRepliesMenuButton(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ComposeSmsScreen(
+    initialRecipient: String = "",
+    initialBody: String = "",
     templates: List<String>,
     contacts: List<SmsContactOption>,
     hasContactsPerm: Boolean,
@@ -1106,9 +1113,9 @@ private fun ComposeSmsScreen(
     onSendNow: (String, String) -> Unit,
     onSchedule: (String, String, Long) -> Unit,
 ) {
-    var recipient by remember { mutableStateOf("") }
+    var recipient by remember(initialRecipient) { mutableStateOf(initialRecipient) }
     var selectedContactName by remember { mutableStateOf<String?>(null) }
-    var body by remember { mutableStateOf("") }
+    var body by remember(initialBody) { mutableStateOf(initialBody) }
     var scheduleEnabled by remember { mutableStateOf(false) }
     var delayMinutes by remember { mutableStateOf("15") }
     var showContactPicker by remember { mutableStateOf(false) }

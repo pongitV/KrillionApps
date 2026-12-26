@@ -185,6 +185,8 @@ fun GalleryApp(
     hasMediaPermission: Boolean,
     onPermissionResult: (Boolean) -> Unit,
     onAddSafMediaItem: (GalleryMediaItem) -> Unit,
+    isPickMode: Boolean = false,
+    onPickResult: ((String) -> Unit)? = null,
     selectedTab: GalleryTab,
     onSelectTab: (GalleryTab) -> Unit,
     selectedFilterId: String?,
@@ -390,7 +392,13 @@ fun GalleryApp(
                     onDeleteFilter = onDeleteFilter,
                     onMoveFilter = onMoveFilter,
                     onResetFilters = onResetFilters,
-                    onViewItem = { onViewUri(it.uriString) },
+                    onViewItem = { item ->
+                        if (isPickMode && onPickResult != null) {
+                            onPickResult(item.uriString)
+                        } else {
+                            onViewUri(item.uriString)
+                        }
+                    },
                     gridSort = gridSort,
                     scrollTargetUri = lastClosedUri,
                     onConsumeScrollTarget = { lastClosedUri = null },
@@ -458,6 +466,39 @@ fun GalleryApp(
             )
         }
         val initialIdx = activeList.indexOfFirst { it.uriString == uriStr }.coerceAtLeast(0)
+        val deleteMediaLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.StartIntentSenderForResult(),
+        ) { result ->
+            if (result.resultCode == android.app.Activity.RESULT_OK) {
+                onViewUri(null)
+                onRefresh()
+                showMessage(appResources.getString(R.string.msg_media_deleted))
+            }
+        }
+        fun deleteMediaItem(targetItem: GalleryMediaItem) {
+            val targetUri = Uri.parse(targetItem.uriString)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && targetUri.scheme == "content") {
+                val pi = runCatching {
+                    android.provider.MediaStore.createDeleteRequest(
+                        context.contentResolver,
+                        listOf(targetUri),
+                    )
+                }.getOrNull()
+                if (pi != null) {
+                    val req = androidx.activity.result.IntentSenderRequest.Builder(pi.intentSender).build()
+                    deleteMediaLauncher.launch(req)
+                    return
+                }
+            }
+            val removed = runCatching { context.contentResolver.delete(targetUri, null, null) > 0 }.getOrDefault(false)
+            if (removed) {
+                onViewUri(null)
+                onRefresh()
+                showMessage(appResources.getString(R.string.msg_media_deleted))
+            } else {
+                showMessage(appResources.getString(R.string.msg_action_failed))
+            }
+        }
         FullscreenMediaDialog(
             items = activeList,
             initialIndex = initialIdx,
@@ -491,6 +532,7 @@ fun GalleryApp(
                     }
                 }
             },
+            onDeleteMedia = ::deleteMediaItem,
         )
     }
 
@@ -973,6 +1015,7 @@ private fun FullscreenMediaDialog(
     onUpdateAnnotation: (String, Int, List<String>) -> Unit,
     onEditPhoto: (GalleryMediaItem) -> Unit,
     onShareClean: (GalleryMediaItem) -> Unit,
+    onDeleteMedia: (GalleryMediaItem) -> Unit,
 ) {
     val context = LocalContext.current
     val pagerState = rememberPagerState(initialPage = initialIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), pageCount = { items.size })
@@ -1194,6 +1237,9 @@ private fun FullscreenMediaDialog(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(appString(R.string.btn_share_clean), color = Color.White)
                         }
+                    }
+                    IconButton(onClick = { onDeleteMedia(item) }) {
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.btn_delete_media), tint = Color.White)
                     }
                 }
             }

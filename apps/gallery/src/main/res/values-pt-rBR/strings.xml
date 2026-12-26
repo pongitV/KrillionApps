@@ -118,4 +118,6 @@
     <string name="studio_draw_undo">Desfazer traço</string>
     <string name="studio_draw_clear">Limpar traços</string>
     <string name="studio_draw_hint">Arraste na foto para desenhar ou censurar com mosaico.</string>
+    <string name="btn_delete_media">Apagar</string>
+    <string name="msg_media_deleted">Mídia apagada</string>
 </resources>

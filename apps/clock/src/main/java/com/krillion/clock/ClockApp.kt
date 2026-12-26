@@ -325,6 +325,7 @@ fun ClockApp(
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
+                showBatteryOptimizationOption = true,
                 extraSections = {
                     KrillionSectionHeader(title = appString(R.string.section_clock_prefs))
                     KrillionPreferenceRow(

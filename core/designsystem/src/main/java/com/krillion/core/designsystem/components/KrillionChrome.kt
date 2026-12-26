@@ -5,7 +5,9 @@ import android.app.role.RoleManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -31,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Info
@@ -283,6 +286,8 @@ fun KrillionSettingsScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     modifier: Modifier = Modifier,
     defaultAppConfig: KrillionDefaultAppConfig? = null,
+    secondaryDefaultAppConfig: KrillionDefaultAppConfig? = null,
+    showBatteryOptimizationOption: Boolean = false,
     extraSections: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -333,25 +338,92 @@ fun KrillionSettingsScreen(
             )
         }
 
-        if (defaultAppConfig != null) {
+        if (defaultAppConfig != null || secondaryDefaultAppConfig != null) {
             Spacer(modifier = Modifier.padding(top = 8.dp))
             KrillionSectionHeader(title = appString(R.string.krillion_section_default_app))
             KrillionBundledCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(vertical = 4.dp),
             ) {
+                if (defaultAppConfig != null) {
+                    KrillionPreferenceRow(
+                        title = defaultAppConfig.title,
+                        subtitle = defaultAppConfig.subtitle,
+                        icon = Icons.Outlined.StarOutline,
+                        onClick = {
+                            openDefaultAppRequest(
+                                context = context,
+                                config = defaultAppConfig,
+                                onRoleIntent = { roleIntent ->
+                                    runCatching { roleLauncher.launch(roleIntent) }
+                                },
+                            )
+                        },
+                    )
+                }
+                if (defaultAppConfig != null && secondaryDefaultAppConfig != null) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    )
+                }
+                if (secondaryDefaultAppConfig != null) {
+                    KrillionPreferenceRow(
+                        title = secondaryDefaultAppConfig.title,
+                        subtitle = secondaryDefaultAppConfig.subtitle,
+                        icon = Icons.Outlined.StarOutline,
+                        onClick = {
+                            openDefaultAppRequest(
+                                context = context,
+                                config = secondaryDefaultAppConfig,
+                                onRoleIntent = { roleIntent ->
+                                    runCatching { roleLauncher.launch(roleIntent) }
+                                },
+                            )
+                        },
+                    )
+                }
+            }
+        }
+
+        if (showBatteryOptimizationOption) {
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            val ignoringBattery = powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
+            Spacer(modifier = Modifier.padding(top = 8.dp))
+            KrillionBundledCard(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(vertical = 4.dp),
+            ) {
                 KrillionPreferenceRow(
-                    title = defaultAppConfig.title,
-                    subtitle = defaultAppConfig.subtitle,
-                    icon = Icons.Outlined.StarOutline,
+                    title = appString(R.string.krillion_pref_battery_title),
+                    subtitle = appString(
+                        if (ignoringBattery) {
+                            R.string.krillion_pref_battery_unrestricted_sub
+                        } else {
+                            R.string.krillion_pref_battery_optimized_sub
+                        },
+                    ),
+                    icon = Icons.Outlined.BatteryChargingFull,
                     onClick = {
-                        openDefaultAppRequest(
-                            context = context,
-                            config = defaultAppConfig,
-                            onRoleIntent = { roleIntent ->
-                                runCatching { roleLauncher.launch(roleIntent) }
-                            },
-                        )
+                        val opened = runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                },
+                            )
+                        }.isSuccess
+                        if (!opened) {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:${context.packageName}"),
+                                    ).apply {
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    },
+                                )
+                            }
+                        }
                     },
                 )
             }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.tasks.alarm.TaskReminderScheduler
 import com.krillion.tasks.data.TasksRepository
 import com.krillion.tasks.data.TasksUserPreferences
 import com.krillion.tasks.model.TaskQuickFilter
@@ -42,6 +43,10 @@ class MainActivity : KrillionActivity() {
         var selectedTag by rememberSaveable { mutableStateOf<String?>(null) }
         var searchActive by rememberSaveable { mutableStateOf(false) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
+
+        LaunchedEffect(Unit) {
+            TaskReminderScheduler.rescheduleAll(applicationContext, database.tasks)
+        }
 
         // Converte texto compartilhado por outros apps (ex.: Notes) em nova tarefa local
         val sharedPayload = appState.incomingSharedPayload

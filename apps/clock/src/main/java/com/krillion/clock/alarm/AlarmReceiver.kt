@@ -36,11 +36,13 @@ class AlarmReceiver : BroadcastReceiver() {
             AlarmScheduler.ACTION_DISMISS_ALARM -> {
                 val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 nm?.cancel(AlarmScheduler.requestCodeFor(alarmId))
+                appContext.sendBroadcast(Intent(ACTION_STOP_RINGING).setPackage(appContext.packageName))
             }
 
             AlarmScheduler.ACTION_SNOOZE_ALARM -> {
                 val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 nm?.cancel(AlarmScheduler.requestCodeFor(alarmId))
+                appContext.sendBroadcast(Intent(ACTION_STOP_RINGING).setPackage(appContext.packageName))
                 if (alarmId.isNotBlank()) {
                     AlarmScheduler.scheduleSnooze(appContext, alarmId, label, 10, vibrate)
                 }
@@ -126,6 +128,18 @@ class AlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        val fullScreenPending = PendingIntent.getActivity(
+            context,
+            notificationId + 3,
+            Intent(context, AlarmRingActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION
+                putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
+                putExtra(AlarmScheduler.EXTRA_ALARM_LABEL, label)
+                putExtra(AlarmScheduler.EXTRA_ALARM_VIBRATE, vibrate)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
         val title = label.ifBlank { context.getString(R.string.alarm_notification_title) }
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
@@ -133,8 +147,11 @@ class AlarmReceiver : BroadcastReceiver() {
             .setContentText(context.getString(R.string.alarm_notification_body))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
             .setAutoCancel(true)
             .setContentIntent(openPending)
+            .setFullScreenIntent(fullScreenPending, true)
             .addAction(0, context.getString(R.string.btn_dismiss_alarm), dismissPending)
             .addAction(0, context.getString(R.string.btn_snooze_10m), snoozePending)
 
@@ -166,5 +183,6 @@ class AlarmReceiver : BroadcastReceiver() {
 
     companion object {
         private const val CHANNEL_ID = "krillion_clock_alarms"
+        const val ACTION_STOP_RINGING = "com.krillion.clock.ACTION_STOP_RINGING"
     }
 }

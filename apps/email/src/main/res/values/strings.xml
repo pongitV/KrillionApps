@@ -72,4 +72,9 @@
     <string name="all_accounts_label">All Accounts</string>
     <string name="attachments_section_label">Attachments</string>
     <string name="tip_app_password">Tip: Google, iCloud, and Yahoo require an App Password for private IMAP clients. Enable 2-Step Verification and generate a 16-char App Password in your account security settings.</string>
+    <string name="email_channel_name">New Mail</string>
+    <string name="email_notif_new_fmt">%1$d new email(s)</string>
+    <string name="pref_email_bg_sync_title">Background IMAP sync</string>
+    <string name="pref_email_bg_sync_sub">Check accounts every 30 min using Android JobScheduler</string>
+    <string name="oauth_token_label">OAuth2 Access Token (optional)</string>
 </resources>

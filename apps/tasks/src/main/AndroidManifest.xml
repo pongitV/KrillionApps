@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Zero permissões: 100% offline, armazenamento local e SAF -->
+    <!-- Lembretes locais via AlarmManager + widget (zero rede) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="false"
@@ -50,7 +53,18 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Widget nativo da tela inicial exibindo as próximas tarefas pendentes -->
+        <receiver
+            android:name=".alarm.TaskReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Widget nativo da tela inicial exibindo as proximas tarefas pendentes -->
         <receiver
             android:name=".widget.TasksWidgetProvider"
             android:exported="true">

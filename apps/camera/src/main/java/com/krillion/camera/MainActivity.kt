@@ -1,7 +1,13 @@
 package com.krillion.camera
 
 import android.Manifest
+import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -14,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.krillion.camera.data.Camera2Controller
 import com.krillion.camera.data.CameraRepository
+import com.krillion.camera.model.CameraCaptureMode
 import com.krillion.camera.model.CameraPresetEngine
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
@@ -24,6 +31,44 @@ import com.krillion.core.designsystem.app.KrillionAppState
  */
 class MainActivity : KrillionActivity() {
     private lateinit var cameraController: Camera2Controller
+    private var externalCaptureMode by mutableStateOf<CameraCaptureMode?>(null)
+    private var externalOutputUri by mutableStateOf<Uri?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        extractCaptureIntent(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        extractCaptureIntent(intent)
+    }
+
+    private fun extractCaptureIntent(intent: Intent?) {
+        val action = intent?.action ?: return
+        when (action) {
+            MediaStore.ACTION_IMAGE_CAPTURE,
+            MediaStore.ACTION_IMAGE_CAPTURE_SECURE,
+            -> {
+                externalCaptureMode = CameraCaptureMode.PHOTO
+                externalOutputUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(MediaStore.EXTRA_OUTPUT, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(MediaStore.EXTRA_OUTPUT)
+                }
+            }
+            MediaStore.ACTION_VIDEO_CAPTURE -> {
+                externalCaptureMode = CameraCaptureMode.VIDEO
+                externalOutputUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(MediaStore.EXTRA_OUTPUT, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(MediaStore.EXTRA_OUTPUT)
+                }
+            }
+        }
+    }
 
     override fun onPause() {
         super.onPause()
@@ -53,6 +98,11 @@ class MainActivity : KrillionActivity() {
 
         LaunchedEffect(db.settings) {
             controller.updateSettings(db.settings)
+        }
+
+        LaunchedEffect(externalCaptureMode) {
+            val forcedMode = externalCaptureMode ?: return@LaunchedEffect
+            repository.updateSettings { it.copy(mode = forcedMode) }
         }
 
         hostContent {
@@ -88,6 +138,22 @@ class MainActivity : KrillionActivity() {
                 onCountdownChange = { countdownSec = it },
                 showSettingsScreen = showSettingsScreen,
                 onShowSettingsScreen = { showSettingsScreen = it },
+                externalCaptureOutputUri = if (externalCaptureMode != null) externalOutputUri else null,
+                isExternalCaptureRequest = externalCaptureMode != null,
+                onExternalCaptureCompleted = { ok, uri ->
+                    if (ok) {
+                        val result = Intent().apply {
+                            if (uri != null) {
+                                data = uri
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                        }
+                        setResult(Activity.RESULT_OK, result)
+                    } else {
+                        setResult(Activity.RESULT_CANCELED)
+                    }
+                    finish()
+                },
             )
         }
     }

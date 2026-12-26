@@ -1,7 +1,9 @@
 package com.krillion.messages
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,6 +26,42 @@ import com.krillion.messages.model.SmsThreadSummary
  * Activity principal do Krillion Messages com caixa SMS offline, extração de OTP, anti-spam e agendamentos.
  */
 class MainActivity : KrillionActivity() {
+    private var incomingThreadAddress by mutableStateOf<String?>(null)
+    private var incomingComposeAddress by mutableStateOf<String?>(null)
+    private var incomingComposeBody by mutableStateOf<String?>(null)
+    private var openComposeRequested by mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        handleIncomingIntent(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
+        val threadExtra = intent.getStringExtra(EXTRA_THREAD_ADDRESS)?.trim()
+        if (!threadExtra.isNullOrBlank()) {
+            incomingThreadAddress = threadExtra
+            return
+        }
+        val action = intent.action
+        if (action == Intent.ACTION_SENDTO || action == Intent.ACTION_SEND) {
+            val rawScheme = intent.data?.schemeSpecificPart?.substringBefore('?')?.trim().orEmpty()
+            val body = intent.getStringExtra("sms_body")
+                ?: intent.getStringExtra(Intent.EXTRA_TEXT)
+                ?: ""
+            if (rawScheme.isNotBlank() || body.isNotBlank()) {
+                incomingComposeAddress = rawScheme
+                incomingComposeBody = body
+                openComposeRequested = true
+            }
+        }
+    }
+
     @Composable
     override fun KrillionContent(
         appState: KrillionAppState,
@@ -37,8 +75,29 @@ class MainActivity : KrillionActivity() {
         var searchQuery by rememberSaveable { mutableStateOf("") }
         var openThreadAddress by rememberSaveable { mutableStateOf<String?>(null) }
         var showComposeDialog by rememberSaveable { mutableStateOf(false) }
+        var initialComposeRecipient by rememberSaveable { mutableStateOf("") }
+        var initialComposeBody by rememberSaveable { mutableStateOf("") }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
         var refreshNonce by remember { mutableIntStateOf(0) }
+
+        LaunchedEffect(incomingThreadAddress) {
+            val addr = incomingThreadAddress
+            if (!addr.isNullOrBlank()) {
+                openThreadAddress = addr
+                incomingThreadAddress = null
+            }
+        }
+
+        LaunchedEffect(openComposeRequested) {
+            if (openComposeRequested) {
+                initialComposeRecipient = incomingComposeAddress.orEmpty()
+                initialComposeBody = incomingComposeBody.orEmpty()
+                showComposeDialog = true
+                openComposeRequested = false
+                incomingComposeAddress = null
+                incomingComposeBody = null
+            }
+        }
 
         var allMessages by remember { mutableStateOf<List<SmsItem>>(emptyList()) }
         var threads by remember { mutableStateOf<List<SmsThreadSummary>>(emptyList()) }
@@ -80,11 +139,23 @@ class MainActivity : KrillionActivity() {
                 openThreadAddress = openThreadAddress,
                 onOpenThread = { openThreadAddress = it },
                 showComposeDialog = showComposeDialog,
-                onToggleComposeDialog = { showComposeDialog = it },
+                initialComposeRecipient = initialComposeRecipient,
+                initialComposeBody = initialComposeBody,
+                onToggleComposeDialog = { open ->
+                    if (!open) {
+                        initialComposeRecipient = ""
+                        initialComposeBody = ""
+                    }
+                    showComposeDialog = open
+                },
                 showSettingsScreen = showSettingsScreen,
                 onToggleSettings = { showSettingsScreen = it },
                 onRefresh = { refreshNonce++ },
             )
         }
+    }
+
+    companion object {
+        const val EXTRA_THREAD_ADDRESS = "extra_thread_address"
     }
 }

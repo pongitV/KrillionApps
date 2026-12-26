@@ -1,6 +1,9 @@
 package com.krillion.clock
 
+import android.content.Intent
+import android.os.Bundle
 import android.os.SystemClock
+import android.provider.AlarmClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krillion.clock.alarm.AlarmScheduler
 import com.krillion.clock.data.ClockRepository
+import com.krillion.clock.model.AlarmItem
 import com.krillion.clock.model.CountdownTimerItem
 import com.krillion.clock.model.StopwatchLap
 import com.krillion.core.designsystem.app.KrillionActivity
@@ -26,6 +30,33 @@ import java.time.ZonedDateTime
  * Activity principal do Krillion Clock com relógios mundiais, alarmes reais, múltiplos timers e cronômetro.
  */
 class MainActivity : KrillionActivity() {
+    private var pendingClockIntent by mutableStateOf<Intent?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        if (isAssistantClockIntent(intent)) {
+            pendingClockIntent = intent
+        }
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (isAssistantClockIntent(intent)) {
+            pendingClockIntent = intent
+        }
+    }
+
+    private fun isAssistantClockIntent(intent: Intent?): Boolean {
+        return when (intent?.action) {
+            AlarmClock.ACTION_SET_ALARM,
+            AlarmClock.ACTION_SET_TIMER,
+            AlarmClock.ACTION_SHOW_ALARMS,
+            AlarmClock.ACTION_SHOW_TIMERS,
+            -> true
+            else -> false
+        }
+    }
+
     @Composable
     override fun KrillionContent(
         appState: KrillionAppState,
@@ -53,6 +84,58 @@ class MainActivity : KrillionActivity() {
         // Sincroniza alarmes agendados ao abrir o aplicativo
         LaunchedEffect(Unit) {
             AlarmScheduler.rescheduleAll(applicationContext, database.alarms)
+        }
+
+        // Trata intents de assistente (SET_ALARM, SET_TIMER, SHOW_ALARMS, SHOW_TIMERS)
+        LaunchedEffect(pendingClockIntent) {
+            val req = pendingClockIntent ?: return@LaunchedEffect
+            pendingClockIntent = null
+            when (req.action) {
+                AlarmClock.ACTION_SET_ALARM -> {
+                    val hour = req.getIntExtra(AlarmClock.EXTRA_HOUR, -1)
+                    val minute = req.getIntExtra(AlarmClock.EXTRA_MINUTES, 0).coerceIn(0, 59)
+                    val label = req.getStringExtra(AlarmClock.EXTRA_MESSAGE).orEmpty()
+                    val vibrate = req.getBooleanExtra(AlarmClock.EXTRA_VIBRATE, true)
+                    val skipUi = req.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false)
+                    if (hour in 0..23) {
+                        repository.upsertAlarm(
+                            AlarmItem(
+                                hour = hour,
+                                minute = minute,
+                                label = label,
+                                vibrate = vibrate,
+                                enabled = true,
+                            ),
+                        )
+                    }
+                    selectedTab = ClockTab.ALARMS
+                    if (skipUi) finish()
+                }
+
+                AlarmClock.ACTION_SHOW_ALARMS -> selectedTab = ClockTab.ALARMS
+
+                AlarmClock.ACTION_SET_TIMER -> {
+                    val seconds = req.getIntExtra(AlarmClock.EXTRA_LENGTH, -1)
+                    val label = req.getStringExtra(AlarmClock.EXTRA_MESSAGE).orEmpty().ifBlank { "Timer" }
+                    val skipUi = req.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false)
+                    if (seconds > 0) {
+                        val totalMs = seconds.toLong() * 1000L
+                        timers.add(
+                            0,
+                            CountdownTimerItem(
+                                label = label,
+                                totalMillis = totalMs,
+                                remainingMillis = totalMs,
+                                isRunning = true,
+                            ),
+                        )
+                    }
+                    selectedTab = ClockTab.TIMER
+                    if (skipUi) finish()
+                }
+
+                AlarmClock.ACTION_SHOW_TIMERS -> selectedTab = ClockTab.TIMER
+            }
         }
 
         // Relógio principal atualizado uma vez por segundo para digital, analógico e fuso mundial

@@ -110,4 +110,8 @@
     <string name="widget_weather_desc">Current temperature and conditions from local cache</string>
     <string name="widget_weather_no_data">Open app to refresh</string>
     <string name="section_official_alerts">Official Government Alerts (INMET)</string>
+    <string name="btn_use_gps">Use Current Location</string>
+    <string name="msg_gps_location_added">Current location added</string>
+    <string name="msg_gps_unavailable">Could not read GPS location. Enable location or grant permission.</string>
+    <string name="gps_location_name">Current Location</string>
 </resources>

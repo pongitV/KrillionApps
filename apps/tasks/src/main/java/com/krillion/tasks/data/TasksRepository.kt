@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionFilterMutations
+import com.krillion.tasks.alarm.TaskReminderScheduler
 import com.krillion.tasks.model.TaskItem
 import com.krillion.tasks.model.TaskList
 import com.krillion.tasks.model.TaskSortOrder
@@ -70,6 +71,7 @@ class TasksRepository(context: Context) {
                 _database.value = updated
             }
             TasksWidgetProvider.requestUpdate(appContext)
+            TaskReminderScheduler.rescheduleAll(appContext, _database.value.tasks)
         }
     }
 

@@ -207,6 +207,9 @@ fun CameraApp(
     onCountdownChange: (Int) -> Unit,
     showSettingsScreen: Boolean,
     onShowSettingsScreen: (Boolean) -> Unit,
+    externalCaptureOutputUri: android.net.Uri? = null,
+    isExternalCaptureRequest: Boolean = false,
+    onExternalCaptureCompleted: ((Boolean, android.net.Uri?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val appResources = LocalAppResources.current
@@ -362,8 +365,16 @@ fun CameraApp(
                     delay(110L)
                     shutterFlashVisible = false
                 }
-                controller.capturePhoto(stripExif = s.stripExif) { ok ->
-                    if (idx == count - 1) {
+                controller.capturePhoto(
+                    stripExif = s.stripExif,
+                    outputUriOverride = if (isExternalCaptureRequest) externalCaptureOutputUri else null,
+                    onSavedWithUri = { ok, uri ->
+                        if (isExternalCaptureRequest && onExternalCaptureCompleted != null) {
+                            onExternalCaptureCompleted(ok, uri)
+                        }
+                    },
+                ) { ok ->
+                    if (!isExternalCaptureRequest && idx == count - 1) {
                         showMessage(appResources.getString(if (ok) R.string.msg_photo_saved else R.string.msg_photo_failed))
                     }
                 }
@@ -1533,9 +1544,18 @@ fun CameraApp(
                                             val tv = textureViewRef ?: return@clickable
                                             if (isRecording) {
                                                 scope.launch {
-                                                    controller.stopVideoRecording { ok ->
+                                                    controller.stopVideoRecording(
+                                                        outputUriOverride = if (isExternalCaptureRequest) externalCaptureOutputUri else null,
+                                                        onDoneWithUri = { ok, uri ->
+                                                            if (isExternalCaptureRequest && onExternalCaptureCompleted != null) {
+                                                                onExternalCaptureCompleted(ok, uri)
+                                                            }
+                                                        },
+                                                    ) { ok ->
                                                         onRecordingChange(false)
-                                                        showMessage(appResources.getString(if (ok) R.string.msg_video_saved else R.string.msg_video_failed))
+                                                        if (!isExternalCaptureRequest) {
+                                                            showMessage(appResources.getString(if (ok) R.string.msg_video_saved else R.string.msg_video_failed))
+                                                        }
                                                     }
                                                 }
                                             } else {

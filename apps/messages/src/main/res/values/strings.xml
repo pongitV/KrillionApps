@@ -84,4 +84,7 @@
     <string name="schedule_toggle">Schedule for later</string>
     <string name="cd_back">Back</string>
     <string name="empty_thread_messages">No messages in this conversation yet</string>
+    <string name="sms_channel_name">Incoming Messages</string>
+    <string name="mms_incoming_title">New MMS received</string>
+    <string name="mms_incoming_body">Tap to open Messages (carrier MMS download requires native APN configuration)</string>
 </resources>

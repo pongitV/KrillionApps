@@ -462,10 +462,27 @@ class Camera2Controller(private val context: Context) {
         }
     }
 
-    fun capturePhoto(stripExif: Boolean, onSaved: (Boolean) -> Unit) {
-        val device = cameraDevice ?: run { onSaved(false); return }
-        val session = captureSession ?: run { onSaved(false); return }
-        val reader = imageReader ?: run { onSaved(false); return }
+    fun capturePhoto(
+        stripExif: Boolean,
+        outputUriOverride: Uri? = null,
+        onSavedWithUri: ((Boolean, Uri?) -> Unit)? = null,
+        onSaved: (Boolean) -> Unit,
+    ) {
+        val device = cameraDevice ?: run {
+            onSavedWithUri?.invoke(false, null)
+            onSaved(false)
+            return
+        }
+        val session = captureSession ?: run {
+            onSavedWithUri?.invoke(false, null)
+            onSaved(false)
+            return
+        }
+        val reader = imageReader ?: run {
+            onSavedWithUri?.invoke(false, null)
+            onSaved(false)
+            return
+        }
 
         reader.setOnImageAvailableListener({ r ->
             val image = r.acquireLatestImage() ?: return@setOnImageAvailableListener
@@ -473,10 +490,15 @@ class Camera2Controller(private val context: Context) {
                 val buf = image.planes[0].buffer
                 val bytes = ByteArray(buf.remaining())
                 buf.get(bytes)
-                val uri = saveJpegToMediaStore(bytes, stripExif)
+                val uri = if (outputUriOverride != null) {
+                    writeJpegToUri(outputUriOverride, bytes, stripExif)
+                } else {
+                    saveJpegToMediaStore(bytes, stripExif)
+                }
                 if (uri != null) {
                     _lastCapturedUri.value = uri
                 }
+                onSavedWithUri?.invoke(uri != null, uri)
                 onSaved(uri != null)
             } finally {
                 image.close()
@@ -491,8 +513,28 @@ class Camera2Controller(private val context: Context) {
                 set(CaptureRequest.JPEG_ORIENTATION, computeJpegOrientation())
             }
             session.capture(builder.build(), null, bgHandler)
-        }.onFailure { onSaved(false) }
+        }.onFailure {
+            onSavedWithUri?.invoke(false, null)
+            onSaved(false)
+        }
     }
+
+    private fun writeJpegToUri(uri: Uri, rawBytes: ByteArray, stripExif: Boolean): Uri? = runCatching {
+        context.contentResolver.openOutputStream(uri)?.use { out ->
+            if (stripExif) {
+                val bmp = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size)
+                if (bmp != null) {
+                    bmp.compress(Bitmap.CompressFormat.JPEG, 94, out)
+                    bmp.recycle()
+                } else {
+                    out.write(rawBytes)
+                }
+            } else {
+                out.write(rawBytes)
+            }
+        } ?: return@runCatching null
+        uri
+    }.getOrNull()
 
     private fun saveJpegToMediaStore(rawBytes: ByteArray, stripExif: Boolean): Uri? = runCatching {
         val filename = String.format(Locale.US, "KRILLION_%d.jpg", System.currentTimeMillis())
@@ -596,7 +638,11 @@ class Camera2Controller(private val context: Context) {
         }
     }
 
-    suspend fun stopVideoRecording(onDone: (Boolean) -> Unit) = withContext(Dispatchers.IO) {
+    suspend fun stopVideoRecording(
+        outputUriOverride: Uri? = null,
+        onDoneWithUri: ((Boolean, Uri?) -> Unit)? = null,
+        onDone: (Boolean) -> Unit,
+    ) = withContext(Dispatchers.IO) {
         val file = pendingVideoFile
         isRecordingVideo = false
         activeRecorderSurface = null
@@ -606,15 +652,16 @@ class Camera2Controller(private val context: Context) {
         pendingVideoFile = null
         val savedUri = if (file != null && file.exists() && file.length() > 0L) {
             runCatching {
-                val values = ContentValues().apply {
-                    put(MediaStore.Video.Media.DISPLAY_NAME, "KRILLION_${System.currentTimeMillis()}.mp4")
-                    put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/KrillionCamera")
+                val uri = outputUriOverride ?: run {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Video.Media.DISPLAY_NAME, "KRILLION_${System.currentTimeMillis()}.mp4")
+                        put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/KrillionCamera")
+                        }
                     }
-                }
-                val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
-                    ?: return@runCatching null
+                    context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+                } ?: return@runCatching null
                 context.contentResolver.openOutputStream(uri)?.use { out ->
                     file.inputStream().use { input -> input.copyTo(out) }
                 }
@@ -629,6 +676,7 @@ class Camera2Controller(private val context: Context) {
         }
         withContext(Dispatchers.Main) {
             activeTexture?.let { startPreviewSession(it) }
+            onDoneWithUri?.invoke(savedUri != null, savedUri)
             onDone(savedUri != null)
         }
     }

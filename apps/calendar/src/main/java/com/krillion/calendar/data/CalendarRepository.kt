@@ -1,6 +1,7 @@
 package com.krillion.calendar.data
 
 import android.content.Context
+import com.krillion.calendar.alarm.CalendarReminderScheduler
 import com.krillion.calendar.model.CalendarDatabase
 import com.krillion.calendar.model.CalendarEvent
 import com.krillion.calendar.model.CalendarJsonCodec
@@ -21,7 +22,8 @@ import java.io.File
  * Repositório local offline para eventos de calendário, backup JSON e importação/exportação `.ics`.
  */
 class CalendarRepository(context: Context) {
-    private val dbFile = File(context.applicationContext.filesDir, "krillion_calendar_db.json")
+    private val appContext = context.applicationContext
+    private val dbFile = File(appContext.filesDir, "krillion_calendar_db.json")
     private val mutex = Mutex()
 
     private val _database = MutableStateFlow(loadInitialDatabase())
@@ -34,11 +36,13 @@ class CalendarRepository(context: Context) {
 
     private suspend fun mutate(transform: (CalendarDatabase) -> CalendarDatabase) {
         withContext(Dispatchers.IO) {
-            mutex.withLock {
-                val updated = transform(_database.value)
-                AtomicFileStore.writeTextAtomic(dbFile, CalendarJsonCodec.encode(updated))
-                _database.value = updated
+            val updated = mutex.withLock {
+                val next = transform(_database.value)
+                AtomicFileStore.writeTextAtomic(dbFile, CalendarJsonCodec.encode(next))
+                _database.value = next
+                next
             }
+            CalendarReminderScheduler.rescheduleAll(appContext, updated.events)
         }
     }
 

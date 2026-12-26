@@ -76,4 +76,19 @@
     <string name="phone_type_other">Other</string>
     <string name="msg_contact_saved">Contact saved</string>
     <string name="msg_contact_save_failed">Could not save contact</string>
+    <string name="default_app_screening_title">Spam Call Screening</string>
+    <string name="default_app_screening_sub">Allow Krillion Phone to reject blocked numbers automatically</string>
+    <string name="call_channel_name">Active Calls</string>
+    <string name="call_notification_active">Call in progress</string>
+    <string name="call_status_incoming">Incoming call</string>
+    <string name="call_status_calling">Calling...</string>
+    <string name="call_status_holding">On hold</string>
+    <string name="call_status_ended">Call ended</string>
+    <string name="call_unknown_caller">Unknown</string>
+    <string name="call_btn_mute">Mute</string>
+    <string name="call_btn_speaker">Speaker</string>
+    <string name="call_btn_hold">Hold</string>
+    <string name="call_btn_answer">Answer</string>
+    <string name="call_btn_reject">Reject</string>
+    <string name="call_btn_hangup">Hang up</string>
 </resources>

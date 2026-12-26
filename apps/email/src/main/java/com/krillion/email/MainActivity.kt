@@ -1,6 +1,10 @@
 package com.krillion.email
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +20,50 @@ import com.krillion.email.model.MailFolder
  * Activity principal do Krillion Email com IMAP/SMTP direto, escudo contra rastreadores e filtros editáveis.
  */
 class MainActivity : KrillionActivity() {
+    private var incomingTo by mutableStateOf<String?>(null)
+    private var incomingSubject by mutableStateOf<String?>(null)
+    private var incomingBody by mutableStateOf<String?>(null)
+    private var openComposeRequested by mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        handleMailIntent(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleMailIntent(intent)
+    }
+
+    private fun handleMailIntent(intent: Intent?) {
+        if (intent == null) return
+        val action = intent.action ?: return
+        if (action == Intent.ACTION_SENDTO || action == Intent.ACTION_VIEW) {
+            val data: Uri = intent.data ?: return
+            if (!data.scheme.equals("mailto", ignoreCase = true)) return
+            val schemePart = data.schemeSpecificPart.orEmpty()
+            val toPart = schemePart.substringBefore('?').trim()
+            val query = schemePart.substringAfter('?', "")
+            val params = query.split('&')
+                .mapNotNull { kv ->
+                    val idx = kv.indexOf('=')
+                    if (idx <= 0) null
+                    else Uri.decode(kv.substring(0, idx)).lowercase() to Uri.decode(kv.substring(idx + 1))
+                }
+                .toMap()
+            incomingTo = toPart.ifBlank { params["to"].orEmpty() }
+            incomingSubject = params["subject"] ?: intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
+            incomingBody = params["body"] ?: intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+            openComposeRequested = true
+        } else if (action == Intent.ACTION_SEND) {
+            val emails = intent.getStringArrayExtra(Intent.EXTRA_EMAIL)?.joinToString(", ").orEmpty()
+            incomingTo = emails
+            incomingSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
+            incomingBody = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+            openComposeRequested = true
+        }
+    }
+
     @Composable
     override fun KrillionContent(
         appState: KrillionAppState,
@@ -32,7 +80,21 @@ class MainActivity : KrillionActivity() {
         var showComposeDialog by rememberSaveable { mutableStateOf(false) }
         var replyDraftTo by rememberSaveable { mutableStateOf("") }
         var replyDraftSubject by rememberSaveable { mutableStateOf("") }
+        var replyDraftBody by rememberSaveable { mutableStateOf("") }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
+
+        LaunchedEffect(openComposeRequested) {
+            if (openComposeRequested) {
+                replyDraftTo = incomingTo.orEmpty()
+                replyDraftSubject = incomingSubject.orEmpty()
+                replyDraftBody = incomingBody.orEmpty()
+                showComposeDialog = true
+                openComposeRequested = false
+                incomingTo = null
+                incomingSubject = null
+                incomingBody = null
+            }
+        }
 
         hostContent {
             EmailApp(
@@ -52,12 +114,17 @@ class MainActivity : KrillionActivity() {
                 showComposeDialog = showComposeDialog,
                 replyDraftTo = replyDraftTo,
                 replyDraftSubject = replyDraftSubject,
+                replyDraftBody = replyDraftBody,
                 onStartCompose = { to, subject ->
                     replyDraftTo = to
                     replyDraftSubject = subject
+                    replyDraftBody = ""
                     showComposeDialog = true
                 },
-                onCloseCompose = { showComposeDialog = false },
+                onCloseCompose = {
+                    showComposeDialog = false
+                    replyDraftBody = ""
+                },
                 showSettingsScreen = showSettingsScreen,
                 onToggleSettings = { showSettingsScreen = it },
             )

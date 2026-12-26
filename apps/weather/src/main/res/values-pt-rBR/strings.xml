@@ -110,4 +110,8 @@
     <string name="widget_weather_desc">Temperatura e condição atual do cache local</string>
     <string name="widget_weather_no_data">Abra o app para atualizar</string>
     <string name="section_official_alerts">Alertas Oficiais do Governo (INMET)</string>
+    <string name="btn_use_gps">Usar Localização Atual</string>
+    <string name="msg_gps_location_added">Localização atual adicionada</string>
+    <string name="msg_gps_unavailable">Não foi possível obter a localização. Ative o GPS ou conceda a permissão.</string>
+    <string name="gps_location_name">Localização Atual</string>
 </resources>

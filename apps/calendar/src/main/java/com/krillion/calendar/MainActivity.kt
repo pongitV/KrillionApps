@@ -1,6 +1,7 @@
 package com.krillion.calendar
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -8,7 +9,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.krillion.calendar.alarm.CalendarReminderScheduler
 import com.krillion.calendar.data.CalendarRepository
+import com.krillion.calendar.data.DeviceCalendarWriter
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import kotlinx.coroutines.launch
@@ -43,6 +46,10 @@ class MainActivity : KrillionActivity() {
         }
         val selectedDate = remember(selectedDateEpoch) { LocalDate.ofEpochDay(selectedDateEpoch) }
 
+        LaunchedEffect(Unit) {
+            CalendarReminderScheduler.rescheduleAll(applicationContext, database.events)
+        }
+
         hostContent {
             CalendarApp(
                 appState = appState,
@@ -61,7 +68,15 @@ class MainActivity : KrillionActivity() {
                 onToggleWeekNumbers = { showWeekNumbers = !showWeekNumbers },
                 agendaQuery = agendaQuery,
                 onAgendaQueryChange = { agendaQuery = it },
-                onUpsertEvent = { event -> coroutineScope.launch { repository.upsertEvent(event) } },
+                onUpsertEvent = { event ->
+                    coroutineScope.launch {
+                        repository.upsertEvent(event)
+                        val prefs = getSharedPreferences("krillion_calendar_prefs", MODE_PRIVATE)
+                        if (prefs.getBoolean("write_device_calendar", false)) {
+                            DeviceCalendarWriter.insertEvent(applicationContext, event)
+                        }
+                    }
+                },
                 onDeleteEvent = { id -> coroutineScope.launch { repository.deleteEvent(id) } },
                 onCreateFilter = { label, rule -> coroutineScope.launch { repository.createFilter(label, rule) } },
                 onUpdateFilter = { id, label, rule -> coroutineScope.launch { repository.updateFilter(id, label, rule) } },

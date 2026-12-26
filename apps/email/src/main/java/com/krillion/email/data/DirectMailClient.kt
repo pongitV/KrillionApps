@@ -30,7 +30,8 @@ object DirectMailClient {
 
     suspend fun syncInbox(account: MailAccount, maxMessages: Int = 20): MailSyncResult =
         withContext(Dispatchers.IO) {
-            if (account.imapHost.isBlank() || account.username.isBlank() || account.password.isBlank()) {
+            val hasOAuth = account.oauthAccessToken.isNotBlank()
+            if (account.imapHost.isBlank() || account.username.isBlank() || (account.password.isBlank() && !hasOAuth)) {
                 return@withContext MailSyncResult(ok = false, statusMessage = "Missing IMAP host or credentials")
             }
             runCatching {
@@ -45,7 +46,12 @@ object DirectMailClient {
 
                     reader.readLine() // greeting
 
-                    writeImapCmd(writer, "A1", "LOGIN ${quoteImap(account.username)} ${quoteImap(account.password)}")
+                    if (hasOAuth) {
+                        val xoauth = encodeBase64("user=${account.username}\u0001auth=Bearer ${account.oauthAccessToken}\u0001\u0001")
+                        writeImapCmd(writer, "A1", "AUTHENTICATE XOAUTH2 $xoauth")
+                    } else {
+                        writeImapCmd(writer, "A1", "LOGIN ${quoteImap(account.username)} ${quoteImap(account.password)}")
+                    }
                     val loginLines = readUntilTag(reader, "A1")
                     if (loginLines.none { it.startsWith("A1 OK", ignoreCase = true) }) {
                         return@runCatching MailSyncResult(ok = false, statusMessage = "IMAP login rejected")
@@ -90,7 +96,8 @@ object DirectMailClient {
         subject: String,
         body: String,
     ): MailSyncResult = withContext(Dispatchers.IO) {
-        if (account.smtpHost.isBlank() || account.username.isBlank() || account.password.isBlank()) {
+        val hasOAuth = account.oauthAccessToken.isNotBlank()
+        if (account.smtpHost.isBlank() || account.username.isBlank() || (account.password.isBlank() && !hasOAuth)) {
             return@withContext MailSyncResult(ok = false, statusMessage = "Missing SMTP host or credentials")
         }
         val cleanTo = toAddress.trim()
@@ -140,12 +147,18 @@ object DirectMailClient {
                     }
                 }
 
-                writeLineCrlf(writer, "AUTH LOGIN")
-                readSmtpMultiline(reader)
-                writeLineCrlf(writer, encodeBase64(account.username))
-                readSmtpMultiline(reader)
-                writeLineCrlf(writer, encodeBase64(account.password))
-                val authResp = readSmtpMultiline(reader)
+                val authResp = if (hasOAuth) {
+                    val xoauth = encodeBase64("user=${account.username}\u0001auth=Bearer ${account.oauthAccessToken}\u0001\u0001")
+                    writeLineCrlf(writer, "AUTH XOAUTH2 $xoauth")
+                    readSmtpMultiline(reader)
+                } else {
+                    writeLineCrlf(writer, "AUTH LOGIN")
+                    readSmtpMultiline(reader)
+                    writeLineCrlf(writer, encodeBase64(account.username))
+                    readSmtpMultiline(reader)
+                    writeLineCrlf(writer, encodeBase64(account.password))
+                    readSmtpMultiline(reader)
+                }
                 if (!authResp.startsWith("235")) {
                     return@runCatching MailSyncResult(ok = false, statusMessage = "SMTP auth failed: $authResp")
                 }

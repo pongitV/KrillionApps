@@ -1,8 +1,12 @@
 package com.krillion.music
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +39,34 @@ import kotlinx.coroutines.delay
  * Activity principal do Krillion Music conectada ao MusicPlaybackController (ForegroundService + MediaSession).
  */
 class MainActivity : KrillionActivity() {
+    private var incomingAudioUri by mutableStateOf<Uri?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        extractAudioUri(intent)?.let { incomingAudioUri = it }
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        extractAudioUri(intent)?.let { incomingAudioUri = it }
+    }
+
+    private fun extractAudioUri(intent: Intent?): Uri? {
+        if (intent?.action != Intent.ACTION_VIEW) return null
+        return intent.data
+    }
+
+    private fun queryDisplayName(uri: Uri): String {
+        val fromResolver = runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+        return fromResolver?.takeIf { it.isNotBlank() }
+            ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+            ?: "Audio"
+    }
+
     @Composable
     override fun KrillionContent(
         appState: KrillionAppState,
@@ -253,6 +285,27 @@ class MainActivity : KrillionActivity() {
         LaunchedEffect(tracks, activePlaybackUris, db.repeatMode, db.shuffleEnabled) {
             MusicPlaybackController.onStepNext = { stepQueue(1) }
             MusicPlaybackController.onStepPrevious = { stepQueue(-1) }
+        }
+
+        LaunchedEffect(incomingAudioUri) {
+            val uri = incomingAudioUri ?: return@LaunchedEffect
+            incomingAudioUri = null
+            val displayName = queryDisplayName(uri)
+            val title = displayName.substringBeforeLast('.').ifBlank { displayName }
+            val item = AudioTrackItem(
+                uriString = uri.toString(),
+                title = title,
+                artist = "Local File",
+                album = "Opened",
+                folderName = "Opened",
+                durationMs = 0L,
+                sizeBytes = 0L,
+                mimeType = contentResolver.getType(uri).orEmpty().ifBlank { "audio/*" },
+            )
+            viewModel.addSafTrack(item)
+            activePlaybackUris = emptyList()
+            playTrack(TrackMetadataResolver.applyOverride(item, db.tagOverrides[item.uriString]))
+            selectedTab = MusicTab.NOW_PLAYING
         }
 
         LaunchedEffect(isPlaying, abPointAMs, abPointBMs, sleepDeadlineMs) {

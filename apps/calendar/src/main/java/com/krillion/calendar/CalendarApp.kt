@@ -119,6 +119,7 @@ import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTopAppBar
+import com.krillion.core.designsystem.components.KrillionToggleRow
 import com.krillion.core.designsystem.components.KrillionBadge
 import com.krillion.core.designsystem.components.KrillionBundledCard
 import com.krillion.core.designsystem.components.KrillionPrimaryFab
@@ -398,7 +399,40 @@ fun CalendarApp(
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
+                showBatteryOptimizationOption = true,
                 extraSections = {
+                    val calPrefs = remember { context.getSharedPreferences("krillion_calendar_prefs", android.content.Context.MODE_PRIVATE) }
+                    var writeDeviceCal by remember { mutableStateOf(calPrefs.getBoolean("write_device_calendar", false)) }
+                    val writeCalPermLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.RequestPermission(),
+                    ) { granted ->
+                        writeDeviceCal = granted
+                        calPrefs.edit().putBoolean("write_device_calendar", granted).apply()
+                    }
+                    KrillionSectionHeader(title = appString(R.string.pref_write_device_cal_title))
+                    KrillionToggleRow(
+                        label = appString(R.string.pref_write_device_cal_title),
+                        subtitle = appString(R.string.pref_write_device_cal_sub),
+                        checked = writeDeviceCal,
+                        onCheckedChange = { enable ->
+                            if (!enable) {
+                                writeDeviceCal = false
+                                calPrefs.edit().putBoolean("write_device_calendar", false).apply()
+                            } else {
+                                val hasWrite = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.WRITE_CALENDAR,
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (hasWrite) {
+                                    writeDeviceCal = true
+                                    calPrefs.edit().putBoolean("write_device_calendar", true).apply()
+                                } else {
+                                    writeCalPermLauncher.launch(Manifest.permission.WRITE_CALENDAR)
+                                }
+                            }
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
                     KrillionSectionHeader(title = "Holidays")
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),

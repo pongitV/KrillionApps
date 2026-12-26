@@ -101,6 +101,7 @@ import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
+import com.krillion.core.designsystem.components.KrillionSwitchRow
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.components.KrillionTabTransition
@@ -111,6 +112,7 @@ import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.email.data.DirectMailClient
 import com.krillion.email.data.EmailRepository
+import com.krillion.email.data.EmailSyncScheduler
 import com.krillion.email.model.EmailAttachmentEngine
 import com.krillion.email.model.EmailDatabase
 import com.krillion.email.model.EmailFilterEngine
@@ -159,6 +161,7 @@ fun EmailApp(
     showComposeDialog: Boolean,
     replyDraftTo: String,
     replyDraftSubject: String,
+    replyDraftBody: String = "",
     onStartCompose: (String, String) -> Unit,
     onCloseCompose: () -> Unit,
     showSettingsScreen: Boolean,
@@ -286,8 +289,28 @@ fun EmailApp(
                     subtitle = "Choose Krillion Email in Android default apps",
                     fallbackSettingsAction = Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
                 ),
+                showBatteryOptimizationOption = true,
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
+                    var bgSyncEnabled by remember { mutableStateOf(EmailSyncScheduler.isScheduled(context)) }
+                    KrillionBundledCard(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                    ) {
+                        KrillionSwitchRow(
+                            title = appString(R.string.pref_email_bg_sync_title),
+                            subtitle = appString(R.string.pref_email_bg_sync_sub),
+                            checked = bgSyncEnabled,
+                            onCheckedChange = { enable ->
+                                if (enable) {
+                                    bgSyncEnabled = EmailSyncScheduler.schedulePeriodicSync(context, 30L)
+                                } else {
+                                    EmailSyncScheduler.cancelPeriodicSync(context)
+                                    bgSyncEnabled = false
+                                }
+                            },
+                        )
+                    }
                     KrillionBackupSection(
                         onExportClick = { backupLaunchers.launchExport("krillion-email-safe-backup.json") },
                         onImportClick = { backupLaunchers.launchImport() },
@@ -371,6 +394,7 @@ fun EmailApp(
             accounts = database.accounts,
             initialTo = replyDraftTo,
             initialSubject = replyDraftSubject,
+            initialBody = replyDraftBody,
             onDismiss = onCloseCompose,
             onSaveDraft = { account, to, subject, body ->
                 val fromAddr = account?.emailAddress?.ifBlank { account.username } ?: "local@krillion.local"
@@ -702,6 +726,7 @@ private fun AccountsTab(
     var smtpUseSsl by remember { mutableStateOf(presets.first().smtpUseSsl) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var oauthToken by remember { mutableStateOf("") }
     var testingConnection by remember { mutableStateOf(false) }
     val testScope = rememberCoroutineScope()
     val testContext = LocalContext.current
@@ -797,6 +822,7 @@ private fun AccountsTab(
                     }
                     OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(appString(R.string.username_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(appString(R.string.password_label)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = oauthToken, onValueChange = { oauthToken = it }, label = { Text(appString(R.string.oauth_token_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
@@ -813,12 +839,14 @@ private fun AccountsTab(
                                         smtpUseSsl = smtpUseSsl,
                                         username = username.trim().ifBlank { emailAddress.trim() },
                                         password = password,
+                                        oauthAccessToken = oauthToken.trim(),
                                     ),
                                 )
                                 displayName = ""
                                 emailAddress = ""
                                 username = ""
                                 password = ""
+                                oauthToken = ""
                             },
                             enabled = emailAddress.isNotBlank() && imapHost.isNotBlank() && smtpHost.isNotBlank(),
                         ) {
@@ -925,14 +953,15 @@ private fun ComposeMailDialog(
     accounts: List<MailAccount>,
     initialTo: String,
     initialSubject: String,
+    initialBody: String = "",
     onDismiss: () -> Unit,
     onSaveDraft: (MailAccount?, String, String, String) -> Unit,
     onSendMail: (MailAccount?, String, String, String) -> Unit,
 ) {
     val account = accounts.firstOrNull()
-    var to by remember { mutableStateOf(initialTo) }
-    var subject by remember { mutableStateOf(initialSubject) }
-    var body by remember { mutableStateOf("") }
+    var to by remember(initialTo) { mutableStateOf(initialTo) }
+    var subject by remember(initialSubject) { mutableStateOf(initialSubject) }
+    var body by remember(initialBody) { mutableStateOf(initialBody) }
 
     AlertDialog(
         onDismissRequest = onDismiss,

@@ -116,4 +116,7 @@
     <string name="btn_use_theme_default">Use theme default</string>
     <string name="btn_reset_appearance">Reset appearance</string>
     <string name="widget_unavailable">Widget unavailable</string>
+    <string name="pref_notif_badges_title">Notification Badges</string>
+    <string name="pref_notif_badges_enabled_sub">Active: showing unread counts on home icons</string>
+    <string name="pref_notif_badges_disabled_sub">Tap to grant Notification Access for icon badges</string>
 </resources>

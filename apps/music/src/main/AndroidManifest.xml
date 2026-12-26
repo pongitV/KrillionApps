@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Reprodução estritamente local de áudios do aparelho sem acesso à rede -->
+    <!-- Reproducao local de audios do aparelho -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
@@ -9,7 +9,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Rede usada apenas sob toque explícito do usuário para buscar letras (LRCLIB) e tags/capas (MusicBrainz/CAA) -->
+    <!-- Rede usada apenas sob toque explicito do usuario para buscar letras (LRCLIB) e tags/capas (MusicBrainz/CAA) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -23,7 +23,19 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="false" />
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/ogg" />
+                <data android:mimeType="application/x-ogg" />
+                <data android:mimeType="application/flac" />
+            </intent-filter>
+        </activity>
 
         <activity-alias
             android:name=".LauncherDark"

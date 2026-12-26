@@ -417,6 +417,12 @@ fun PhoneApp(
                     subtitle = appString(R.string.default_app_phone_sub),
                     roleName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) RoleManager.ROLE_DIALER else null,
                 ),
+                secondaryDefaultAppConfig = KrillionDefaultAppConfig(
+                    title = appString(R.string.default_app_screening_title),
+                    subtitle = appString(R.string.default_app_screening_sub),
+                    roleName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) RoleManager.ROLE_CALL_SCREENING else null,
+                ),
+                showBatteryOptimizationOption = true,
                 extraSections = {
                     KrillionBackupSection(
                         onExportClick = { exportBackup.launch("krillion-phone-backup.json") },

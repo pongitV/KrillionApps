@@ -116,4 +116,7 @@
     <string name="btn_use_theme_default">Usar padrão do tema</string>
     <string name="btn_reset_appearance">Restaurar aparência</string>
     <string name="widget_unavailable">Widget indisponível</string>
+    <string name="pref_notif_badges_title">Contadores de Notificação</string>
+    <string name="pref_notif_badges_enabled_sub">Ativo: exibindo alertas não lidos nos ícones</string>
+    <string name="pref_notif_badges_disabled_sub">Toque para conceder Acesso a Notificações</string>
 </resources>

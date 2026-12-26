@@ -394,6 +394,7 @@ fun TasksApp(
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
+                showBatteryOptimizationOption = true,
                 extraSections = {
                     KrillionBackupSection(
                         onExportClick = { backupLaunchers.launchExport("krillion-tasks-backup.json") },

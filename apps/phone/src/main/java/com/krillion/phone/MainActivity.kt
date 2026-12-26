@@ -1,7 +1,9 @@
 package com.krillion.phone
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,6 +28,27 @@ import com.krillion.phone.model.DialContactEntry
  * Activity principal do Krillion Phone com discador T9, discagem rápida, Dual SIM e bloqueador por regex.
  */
 class MainActivity : KrillionActivity() {
+    private var incomingDialNumber by mutableStateOf<String?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        extractDialNumber(intent)?.let { incomingDialNumber = it }
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        extractDialNumber(intent)?.let { incomingDialNumber = it }
+    }
+
+    private fun extractDialNumber(intent: Intent?): String? {
+        if (intent == null) return null
+        val data = intent.data ?: return null
+        if (data.scheme.equals("tel", ignoreCase = true)) {
+            return data.schemeSpecificPart?.trim()?.takeIf { it.isNotEmpty() }
+        }
+        return null
+    }
+
     override fun onDestroy() {
         PhoneSystemBridge.release()
         super.onDestroy()
@@ -48,6 +71,15 @@ class MainActivity : KrillionActivity() {
             )
         }
         var dialInput by rememberSaveable { mutableStateOf("") }
+        LaunchedEffect(incomingDialNumber) {
+            val incoming = incomingDialNumber
+            if (!incoming.isNullOrBlank()) {
+                dialInput = incoming
+                selectedTab = PhoneTab.KEYPAD
+                viewPrefsRepo.saveTab(PhoneTab.KEYPAD.name)
+                incomingDialNumber = null
+            }
+        }
         var selectedFilterId by rememberSaveable { mutableStateOf(initialPrefs.selectedFilterId) }
         var selectedSimSlot by rememberSaveable { mutableStateOf<Int?>(null) }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }

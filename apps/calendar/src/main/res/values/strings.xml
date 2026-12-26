@@ -72,4 +72,8 @@
     <string name="view_three_day">3-Day Timeline</string>
     <string name="field_timezone">Time zone</string>
     <string name="tz_local">Device local</string>
+    <string name="cal_reminder_channel_name">Event Reminders</string>
+    <string name="cal_reminder_body">Scheduled calendar event</string>
+    <string name="pref_write_device_cal_title">Mirror new events to Device Calendar</string>
+    <string name="pref_write_device_cal_sub">Also save created events into your primary writable system calendar</string>
 </resources>

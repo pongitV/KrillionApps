@@ -26,6 +26,7 @@ object EmailJsonCodec {
             sb.append(", \"smtpUseSsl\": ").append(a.smtpUseSsl)
             sb.append(", \"username\": "); KrillionJson.appendQuoted(sb, a.username)
             sb.append(", \"password\": "); KrillionJson.appendQuoted(sb, if (redactSecrets) "" else a.password)
+            sb.append(", \"oauthAccessToken\": "); KrillionJson.appendQuoted(sb, if (redactSecrets) "" else a.oauthAccessToken)
             sb.append(", \"signature\": "); KrillionJson.appendQuoted(sb, a.signature)
             sb.append('}')
         }
@@ -69,6 +70,7 @@ object EmailJsonCodec {
                     smtpUseSsl = (o["smtpUseSsl"] as? Boolean) ?: true,
                     username = (o["username"] as? String).orEmpty(),
                     password = (o["password"] as? String).orEmpty(),
+                    oauthAccessToken = (o["oauthAccessToken"] as? String).orEmpty(),
                     signature = (o["signature"] as? String).orEmpty(),
                 )
             }.orEmpty()

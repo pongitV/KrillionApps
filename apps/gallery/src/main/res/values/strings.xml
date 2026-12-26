@@ -118,4 +118,6 @@
     <string name="studio_draw_undo">Undo stroke</string>
     <string name="studio_draw_clear">Clear strokes</string>
     <string name="studio_draw_hint">Drag on the photo to draw or censor with mosaic.</string>
+    <string name="btn_delete_media">Delete</string>
+    <string name="msg_media_deleted">Media deleted</string>
 </resources>

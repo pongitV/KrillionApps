@@ -96,4 +96,7 @@
     <string name="field_nlp_due_hint">Quick date (today, tomorrow, in 3 days, next friday)</string>
     <string name="btn_apply_nlp_due">Apply</string>
     <string name="pomodoro_stats_fmt">Focus: %1$d min across %2$d task(s)</string>
+    <string name="tasks_reminder_channel_name">Task Reminders</string>
+    <string name="tasks_reminder_body">Due today</string>
+    <string name="tasks_action_mark_done">Mark Done</string>
 </resources>

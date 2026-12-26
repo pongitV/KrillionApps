@@ -358,6 +358,14 @@ fun WeatherApp(
                     onDeleteLocation = onDeleteLocation,
                     onOpenSearch = { onShowSearchDialog(true) },
                     onOpenCoords = { onShowCoordsDialog(true) },
+                    onUseGpsLocation = { name, lat, lon ->
+                        onAddLocation(name, "", lat, lon, listOf("gps"))
+                        onSelectTab(WeatherTab.FORECAST)
+                        showMessage(appResources.getString(R.string.msg_gps_location_added))
+                    },
+                    onGpsUnavailable = {
+                        showMessage(appResources.getString(R.string.msg_gps_unavailable))
+                    },
                     modifier = contentModifier,
                 )
 
@@ -821,8 +829,32 @@ private fun LocationsScreen(
     onDeleteLocation: (String) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenCoords: () -> Unit,
+    onUseGpsLocation: (String, Double, Double) -> Unit = { _, _, _ -> },
+    onGpsUnavailable: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val gpsLabel = appString(R.string.gps_location_name)
+    fun readCoarseAndAdd() {
+        val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager
+        val loc = listOf(
+            android.location.LocationManager.NETWORK_PROVIDER,
+            android.location.LocationManager.GPS_PROVIDER,
+            android.location.LocationManager.PASSIVE_PROVIDER,
+        ).firstNotNullOfOrNull { provider ->
+            runCatching { lm?.getLastKnownLocation(provider) }.getOrNull()
+        }
+        if (loc != null) {
+            onUseGpsLocation(gpsLabel, loc.latitude, loc.longitude)
+        } else {
+            onGpsUnavailable()
+        }
+    }
+    val gpsPermLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) readCoarseAndAdd() else onGpsUnavailable()
+    }
     val activeFilter = remember(database.filters, selectedFilterId) {
         database.filters.firstOrNull { it.id == selectedFilterId }
     }
@@ -837,16 +869,33 @@ private fun LocationsScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(key = "actions") {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onOpenSearch, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(appString(R.string.btn_add_city))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onOpenSearch, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(appString(R.string.btn_add_city))
+                    }
+                    OutlinedButton(onClick = onOpenCoords, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Outlined.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(appString(R.string.btn_add_coords))
+                    }
                 }
-                OutlinedButton(onClick = onOpenCoords, modifier = Modifier.weight(1f)) {
+                OutlinedButton(
+                    onClick = {
+                        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                            context,
+                            android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        if (granted) readCoarseAndAdd()
+                        else gpsPermLauncher.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Icon(Icons.Outlined.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(appString(R.string.btn_add_coords))
+                    Text(appString(R.string.btn_use_gps))
                 }
             }
         }

@@ -96,4 +96,7 @@
     <string name="field_nlp_due_hint">Data rápida (hoje, amanhã, em 3 dias, próxima sexta)</string>
     <string name="btn_apply_nlp_due">Aplicar</string>
     <string name="pomodoro_stats_fmt">Foco: %1$d min em %2$d tarefa(s)</string>
+    <string name="tasks_reminder_channel_name">Lembretes de Tarefas</string>
+    <string name="tasks_reminder_body">Vence hoje</string>
+    <string name="tasks_action_mark_done">Concluir</string>
 </resources>

@@ -55,4 +55,7 @@
     <string name="krillion_filter_delete_confirm_title">Excluir filtro?</string>
     <string name="krillion_filter_delete_confirm_msg">Remover o filtro "%1$s"? Esta ação não pode ser desfeita.</string>
     <string name="krillion_section_default_app">App Padrão</string>
+    <string name="krillion_pref_battery_title">Uso de bateria em segundo plano</string>
+    <string name="krillion_pref_battery_unrestricted_sub">Irrestrito (protegido contra suspensão profunda da One UI)</string>
+    <string name="krillion_pref_battery_optimized_sub">Otimizado: toque para definir como Irrestrito na One UI</string>
 </resources>

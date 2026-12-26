@@ -21,6 +21,7 @@ data class MailAccount(
     val smtpUseSsl: Boolean = true,
     val username: String,
     val password: String,
+    val oauthAccessToken: String = "",
     val signature: String = "Sent from Krillion Email",
 )
 

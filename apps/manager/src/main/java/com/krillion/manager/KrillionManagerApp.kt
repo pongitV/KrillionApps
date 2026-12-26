@@ -377,6 +377,7 @@ fun KrillionManagerApp(
                 privacySummary = appString(R.string.pref_privacy_sub),
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
+                showBatteryOptimizationOption = true,
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
                     KrillionSectionHeader(title = appString(R.string.section_updates))

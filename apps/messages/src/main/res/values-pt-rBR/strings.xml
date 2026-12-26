@@ -84,4 +84,7 @@
     <string name="schedule_toggle">Agendar envio</string>
     <string name="cd_back">Voltar</string>
     <string name="empty_thread_messages">Nenhuma mensagem nesta conversa ainda</string>
+    <string name="sms_channel_name">Mensagens Recebidas</string>
+    <string name="mms_incoming_title">Novo MMS recebido</string>
+    <string name="mms_incoming_body">Toque para abrir o Messages (download de MMS depende do APN da operadora)</string>
 </resources>
