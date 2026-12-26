@@ -101,6 +101,16 @@
                 android:resource="@xml/weather_widget_week_info" />
         </receiver>
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.widgetfiles"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/weather_widget_file_paths" />
+        </provider>
+
     </application>
 
 </manifest>

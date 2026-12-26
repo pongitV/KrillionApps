@@ -19,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -487,7 +488,7 @@ fun NotesApp(
             }
         },
         floatingActionButton = {
-            if (!showSettingsScreen && selectedTab == NotesTab.NOTES) {
+            if (!showSettingsScreen && selectedTab == NotesTab.NOTES && !searchActive) {
                 Column(
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -651,7 +652,8 @@ fun NotesApp(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding),
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     KrillionActiveSearchChip(
@@ -838,7 +840,10 @@ fun NotesApp(
                     visible = !fabExpanded,
                     enter = fadeIn(tween(150)) + scaleIn(tween(150)),
                     exit = fadeOut(tween(120)) + scaleOut(tween(120)),
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(
+                        end = 16.dp,
+                        bottom = if (searchActive) 12.dp else 84.dp,
+                    ),
                 ) {
                     KrillionExpandableSearchFab(
                         expanded = searchActive,

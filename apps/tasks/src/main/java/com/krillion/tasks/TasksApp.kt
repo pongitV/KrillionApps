@@ -8,6 +8,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -363,7 +364,7 @@ fun TasksApp(
             }
         },
         floatingActionButton = {
-            if (!showSettingsScreen && selectedTab != TasksTab.COMPLETED) {
+            if (!showSettingsScreen && selectedTab != TasksTab.COMPLETED && !searchActive) {
                 KrillionPrimaryFab(
                     icon = Icons.Outlined.Add,
                     contentDescription = appString(
@@ -406,7 +407,8 @@ fun TasksApp(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding),
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (activeTab != TasksTab.LISTS) {
@@ -680,7 +682,10 @@ fun TasksApp(
                         placeholder = appString(R.string.search_placeholder),
                         onExpandedChange = onSearchActiveChange,
                         onQueryChange = onSearchQueryChange,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(
+                            end = 16.dp,
+                            bottom = if (searchActive) 12.dp else 84.dp,
+                        ),
                     )
                 }
             }

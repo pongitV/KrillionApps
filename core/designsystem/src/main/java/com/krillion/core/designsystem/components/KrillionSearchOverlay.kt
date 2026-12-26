@@ -13,11 +13,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -144,7 +148,13 @@ fun KrillionExpandableSearchFab(
             },
         ),
         modifier = modifier
-            .then(if (expanded) Modifier.imePadding() else Modifier)
+            .then(
+                if (expanded) {
+                    Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                } else {
+                    Modifier
+                },
+            )
             .animateContentSize(
                 animationSpec = if (reducedMotion) {
                     snap()
@@ -156,7 +166,7 @@ fun KrillionExpandableSearchFab(
                 if (expanded) {
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 24.dp)
+                        .padding(start = 16.dp)
                         .height(54.dp)
                 } else {
                     Modifier

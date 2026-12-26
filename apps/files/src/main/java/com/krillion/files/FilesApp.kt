@@ -23,6 +23,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -268,6 +269,7 @@ fun FilesApp(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
+    var searchExpanded by remember { mutableStateOf(false) }
     var renamingEntry by remember { mutableStateOf<FileEntry?>(null) }
     var pendingDeleteEntry by remember { mutableStateOf<FileEntry?>(null) }
     var textViewerData by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -454,7 +456,7 @@ fun FilesApp(
             }
         },
         floatingActionButton = {
-            if (!showSettingsScreen && selectedTab == FilesTab.BROWSE) {
+            if (!showSettingsScreen && selectedTab == FilesTab.BROWSE && !searchExpanded) {
                 KrillionPrimaryFab(
                     icon = Icons.Outlined.CreateNewFolder,
                     contentDescription = appString(R.string.cd_new_folder),
@@ -498,6 +500,7 @@ fun FilesApp(
             val contentModifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
 
             when (activeTab) {
                 FilesTab.BROWSE -> BrowseTab(
@@ -602,6 +605,8 @@ fun FilesApp(
                     onShareEntry = { entry -> shareEntry(context, repository, entry) { showMessage(it) } },
                     onRenameEntry = { renamingEntry = it },
                     onDeleteEntry = { pendingDeleteEntry = it },
+                    searchExpanded = searchExpanded,
+                    onSearchExpandedChange = { searchExpanded = it },
                     modifier = contentModifier,
                 )
 
@@ -1049,6 +1054,8 @@ private fun BrowseTab(
     onShareEntry: (FileEntry) -> Unit,
     onRenameEntry: (FileEntry) -> Unit,
     onDeleteEntry: (FileEntry) -> Unit,
+    searchExpanded: Boolean,
+    onSearchExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val pathTitle = when (location) {
@@ -1059,7 +1066,6 @@ private fun BrowseTab(
         is BrowseLocation.Saf -> location.trail.joinToString(" / ") { it.second }
     }
 
-    var showSearchDialog by remember { mutableStateOf(false) }
     var inspectingEntry by remember { mutableStateOf<FileEntry?>(null) }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -1092,7 +1098,7 @@ private fun BrowseTab(
 
         KrillionActiveSearchChip(
             query = searchQuery,
-            onOpenSearch = { showSearchDialog = true },
+            onOpenSearch = { onSearchExpandedChange(true) },
             onClear = { onSearchQueryChange("") },
         )
 
@@ -1330,12 +1336,15 @@ private fun BrowseTab(
         }
         }
         KrillionExpandableSearchFab(
-            expanded = showSearchDialog,
+            expanded = searchExpanded,
             query = searchQuery,
             placeholder = appString(R.string.hint_search_files),
-            onExpandedChange = { showSearchDialog = it },
+            onExpandedChange = onSearchExpandedChange,
             onQueryChange = onSearchQueryChange,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = 16.dp,
+                bottom = if (searchExpanded) 12.dp else 84.dp,
+            ),
         )
     }
 

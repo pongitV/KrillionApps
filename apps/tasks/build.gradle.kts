@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.tasks"
-        versionCode = 13
-        versionName = "0.2.8"
+        versionCode = 14
+        versionName = "0.2.9"
     }
 }

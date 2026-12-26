@@ -4,14 +4,19 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.content.FileProvider
 import com.krillion.core.common.AtomicFileStore
 import com.krillion.weather.R
 import com.krillion.weather.model.WeatherDatabase
 import com.krillion.weather.model.WeatherJsonCodec
 import java.io.File
+import java.io.FileOutputStream
 
 /**
  * Atualizador central dos 4 tipos de widgets do Krillion Weather (Simples, Detalhado, Dia, Semana).
@@ -113,31 +118,73 @@ object WeatherWidgetUpdater {
         val accentText = if (isLightSolid) Color.rgb(217, 79, 30) else Color.rgb(255, 138, 61)
         val rainText = if (isLightSolid) Color.rgb(2, 132, 199) else Color.rgb(125, 211, 252)
 
+        val frameIds = listOf(
+            R.id.widget_shrimp_frame_0,
+            R.id.widget_shrimp_frame_1,
+            R.id.widget_shrimp_frame_2,
+            R.id.widget_shrimp_frame_3,
+            R.id.widget_shrimp_frame_4,
+            R.id.widget_shrimp_frame_5,
+        )
+
         if (config.bgMode == WeatherWidgetBgMode.SHRIMP_ANIMATED) {
             views.setViewVisibility(R.id.widget_bg_solid, View.GONE)
             views.setViewVisibility(R.id.widget_bg_shrimp_flipper, View.VISIBLE)
-            val frames = WeatherWidgetArtworkRenderer.renderShrimpSceneFrames(
-                weatherCode = data.conditionCode,
-                isDay = data.isDay,
-                scrimAlphaPct = config.bgOpacityPct.coerceIn(0, 75),
+            val opts = runCatching { manager.getAppWidgetOptions(config.appWidgetId) }.getOrNull()
+            val maxW = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0) ?: 0
+            val maxH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+            val density = context.resources.displayMetrics.density
+            val (targetW, targetH) = WeatherWidgetArtworkRenderer.resolveTargetBitmapSize(
+                kind = config.kind,
+                maxWidthDp = maxW,
+                maxHeightDp = maxH,
+                density = density,
             )
-            val frameIds = listOf(
-                R.id.widget_shrimp_frame_0,
-                R.id.widget_shrimp_frame_1,
-                R.id.widget_shrimp_frame_2,
-                R.id.widget_shrimp_frame_3,
-            )
-            frameIds.forEachIndexed { idx, viewId ->
-                frames.getOrNull(idx)?.let { views.setImageViewBitmap(viewId, it) }
+            val publishedUris = runCatching {
+                val frames = WeatherWidgetArtworkRenderer.renderShrimpSceneFrames(
+                    weatherCode = data.conditionCode,
+                    isDay = data.isDay,
+                    scrimAlphaPct = config.bgOpacityPct.coerceIn(0, 75),
+                    widthPx = targetW,
+                    heightPx = targetH,
+                    frameCount = frameIds.size,
+                    bitmapConfig = Bitmap.Config.ARGB_8888,
+                )
+                publishFrameUris(context, config.appWidgetId, frames)
+            }.getOrNull()
+
+            if (!publishedUris.isNullOrEmpty() && publishedUris.size == frameIds.size) {
+                frameIds.forEachIndexed { idx, viewId ->
+                    views.setImageViewUri(viewId, publishedUris[idx])
+                }
+            } else {
+                val fallbackFrames = WeatherWidgetArtworkRenderer.renderShrimpSceneFrames(
+                    weatherCode = data.conditionCode,
+                    isDay = data.isDay,
+                    scrimAlphaPct = config.bgOpacityPct.coerceIn(0, 75),
+                    widthPx = 320,
+                    heightPx = 160,
+                    frameCount = frameIds.size,
+                    bitmapConfig = Bitmap.Config.RGB_565,
+                )
+                frameIds.forEachIndexed { idx, viewId ->
+                    fallbackFrames.getOrNull(idx)?.let { views.setImageViewBitmap(viewId, it) }
+                }
             }
+            views.setInt(R.id.widget_bg_border, "setColorFilter", Color.WHITE)
+            views.setInt(R.id.widget_bg_border, "setImageAlpha", 62)
         } else {
             views.setViewVisibility(R.id.widget_bg_shrimp_flipper, View.GONE)
             views.setViewVisibility(R.id.widget_bg_solid, View.VISIBLE)
-            val solid = WeatherWidgetArtworkRenderer.renderSolidBackgroundBitmap(
-                colorHex = config.bgColorHex,
-                opacityPct = config.bgOpacityPct,
-            )
-            views.setImageViewBitmap(R.id.widget_bg_solid, solid)
+            val (r, g, b) = WeatherWidgetConfigStore.parseRgb(config.bgColorHex)
+            val alpha = (config.bgOpacityPct.coerceIn(0, 100) * 255 / 100).coerceIn(0, 255)
+            views.setImageViewResource(R.id.widget_bg_solid, R.drawable.bg_weather_widget_solid_fill)
+            views.setInt(R.id.widget_bg_solid, "setColorFilter", Color.rgb(r, g, b))
+            views.setInt(R.id.widget_bg_solid, "setImageAlpha", alpha)
+            val borderColor = if (isLightSolid) Color.BLACK else Color.WHITE
+            val borderAlpha = if (isLightSolid) 36 else 52
+            views.setInt(R.id.widget_bg_border, "setColorFilter", borderColor)
+            views.setInt(R.id.widget_bg_border, "setImageAlpha", borderAlpha)
         }
 
         views.setTextViewText(R.id.widget_weather_city, data.cityName)
@@ -207,6 +254,56 @@ object WeatherWidgetUpdater {
         }
 
         manager.updateAppWidget(config.appWidgetId, views)
+    }
+
+    fun cleanupCachedFrames(context: Context, appWidgetIds: IntArray) {
+        if (appWidgetIds.isEmpty()) return
+        val dir = File(context.cacheDir, "widget_frames")
+        if (!dir.exists()) return
+        val prefixes = appWidgetIds.map { "w_${it}_" }
+        dir.listFiles()?.forEach { file ->
+            if (prefixes.any { file.name.startsWith(it) }) {
+                runCatching { file.delete() }
+            }
+        }
+    }
+
+    private fun publishFrameUris(
+        context: Context,
+        appWidgetId: Int,
+        frames: List<Bitmap>,
+    ): List<android.net.Uri> {
+        val dir = File(context.cacheDir, "widget_frames")
+        if (!dir.exists()) dir.mkdirs()
+        cleanupCachedFrames(context, intArrayOf(appWidgetId))
+        val stamp = System.currentTimeMillis()
+        val authority = "${context.packageName}.widgetfiles"
+        val grantTargets = resolveHomeLauncherPackages(context)
+        return frames.mapIndexed { idx, bmp ->
+            val file = File(dir, "w_${appWidgetId}_${stamp}_f${idx}.png")
+            FileOutputStream(file).use { out ->
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            bmp.recycle()
+            val uri = FileProvider.getUriForFile(context, authority, file)
+            grantTargets.forEach { pkg ->
+                runCatching {
+                    context.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+            }
+            uri
+        }
+    }
+
+    private fun resolveHomeLauncherPackages(context: Context): Set<String> {
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val packages = runCatching {
+            context.packageManager.queryIntentActivities(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+                .mapNotNull { it.activityInfo?.packageName }
+                .toMutableSet()
+        }.getOrDefault(mutableSetOf())
+        packages.add("com.android.systemui")
+        return packages
     }
 
     fun inferKindForWidget(context: Context, appWidgetId: Int): WeatherWidgetKind {

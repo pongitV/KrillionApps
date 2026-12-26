@@ -18,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -315,6 +316,7 @@ fun SysInfoApp(
             val contentModifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
 
             CompositionLocalProvider(
                 LocalCopyMetric provides { label, value ->
@@ -1062,7 +1064,10 @@ private fun SensorsTab(
             placeholder = appResources.getString(R.string.hint_search_sensors, sensors.size),
             onExpandedChange = { showSearchDialog = it },
             onQueryChange = onQueryChange,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = 16.dp,
+                bottom = if (showSearchDialog) 12.dp else 16.dp,
+            ),
         )
     }
 }

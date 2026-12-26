@@ -6,6 +6,7 @@ import com.krillion.weather.model.HourlyForecastPoint
 import com.krillion.weather.model.WeatherDatabase
 import com.krillion.weather.model.WeatherForecastSnapshot
 import com.krillion.weather.model.WeatherLocation
+import com.krillion.weather.widget.WeatherWidgetArtworkRenderer
 import com.krillion.weather.widget.WeatherWidgetBgMode
 import com.krillion.weather.widget.WeatherWidgetConfig
 import com.krillion.weather.widget.WeatherWidgetConfigStore
@@ -93,5 +94,16 @@ class WeatherWidgetConfigTest {
         assertEquals(5, data.hourlySlots.size)
         assertEquals("12:00", data.hourlySlots.first().hourLabel)
         assertEquals(5, data.dailySlots.size)
+    }
+
+    @Test
+    fun targetBitmapSizeUsesHighResDefaultsAndClampsCustomSizes() {
+        assertEquals(680 to 440, WeatherWidgetArtworkRenderer.resolveTargetBitmapSize(WeatherWidgetKind.SIMPLE, 0, 0, 2.75f))
+        assertEquals(880 to 440, WeatherWidgetArtworkRenderer.resolveTargetBitmapSize(WeatherWidgetKind.DETAILED, 0, 0, 2.75f))
+        assertEquals(520 to 300, WeatherWidgetArtworkRenderer.resolveTargetBitmapSize(WeatherWidgetKind.SIMPLE, 100, 60, 2.0f))
+        assertEquals(960 to 540, WeatherWidgetArtworkRenderer.resolveTargetBitmapSize(WeatherWidgetKind.WEEK_DAILY, 600, 400, 3.0f))
+        val (evenW, evenH) = WeatherWidgetArtworkRenderer.resolveTargetBitmapSize(WeatherWidgetKind.DAY_HOURLY, 275, 131, 2.625f)
+        assertEquals(0, evenW % 2)
+        assertEquals(0, evenH % 2)
     }
 }

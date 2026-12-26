@@ -19,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -439,7 +440,10 @@ fun PhoneApp(
                 },
             )
         } else {
-            val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
+            val contentModifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
             when (selectedTab) {
                 PhoneTab.KEYPAD -> KeypadScreen(
                     dialInput = dialInput,
@@ -1332,21 +1336,26 @@ private fun ContactsMergedScreen(
             placeholder = appString(R.string.tab_contacts),
             onExpandedChange = { showSearchDialog = it },
             onQueryChange = { searchQuery = it },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = 16.dp,
+                bottom = if (showSearchDialog) 12.dp else 84.dp,
+            ),
         )
-        FloatingActionButton(
-            onClick = onAddContact,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
-                .krillionMagneticPress(maxPullDp = 5.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Add,
-                contentDescription = appString(R.string.cd_add_contact),
-            )
+        if (!showSearchDialog) {
+            FloatingActionButton(
+                onClick = onAddContact,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+                    .krillionMagneticPress(maxPullDp = 5.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Add,
+                    contentDescription = appString(R.string.cd_add_contact),
+                )
+            }
         }
     }
 

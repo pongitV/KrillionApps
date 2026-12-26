@@ -119,6 +119,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -535,24 +536,6 @@ internal fun FreeformHomePage(
                             )
                         }
                     }
-                }
-            }
-        }
-
-        if (items.isEmpty() && page == 0) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.Black.copy(alpha = 0.45f),
-                    modifier = Modifier.padding(24.dp),
-                ) {
-                    Text(
-                        text = appString(R.string.empty_home_sub),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(16.dp),
-                    )
                 }
             }
         }
@@ -1098,13 +1081,7 @@ internal fun StructuredHomePage(
             Spacer(modifier = Modifier.weight(1f))
         }
         if (page != 0 || (homeApps.isEmpty() && database.folders.isEmpty())) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = appString(R.string.empty_home_sub),
-                    color = Color.White.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center,
-                )
-            }
+            Spacer(modifier = Modifier.weight(1f))
         } else if (database.homeLayout == HomeLayoutMode.MINIMAL_LIST) {
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(items = homeApps, key = { it.packageName }) { app ->
@@ -1587,8 +1564,15 @@ internal fun LauncherIconTileVisual(
                 ) {
                     Text(
                         text = if (badgeCount > 99) "99" else badgeCount.toString(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.sp,
+                            lineHeight = 10.sp,
+                            textAlign = TextAlign.Center,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        ),
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
                         color = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
                     )

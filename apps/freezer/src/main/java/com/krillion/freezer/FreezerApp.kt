@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -350,7 +351,7 @@ onImportClick = { backupLaunchers.launchImport() },
                 KrillionLoadingSpinner(size = 84.dp)
             }
         } else {
-            val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
+            val contentModifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
             when (selectedTab) {
                 FreezerTab.UNFROZEN -> FreezerAppsScreen(
                     database = database,
@@ -686,7 +687,10 @@ private fun FreezerAppsScreen(
             placeholder = appResources.getString(R.string.hint_search_apps, apps.size),
             onExpandedChange = { showSearchDialog = it },
             onQueryChange = onSearchQueryChange,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = 16.dp,
+                bottom = if (showSearchDialog) 12.dp else 16.dp,
+            ),
         )
     }
 }

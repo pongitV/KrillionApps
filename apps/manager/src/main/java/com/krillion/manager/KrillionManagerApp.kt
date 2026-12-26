@@ -798,7 +798,10 @@ private fun AppsCatalogScreen(
             placeholder = appString(R.string.hint_search_apps),
             onExpandedChange = { showSearchDialog = it },
             onQueryChange = { searchQuery = it },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = 16.dp,
+                bottom = if (showSearchDialog) 12.dp else 16.dp,
+            ),
         )
     }
 }

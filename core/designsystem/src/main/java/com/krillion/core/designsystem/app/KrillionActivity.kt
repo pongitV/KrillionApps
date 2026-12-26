@@ -105,11 +105,9 @@ abstract class KrillionActivity : ComponentActivity() {
             }
         }
         enableEdgeToEdge()
-        // Garante os insets do teclado também no Android 10 e anteriores.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            @Suppress("DEPRECATION")
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        }
+        // Garante que todas as janelas reportem WindowInsets.ime (evita fallback para ADJUST_PAN).
+        @Suppress("DEPRECATION")
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         if (useTransparentWallpaperWindow) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
             window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))

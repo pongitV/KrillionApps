@@ -402,7 +402,14 @@ private fun WeatherWidgetLivePreview(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF080C14).copy(alpha = opacityPct.coerceIn(0, 75) / 100f)),
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color(0xFF080C14).copy(alpha = (opacityPct.coerceIn(0, 75) / 100f) * 0.78f),
+                                Color(0xFF080C14).copy(alpha = opacityPct.coerceIn(0, 75) / 100f),
+                            ),
+                        ),
+                    ),
             )
         }
 

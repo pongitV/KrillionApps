@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -270,17 +271,6 @@ fun CleanerApp(
                 )
             }
         },
-        floatingActionButton = {
-            if (!showSettingsScreen && selectedTab != CleanerTab.OVERVIEW) {
-                KrillionExpandableSearchFab(
-                    expanded = showSearchDialog,
-                    query = searchQuery,
-                    placeholder = appString(DesignR.string.krillion_search_title),
-                    onExpandedChange = { showSearchDialog = it },
-                    onQueryChange = { searchQuery = it },
-                )
-            }
-        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         if (showSettingsScreen) {
@@ -321,8 +311,12 @@ fun CleanerApp(
                 },
             )
         } else {
-            val contentMod = Modifier.fillMaxSize().padding(innerPadding)
-            Column(modifier = contentMod) {
+            val contentMod = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+            Box(modifier = contentMod) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 if (!hasStorageAccess) {
                     KrillionPermissionCard(
                         title = appString(R.string.perm_storage_title),
@@ -743,6 +737,22 @@ fun CleanerApp(
                             }
                         }
                     }
+                }
+            }
+                if (selectedTab != CleanerTab.OVERVIEW) {
+                    KrillionExpandableSearchFab(
+                        expanded = showSearchDialog,
+                        query = searchQuery,
+                        placeholder = appString(DesignR.string.krillion_search_title),
+                        onExpandedChange = { showSearchDialog = it },
+                        onQueryChange = { searchQuery = it },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(
+                                end = 16.dp,
+                                bottom = if (showSearchDialog) 12.dp else 16.dp,
+                            ),
+                    )
                 }
             }
         }

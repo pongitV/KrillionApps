@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -367,7 +368,7 @@ fun GalleryApp(
                 },
             )
         } else {
-            val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
+            val contentModifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
             when (activeTab) {
                 GalleryTab.TIMELINE -> TimelineScreen(
                     database = database,
@@ -678,7 +679,10 @@ private fun TimelineScreen(
             placeholder = appResources.getString(R.string.hint_search_media, mediaItems.size),
             onExpandedChange = { showSearchDialog = it },
             onQueryChange = onSearchQueryChange,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = 16.dp,
+                bottom = if (showSearchDialog) 12.dp else 16.dp,
+            ),
         )
     }
 }

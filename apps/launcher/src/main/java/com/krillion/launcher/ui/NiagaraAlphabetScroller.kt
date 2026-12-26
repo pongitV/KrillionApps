@@ -82,16 +82,15 @@ fun NiagaraAlphabetScroller(
 
     val maxWaveOffsetPx = with(density) { 40.dp.toPx() }
     val bubbleSizeDp = 56.dp
-    val bubbleOffsetXPx = with(density) { -76.dp.toPx() }
+    val bubbleOffsetXPx = with(density) { -88.dp.toPx() }
     val bubbleHalfPx = with(density) { (bubbleSizeDp / 2).toPx() }
 
     BoxWithConstraints(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .padding(end = 8.dp)
-            .width(42.dp)
-            .fillMaxHeight(0.72f)
-            .heightIn(min = 240.dp, max = 460.dp)
+            .width(56.dp)
+            .fillMaxHeight()
+            .heightIn(min = 260.dp, max = 600.dp)
             .systemGestureExclusion()
             .pointerInput(alphabet) {
                 awaitEachGesture {
@@ -134,17 +133,17 @@ fun NiagaraAlphabetScroller(
             },
     ) {
         val heightPx = with(density) { maxHeight.toPx().coerceAtLeast(1f) }
-        val innerHeightDp = (maxHeight.value - 12f).coerceAtLeast(120f)
+        val innerHeightDp = (maxHeight.value - 20f).coerceAtLeast(140f)
         val perItemDp = innerHeightDp / alphabet.size.coerceAtLeast(1)
-        val letterFontSize = (perItemDp * 0.68f).coerceIn(8.5f, 11.5f).sp
-        val letterLineHeight = perItemDp.coerceAtLeast(8.5f).sp
+        val letterFontSize = (perItemDp * 0.72f).coerceIn(10f, 14.5f).sp
+        val letterLineHeight = perItemDp.coerceAtLeast(10f).sp
         val activeIdx = touchIndex
         val activeLetter = activeIdx?.let {
             alphabet[it.roundToInt().coerceIn(0, alphabet.lastIndex)]
         }
 
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(28.dp),
             color = textColor.copy(alpha = 0.08f),
             border = BorderStroke(1.dp, textColor.copy(alpha = 0.14f)),
             modifier = Modifier
@@ -154,7 +153,7 @@ fun NiagaraAlphabetScroller(
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 alphabet.forEachIndexed { index, letter ->

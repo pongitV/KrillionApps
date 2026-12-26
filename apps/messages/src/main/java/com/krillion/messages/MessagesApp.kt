@@ -12,6 +12,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -179,6 +180,7 @@ fun MessagesApp(
     onRefresh: () -> Unit,
 ) {
     val context = LocalContext.current
+    var searchExpanded by remember { mutableStateOf(false) }
 
     val permLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -351,7 +353,7 @@ fun MessagesApp(
             }
         },
         floatingActionButton = {
-            if (!showSettingsScreen) {
+            if (!showSettingsScreen && !(selectedTab == MessagesTab.INBOX && searchExpanded)) {
                 KrillionPrimaryFab(
                     icon = Icons.Outlined.Edit,
                     contentDescription = appString(R.string.btn_compose),
@@ -392,7 +394,8 @@ fun MessagesApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
         ) {
             when (activeTab) {
                 MessagesTab.INBOX -> InboxTab(
@@ -403,6 +406,8 @@ fun MessagesApp(
                     onSelectFilter = onSelectFilter,
                     searchQuery = searchQuery,
                     onSearchChange = onSearchChange,
+                    searchExpanded = searchExpanded,
+                    onSearchExpandedChange = { searchExpanded = it },
                     onRequestPerms = {
                         permLauncher.launch(
                             arrayOf(
@@ -476,6 +481,8 @@ private fun InboxTab(
     onSelectFilter: (String?) -> Unit,
     searchQuery: String,
     onSearchChange: (String) -> Unit,
+    searchExpanded: Boolean,
+    onSearchExpandedChange: (Boolean) -> Unit,
     onRequestPerms: () -> Unit,
     onAddFilter: (String, String) -> Unit,
     onUpdateFilter: (String, String, String) -> Unit,
@@ -527,7 +534,6 @@ private fun InboxTab(
         )
     }
 
-    var showSearchDialog by remember { mutableStateOf(false) }
     var confirmDeleteThread by remember { mutableStateOf<SmsThreadSummary?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -547,7 +553,7 @@ private fun InboxTab(
 
             KrillionActiveSearchChip(
                 query = searchQuery,
-                onOpenSearch = { showSearchDialog = true },
+                onOpenSearch = { onSearchExpandedChange(true) },
                 onClear = { onSearchChange("") },
             )
 
@@ -715,12 +721,15 @@ private fun InboxTab(
             }
         }
         KrillionExpandableSearchFab(
-            expanded = showSearchDialog,
+            expanded = searchExpanded,
             query = searchQuery,
             placeholder = stringResource(R.string.search_hint),
-            onExpandedChange = { showSearchDialog = it },
+            onExpandedChange = onSearchExpandedChange,
             onQueryChange = onSearchChange,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = 16.dp,
+                bottom = if (searchExpanded) 12.dp else 84.dp,
+            ),
         )
     }
 

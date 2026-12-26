@@ -3,6 +3,7 @@ package com.krillion.weather.widget
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.os.Bundle
 
 /**
  * Widget nativo simples (mantém o nome da classe para preservar widgets já adicionados pelo usuário).
@@ -12,7 +13,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         WeatherWidgetUpdater.updateWidgets(context, appWidgetManager, appWidgetIds, WeatherWidgetKind.SIMPLE)
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        WeatherWidgetUpdater.updateWidgets(context, appWidgetManager, intArrayOf(appWidgetId), WeatherWidgetKind.SIMPLE)
+    }
+
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        WeatherWidgetUpdater.cleanupCachedFrames(context, appWidgetIds)
         WeatherWidgetConfigStore.delete(context, appWidgetIds)
     }
 

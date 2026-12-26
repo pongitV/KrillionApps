@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -184,6 +185,7 @@ fun EmailApp(
         )
     }
     var showGridSortDialog by remember { mutableStateOf(false) }
+    var searchExpanded by remember { mutableStateOf(false) }
 
     val backupLaunchers = rememberKrillionJsonBackupLaunchers(
         onExportJson = { repository.exportSafeBackupJson() },
@@ -264,7 +266,7 @@ fun EmailApp(
             }
         },
         floatingActionButton = {
-            if (!showSettingsScreen) {
+            if (!showSettingsScreen && !(selectedTab == EmailTab.INBOX && searchExpanded)) {
                 KrillionPrimaryFab(
                     icon = Icons.Outlined.Edit,
                     contentDescription = appString(R.string.btn_compose),
@@ -323,7 +325,8 @@ fun EmailApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
         ) {
             when (activeTab) {
                 EmailTab.INBOX -> MailInboxTab(
@@ -333,6 +336,8 @@ fun EmailApp(
                     onSelectFolder = onSelectFolder,
                     selectedFilterId = selectedFilterId,
                     onSelectFilter = onSelectFilter,
+                    searchExpanded = searchExpanded,
+                    onSearchExpandedChange = { searchExpanded = it },
                     searchQuery = searchQuery,
                     onSearchChange = onSearchChange,
                     onAddFilter = repository::addFilter,
@@ -498,6 +503,8 @@ private fun MailInboxTab(
     onSelectFilter: (String?) -> Unit,
     searchQuery: String,
     onSearchChange: (String) -> Unit,
+    searchExpanded: Boolean,
+    onSearchExpandedChange: (Boolean) -> Unit,
     onAddFilter: (String, String) -> Unit,
     onUpdateFilter: (String, String, String) -> Unit,
     onDeleteFilter: (String) -> Unit,
@@ -529,13 +536,11 @@ private fun MailInboxTab(
         if (gridSort.sortAscending) sorted else sorted.reversed()
     }
 
-    var showSearchDialog by remember { mutableStateOf(false) }
-
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             KrillionActiveSearchChip(
                 query = searchQuery,
-                onOpenSearch = { showSearchDialog = true },
+                onOpenSearch = { onSearchExpandedChange(true) },
                 onClear = { onSearchChange("") },
             )
 
@@ -697,12 +702,15 @@ private fun MailInboxTab(
         }
         }
         KrillionExpandableSearchFab(
-            expanded = showSearchDialog,
+            expanded = searchExpanded,
             query = searchQuery,
             placeholder = appString(R.string.search_hint),
-            onExpandedChange = { showSearchDialog = it },
+            onExpandedChange = onSearchExpandedChange,
             onQueryChange = onSearchChange,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = 16.dp,
+                bottom = if (searchExpanded) 12.dp else 84.dp,
+            ),
         )
     }
 }

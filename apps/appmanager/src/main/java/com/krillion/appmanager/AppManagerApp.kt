@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -333,7 +334,7 @@ fun AppManagerApp(
                 KrillionLoadingSpinner(size = 84.dp)
             }
         } else {
-            val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
+            val contentModifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
             when (selectedTab) {
                 AppManagerTab.PACKAGES -> PackagesScreen(
                     packages = packages,
@@ -601,7 +602,10 @@ private fun PackagesScreen(
             placeholder = appResources.getString(R.string.hint_search_packages, packages.size),
             onExpandedChange = { showSearchDialog = it },
             onQueryChange = onSearchQueryChange,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = 16.dp,
+                bottom = if (showSearchDialog) 12.dp else 16.dp,
+            ),
         )
     }
 }

@@ -318,7 +318,10 @@ internal fun TaggingScreen(
                 placeholder = appString(R.string.tagging_search_hint),
                 onExpandedChange = { showSearchDialog = it },
                 onQueryChange = { trackFilter = it },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(
+                    end = 16.dp,
+                    bottom = if (showSearchDialog) 12.dp else 16.dp,
+                ),
             )
         }
         return

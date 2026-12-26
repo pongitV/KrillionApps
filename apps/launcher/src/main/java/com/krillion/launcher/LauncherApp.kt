@@ -25,10 +25,12 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
@@ -757,12 +759,13 @@ fun LauncherApp(
                     }
 
                     val visiblePkgs = remember(drawerApps) { drawerApps.map { it.packageName } }
-                    val showAlphabetStrip = !searchExpanded && !drawerReorderMode && drawerApps.isNotEmpty()
+                    val isSearchingDrawer = searchExpanded || searchQuery.isNotBlank()
+                    val showAlphabetStrip = !isSearchingDrawer && !drawerReorderMode && drawerApps.isNotEmpty()
                     val drawerContentPadding = PaddingValues(
                         start = 12.dp,
                         top = 8.dp,
-                        end = if (showAlphabetStrip) 56.dp else 12.dp,
-                        bottom = 128.dp + innerPadding.calculateBottomPadding(),
+                        end = if (showAlphabetStrip) 76.dp else 12.dp,
+                        bottom = if (searchExpanded) 80.dp else 96.dp + innerPadding.calculateBottomPadding(),
                     )
                     Surface(
                         shape = RectangleShape,
@@ -776,7 +779,12 @@ fun LauncherApp(
                             Column(
                                 modifier = Modifier.fillMaxSize().imePadding(),
                             ) {
-                                // Região superior inteira (TopAppBar + pílula + filtros) fecha a gaveta ao deslizar para baixo
+                                // Região superior (TopAppBar + reordenação + filtros) recolhe durante a busca
+                                AnimatedVisibility(
+                                    visible = !isSearchingDrawer,
+                                    enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                                    exit = shrinkVertically(tween(180)) + fadeOut(tween(140)),
+                                ) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -803,23 +811,6 @@ fun LauncherApp(
                                             )
                                         },
                                 ) {
-                                    // Barrinha/notch no topo no tema do app (abaixo da status bar)
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .statusBarsPadding()
-                                            .padding(top = 8.dp, bottom = 2.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .width(48.dp)
-                                                .height(4.5.dp)
-                                                .clip(CircleShape)
-                                                .background(effectiveAccent.copy(alpha = 0.78f)),
-                                        )
-                                    }
-
                                     KrillionTopAppBar(
                                         title = appString(R.string.tab_drawer),
                                         showSettingsScreen = false,
@@ -899,6 +890,11 @@ fun LauncherApp(
                                     accentColor = effectiveAccent,
                                 )
 
+                                }
+                                }
+
+                                if (isSearchingDrawer) {
+                                    Spacer(modifier = Modifier.statusBarsPadding())
                                 }
 
                                 if (!searchExpanded) {
@@ -1259,10 +1255,11 @@ fun LauncherApp(
                                                     }
                                                 },
                                                 modifier = Modifier
-                                                    .align(Alignment.CenterEnd)
+                                                    .align(Alignment.BottomEnd)
                                                     .padding(
-                                                        top = 12.dp,
-                                                        bottom = 24.dp + innerPadding.calculateBottomPadding(),
+                                                        top = 8.dp,
+                                                        end = 12.dp,
+                                                        bottom = 88.dp + innerPadding.calculateBottomPadding(),
                                                     ),
                                             )
                                         }
@@ -1277,8 +1274,8 @@ fun LauncherApp(
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(
-                                        end = if (showAlphabetStrip) 62.dp else 20.dp,
-                                        bottom = (if (searchExpanded) 16.dp else 64.dp) + innerPadding.calculateBottomPadding(),
+                                        end = if (searchExpanded) 16.dp else 12.dp,
+                                        bottom = if (searchExpanded) 12.dp else 20.dp + innerPadding.calculateBottomPadding(),
                                     ),
                             ) {
                                 KrillionExpandableSearchFab(

@@ -42,6 +42,7 @@ import com.krillion.video.editor.VideoEditorScreen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -286,7 +287,7 @@ fun VideoApp(
                 ),
             )
         } else {
-            val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
+            val contentModifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
             when (activeTab) {
                 VideoTab.VIDEOS -> VideosListScreen(
                     database = database,
@@ -505,7 +506,10 @@ private fun VideosListScreen(
             placeholder = appResources.getString(R.string.hint_search_videos, videos.size),
             onExpandedChange = { showSearchDialog = it },
             onQueryChange = onSearchQueryChange,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = 16.dp,
+                bottom = if (showSearchDialog) 12.dp else 16.dp,
+            ),
         )
     }
 }

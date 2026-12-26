@@ -23,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -190,6 +191,7 @@ fun CalendarApp(
     val appResources = LocalAppResources.current
 
     var editingEvent by remember { mutableStateOf<CalendarEvent?>(null) }
+    var searchExpanded by remember { mutableStateOf(false) }
     var pendingDeleteEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var threeDayView by remember { mutableStateOf(false) }
 
@@ -371,7 +373,7 @@ fun CalendarApp(
             }
         },
         floatingActionButton = {
-            if (!showSettingsScreen) {
+            if (!showSettingsScreen && !(selectedTab == CalendarTab.AGENDA && searchExpanded)) {
                 KrillionPrimaryFab(
                     icon = Icons.Outlined.Add,
                     contentDescription = appString(R.string.cd_add_event),
@@ -485,6 +487,7 @@ fun CalendarApp(
             val contentModifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
 
             Column(modifier = contentModifier) {
                 if (!hasCalendarPerm) {
@@ -654,6 +657,8 @@ fun CalendarApp(
                         categories = database.filters,
                         query = agendaQuery,
                         onQueryChange = onAgendaQueryChange,
+                        searchExpanded = searchExpanded,
+                        onSearchExpandedChange = { searchExpanded = it },
                         onEditEvent = { editingEvent = it },
                         onShareEvent = { event ->
                             KrillionShareHelper.sharePlainText(
@@ -1046,6 +1051,8 @@ private fun AgendaTab(
     categories: List<KrillionFilterItem>,
     query: String,
     onQueryChange: (String) -> Unit,
+    searchExpanded: Boolean,
+    onSearchExpandedChange: (Boolean) -> Unit,
     onEditEvent: (CalendarEvent) -> Unit,
     onShareEvent: (CalendarEvent) -> Unit,
     onRequestDelete: (CalendarEvent) -> Unit,
@@ -1069,13 +1076,11 @@ private fun AgendaTab(
         }
     }
 
-    var showSearchDialog by remember { mutableStateOf(false) }
-
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             KrillionActiveSearchChip(
                 query = query,
-                onOpenSearch = { showSearchDialog = true },
+                onOpenSearch = { onSearchExpandedChange(true) },
                 onClear = { onQueryChange("") },
             )
 
@@ -1115,12 +1120,15 @@ private fun AgendaTab(
         }
         }
         KrillionExpandableSearchFab(
-            expanded = showSearchDialog,
+            expanded = searchExpanded,
             query = query,
             placeholder = appString(R.string.search_agenda_hint),
-            onExpandedChange = { showSearchDialog = it },
+            onExpandedChange = onSearchExpandedChange,
             onQueryChange = onQueryChange,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 84.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = 16.dp,
+                bottom = if (searchExpanded) 12.dp else 84.dp,
+            ),
         )
     }
 }
