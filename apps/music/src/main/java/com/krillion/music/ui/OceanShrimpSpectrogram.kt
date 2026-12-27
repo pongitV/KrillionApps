@@ -37,7 +37,8 @@ fun OceanShrimpSpectrogram(
     val crestWater = if (isDark) Color(0xFF1A65C2) else Color(0xFFB3E5FC)
     val playedWater = if (isDark) Color(0xFF2186EB) else Color(0xFF29B6F6)
     val foamColor = if (isDark) Color(0xFF7CC4FA).copy(alpha = 0.78f) else Color.White.copy(alpha = 0.90f)
-    val shrimpColor = if (isDark) Color(0xFFFF8A47) else Color(0xFFE65100)
+    val shrimpColor = if (isDark) Color(0xFFFF7A33) else Color(0xFF5A5E66)
+    val shrimpTailColor = if (isDark) Color(0xFFD94F1E) else Color(0xFF3E4147)
     val progress = progressFraction.coerceIn(0f, 1f)
 
     Canvas(
@@ -144,13 +145,19 @@ fun OceanShrimpSpectrogram(
                     center = Offset(cx, cy),
                     scale = scale * (if (isPlaying) 1.04f else 0.96f),
                     color = shrimpColor.copy(alpha = alpha),
+                    tailColor = shrimpTailColor.copy(alpha = alpha),
                 )
             }
         }
     }
 }
 
-private fun DrawScope.drawShrimp(center: Offset, scale: Float, color: Color) {
+private fun DrawScope.drawShrimp(
+    center: Offset,
+    scale: Float,
+    color: Color,
+    tailColor: Color,
+) {
     val s = 7.dp.toPx() * scale
     val body = Path().apply {
         moveTo(center.x + s * 0.9f, center.y - s * 0.1f)
@@ -173,16 +180,16 @@ private fun DrawScope.drawShrimp(center: Offset, scale: Float, color: Color) {
         lineTo(center.x - s * 1.18f, center.y + s * 0.45f)
         close()
     }
-    drawPath(tail, color = color.copy(alpha = 0.9f))
+    drawPath(tail, color = tailColor.copy(alpha = 0.92f))
     drawLine(
-        color = color.copy(alpha = 0.85f),
+        color = tailColor.copy(alpha = 0.88f),
         start = Offset(center.x + s * 0.82f, center.y - s * 0.15f),
         end = Offset(center.x + s * 1.45f, center.y - s * 0.55f),
         strokeWidth = 1.dp.toPx(),
         cap = StrokeCap.Round,
     )
     drawLine(
-        color = color.copy(alpha = 0.75f),
+        color = tailColor.copy(alpha = 0.78f),
         start = Offset(center.x + s * 0.82f, center.y - s * 0.05f),
         end = Offset(center.x + s * 1.38f, center.y - s * 0.15f),
         strokeWidth = 1.dp.toPx(),

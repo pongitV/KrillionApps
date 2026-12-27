@@ -48,6 +48,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
@@ -216,7 +217,7 @@ internal fun FoldersListScreen(
         // Removido filtro não padrão e padding excessivo na aba Books
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = krillionListPaddingWithDock(PaddingValues(horizontal = 16.dp, vertical = 8.dp)),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "shortcut_all") {

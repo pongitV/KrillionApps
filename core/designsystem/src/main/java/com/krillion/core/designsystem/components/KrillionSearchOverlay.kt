@@ -62,7 +62,7 @@ import com.krillion.core.designsystem.locale.appString
 import kotlinx.coroutines.delay
 
 /**
- * Botão flutuante em squircle obsidiana estilo Bundled que substitui barras de pesquisa fixas no topo.
+ * Standardized circular floating search button matching [KrillionExpandableSearchFab].
  */
 @Composable
 fun KrillionFloatingSearchFab(
@@ -70,26 +70,21 @@ fun KrillionFloatingSearchFab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val accentColor = MaterialTheme.colorScheme.primary
+    val onAccent = if (accentColor.luminance() < 0.5f) Color.White else Color.Black
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = if (hasActiveQuery) {
-            MaterialTheme.colorScheme.primaryContainer
+        shape = CircleShape,
+        color = accentColor,
+        contentColor = onAccent,
+        border = if (hasActiveQuery) {
+            BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))
         } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
+            null
         },
-        contentColor = MaterialTheme.colorScheme.primary,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (hasActiveQuery) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            },
-        ),
-        shadowElevation = 6.dp,
+        shadowElevation = 8.dp,
         modifier = modifier
-            .size(52.dp)
+            .size(56.dp)
             .krillionMagneticPress(maxPullDp = 4.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -117,6 +112,7 @@ fun KrillionExpandableSearchFab(
     accentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val reducedMotion = rememberReducedMotion()
+    val dockBottomPadding = LocalKrillionDockBottomPadding.current
     val cornerTop by animateDpAsState(
         targetValue = if (expanded) 20.dp else 28.dp,
         animationSpec = tween(200),
@@ -160,6 +156,13 @@ fun KrillionExpandableSearchFab(
             },
         ),
         modifier = modifier
+            .then(
+                if (!expanded && dockBottomPadding > 0.dp) {
+                    Modifier.padding(bottom = dockBottomPadding)
+                } else {
+                    Modifier
+                },
+            )
             .then(
                 if (expanded) {
                     Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))

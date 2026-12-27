@@ -99,6 +99,9 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
 import androidx.compose.ui.graphics.TransformOrigin
 import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
@@ -354,7 +357,7 @@ fun TasksApp(
             )
         },
         bottomBar = {
-            if (!isExpandedWidth && !showSettingsScreen) {
+            if (!isExpandedWidth && !showSettingsScreen && !searchActive) {
                 KrillionGlideNavigationBar(
                     items = navItems,
                     selectedIndex = selectedTab.ordinal,
@@ -404,11 +407,13 @@ fun TasksApp(
                 },
             )
         } else {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding),
+                    .padding(innerPadding.withoutBottom()),
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (activeTab != TasksTab.LISTS) {
@@ -553,7 +558,7 @@ fun TasksApp(
                             )
                             val rows = database.lists.chunked(2)
                             LazyColumn(
-                                contentPadding = KrillionTokens.ListPaddingWithDualFab,
+                                contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithDualFab),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.krillionScrollVelocityTilt(maxDegrees = 2.4f),
                             ) {
@@ -688,6 +693,7 @@ fun TasksApp(
                         ),
                     )
                 }
+            }
             }
         }
         }
@@ -851,7 +857,7 @@ private fun EisenhowerMatrixView(
     )
     val pomodoroStats = remember(tasks) { NaturalDateParser.computePomodoroStats(tasks) }
     LazyColumn(
-        contentPadding = KrillionTokens.ListPaddingWithDualFab,
+        contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithDualFab),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (pomodoroStats.totalMinutes > 0) {
@@ -1053,7 +1059,7 @@ private fun TaskListFeed(
     if (gridSort.isGrid) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp),
+            contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp)),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -1109,7 +1115,7 @@ private fun TaskListFeed(
         return
     }
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp),
+        contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp)),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(items = tasks, key = { it.id }) { task ->

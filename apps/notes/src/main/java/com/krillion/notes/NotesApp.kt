@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,6 +50,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
@@ -65,6 +69,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
@@ -475,7 +480,7 @@ fun NotesApp(
             )
         },
         bottomBar = {
-            if (!isExpandedWidth && !showSettingsScreen) {
+            if (!isExpandedWidth && !showSettingsScreen && !(selectedTab == NotesTab.NOTES && searchActive)) {
                 KrillionGlideNavigationBar(
                     items = navItems,
                     selectedIndex = selectedTab.ordinal,
@@ -608,15 +613,22 @@ fun NotesApp(
                 },
             )
         } else if (activeTab == NotesTab.GRAPH) {
-            ObsidianGraphTab(
-                notes = mergedNotes.filterNot { it.isTrashed },
-                onOpenNote = { note -> onOpenNote(note, EditorMode.TEXT) },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            )
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
+                ObsidianGraphTab(
+                    notes = mergedNotes.filterNot { it.isTrashed },
+                    onOpenNote = { note -> onOpenNote(note, EditorMode.TEXT) },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding.withoutBottom()),
+                )
+            }
         } else if (activeTab == NotesTab.FOLDERS) {
-            FoldersListScreen(
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
+                FoldersListScreen(
                 folders = filteredFolders,
                 notes = mergedNotes,
                 allFilters = allFilters,
@@ -646,14 +658,17 @@ fun NotesApp(
                 onDeleteFolder = { folder -> confirmDeleteFolder = folder },
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(innerPadding.withoutBottom()),
             )
+            }
         } else {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding),
+                    .padding(innerPadding.withoutBottom()),
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     KrillionActiveSearchChip(
@@ -763,7 +778,7 @@ fun NotesApp(
                 } else if (gridSort.isGrid) {
                     LazyVerticalStaggeredGrid(
                         columns = StaggeredGridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
-                        contentPadding = KrillionTokens.ListPaddingWithDualFab,
+                        contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithDualFab),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalItemSpacing = 10.dp,
                         modifier = Modifier
@@ -800,7 +815,7 @@ fun NotesApp(
                     }
                 } else {
                     LazyColumn(
-                        contentPadding = KrillionTokens.ListPaddingWithDualFab,
+                        contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithDualFab),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
                             .weight(1f)
@@ -869,6 +884,7 @@ fun NotesApp(
                             ) { fabExpanded = false },
                     )
                 }
+            }
             }
         }
         }
@@ -1155,7 +1171,7 @@ private fun QuickCreateMiniFab(
     ) {
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(20.dp),
             shadowElevation = 8.dp,
             tonalElevation = 4.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
@@ -1163,19 +1179,28 @@ private fun QuickCreateMiniFab(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
-        SmallFloatingActionButton(
+        val accent = MaterialTheme.colorScheme.primary
+        val onAccent = if (accent.luminance() < 0.5f) Color.White else Color.Black
+        Surface(
             onClick = onClick,
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            elevation = FloatingActionButtonDefaults.elevation(
-                defaultElevation = 8.dp,
-                pressedElevation = 12.dp,
-            ),
+            shape = CircleShape,
+            color = accent,
+            contentColor = onAccent,
+            shadowElevation = 8.dp,
+            modifier = Modifier
+                .size(44.dp)
+                .krillionMagneticPress(maxPullDp = 3.dp),
         ) {
-            Icon(imageVector = icon, contentDescription = label)
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }

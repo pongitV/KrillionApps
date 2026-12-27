@@ -1,4 +1,5 @@
-package com.krillion.clock
+package com.krillion.clock
+
 import com.krillion.clock.ui.*
 
 import android.Manifest
@@ -114,6 +115,9 @@ import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.krillionMagneticPress
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.components.KrillionBackupSection
@@ -357,9 +361,12 @@ fun ClockApp(
                 },
             )
         } else {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
             val modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding.withoutBottom())
 
             when (activeTab) {
                 ClockTab.CLOCK -> ClockHomeTab(
@@ -429,6 +436,7 @@ fun ClockApp(
                     },
                     modifier = modifier,
                 )
+            }
             }
         }
         }
@@ -547,7 +555,7 @@ private fun ClockHomeTab(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
+        contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -817,7 +825,7 @@ private fun AlarmsTab(
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
+                contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp)),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(items = filteredAlarms, key = { it.id }) { alarm ->
@@ -1035,7 +1043,7 @@ private fun TimerTab(
             )
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(bottom = 84.dp),
+                contentPadding = krillionListPaddingWithDock(PaddingValues(bottom = 84.dp)),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(items = timers, key = { it.id }) { timer ->

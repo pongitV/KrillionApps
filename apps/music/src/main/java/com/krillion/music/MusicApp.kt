@@ -117,6 +117,9 @@ import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
 import com.krillion.core.designsystem.components.KrillionNavItem
@@ -658,7 +661,10 @@ fun MusicApp(
                 },
             )
         } else {
-            val contentModifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
+            val contentModifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom())
             when (activeTab) {
                 MusicTab.LIBRARY -> LibraryScreen(
                     database = database,
@@ -823,6 +829,7 @@ fun MusicApp(
                     modifier = contentModifier,
                 )
             }
+            }
         }
         }
     }
@@ -981,7 +988,7 @@ private fun LibraryScreen(
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = KrillionTokens.ListPaddingWithFab,
+                        contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -998,7 +1005,7 @@ private fun LibraryScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = KrillionTokens.ListPaddingWithFab,
+                        contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                         verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
                     ) {
                         items(items = filtered, key = { it.uriString }) { track ->
@@ -1056,7 +1063,7 @@ private fun LibraryScreen(
                 }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                    contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                     verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
                 ) {
                     items(items = openPlaylist.trackUris, key = { "${openPlaylist.id}_$it" }) { uri ->
@@ -1091,7 +1098,7 @@ private fun LibraryScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                    contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     item {
@@ -1221,7 +1228,7 @@ private fun LibraryScreen(
                 }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                    contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                     verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
                 ) {
                     items(items = groupTracks, key = { it.uriString }) { trk ->
@@ -1237,7 +1244,7 @@ private fun LibraryScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                    contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                     verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
                 ) {
                     items(items = grouped.entries.toList(), key = { it.key }) { (name, itemsInGroup) ->

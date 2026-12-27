@@ -74,7 +74,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -114,7 +113,11 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionPrimaryFab
 import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
 import com.krillion.core.designsystem.components.krillionMagneticPress
@@ -548,10 +551,12 @@ fun PhoneApp(
                 },
             )
         } else {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
             val contentModifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+                .padding(innerPadding.withoutBottom())
             when (selectedTab) {
                 PhoneTab.KEYPAD -> KeypadScreen(
                     dialInput = dialInput,
@@ -562,7 +567,7 @@ fun PhoneApp(
                     onSelectSimSlot = onSelectSimSlot,
                     database = database,
                     onPlaceCall = { number -> PhoneSystemBridge.placeCall(context, number, hasCallPermission, selectedSimSlot) },
-                    modifier = contentModifier,
+                    modifier = Modifier.fillMaxSize().padding(innerPadding),
                 )
 
                 PhoneTab.RECENTS -> RecentsScreen(
@@ -613,6 +618,7 @@ fun PhoneApp(
                     onDeleteRule = repository::deleteBlockRule,
                     modifier = contentModifier,
                 )
+            }
             }
         }
     }
@@ -805,7 +811,7 @@ private fun RecentsScreen(
             ruleHint = appString(R.string.phone_filter_rule_hint),
         )
 
-        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(items = filtered, key = { "${it.id}_${it.dateMillis}" }) { entry ->
                 val icon = when (entry.direction) {
                     CallDirection.MISSED -> Icons.AutoMirrored.Outlined.CallMissed
@@ -870,7 +876,7 @@ private fun BlockerScreen(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -1135,7 +1141,7 @@ private fun SpamSuggestionsScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
+                    contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     item {
@@ -1381,7 +1387,7 @@ private fun ContactsMergedScreen(
             } else if (gridSort.isGrid) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 5)),
-                    contentPadding = KrillionTokens.ListPaddingWithDualFab,
+                    contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithDualFab),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -1408,7 +1414,7 @@ private fun ContactsMergedScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = KrillionTokens.ListPaddingWithDualFab,
+                    contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithDualFab),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (pinnedList.isNotEmpty()) {
@@ -1450,20 +1456,17 @@ private fun ContactsMergedScreen(
             ),
         )
         if (!showSearchDialog) {
-            FloatingActionButton(
+            KrillionPrimaryFab(
+                icon = Icons.Outlined.Add,
+                contentDescription = appString(R.string.cd_add_contact),
                 onClick = onAddContact,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(16.dp)
-                    .krillionMagneticPress(maxPullDp = 5.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Add,
-                    contentDescription = appString(R.string.cd_add_contact),
-                )
-            }
+                    .padding(
+                        end = 16.dp,
+                        bottom = com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding.current + 16.dp,
+                    ),
+            )
         }
     }
 

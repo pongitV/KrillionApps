@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.krillion.core.designsystem.theme.LocalKrillionIsDark
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -46,7 +47,7 @@ private data class SomiteSpec(
 fun KrillionLoadingSpinner(
     modifier: Modifier = Modifier,
     size: Dp = 56.dp,
-    shrimpColor: Color = MaterialTheme.colorScheme.primary,
+    shrimpColor: Color = if (LocalKrillionIsDark.current) Color(0xFFFF6D1A) else Color(0xFF5A5E66),
 ) {
     val midColor = lerp(shrimpColor, Color.Black, 0.14f)
     val darkColor = lerp(shrimpColor, Color.Black, 0.34f)

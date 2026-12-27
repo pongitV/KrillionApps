@@ -54,6 +54,8 @@ import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
 import com.krillion.core.designsystem.components.KrillionSkeletonBox
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionTabTransition
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
 import com.krillion.core.designsystem.components.KrillionNavItem
@@ -307,9 +309,12 @@ fun WeatherApp(
                 },
             )
         } else {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
             val contentModifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding.withoutBottom())
 
             when (activeTab) {
                 WeatherTab.FORECAST -> ForecastScreen(
@@ -380,6 +385,7 @@ fun WeatherApp(
                     onSetPressureUnit = onSetPressureUnit,
                     modifier = contentModifier,
                 )
+            }
             }
         }
         }
@@ -453,7 +459,7 @@ private fun ForecastScreen(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (alerts.isNotEmpty()) {
@@ -865,7 +871,7 @@ private fun LocationsScreen(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(key = "actions") {
@@ -1002,7 +1008,7 @@ private fun WeatherRiskMapScreen(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -1166,7 +1172,7 @@ private fun LayoutAndUnitsScreen(
     // Layout limpo em linhas uniformes de largura total sem chips soltos ou espaços vazios
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {

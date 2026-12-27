@@ -130,6 +130,9 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionBundledCard
 import com.krillion.core.designsystem.components.KrillionIconBadge
 import com.krillion.core.designsystem.components.KrillionPrimaryFab
@@ -429,7 +432,7 @@ fun FilesApp(
             )
         },
         bottomBar = {
-            if (!isExpandedWidth && !showSettingsScreen) {
+            if (!isExpandedWidth && !showSettingsScreen && !(selectedTab == FilesTab.BROWSE && searchExpanded)) {
                 KrillionGlideNavigationBar(
                     items = navItems,
                     selectedIndex = selectedTab.ordinal,
@@ -473,10 +476,12 @@ fun FilesApp(
                 },
             )
         } else {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
             val contentModifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+                .padding(innerPadding.withoutBottom())
 
             when (activeTab) {
                 FilesTab.BROWSE -> BrowseTab(
@@ -655,6 +660,7 @@ fun FilesApp(
                     },
                     modifier = contentModifier,
                 )
+            }
             }
         }
         }
@@ -1095,7 +1101,7 @@ private fun BrowseTab(
         } else if (gridSort.isGrid) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp),
+                contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp)),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -1137,7 +1143,7 @@ private fun BrowseTab(
             }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp),
+                contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp)),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(items = entries, key = { it.id }) { entry ->

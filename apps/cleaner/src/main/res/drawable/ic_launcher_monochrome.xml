@@ -9,14 +9,25 @@
         android:pivotY="54"
         android:scaleX="0.8"
         android:scaleY="0.8">
+        <!-- Diagonal flat Material broom handle -->
         <path
-            android:fillColor="#000000"
-            android:pathData="M 67,22 L 73,28 L 53,48 L 47,42 Z" />
+            android:fillColor="#FFFFFF"
+            android:pathData="M 67.5,24.5 A 3.4,3.4 0 0,1 72.3,29.3 L 54.5,47.1 L 49.7,42.3 Z" />
+        <!-- Sweeping collar -->
         <path
-            android:fillColor="#000000"
-            android:pathData="M 41,44 L 62,65 L 40,86 Q 31,80 26,71 Q 22,63 26,56 Z" />
+            android:fillColor="#FFFFFF"
+            android:pathData="M 46.2,41.2 Q 48.2,39.2 50.2,41.2 L 55.6,46.6 Q 57.6,48.6 55.6,50.6 L 52.8,53.4 L 43.4,44.0 Z" />
+        <!-- Flared bristle head with crisp evenOdd notches -->
         <path
-            android:fillColor="#000000"
-            android:pathData="M 38,31 L 40,26 L 42,31 L 47,33 L 42,35 L 40,40 L 38,35 L 33,33 Z" />
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M 41.2,46.2 L 50.6,55.6 L 61.5,64.2 Q 63.5,65.8 61.6,68.2 L 44.2,82.5 Q 41.8,84.4 39.2,82.8 Q 31.2,77.6 27.2,69.6 Q 25.6,66.4 27.6,63.6 Z M 38.0,63.8 A 1.6,1.6 0 0,1 40.3,66.0 L 33.4,73.0 A 1.6,1.6 0 0,1 31.1,70.7 Z M 45.2,69.2 A 1.6,1.6 0 0,1 47.4,71.5 L 40.8,78.1 A 1.6,1.6 0 0,1 38.5,75.8 Z" />
+        <!-- Two crisp 4-point Material sparkles -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M 35,27 L 36.8,32.2 L 42,34 L 36.8,35.8 L 35,41 L 33.2,35.8 L 28,34 L 33.2,32.2 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M 73,46 L 74.2,49.8 L 78,51 L 74.2,52.2 L 73,56 L 71.8,52.2 L 68,51 L 71.8,49.8 Z" />
     </group>
 </vector>

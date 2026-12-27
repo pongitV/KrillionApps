@@ -126,6 +126,8 @@ import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSecureScreenEffect
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
@@ -368,7 +370,10 @@ fun GalleryApp(
                 },
             )
         } else {
-            val contentModifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
+            val contentModifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom())
             when (activeTab) {
                 GalleryTab.TIMELINE -> TimelineScreen(
                     database = database,
@@ -428,6 +433,7 @@ fun GalleryApp(
                     },
                     modifier = contentModifier,
                 )
+            }
             }
         }
         }
@@ -658,7 +664,7 @@ private fun TimelineScreen(
             LazyVerticalGrid(
                 state = gridState,
                 columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 92.dp),
+                contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 92.dp)),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxSize(),

@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.cleaner"
-        versionCode = 14
-        versionName = "0.2.11"
+        versionCode = 15
+        versionName = "0.2.12"
     }
 }

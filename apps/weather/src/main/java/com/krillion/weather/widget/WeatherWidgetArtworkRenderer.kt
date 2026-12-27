@@ -88,6 +88,7 @@ object WeatherWidgetArtworkRenderer {
         widthPx: Int = 880,
         heightPx: Int = 440,
         bitmapConfig: Bitmap.Config = Bitmap.Config.ARGB_8888,
+        isDarkTheme: Boolean = true,
     ): Bitmap {
         val scene = WeatherAstronomyEngine.resolveShrimpScene(weatherCode, isDay)
         val isThunderstorm = weatherCode in 95..99
@@ -109,6 +110,7 @@ object WeatherWidgetArtworkRenderer {
             fall = 0.28f,
             flash = 0f,
             zzzPhase = 0.35f,
+            isDarkTheme = isDarkTheme,
         )
         drawScrim(canvas, widthPx, heightPx, scrimAlphaPct)
         return bmp
@@ -140,6 +142,7 @@ object WeatherWidgetArtworkRenderer {
         heightPx: Int = 440,
         frameCount: Int = 6,
         bitmapConfig: Bitmap.Config = Bitmap.Config.ARGB_8888,
+        isDarkTheme: Boolean = true,
     ): List<Bitmap> {
         val scene = WeatherAstronomyEngine.resolveShrimpScene(weatherCode, isDay)
         val isThunderstorm = weatherCode in 95..99
@@ -176,6 +179,7 @@ object WeatherWidgetArtworkRenderer {
                 fall = fall,
                 flash = flash,
                 zzzPhase = zzzPhase,
+                isDarkTheme = isDarkTheme,
             )
 
             // Scrim sutil alinhado ao WeatherWidgetLivePreview
@@ -213,6 +217,7 @@ object WeatherWidgetArtworkRenderer {
         fall: Float,
         flash: Float,
         zzzPhase: Float,
+        isDarkTheme: Boolean = true,
     ) {
         val dp = h / 186f
         val d = minOf(w, h)
@@ -295,6 +300,7 @@ object WeatherWidgetArtworkRenderer {
                     knitCap = false,
                     antennaSway = bob * 5f,
                     dp = dp,
+                    isDarkTheme = isDarkTheme,
                 )
                 drawSingleWaveBand(
                     canvas = canvas,
@@ -442,6 +448,7 @@ object WeatherWidgetArtworkRenderer {
                     knitCap = false,
                     antennaSway = bob * 10f,
                     dp = dp,
+                    isDarkTheme = isDarkTheme,
                 )
 
                 val splashPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -617,6 +624,7 @@ object WeatherWidgetArtworkRenderer {
                     knitCap = false,
                     antennaSway = bob * 2f,
                     dp = dp,
+                    isDarkTheme = isDarkTheme,
                 )
 
                 val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -710,6 +718,7 @@ object WeatherWidgetArtworkRenderer {
                     knitCap = false,
                     antennaSway = bob * 4f,
                     dp = dp,
+                    isDarkTheme = isDarkTheme,
                 )
                 drawSingleWaveBand(
                     canvas = canvas,
@@ -794,6 +803,7 @@ object WeatherWidgetArtworkRenderer {
                     knitCap = true,
                     antennaSway = bob * 4f,
                     dp = dp,
+                    isDarkTheme = isDarkTheme,
                 )
                 drawSingleWaveBand(
                     canvas = canvas,
@@ -989,6 +999,7 @@ object WeatherWidgetArtworkRenderer {
         knitCap: Boolean,
         antennaSway: Float,
         dp: Float,
+        isDarkTheme: Boolean = true,
     ) {
         canvas.save()
         canvas.translate(cx, cy)
@@ -1017,6 +1028,7 @@ object WeatherWidgetArtworkRenderer {
             knitCap = knitCap,
             antennaSway = antennaSway,
             dp = dp,
+            isDarkTheme = isDarkTheme,
         )
 
         // Frente da boia com listras vermelhas e branca
@@ -1057,11 +1069,14 @@ object WeatherWidgetArtworkRenderer {
         knitCap: Boolean,
         antennaSway: Float,
         dp: Float,
+        isDarkTheme: Boolean = true,
     ) {
-        val bodyColor = Color.rgb(0xFF, 0x70, 0x43)
-        val shadeColor = Color.rgb(0xE6, 0x4A, 0x19)
-        val highlightColor = Color.rgb(0xFF, 0xAB, 0x91)
-        val seamColor = Color.rgb(0xBF, 0x36, 0x0C)
+        val bodyColor = if (isDarkTheme) Color.rgb(0xFF, 0x70, 0x43) else Color.rgb(0x5A, 0x5E, 0x66)
+        val shadeColor = if (isDarkTheme) Color.rgb(0xE6, 0x4A, 0x19) else Color.rgb(0x3E, 0x41, 0x47)
+        val seamColor = if (isDarkTheme) Color.rgb(0xBF, 0x36, 0x0C) else Color.rgb(0x2B, 0x2E, 0x33)
+        val seamStrokeColor = if (isDarkTheme) withAlpha(0xBF, 0x36, 0x0C, 0.65f) else withAlpha(0x2B, 0x2E, 0x33, 0.65f)
+        val highlightFillColor = if (isDarkTheme) withAlpha(0xFF, 0xAB, 0x91, 0.52f) else withAlpha(0x8B, 0x90, 0x9A, 0.52f)
+        val smileColor = if (isDarkTheme) Color.rgb(0x3E, 0x27, 0x23) else Color.rgb(0x1F, 0x21, 0x26)
 
         canvas.save()
         canvas.translate(cx, cy)
@@ -1124,7 +1139,7 @@ object WeatherWidgetArtworkRenderer {
 
         // Contornos dos segmentos
         val seamStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = withAlpha(0xBF, 0x36, 0x0C, 0.65f)
+            color = seamStrokeColor
             style = Paint.Style.STROKE
             strokeWidth = 1.2f * dp
             strokeCap = Paint.Cap.ROUND
@@ -1135,7 +1150,7 @@ object WeatherWidgetArtworkRenderer {
         // Brilho dorsal suave
         canvas.drawOval(
             RectF(u * 0.06f, -u * 0.62f, u * 0.48f, -u * 0.46f),
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = withAlpha(0xFF, 0xAB, 0x91, 0.52f) },
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = highlightFillColor },
         )
 
         // Perninhas discretas
@@ -1180,7 +1195,7 @@ object WeatherWidgetArtworkRenderer {
                     140f,
                     false,
                     Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = Color.rgb(0x3E, 0x27, 0x23)
+                        color = smileColor
                         style = Paint.Style.STROKE
                         strokeWidth = 1.4f * dp
                         strokeCap = Paint.Cap.ROUND

@@ -115,6 +115,7 @@ import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSwitch
 import androidx.compose.ui.graphics.TransformOrigin
@@ -206,7 +207,7 @@ internal fun DspScreen(
     var balTextInput by remember(database.balance) { mutableStateOf(String.format(Locale.US, "%.0f", database.balance * 100f)) }
     var universalRgText by remember(database.universalReplayGainDb) { mutableStateOf(String.format(Locale.US, "%.1f", database.universalReplayGainDb)) }
 
-    LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier = modifier, contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Seção 1 (Topo): ReplayGain em espaço horizontal dedicado + Pre-Amp e Balance abaixo
         item {
             KrillionSectionHeader(title = appString(R.string.section_dsp_top))
@@ -369,6 +370,7 @@ internal fun DspScreen(
 
         // Seção 3: Motor de Áudio, ReplayGain e Saída USB DAC
         item {
+            val isDark = com.krillion.core.designsystem.theme.LocalKrillionIsDark.current
             var showOceanDspDialog by remember { mutableStateOf(false) }
             val tideActive = database.replayGainEnabled || kotlin.math.abs(database.preampDb) > 0.05f
             val shrimpEqActive = database.eqEnabled || database.irEnabled || database.parametricBands.isNotEmpty()
@@ -413,7 +415,7 @@ internal fun DspScreen(
                             useCenter = true,
                         )
                         drawCircle(
-                            color = androidx.compose.ui.graphics.Color(0xFFFF6D1A),
+                            color = if (isDark) androidx.compose.ui.graphics.Color(0xFFFF6D1A) else androidx.compose.ui.graphics.Color(0xFF5A5E66),
                             radius = size.minDimension * 0.22f,
                             center = androidx.compose.ui.geometry.Offset(size.width * 0.52f, size.height * 0.50f),
                         )
@@ -555,6 +557,7 @@ private fun OceanDspPipelineDialog(
     pipelineInfo: AudioPipelineInfo?,
     onDismiss: () -> Unit,
 ) {
+    val isDark = com.krillion.core.designsystem.theme.LocalKrillionIsDark.current
     val tideActive = database.replayGainEnabled || kotlin.math.abs(database.preampDb) > 0.05f
     val shrimpEqActive = database.eqEnabled || database.irEnabled || database.parametricBands.isNotEmpty()
     val currentsActive = database.crossfeedEnabled || kotlin.math.abs(database.balance) > 0.02f
@@ -619,7 +622,7 @@ private fun OceanDspPipelineDialog(
                     // Nós marinhos (recife, maré, camarão EQ, correntes, náutilus, pérola)
                     stages.forEachIndexed { idx, (_, _, active) ->
                         val nodeColor = when {
-                            idx == 2 && active -> androidx.compose.ui.graphics.Color(0xFFFF6D1A)
+                            idx == 2 && active -> if (isDark) androidx.compose.ui.graphics.Color(0xFFFF6D1A) else androidx.compose.ui.graphics.Color(0xFF5A5E66)
                             idx == 5 -> androidx.compose.ui.graphics.Color(0xFFFDE68A)
                             active -> androidx.compose.ui.graphics.Color(0xFF38BDF8)
                             else -> androidx.compose.ui.graphics.Color(0xFF475569)

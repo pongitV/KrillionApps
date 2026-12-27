@@ -17,6 +17,7 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.FileProvider
 import com.krillion.core.common.AtomicFileStore
+import com.krillion.core.common.ThemePreferencesRepository
 import com.krillion.weather.R
 import com.krillion.weather.data.OpenMeteoClient
 import com.krillion.weather.model.WeatherDatabase
@@ -284,6 +285,7 @@ object WeatherWidgetUpdater {
                 maxHeightDp = sizeHeightDp,
                 density = density,
             )
+            val isDarkTheme = ThemePreferencesRepository.isDarkThemeSync(context)
             val publishedUri = runCatching {
                 val bmp = WeatherWidgetArtworkRenderer.renderShrimpSceneBitmap(
                     weatherCode = data.conditionCode,
@@ -292,6 +294,7 @@ object WeatherWidgetUpdater {
                     widthPx = targetW,
                     heightPx = targetH,
                     bitmapConfig = Bitmap.Config.ARGB_8888,
+                    isDarkTheme = isDarkTheme,
                 )
                 publishImageUri(context, config.appWidgetId, bmp)
             }.getOrNull()
@@ -306,6 +309,7 @@ object WeatherWidgetUpdater {
                     widthPx = 360,
                     heightPx = 200,
                     bitmapConfig = Bitmap.Config.RGB_565,
+                    isDarkTheme = isDarkTheme,
                 )
                 views.setImageViewBitmap(R.id.widget_bg_shrimp, fallbackBmp)
             }

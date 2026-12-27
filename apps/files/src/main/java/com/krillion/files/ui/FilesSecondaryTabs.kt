@@ -129,6 +129,7 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
 import com.krillion.core.designsystem.components.KrillionNavItem
 import androidx.compose.ui.graphics.TransformOrigin
@@ -190,7 +191,7 @@ internal fun StorageTab(
     val safFolders = remember(bookmarks) { bookmarks.filter { it.isSafTree } }
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (storage != null) {
@@ -373,7 +374,7 @@ internal fun BookmarksTab(
     }
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(items = bookmarks, key = { it.id }) { bm ->
@@ -433,7 +434,7 @@ internal fun LanShareTab(
     val webUrl = "http://${lanState.localIp}:${lanState.port}"
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

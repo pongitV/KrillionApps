@@ -98,6 +98,8 @@ import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
@@ -320,10 +322,10 @@ fun SysInfoApp(
         } else {
             val contentModifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+                .padding(innerPadding.withoutBottom())
 
             CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
                 LocalCopyMetric provides { label, value ->
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                     cm?.setPrimaryClip(ClipData.newPlainText(label, "$label: $value"))
@@ -417,7 +419,7 @@ private fun OverviewTab(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (shizukuState.isReady) {
@@ -657,7 +659,7 @@ private fun BatteryTab(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -796,7 +798,7 @@ private fun HardwareTab(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -1059,7 +1061,7 @@ private fun SensorsTab(
             )
         } else {
             LazyColumn(
-                contentPadding = KrillionTokens.ListPaddingWithFab,
+                contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                 verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
             ) {
                 items(items = filtered, key = { "${it.type}_${it.name}" }) { sensor ->

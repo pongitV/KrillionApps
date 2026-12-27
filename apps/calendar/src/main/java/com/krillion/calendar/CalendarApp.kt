@@ -13,6 +13,9 @@ import com.krillion.calendar.data.DeviceCalendarReader
 import com.krillion.calendar.model.WorldHolidayEngine
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.components.krillionMagneticPress
@@ -359,7 +362,7 @@ fun CalendarApp(
             )
         },
         bottomBar = {
-            if (!showSettingsScreen) {
+            if (!showSettingsScreen && !(selectedTab == CalendarTab.AGENDA && searchExpanded)) {
                 val navItems = CalendarTab.entries.map { tab ->
                     val label = appString(tab.labelRes)
                     KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
@@ -584,10 +587,12 @@ fun CalendarApp(
                 },
             )
         } else {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
             val contentModifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+                .padding(innerPadding.withoutBottom())
 
             Column(modifier = contentModifier) {
                 if (!hasCalendarPerm) {
@@ -773,6 +778,7 @@ fun CalendarApp(
                     )
                 }
             }
+            }
         }
         }
     }
@@ -840,7 +846,7 @@ private fun MonthTab(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
+        contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp)),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
@@ -1023,7 +1029,7 @@ private fun WeekTab(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
+        contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp)),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
@@ -1192,7 +1198,7 @@ private fun AgendaTab(
             )
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 92.dp),
+                contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, bottom = 92.dp)),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(

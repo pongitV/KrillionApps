@@ -101,6 +101,8 @@ import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.components.KrillionProgressButton
@@ -472,6 +474,9 @@ fun KrillionManagerApp(
                 },
             )
         } else {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
             when (activeTab) {
                 ManagerTab.APPS -> AppsCatalogScreen(
                     installedMap = installedMap,
@@ -489,8 +494,7 @@ fun KrillionManagerApp(
                     onResetFilters = onResetFilters,
                     onAppClick = { onSelectAppId(it.id) },
                     modifier = Modifier
-                        .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding),
+                        .padding(innerPadding.withoutBottom()),
                 )
 
                 ManagerTab.APPEARANCE -> {
@@ -507,7 +511,7 @@ fun KrillionManagerApp(
                             KrillionSuiteThemeStore.save(context, KrillionSuiteAppearance.Default)
                             showMessage(appResources.getString(R.string.appearance_msg_reset))
                         },
-                        modifier = Modifier.padding(innerPadding),
+                        modifier = Modifier.padding(innerPadding.withoutBottom()),
                     )
                 }
 
@@ -550,8 +554,9 @@ fun KrillionManagerApp(
                         exportBackupLauncher.launch(entry.file.name)
                     },
                     onRequestDeleteBackup = { pendingDeleteBackup = it },
-                    modifier = Modifier.padding(innerPadding),
+                    modifier = Modifier.padding(innerPadding.withoutBottom()),
                 )
+            }
             }
         }
         }
@@ -697,7 +702,7 @@ private fun AppsCatalogScreen(
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 84.dp),
+            contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 84.dp)),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "summary_card") {

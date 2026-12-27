@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
+import com.krillion.core.designsystem.theme.LocalKrillionIsDark
 import com.krillion.weather.model.ShrimpWeatherScene
 import com.krillion.weather.model.WeatherAstronomyEngine
 import kotlin.math.PI
@@ -80,6 +81,7 @@ private fun ShrimpOceanSceneCanvas(
     modifier: Modifier = Modifier,
 ) {
     val isStorm = activeScene == ShrimpWeatherScene.RAIN_STORM
+    val isDarkTheme = LocalKrillionIsDark.current
     val twoPi = (2.0 * PI).toFloat()
 
     val infinite = rememberInfiniteTransition(label = "shrimp_ocean_banner")
@@ -224,6 +226,7 @@ private fun ShrimpOceanSceneCanvas(
                     wearingSunglasses = true,
                     knitCap = false,
                     antennaSway = bob * 5f,
+                    isDarkTheme = isDarkTheme,
                 )
                 // Crista frontal sobre a base da boia para dar sensação de imersão na água
                 drawSingleWaveBand(
@@ -322,6 +325,7 @@ private fun ShrimpOceanSceneCanvas(
                     sleeping = false,
                     knitCap = false,
                     antennaSway = bob * 10f,
+                    isDarkTheme = isDarkTheme,
                 )
                 // Respingos de água perto do camarão
                 for (i in 0..4) {
@@ -462,6 +466,7 @@ private fun ShrimpOceanSceneCanvas(
                     sleeping = true,
                     knitCap = false,
                     antennaSway = bob * 2f,
+                    isDarkTheme = isDarkTheme,
                 )
 
                 // Bolhas subindo devagar
@@ -528,6 +533,7 @@ private fun ShrimpOceanSceneCanvas(
                     wearingSunglasses = false,
                     knitCap = false,
                     antennaSway = bob * 4f,
+                    isDarkTheme = isDarkTheme,
                 )
                 drawSingleWaveBand(
                     surfaceY = waterY + 12.dp.toPx(),
@@ -583,6 +589,7 @@ private fun ShrimpOceanSceneCanvas(
                     wearingSunglasses = false,
                     knitCap = true,
                     antennaSway = bob * 4f,
+                    isDarkTheme = isDarkTheme,
                 )
                 drawSingleWaveBand(
                     surfaceY = waterY + 12.dp.toPx(),
@@ -727,6 +734,7 @@ private fun DrawScope.drawSwimRingAndShrimp(
     wearingSunglasses: Boolean,
     knitCap: Boolean,
     antennaSway: Float,
+    isDarkTheme: Boolean = true,
 ) {
     translate(left = center.x, top = center.y) {
         rotate(degrees = tiltDeg, pivot = Offset.Zero) {
@@ -751,6 +759,7 @@ private fun DrawScope.drawSwimRingAndShrimp(
                 sleeping = false,
                 knitCap = knitCap,
                 antennaSway = antennaSway,
+                isDarkTheme = isDarkTheme,
             )
             // Frente da boia com listras brancas
             val ringRect = Rect(-u * 1.45f, -u * 0.30f, u * 1.45f, u * 0.60f)
@@ -802,11 +811,13 @@ private fun DrawScope.drawOceanShrimp(
     sleeping: Boolean,
     knitCap: Boolean,
     antennaSway: Float,
+    isDarkTheme: Boolean = true,
 ) {
-    val bodyColor = Color(0xFFFF7043)
-    val shadeColor = Color(0xFFE64A19)
-    val highlightColor = Color(0xFFFFAB91)
-    val seamColor = Color(0xFFBF360C)
+    val bodyColor = if (isDarkTheme) Color(0xFFFF7043) else Color(0xFF5A5E66)
+    val shadeColor = if (isDarkTheme) Color(0xFFE64A19) else Color(0xFF3E4147)
+    val highlightColor = if (isDarkTheme) Color(0xFFFFAB91) else Color(0xFF8B909A)
+    val seamColor = if (isDarkTheme) Color(0xFFBF360C) else Color(0xFF2B2E33)
+    val smileColor = if (isDarkTheme) Color(0xFF3E2723) else Color(0xFF1F2126)
 
     translate(left = center.x, top = center.y) {
         rotate(degrees = tiltDeg, pivot = Offset.Zero) {
@@ -904,7 +915,7 @@ private fun DrawScope.drawOceanShrimp(
                 drawLine(Color.White.copy(alpha = 0.72f), Offset(u * 0.53f, -u * 0.43f), Offset(u * 0.59f, -u * 0.34f), strokeWidth = 1.2.dp.toPx(), cap = StrokeCap.Round)
                 // Sorrisinho relaxado
                 drawArc(
-                    color = Color(0xFF3E2723),
+                    color = smileColor,
                     startAngle = 15f,
                     sweepAngle = 140f,
                     useCenter = false,

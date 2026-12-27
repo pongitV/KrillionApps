@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.email"
-        versionCode = 15
-        versionName = "0.2.11"
+        versionCode = 16
+        versionName = "0.2.12"
     }
 }

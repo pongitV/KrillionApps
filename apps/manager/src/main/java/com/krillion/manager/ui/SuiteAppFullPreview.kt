@@ -174,6 +174,9 @@ import com.krillion.core.designsystem.components.KrillionBundledCard
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionIconBadge
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionPrimaryFab
@@ -632,12 +635,16 @@ internal fun SuiteFullScreenPreviewDialog(
                         }
                     },
                 ) { innerPadding ->
-                    FullPreviewContent(
-                        appSpec = appSpec,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding),
-                    )
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+                    ) {
+                        FullPreviewContent(
+                            appSpec = appSpec,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding.withoutBottom()),
+                        )
+                    }
                 }
             }
         }
@@ -995,7 +1002,7 @@ private fun FullPreviewContent(
             val rows = remember(appSpec.id) { sampleItemsForApp(appSpec.id) }
             LazyColumn(
                 modifier = modifier,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
+                contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp)),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {

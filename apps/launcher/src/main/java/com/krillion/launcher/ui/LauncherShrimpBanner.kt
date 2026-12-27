@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.locale.appString
+import com.krillion.core.designsystem.theme.LocalKrillionIsDark
 import com.krillion.launcher.R
 
 /**
@@ -222,11 +223,14 @@ internal fun WavingShrimpMascot(
         label = "shrimp_blink",
     )
 
-    val bodyColor = Color(0xFFFF7A3D)
-    val bodyShade = Color(0xFFD94F1E)
-    val bellyColor = Color(0xFFFFB285)
-    val stripeColor = Color(0xFFFFC8A2).copy(alpha = 0.65f)
-    val highlight = accentColor.copy(alpha = 0.35f)
+    val isDark = LocalKrillionIsDark.current
+    val bodyColor = if (isDark) Color(0xFFFF7A3D) else Color(0xFF5A5E66)
+    val bodyShade = if (isDark) Color(0xFFD94F1E) else Color(0xFF3E4147)
+    val bellyColor = if (isDark) Color(0xFFFFB285) else Color(0xFF8B909A)
+    val stripeColor = (if (isDark) Color(0xFFFFC8A2) else Color(0xFFA8ADB7)).copy(alpha = 0.65f)
+    val clawColor = if (isDark) Color(0xFFFF5E24) else Color(0xFF4A4E55)
+    val smileColor = if (isDark) Color(0xFF5A1D08) else Color(0xFF1F2126)
+    val highlight = if (isDark) accentColor.copy(alpha = 0.35f) else Color(0xFFA8ADB7).copy(alpha = 0.45f)
     val isBlinking = blinkCycle > 0.93f
 
     Canvas(modifier = modifier) {
@@ -369,7 +373,7 @@ internal fun WavingShrimpMascot(
                     quadraticTo(82f * s, 44f * s, 77f * s, 35f * s)
                     close()
                 }
-                drawPath(path = claw, color = Color(0xFFFF5E24))
+                drawPath(path = claw, color = clawColor)
                 drawPath(
                     path = claw,
                     color = bodyShade,
@@ -395,7 +399,7 @@ internal fun WavingShrimpMascot(
             drawCircle(color = highlight, radius = 3.6f * s, center = Offset(54f * s, 39f * s))
             // Sorriso
             drawArc(
-                color = Color(0xFF5A1D08),
+                color = smileColor,
                 startAngle = 15f,
                 sweepAngle = 130f,
                 useCenter = false,

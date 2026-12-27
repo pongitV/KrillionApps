@@ -99,6 +99,9 @@ import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSwitch
 import androidx.compose.ui.graphics.TransformOrigin
@@ -343,7 +346,7 @@ fun MessagesApp(
             )
         },
         bottomBar = {
-            if (!isExpandedWidth && !showSettingsScreen) {
+            if (!isExpandedWidth && !showSettingsScreen && !(selectedTab == MessagesTab.INBOX && searchExpanded)) {
                 KrillionGlideNavigationBar(
                     items = navItems,
                     selectedIndex = selectedTab.ordinal,
@@ -391,11 +394,13 @@ fun MessagesApp(
             )
             return@KrillionTabTransition
         }
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding),
+                .padding(innerPadding.withoutBottom()),
         ) {
             when (activeTab) {
                 MessagesTab.INBOX -> InboxTab(
@@ -466,6 +471,7 @@ fun MessagesApp(
                     onDeleteRule = repository::deleteSpamRule,
                 )
             }
+        }
         }
         }
     }
@@ -607,7 +613,7 @@ private fun InboxTab(
                 )
             } else {
                 LazyColumn(
-                    contentPadding = KrillionTokens.ListPaddingWithDualFab,
+                    contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithDualFab),
                     verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
                 ) {
                     items(filteredThreads, key = { "${it.threadId}_${it.address}" }) { thread ->
@@ -792,7 +798,7 @@ private fun ScheduledAndTemplatesTab(
     var newTemplate by remember { mutableStateOf("") }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
+        contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -922,7 +928,7 @@ private fun SpamBlockerTab(
     val detectedOtp = remember(testBody) { OtpAndSpamEngine.extractOtpCode(testBody) }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
+        contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { KrillionSectionHeader(title = stringResource(R.string.spam_section_title)) }

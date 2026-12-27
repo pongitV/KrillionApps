@@ -88,6 +88,8 @@ import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
 import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
@@ -320,10 +322,12 @@ fun CleanerApp(
                 },
             )
         } else {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
             val contentMod = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+                .padding(innerPadding.withoutBottom())
             Box(modifier = contentMod) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (!hasStorageAccess) {
@@ -373,7 +377,7 @@ fun CleanerApp(
                         CleanerTab.OVERVIEW -> {
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(16.dp),
+                                contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(16.dp)),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 item {
@@ -553,7 +557,7 @@ fun CleanerApp(
                             } else if (gridSort.isGrid) {
                                 LazyVerticalGrid(
                                     columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
-                                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                                    contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
@@ -581,7 +585,7 @@ fun CleanerApp(
                                 }
                             } else {
                                 LazyColumn(
-                                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                                    contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     items(filtered, key = { it.path }) { item ->
@@ -646,7 +650,7 @@ fun CleanerApp(
                                 }
                             } else {
                                 LazyColumn(
-                                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                                    contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                                     verticalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
                                     items(groups, key = { it.hashHex }) { grp ->
@@ -708,7 +712,7 @@ fun CleanerApp(
                             if (gridSort.isGrid) {
                                 LazyVerticalGrid(
                                     columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
-                                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                                    contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
@@ -729,7 +733,7 @@ fun CleanerApp(
                                 }
                             } else {
                                 LazyColumn(
-                                    contentPadding = KrillionTokens.ListPaddingWithFab,
+                                    contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     items(scanResult.categories, key = { "cat_${it.label}" }) { cat ->
@@ -786,6 +790,7 @@ fun CleanerApp(
                             ),
                     )
                 }
+            }
             }
         }
     }

@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,10 +41,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +74,45 @@ import com.krillion.core.common.KrillionThemePalette
 import com.krillion.core.designsystem.theme.LocalKrillionIsDark
 import com.krillion.core.designsystem.theme.LocalKrillionSuiteAppearance
 import com.krillion.core.designsystem.theme.parseSuiteColorHex
+
+/**
+ * Exposes the height reserved by the floating bottom dock so scrollable feeds and FABs stay clear
+ * while content renders cleanly behind the transparent dock area.
+ */
+val LocalKrillionDockBottomPadding = compositionLocalOf { 0.dp }
+
+/**
+ * Returns a copy of this [PaddingValues] with bottom padding zeroed so lists can flow behind the
+ * floating bottom navigation dock capsule.
+ */
+@Composable
+fun PaddingValues.withoutBottom(): PaddingValues {
+    val ld = LocalLayoutDirection.current
+    return PaddingValues(
+        start = calculateStartPadding(ld),
+        top = calculateTopPadding(),
+        end = calculateEndPadding(ld),
+        bottom = 0.dp,
+    )
+}
+
+/**
+ * Adds [LocalKrillionDockBottomPadding] to a base [PaddingValues] bottom edge so scrollable lists
+ * stay clear of the floating dock capsule and any stacked FABs while scrolling smoothly behind them.
+ */
+@Composable
+fun krillionListPaddingWithDock(
+    base: PaddingValues = KrillionTokens.ListPadding,
+): PaddingValues {
+    val ld = LocalLayoutDirection.current
+    val dockBottom = LocalKrillionDockBottomPadding.current
+    return PaddingValues(
+        start = base.calculateStartPadding(ld),
+        top = base.calculateTopPadding(),
+        end = base.calculateEndPadding(ld),
+        bottom = base.calculateBottomPadding() + dockBottom,
+    )
+}
 
 /**
  * Item model for [KrillionGlideNavigationBar] and [KrillionAdaptiveNavigationLayout].
@@ -168,7 +212,7 @@ fun KrillionGlideNavigationBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(if (isDocked) resolvedCapsuleColor else MaterialTheme.colorScheme.background)
+            .then(if (isDocked) Modifier.background(resolvedCapsuleColor) else Modifier)
             .then(if (applyNavigationBarsPadding) Modifier.navigationBarsPadding() else Modifier)
             .padding(
                 start = outerHorizontalPadding,

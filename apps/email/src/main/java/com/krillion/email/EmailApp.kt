@@ -79,6 +79,9 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
@@ -256,7 +259,7 @@ fun EmailApp(
             )
         },
         bottomBar = {
-            if (!isExpandedWidth && !showSettingsScreen) {
+            if (!isExpandedWidth && !showSettingsScreen && !(selectedTab == EmailTab.INBOX && searchExpanded)) {
                 KrillionGlideNavigationBar(
                     items = navItems,
                     selectedIndex = selectedTab.ordinal,
@@ -473,11 +476,13 @@ fun EmailApp(
             return@KrillionTabTransition
         }
 
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding),
+                .padding(innerPadding.withoutBottom()),
         ) {
             when (activeTab) {
                 EmailTab.INBOX -> MailInboxTab(
@@ -523,6 +528,7 @@ fun EmailApp(
                     onToggleStripTrackers = repository::setAutoStripUrlTrackers,
                 )
             }
+        }
         }
         }
     }
@@ -749,7 +755,7 @@ private fun MailInboxTab(
             } else if (gridSort.isGrid) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
-                    contentPadding = KrillionTokens.ListPaddingWithDualFab,
+                    contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithDualFab),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -772,7 +778,7 @@ private fun MailInboxTab(
                 }
             } else {
                 LazyColumn(
-                    contentPadding = KrillionTokens.ListPaddingWithDualFab,
+                    contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithDualFab),
                     verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
                 ) {
                 items(filteredMessages, key = { it.id }) { msg ->
@@ -912,7 +918,7 @@ private fun AccountsTab(
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
+        contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { KrillionSectionHeader(title = appString(R.string.add_account_title)) }
@@ -1064,7 +1070,7 @@ private fun PrivacyAndBackupTab(
     val cleanedUrl = remember(rawUrlInput) { EmailPrivacyEngine.cleanTrackingUrl(rawUrlInput) }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
+        contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { KrillionSectionHeader(title = appString(R.string.privacy_controls_title)) }

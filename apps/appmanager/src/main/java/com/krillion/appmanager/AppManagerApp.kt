@@ -101,6 +101,9 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
@@ -338,7 +341,10 @@ fun AppManagerApp(
                 KrillionLoadingSpinner(size = 84.dp)
             }
         } else {
-            val contentModifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
+            val contentModifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom())
             when (selectedTab) {
                 AppManagerTab.PACKAGES -> PackagesScreen(
                     packages = packages,
@@ -393,6 +399,7 @@ fun AppManagerApp(
                     },
                     modifier = contentModifier,
                 )
+            }
             }
         }
     }
@@ -567,7 +574,7 @@ private fun PackagesScreen(
             LazyVerticalGrid(
                 columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = KrillionTokens.ListPaddingWithFab,
+                contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -593,7 +600,7 @@ private fun PackagesScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = KrillionTokens.ListPaddingWithFab,
+                contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                 verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
             ) {
                 items(items = filtered, key = { it.packageName }) { entry ->
@@ -854,7 +861,7 @@ private fun AppOpsExplorerScreen(
                 }
                 KrillionBadge("${users.size} apps", highlighted = true)
             }
-            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(users, key = { it.packageName }) { app ->
                     val granted = fullPerm in app.grantedPermissions
                     Surface(
@@ -887,7 +894,7 @@ private fun AppOpsExplorerScreen(
             }
         }
     } else {
-        LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(modifier = modifier, contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Text(
                     text = if (rootAvailable) "AppOps Mode: Root active (direct toggles enabled)" else "AppOps Mode: Tap any toggle to open system permission settings",

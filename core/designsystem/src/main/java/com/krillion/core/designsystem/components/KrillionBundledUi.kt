@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -58,6 +59,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -235,7 +237,7 @@ fun KrillionBundledCard(
 }
 
 /**
- * Botão de ação principal estilo Bundled (squircle compacto ou pílula estendida com rótulo).
+ * Standardized floating action button matching the circular expandable search FAB.
  */
 @Composable
 fun KrillionPrimaryFab(
@@ -245,32 +247,44 @@ fun KrillionPrimaryFab(
     modifier: Modifier = Modifier,
     label: String? = null,
     containerColor: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    contentColor: Color = if (containerColor.luminance() < 0.5f) Color.White else Color.Black,
 ) {
+    val iconOnly = label.isNullOrBlank()
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
+        shape = if (iconOnly) CircleShape else RoundedCornerShape(28.dp),
         color = containerColor,
         contentColor = contentColor,
-        shadowElevation = 6.dp,
+        shadowElevation = 8.dp,
         modifier = modifier
-            .heightIn(min = 52.dp)
+            .then(
+                if (iconOnly) {
+                    Modifier.size(56.dp)
+                } else {
+                    Modifier.heightIn(min = 56.dp)
+                },
+            )
             .krillionMagneticPress(maxPullDp = 4.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(
-                horizontal = if (label.isNullOrBlank()) 14.dp else 18.dp,
-                vertical = 13.dp,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = if (label.isNullOrBlank()) contentDescription else null,
-                modifier = Modifier.size(22.dp),
-            )
-            if (!label.isNullOrBlank()) {
+        if (iconOnly) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,

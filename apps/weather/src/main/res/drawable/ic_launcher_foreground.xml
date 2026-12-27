@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
@@ -8,45 +7,17 @@
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:scaleX="0.84"
-        android:scaleY="0.84"
-        android:translateX="0"
-        android:translateY="1">
-    <path android:pathData="M 68.0,24.5 L 68.0,20.5" android:strokeColor="#FFFFB75E" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M 77.5,28.5 L 80.4,25.6" android:strokeColor="#FFFFB75E" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M 81.5,38.0 L 85.5,38.0" android:strokeColor="#FFFFB75E" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M 77.5,47.5 L 80.4,50.4" android:strokeColor="#FFFFB75E" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M 68.0,51.5 L 68.0,55.5" android:strokeColor="#FFFFB75E" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M 58.5,47.5 L 55.6,50.4" android:strokeColor="#FFFFB75E" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M 54.5,38.0 L 50.5,38.0" android:strokeColor="#FFFFB75E" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M 58.5,28.5 L 55.6,25.6" android:strokeColor="#FFFFB75E" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M 56.8,38 A 11.2,11.2 0 1,0 79.2,38 A 11.2,11.2 0 1,0 56.8,38 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="radial"
-                android:centerX="64"
-                android:centerY="34"
-                android:gradientRadius="15">
-                <item android:offset="0.0" android:color="#FFFFDE7A" />
-                <item android:offset="0.58" android:color="#FFFFB75E" />
-                <item android:offset="1.0" android:color="#FFFF6D1A" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path android:fillColor="#55000000" android:pathData="M 31,77 C 21,77 18,65 25,57 C 28,53 32,52 36,52 C 39,39 52,34 62,40 C 68,43 71,48 72,53 C 80,53 86,59 86,66 C 86,73 80,77 73,77 Z" />
-    <path android:pathData="M 30,74 C 20,74 17,62 24,54 C 27,50 31,49 35,49 C 38,36 51,31 61,37 C 67,40 70,45 71,50 C 79,50 85,56 85,63 C 85,70 79,74 72,74 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="24"
-                android:startY="35"
-                android:endX="82"
-                android:endY="74">
-                <item android:offset="0.0" android:color="#FFFFF2E6" />
-                <item android:offset="0.52" android:color="#FFFFB75E" />
-                <item android:offset="1.0" android:color="#FFFF6D1A" />
-            </gradient>
-        </aapt:attr>
-    </path>
+        android:scaleX="0.8"
+        android:scaleY="0.8"
+        android:translateX="0.5"
+        android:translateY="2.0">
+        <!-- Sun crescent behind top-right of cloud (negative-space separation gap) -->
+        <path
+            android:fillColor="#FF6D1A"
+            android:pathData="M 55.6,39.2 A 11.4,11.4 0 1,1 74.6,50.8 A 14.5,14.5 0 0,0 55.6,39.2 Z" />
+        <!-- Fluffy solid Material cloud -->
+        <path
+            android:fillColor="#FF6D1A"
+            android:pathData="M 35,73 C 26.5,73 23.5,62.5 29.2,55.8 C 31.4,53.2 34.6,52 38.2,52 C 40.4,41 51.2,37 60.2,42 C 65.2,44.8 67.5,49.2 68.4,53.4 C 75.6,53.6 80.5,58.6 80.5,64.5 C 80.5,69.8 75.8,73 69.5,73 Z" />
     </group>
 </vector>

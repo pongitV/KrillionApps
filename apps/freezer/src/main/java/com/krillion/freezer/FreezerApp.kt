@@ -81,6 +81,8 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
+import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
 import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
@@ -355,7 +357,10 @@ onImportClick = { backupLaunchers.launchImport() },
                 KrillionLoadingSpinner(size = 84.dp)
             }
         } else {
-            val contentModifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+            ) {
+            val contentModifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom())
             when (selectedTab) {
                 FreezerTab.UNFROZEN -> FreezerAppsScreen(
                     database = database,
@@ -404,6 +409,7 @@ onImportClick = { backupLaunchers.launchImport() },
                     onToggleWhitelist = onToggleWhitelist,
                     modifier = contentModifier,
                 )
+            }
             }
         }
     }
@@ -570,7 +576,7 @@ private fun FreezerAppsScreen(
             LazyVerticalGrid(
                 columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = KrillionTokens.ListPaddingWithFab,
+                contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -624,7 +630,7 @@ private fun FreezerAppsScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = KrillionTokens.ListPaddingWithFab,
+                contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                 verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
             ) {
                 items(items = filtered, key = { it.packageName }) { app ->
@@ -720,7 +726,7 @@ private fun FreezerAutomationScreen(
     val appResources = LocalAppResources.current
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
