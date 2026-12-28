@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.launcher.R
 import com.krillion.launcher.model.LauncherDatabase
+import com.krillion.launcher.model.LauncherSearchConfig
 
 /**
  * Mini-previews visuais estilo Nova Launcher que reagem em tempo real às opções e toggles.
@@ -556,6 +559,56 @@ internal fun NotificationBadgePreviewRow(
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = statusColor,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SearchSourcesPreviewCard(
+    searchConfig: LauncherSearchConfig,
+    effectiveAccent: Color,
+    modifier: Modifier = Modifier,
+) {
+    val chips = listOf(
+        R.string.search_chip_web to searchConfig.searchWeb,
+        R.string.search_chip_apps to searchConfig.searchApps,
+        R.string.search_chip_math to searchConfig.searchMath,
+        R.string.search_chip_contacts to searchConfig.searchContacts,
+        R.string.search_chip_files to searchConfig.searchFiles,
+        R.string.search_chip_media to searchConfig.searchMedia,
+        R.string.search_chip_calendar to searchConfig.searchCalendar,
+        R.string.search_chip_settings to searchConfig.searchSettings,
+    )
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            chips.forEach { (labelRes, enabled) ->
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (enabled) effectiveAccent.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(
+                        1.dp,
+                        if (enabled) effectiveAccent.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                ) {
+                    Text(
+                        text = appString(labelRes),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (enabled) FontWeight.Bold else FontWeight.Normal,
+                        color = if (enabled) effectiveAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
             }

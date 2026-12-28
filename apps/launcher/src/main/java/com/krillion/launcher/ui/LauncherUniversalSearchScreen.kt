@@ -39,6 +39,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Call
@@ -91,6 +92,7 @@ import com.krillion.core.designsystem.components.KrillionAppIcon
 import com.krillion.core.designsystem.components.KrillionBundledCard
 import com.krillion.core.designsystem.components.KrillionIconBadge
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.launcher.R
@@ -100,6 +102,7 @@ import com.krillion.launcher.data.UniversalFileCategory
 import com.krillion.launcher.data.UniversalSearchResults
 import com.krillion.launcher.model.LauncherAppItem
 import com.krillion.launcher.model.LauncherFolder
+import com.krillion.launcher.model.LauncherSearchConfig
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -124,6 +127,8 @@ fun LauncherUniversalSearchScreen(
     iconShape: Shape = CircleShape,
     onLaunchApp: (LauncherAppItem) -> Unit = {},
     onLongPressApp: (LauncherAppItem) -> Unit = {},
+    searchConfig: LauncherSearchConfig = LauncherSearchConfig(),
+    onUpdateSearchConfig: ((LauncherSearchConfig) -> LauncherSearchConfig) -> Unit = {},
 ) {
     val context = LocalContext.current
     val appResources = LocalAppResources.current
@@ -147,8 +152,8 @@ fun LauncherUniversalSearchScreen(
         }
     }
 
-    val instantApps = remember(query, includeApps, indexedApps) {
-        if (!includeApps) return@remember emptyList()
+    val instantApps = remember(query, includeApps, searchConfig.searchApps, indexedApps) {
+        if (!includeApps || !searchConfig.searchApps) return@remember emptyList()
         val normQuery = LauncherUniversalSearchEngine.normalizeSearchText(query)
         if (normQuery.isEmpty()) return@remember emptyList()
         val prefixMatches = mutableListOf<Pair<LauncherAppItem, String>>()
@@ -164,8 +169,8 @@ fun LauncherUniversalSearchScreen(
         (prefixMatches + otherMatches).take(12).map { it.first }
     }
 
-    val instantDirectUrl = remember(query) {
-        LauncherUniversalSearchEngine.detectDirectUrl(query)
+    val instantDirectUrl = remember(query, searchConfig.searchWeb) {
+        if (searchConfig.searchWeb) LauncherUniversalSearchEngine.detectDirectUrl(query) else null
     }
 
     fun clearAndDismiss() {
@@ -202,7 +207,7 @@ fun LauncherUniversalSearchScreen(
         runCatching { focusRequester.requestFocus() }
     }
 
-    LaunchedEffect(query, folders, permTick) {
+    LaunchedEffect(query, folders, permTick, searchConfig) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
             results = UniversalSearchResults()
@@ -216,6 +221,7 @@ fun LauncherUniversalSearchScreen(
             includeApps = false,
             installedApps = emptyList(),
             customLabels = emptyMap(),
+            searchConfig = searchConfig,
         )
     }
 
@@ -310,7 +316,19 @@ fun LauncherUniversalSearchScreen(
                                 ),
                                 cursorBrush = SolidColor(accentColor),
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(onSearch = { launchGoogle(query) }),
+                                keyboardActions = KeyboardActions(
+                                    onSearch = {
+                                        when {
+                                            searchConfig.searchWeb -> launchGoogle(query)
+                                            includeApps && searchConfig.searchApps && instantApps.isNotEmpty() -> {
+                                                val firstApp = instantApps.first()
+                                                clearAndDismiss()
+                                                onLaunchApp(firstApp)
+                                            }
+                                            else -> keyboardController?.hide()
+                                        }
+                                    },
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .focusRequester(focusRequester),
@@ -347,17 +365,47 @@ fun LauncherUniversalSearchScreen(
                         KrillionBundledCard(contentPadding = PaddingValues(14.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 SearchSourceRow(
+                                    icon = Icons.Outlined.Public,
+                                    title = appString(R.string.search_source_web),
+                                    subtitle = appString(R.string.search_source_web_sub),
+                                    enabled = searchConfig.searchWeb,
+                                    onToggle = { enabled -> onUpdateSearchConfig { it.copy(searchWeb = enabled) } },
+                                    accentColor = accentColor,
+                                )
+                                SearchSourceRow(
+                                    icon = Icons.Outlined.Apps,
+                                    title = appString(R.string.search_source_apps),
+                                    subtitle = appString(R.string.search_source_apps_sub),
+                                    enabled = searchConfig.searchApps,
+                                    onToggle = { enabled -> onUpdateSearchConfig { it.copy(searchApps = enabled) } },
+                                    accentColor = accentColor,
+                                )
+                                SearchSourceRow(
+                                    icon = Icons.Outlined.Calculate,
+                                    title = appString(R.string.search_source_math),
+                                    subtitle = appString(R.string.search_source_math_sub),
+                                    enabled = searchConfig.searchMath,
+                                    onToggle = { enabled -> onUpdateSearchConfig { it.copy(searchMath = enabled) } },
+                                    accentColor = accentColor,
+                                )
+                                SearchSourceRow(
                                     icon = Icons.Outlined.Person,
                                     title = appString(R.string.universal_perm_contacts_title),
                                     subtitle = appString(R.string.universal_perm_contacts_sub),
+                                    enabled = searchConfig.searchContacts,
+                                    onToggle = { enabled -> onUpdateSearchConfig { it.copy(searchContacts = enabled) } },
+                                    needsPermission = true,
                                     granted = hasContacts,
                                     accentColor = accentColor,
                                     onRequest = { contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS) },
                                 )
                                 SearchSourceRow(
                                     icon = Icons.Outlined.Description,
-                                    title = appString(R.string.universal_perm_files_title),
-                                    subtitle = appString(R.string.universal_perm_files_sub),
+                                    title = appString(R.string.search_source_files),
+                                    subtitle = appString(R.string.search_source_files_sub),
+                                    enabled = searchConfig.searchFiles,
+                                    onToggle = { enabled -> onUpdateSearchConfig { it.copy(searchFiles = enabled) } },
+                                    needsPermission = true,
                                     granted = hasFilesAccess,
                                     accentColor = accentColor,
                                     extraActionLabel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !hasAllFiles) {
@@ -369,94 +417,118 @@ fun LauncherUniversalSearchScreen(
                                     onRequest = { mediaPermLauncher.launch(LauncherUniversalSearchEngine.requiredMediaPermissions()) },
                                 )
                                 SearchSourceRow(
+                                    icon = Icons.Outlined.Image,
+                                    title = appString(R.string.search_source_media),
+                                    subtitle = appString(R.string.search_source_media_sub),
+                                    enabled = searchConfig.searchMedia,
+                                    onToggle = { enabled -> onUpdateSearchConfig { it.copy(searchMedia = enabled) } },
+                                    needsPermission = true,
+                                    granted = hasFilesAccess,
+                                    accentColor = accentColor,
+                                    onRequest = { mediaPermLauncher.launch(LauncherUniversalSearchEngine.requiredMediaPermissions()) },
+                                )
+                                SearchSourceRow(
                                     icon = Icons.Outlined.Event,
                                     title = appString(R.string.universal_perm_calendar_title),
                                     subtitle = appString(R.string.universal_perm_calendar_sub),
+                                    enabled = searchConfig.searchCalendar,
+                                    onToggle = { enabled -> onUpdateSearchConfig { it.copy(searchCalendar = enabled) } },
+                                    needsPermission = true,
                                     granted = hasCalendar,
                                     accentColor = accentColor,
                                     onRequest = { calendarPermLauncher.launch(Manifest.permission.READ_CALENDAR) },
+                                )
+                                SearchSourceRow(
+                                    icon = Icons.Outlined.Settings,
+                                    title = appString(R.string.search_source_settings),
+                                    subtitle = appString(R.string.search_source_settings_sub),
+                                    enabled = searchConfig.searchSettings,
+                                    onToggle = { enabled -> onUpdateSearchConfig { it.copy(searchSettings = enabled) } },
+                                    accentColor = accentColor,
                                 )
                             }
                         }
                     }
                 } else {
                     // 1. Internet / Google SEMPRE NO TOPO
-                    item(key = "hdr_web") {
-                        KrillionSectionHeader(title = appString(R.string.universal_section_web))
-                    }
-                    item(key = "google_search_card") {
-                        KrillionBundledCard(
-                            onClick = { launchGoogle(query) },
-                            selected = true,
-                            accentColor = accentColor,
-                            accentStripeColor = accentColor,
-                            contentPadding = PaddingValues(14.dp),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                KrillionIconBadge(icon = Icons.Outlined.Public, tint = accentColor)
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = appString(R.string.universal_google_action, query.trim()),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = appString(R.string.universal_google_sub),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                                    contentDescription = null,
-                                    tint = accentColor,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
+                    if (searchConfig.searchWeb) {
+                        item(key = "hdr_web") {
+                            KrillionSectionHeader(title = appString(R.string.universal_section_web))
                         }
-                    }
-
-                    (instantDirectUrl ?: results.directUrl)?.let { url ->
-                        item(key = "direct_url_card") {
+                        item(key = "google_search_card") {
                             KrillionBundledCard(
-                                onClick = {
-                                    saveQueryIfNeeded(query)
-                                    clearAndDismiss()
-                                    LauncherUniversalSearchEngine.openUrlInBrowser(context, url)
-                                },
+                                onClick = { launchGoogle(query) },
+                                selected = true,
+                                accentColor = accentColor,
+                                accentStripeColor = accentColor,
                                 contentPadding = PaddingValues(14.dp),
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    KrillionIconBadge(icon = Icons.Outlined.Language, tint = accentColor)
-                                    Text(
-                                        text = appString(R.string.universal_open_url, url),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
-                                    )
+                                    KrillionIconBadge(icon = Icons.Outlined.Public, tint = accentColor)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = appString(R.string.universal_google_action, query.trim()),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = appString(R.string.universal_google_sub),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = accentColor,
                                         modifier = Modifier.size(18.dp),
                                     )
+                                }
+                            }
+                        }
+
+                        (instantDirectUrl ?: results.directUrl)?.let { url ->
+                            item(key = "direct_url_card") {
+                                KrillionBundledCard(
+                                    onClick = {
+                                        saveQueryIfNeeded(query)
+                                        clearAndDismiss()
+                                        LauncherUniversalSearchEngine.openUrlInBrowser(context, url)
+                                    },
+                                    contentPadding = PaddingValues(14.dp),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        KrillionIconBadge(icon = Icons.Outlined.Language, tint = accentColor)
+                                        Text(
+                                            text = appString(R.string.universal_open_url, url),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
 
                     // 1.5. Aplicativos instantâneos (sem delay / zero IO)
-                    if (includeApps && instantApps.isNotEmpty()) {
+                    if (includeApps && searchConfig.searchApps && instantApps.isNotEmpty()) {
                         item(key = "hdr_apps") {
                             KrillionSectionHeader(title = appString(R.string.universal_section_apps))
                         }
@@ -506,7 +578,7 @@ fun LauncherUniversalSearchScreen(
                     }
 
                     // 2. Cálculo rápido
-                    results.mathResult?.let { math ->
+                    if (searchConfig.searchMath) results.mathResult?.let { math ->
                         item(key = "hdr_math") {
                             KrillionSectionHeader(title = appString(R.string.universal_section_math))
                         }
@@ -547,7 +619,7 @@ fun LauncherUniversalSearchScreen(
                     }
 
                     // 3. Contatos
-                    if (!hasContacts) {
+                    if (searchConfig.searchContacts && !hasContacts) {
                         item(key = "contacts_perm") {
                             InlineSourcePromptCard(
                                 icon = Icons.Outlined.Person,
@@ -557,7 +629,7 @@ fun LauncherUniversalSearchScreen(
                                 onAllow = { contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS) },
                             )
                         }
-                    } else if (results.contacts.isNotEmpty()) {
+                    } else if (searchConfig.searchContacts && results.contacts.isNotEmpty()) {
                         item(key = "hdr_contacts") {
                             KrillionSectionHeader(title = appString(R.string.universal_section_contacts, results.contacts.size))
                         }
@@ -641,7 +713,7 @@ fun LauncherUniversalSearchScreen(
                     }
 
                     // 4. Arquivos e Documentos
-                    if (!hasFilesAccess) {
+                    if ((searchConfig.searchFiles || searchConfig.searchMedia) && !hasFilesAccess) {
                         item(key = "files_perm") {
                             InlineSourcePromptCard(
                                 icon = Icons.Outlined.Description,
@@ -651,7 +723,7 @@ fun LauncherUniversalSearchScreen(
                                 onAllow = { mediaPermLauncher.launch(LauncherUniversalSearchEngine.requiredMediaPermissions()) },
                             )
                         }
-                    } else if (results.files.isNotEmpty()) {
+                    } else if (searchConfig.searchFiles && results.files.isNotEmpty()) {
                         item(key = "hdr_files") {
                             KrillionSectionHeader(title = appString(R.string.universal_section_files, results.files.size))
                         }
@@ -668,7 +740,7 @@ fun LauncherUniversalSearchScreen(
                     }
 
                     // 5. Mídia (imagens, vídeos, áudio)
-                    if (hasFilesAccess && results.media.isNotEmpty()) {
+                    if (searchConfig.searchMedia && hasFilesAccess && results.media.isNotEmpty()) {
                         item(key = "hdr_media") {
                             KrillionSectionHeader(title = appString(R.string.universal_section_media, results.media.size))
                         }
@@ -685,7 +757,7 @@ fun LauncherUniversalSearchScreen(
                     }
 
                     // 6. Agenda
-                    if (hasCalendar && results.calendarEvents.isNotEmpty()) {
+                    if (searchConfig.searchCalendar && hasCalendar && results.calendarEvents.isNotEmpty()) {
                         item(key = "hdr_calendar") {
                             KrillionSectionHeader(title = appString(R.string.universal_section_calendar, results.calendarEvents.size))
                         }
@@ -729,7 +801,7 @@ fun LauncherUniversalSearchScreen(
                     }
 
                     // 8. Configurações do sistema
-                    if (results.settings.isNotEmpty()) {
+                    if (searchConfig.searchSettings && results.settings.isNotEmpty()) {
                         item(key = "hdr_settings") {
                             KrillionSectionHeader(title = appString(R.string.universal_section_settings, results.settings.size))
                         }
@@ -759,10 +831,24 @@ fun LauncherUniversalSearchScreen(
                         }
                     }
 
-                    if (!results.hasAnyLocalResult && instantApps.isEmpty() && hasContacts && hasFilesAccess) {
+                    val hasVisibleLocalResults =
+                        (includeApps && searchConfig.searchApps && instantApps.isNotEmpty()) ||
+                            (searchConfig.searchMath && results.mathResult != null) ||
+                            (searchConfig.searchContacts && hasContacts && results.contacts.isNotEmpty()) ||
+                            (searchConfig.searchFiles && hasFilesAccess && results.files.isNotEmpty()) ||
+                            (searchConfig.searchMedia && hasFilesAccess && results.media.isNotEmpty()) ||
+                            (searchConfig.searchCalendar && hasCalendar && results.calendarEvents.isNotEmpty()) ||
+                            (searchConfig.searchSettings && results.settings.isNotEmpty())
+                    val noPromptVisible =
+                        (!searchConfig.searchContacts || hasContacts) &&
+                            (!(searchConfig.searchFiles || searchConfig.searchMedia) || hasFilesAccess)
+                    if (!hasVisibleLocalResults && noPromptVisible) {
                         item(key = "no_local") {
                             Text(
-                                text = appString(R.string.universal_no_local_results),
+                                text = appString(
+                                    if (searchConfig.searchWeb) R.string.universal_no_local_results
+                                    else R.string.universal_no_results_web_off,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
@@ -824,56 +910,82 @@ private fun SearchSourceRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    granted: Boolean,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
     accentColor: Color,
-    onRequest: () -> Unit,
+    needsPermission: Boolean = false,
+    granted: Boolean = true,
+    onRequest: (() -> Unit)? = null,
     extraActionLabel: String? = null,
     onExtraAction: (() -> Unit)? = null,
 ) {
-    Row(
+    val contentAlpha = if (enabled) 1f else 0.48f
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        KrillionIconBadge(
-            icon = icon,
-            tint = if (granted) Color(0xFF2ECC71) else accentColor,
-            size = 38.dp,
-            iconSize = 18.dp,
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            KrillionIconBadge(
+                icon = icon,
+                tint = (if (enabled && needsPermission && granted) Color(0xFF2ECC71) else accentColor).copy(alpha = contentAlpha),
+                size = 38.dp,
+                iconSize = 18.dp,
             )
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = if (granted) Color(0xFF2ECC71).copy(alpha = 0.16f) else accentColor.copy(alpha = 0.16f),
-                border = BorderStroke(
-                    1.dp,
-                    if (granted) Color(0xFF2ECC71).copy(alpha = 0.55f) else accentColor.copy(alpha = 0.55f),
-                ),
-                modifier = if (!granted) Modifier.clickable(onClick = onRequest) else Modifier,
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = appString(if (granted) R.string.universal_perm_granted else R.string.universal_perm_grant),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (granted) Color(0xFF2ECC71) else accentColor,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
+                    maxLines = 2,
                 )
             }
-            if (extraActionLabel != null && onExtraAction != null) {
-                TextButton(
-                    onClick = onExtraAction,
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+            KrillionSwitch(
+                checked = enabled,
+                onCheckedChange = onToggle,
+                checkedTrackColor = accentColor,
+                checkedThumbColor = resolveAutoContentColor(accentColor),
+            )
+        }
+        if (enabled && needsPermission && onRequest != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 50.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (granted) Color(0xFF2ECC71).copy(alpha = 0.16f) else accentColor.copy(alpha = 0.16f),
+                    border = BorderStroke(
+                        1.dp,
+                        if (granted) Color(0xFF2ECC71).copy(alpha = 0.55f) else accentColor.copy(alpha = 0.55f),
+                    ),
+                    modifier = if (!granted) Modifier.clickable(onClick = onRequest) else Modifier,
                 ) {
-                    Text(extraActionLabel, style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        text = appString(if (granted) R.string.universal_perm_granted else R.string.universal_perm_grant),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (granted) Color(0xFF2ECC71) else accentColor,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
+                if (extraActionLabel != null && onExtraAction != null) {
+                    TextButton(
+                        onClick = onExtraAction,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                    ) {
+                        Text(extraActionLabel, style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
         }

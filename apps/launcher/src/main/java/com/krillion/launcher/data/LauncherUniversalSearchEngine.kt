@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import com.krillion.launcher.model.LauncherAppItem
 import com.krillion.launcher.model.LauncherCategoryEngine
 import com.krillion.launcher.model.LauncherFolder
+import com.krillion.launcher.model.LauncherSearchConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -259,28 +260,32 @@ object LauncherUniversalSearchEngine {
         includeApps: Boolean = false,
         installedApps: List<LauncherAppItem> = emptyList(),
         customLabels: Map<String, String> = emptyMap(),
+        searchConfig: LauncherSearchConfig = LauncherSearchConfig(),
     ): UniversalSearchResults = withContext(Dispatchers.IO) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
             return@withContext UniversalSearchResults()
         }
-        val (fileHits, mediaHits) = if (hasMediaPermission(context) || hasAllFilesPermission(context)) {
+        val (fileHits, mediaHits) = if (
+            (searchConfig.searchFiles || searchConfig.searchMedia) &&
+            (hasMediaPermission(context) || hasAllFilesPermission(context))
+        ) {
             queryFilesAndMedia(context, trimmed)
         } else {
             emptyList<UniversalFileHit>() to emptyList()
         }
         UniversalSearchResults(
             query = trimmed,
-            googleUrl = buildGoogleSearchUrl(trimmed),
-            directUrl = detectDirectUrl(trimmed),
-            apps = if (includeApps) searchApps(trimmed, installedApps, customLabels) else emptyList(),
-            mathResult = LauncherCategoryEngine.evaluateQuickMath(trimmed),
-            contacts = if (hasContactsPermission(context)) queryContacts(context, trimmed) else emptyList(),
-            files = fileHits,
-            media = mediaHits,
-            calendarEvents = if (hasCalendarPermission(context)) queryCalendarEvents(context, trimmed) else emptyList(),
+            googleUrl = if (searchConfig.searchWeb) buildGoogleSearchUrl(trimmed) else "",
+            directUrl = if (searchConfig.searchWeb) detectDirectUrl(trimmed) else null,
+            apps = if (includeApps && searchConfig.searchApps) searchApps(trimmed, installedApps, customLabels) else emptyList(),
+            mathResult = if (searchConfig.searchMath) LauncherCategoryEngine.evaluateQuickMath(trimmed) else null,
+            contacts = if (searchConfig.searchContacts && hasContactsPermission(context)) queryContacts(context, trimmed) else emptyList(),
+            files = if (searchConfig.searchFiles) fileHits else emptyList(),
+            media = if (searchConfig.searchMedia) mediaHits else emptyList(),
+            calendarEvents = if (searchConfig.searchCalendar && hasCalendarPermission(context)) queryCalendarEvents(context, trimmed) else emptyList(),
             folders = searchFolders(trimmed, folders),
-            settings = searchSystemSettings(trimmed),
+            settings = if (searchConfig.searchSettings) searchSystemSettings(trimmed) else emptyList(),
         )
     }
 

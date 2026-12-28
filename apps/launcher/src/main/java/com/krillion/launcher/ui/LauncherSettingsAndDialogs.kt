@@ -87,6 +87,7 @@ import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -1444,6 +1445,59 @@ internal fun LauncherSettingsContent(
                     GesturePickerRow(appString(R.string.label_swipe_up), database.gestures.swipeUp, repository::setSwipeUp)
                     GesturePickerRow(appString(R.string.label_swipe_down), database.gestures.swipeDown, repository::setSwipeDown)
                     GesturePickerRow(appString(R.string.label_double_tap), database.gestures.doubleTap, repository::setDoubleTap)
+                }
+
+                // 7. Pesquisa
+                LauncherSettingsCategoryCard(
+                    icon = Icons.Outlined.Search,
+                    title = appString(R.string.section_search_settings),
+                    summary = appString(R.string.summary_search_sources, database.searchConfig.enabledCount, 8),
+                    expanded = expandedSection == "search",
+                    accentColor = previewAccent,
+                    onToggle = { expandedSection = if (expandedSection == "search") "" else "search" },
+                    preview = { SearchSourcesPreviewCard(database.searchConfig, previewAccent) },
+                ) {
+                    val sc = database.searchConfig
+                    KrillionToggleRow(
+                        label = appString(R.string.search_source_web),
+                        checked = sc.searchWeb,
+                        onCheckedChange = { enabled -> repository.updateSearchConfig { it.copy(searchWeb = enabled) } },
+                    )
+                    KrillionToggleRow(
+                        label = appString(R.string.search_source_apps),
+                        checked = sc.searchApps,
+                        onCheckedChange = { enabled -> repository.updateSearchConfig { it.copy(searchApps = enabled) } },
+                    )
+                    KrillionToggleRow(
+                        label = appString(R.string.search_source_math),
+                        checked = sc.searchMath,
+                        onCheckedChange = { enabled -> repository.updateSearchConfig { it.copy(searchMath = enabled) } },
+                    )
+                    KrillionToggleRow(
+                        label = appString(R.string.search_source_contacts),
+                        checked = sc.searchContacts,
+                        onCheckedChange = { enabled -> repository.updateSearchConfig { it.copy(searchContacts = enabled) } },
+                    )
+                    KrillionToggleRow(
+                        label = appString(R.string.search_source_files),
+                        checked = sc.searchFiles,
+                        onCheckedChange = { enabled -> repository.updateSearchConfig { it.copy(searchFiles = enabled) } },
+                    )
+                    KrillionToggleRow(
+                        label = appString(R.string.search_source_media),
+                        checked = sc.searchMedia,
+                        onCheckedChange = { enabled -> repository.updateSearchConfig { it.copy(searchMedia = enabled) } },
+                    )
+                    KrillionToggleRow(
+                        label = appString(R.string.search_source_calendar),
+                        checked = sc.searchCalendar,
+                        onCheckedChange = { enabled -> repository.updateSearchConfig { it.copy(searchCalendar = enabled) } },
+                    )
+                    KrillionToggleRow(
+                        label = appString(R.string.search_source_settings),
+                        checked = sc.searchSettings,
+                        onCheckedChange = { enabled -> repository.updateSearchConfig { it.copy(searchSettings = enabled) } },
+                    )
                 }
             } else {
                 // Aba 2: Backups & Info

@@ -15,6 +15,7 @@ import com.krillion.launcher.model.LauncherDatabase
 import com.krillion.launcher.model.LauncherFolder
 import com.krillion.launcher.model.LauncherHomePlacement
 import com.krillion.launcher.model.LauncherJsonCodec
+import com.krillion.launcher.model.LauncherSearchConfig
 import com.krillion.launcher.model.defaultLauncherCategories
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -128,6 +129,10 @@ class LauncherRepository(context: Context) {
     fun resetAppearance() = update { db ->
         val defaults = LauncherAppearanceConfig()
         db.copy(iconSizeDp = defaults.homeIconSizeDp, appearance = defaults)
+    }
+
+    fun updateSearchConfig(transform: (LauncherSearchConfig) -> LauncherSearchConfig) = update { db ->
+        db.copy(searchConfig = transform(db.searchConfig))
     }
     fun setDockSlots(slots: Int) = update { it.copy(dockSlots = slots.coerceIn(0, 7)) }
     fun setDockRows(rows: Int) = update { it.copy(dockRows = rows.coerceIn(1, 2)) }

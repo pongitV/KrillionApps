@@ -576,4 +576,32 @@ class LauncherEngineTest {
         assertEquals("2.0 KB", LauncherUniversalSearchEngine.formatFileSize(2048))
         assertEquals("1.5 MB", LauncherUniversalSearchEngine.formatFileSize((1.5 * 1024 * 1024).toLong()))
     }
+
+    @Test
+    fun searchConfigRoundTripsAndDefaultsToAllEnabledOnLegacyJson() {
+        val defaultConfig = com.krillion.launcher.model.LauncherSearchConfig()
+        assertEquals(8, defaultConfig.enabledCount)
+
+        val customConfig = com.krillion.launcher.model.LauncherSearchConfig(
+            searchWeb = false,
+            searchApps = true,
+            searchMath = false,
+            searchContacts = true,
+            searchFiles = false,
+            searchMedia = false,
+            searchCalendar = true,
+            searchSettings = false,
+        )
+        assertEquals(3, customConfig.enabledCount)
+
+        val encoded = LauncherJsonCodec.encode(LauncherDatabase(searchConfig = customConfig))
+        val decoded = LauncherJsonCodec.decode(encoded)
+        assertNotNull(decoded)
+        assertEquals(customConfig, decoded!!.searchConfig)
+
+        val legacyDecoded = LauncherJsonCodec.decode("""{"gridColumns":5}""")
+        assertNotNull(legacyDecoded)
+        assertEquals(defaultConfig, legacyDecoded!!.searchConfig)
+        assertEquals(8, legacyDecoded.searchConfig.enabledCount)
+    }
 }

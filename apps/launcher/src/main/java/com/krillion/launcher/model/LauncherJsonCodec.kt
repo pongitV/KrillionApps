@@ -101,6 +101,15 @@ object LauncherJsonCodec {
         append(",\"folderLabelColorHex\":"); KrillionJson.appendQuoted(this, a.folderLabelColorHex)
         append(",\"alphabetColorHex\":"); KrillionJson.appendQuoted(this, a.alphabetColorHex)
         append(",\"pageIndicatorColorHex\":"); KrillionJson.appendQuoted(this, a.pageIndicatorColorHex)
+        val sc = db.searchConfig
+        append("},\"searchConfig\":{\"searchWeb\":").append(sc.searchWeb)
+        append(",\"searchApps\":").append(sc.searchApps)
+        append(",\"searchMath\":").append(sc.searchMath)
+        append(",\"searchContacts\":").append(sc.searchContacts)
+        append(",\"searchFiles\":").append(sc.searchFiles)
+        append(",\"searchMedia\":").append(sc.searchMedia)
+        append(",\"searchCalendar\":").append(sc.searchCalendar)
+        append(",\"searchSettings\":").append(sc.searchSettings)
         append("}}")
     }
 
@@ -211,6 +220,19 @@ object LauncherJsonCodec {
                 },
                 gesturesMigratedV2 = true,
                 appearance = appearance,
+                searchConfig = run {
+                    val sObj = root["searchConfig"] as? Map<*, *>
+                    LauncherSearchConfig(
+                        searchWeb = (sObj?.get("searchWeb") as? Boolean) ?: true,
+                        searchApps = (sObj?.get("searchApps") as? Boolean) ?: true,
+                        searchMath = (sObj?.get("searchMath") as? Boolean) ?: true,
+                        searchContacts = (sObj?.get("searchContacts") as? Boolean) ?: true,
+                        searchFiles = (sObj?.get("searchFiles") as? Boolean) ?: true,
+                        searchMedia = (sObj?.get("searchMedia") as? Boolean) ?: true,
+                        searchCalendar = (sObj?.get("searchCalendar") as? Boolean) ?: true,
+                        searchSettings = (sObj?.get("searchSettings") as? Boolean) ?: true,
+                    )
+                },
             )
         }.getOrNull()
     }

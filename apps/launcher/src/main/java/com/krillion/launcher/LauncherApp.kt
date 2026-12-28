@@ -1268,6 +1268,8 @@ fun LauncherApp(
                         iconShape = iconShape,
                         onLaunchApp = ::launchWithTracking,
                         onLongPressApp = { actionTargetApp = it },
+                        searchConfig = database.searchConfig,
+                        onUpdateSearchConfig = repository::updateSearchConfig,
                         onOpenFolder = { folder ->
                             showUniversalSearch = false
                             onShowDrawer(false)

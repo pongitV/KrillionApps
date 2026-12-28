@@ -176,6 +176,30 @@ object LauncherColorUtils {
     }
 }
 
+@Immutable
+data class LauncherSearchConfig(
+    val searchWeb: Boolean = true,
+    val searchApps: Boolean = true,
+    val searchMath: Boolean = true,
+    val searchContacts: Boolean = true,
+    val searchFiles: Boolean = true,
+    val searchMedia: Boolean = true,
+    val searchCalendar: Boolean = true,
+    val searchSettings: Boolean = true,
+) {
+    val enabledCount: Int
+        get() = listOf(
+            searchWeb,
+            searchApps,
+            searchMath,
+            searchContacts,
+            searchFiles,
+            searchMedia,
+            searchCalendar,
+            searchSettings,
+        ).count { it }
+}
+
 data class LauncherDatabase(
     val homeLayout: HomeLayoutMode = HomeLayoutMode.FREEFORM_MILLIMETRIC,
     val iconShape: IconShapeMode = IconShapeMode.SQUIRCLE,
@@ -208,6 +232,7 @@ data class LauncherDatabase(
     val gestures: LauncherGestureConfig = LauncherGestureConfig(),
     val gesturesMigratedV2: Boolean = true,
     val appearance: LauncherAppearanceConfig = LauncherAppearanceConfig(),
+    val searchConfig: LauncherSearchConfig = LauncherSearchConfig(),
 )
 
 const val LAUNCHER_HIDDEN_FILTER_ID = "__hidden__"
