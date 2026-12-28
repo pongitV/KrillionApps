@@ -53,13 +53,15 @@ try {
     if ($parityCount -gt 0) { $failures += $parityCount } else { Write-Host "OK STRING_PARITY=0" }
 
     # 4. Manifestos Android (allowBackup=false e enableOnBackInvokedCallback=true)
-    $allowTrue = (Get-ChildItem "apps\*\src\main\AndroidManifest.xml" | Select-String 'android:allowBackup="true"' | Measure-Object).Count
-    $onBackTrue = (Get-ChildItem "apps\*\src\main\AndroidManifest.xml" | Select-String 'android:enableOnBackInvokedCallback="true"' | Measure-Object).Count
-    if ($allowTrue -ne 0 -or $onBackTrue -ne 20) {
-        Write-Host "FAIL MANIFEST: allowBackupTrue=$allowTrue onBackTrue=$onBackTrue (expected 0 and 20)"
+    $manifestFiles = Get-ChildItem "apps\*\src\main\AndroidManifest.xml"
+    $manifestCount = ($manifestFiles | Measure-Object).Count
+    $allowTrue = ($manifestFiles | Select-String 'android:allowBackup="true"' | Measure-Object).Count
+    $onBackTrue = ($manifestFiles | Select-String 'android:enableOnBackInvokedCallback="true"' | Measure-Object).Count
+    if ($allowTrue -ne 0 -or $onBackTrue -ne $manifestCount) {
+        Write-Host "FAIL MANIFEST: allowBackupTrue=$allowTrue onBackTrue=$onBackTrue (expected 0 and $manifestCount)"
         $failures++
     } else {
-        Write-Host "OK MANIFESTS allowBackupTrue=0 onBackTrue=20"
+        Write-Host "OK MANIFESTS allowBackupTrue=0 onBackTrue=$manifestCount"
     }
 
     # 5. Sobras legadas de apps/contacts e links mortos

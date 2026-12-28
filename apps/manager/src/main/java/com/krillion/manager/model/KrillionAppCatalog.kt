@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.WbSunny
@@ -176,6 +177,14 @@ object KrillionAppCatalog {
             packageName = "com.krillion.weather",
             descriptionRes = R.string.app_weather_desc,
             icon = Icons.Outlined.WbSunny,
+            requiresNetwork = true,
+        ),
+        KrillionAppSpec(
+            id = "vpn",
+            nameRes = R.string.app_vpn_name,
+            packageName = "com.krillion.vpn",
+            descriptionRes = R.string.app_vpn_desc,
+            icon = Icons.Outlined.Shield,
             requiresNetwork = true,
         ),
     )

@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VPN</string>
+
+    <!-- Abas -->
+    <string name="tab_connect">Conectar</string>
+    <string name="tab_profiles">Perfis</string>
+    <string name="tab_shield">Escudo</string>
+    <string name="tab_security">Segurança</string>
+
+    <!-- Status e Conexão Rápida -->
+    <string name="status_disconnected">Desprotegido</string>
+    <string name="status_connecting">Conectando…</string>
+    <string name="status_connected">Protegido</string>
+    <string name="status_error">Erro de conexão</string>
+    <string name="btn_connect">Conectar</string>
+    <string name="btn_disconnect">Desconectar</string>
+    <string name="btn_cancel">Cancelar</string>
+    <string name="btn_save">Salvar</string>
+    <string name="btn_delete">Excluir</string>
+    <string name="btn_close">Fechar</string>
+    <string name="btn_add">Adicionar</string>
+    <string name="mode_wireguard">WireGuard</string>
+    <string name="mode_shield_dns">Escudo DNS</string>
+    <string name="mode_app_firewall">Firewall de Apps</string>
+    <string name="mode_wireguard_sub">Túnel criptografado com perfis .conf ou QR Code</string>
+    <string name="mode_shield_dns_sub">Bloqueio local de anúncios, rastreadores e malware via DNS</string>
+    <string name="mode_app_firewall_sub">Bloqueia internet de apps selecionados sem root</string>
+    <string name="section_connection_mode">Modo de Proteção</string>
+    <string name="section_live_metrics">Tráfego ao Vivo</string>
+    <string name="metric_download">Download</string>
+    <string name="metric_upload">Upload</string>
+    <string name="metric_blocked">DNS bloqueados</string>
+    <string name="metric_duration">Duração</string>
+    <string name="msg_no_profile_selected">Adicione ou selecione um perfil WireGuard primeiro</string>
+    <string name="msg_amnezia_note">Parâmetros anti-DPI AmneziaWG detectados e preservados; motor padrão WireGuard ativo.</string>
+    <string name="msg_vpn_permission_denied">A permissão de VPN é necessária para ativar a proteção</string>
+    <string name="label_active_profile">Perfil ativo: %1$s</string>
+    <string name="label_no_profile">Nenhum perfil selecionado</string>
+    <string name="hint_byo_banner">Importe arquivos .conf WireGuard do Proton VPN, Mullvad, IVPN ou servidor próprio.</string>
+    <string name="hint_shield_local">Roda no aparelho via VpnService do Android sem precisar de servidor VPN externo.</string>
+    <string name="hint_firewall_local">Apps marcados em Segurança ficam sem internet localmente, sem root.</string>
+
+    <!-- Perfis -->
+    <string name="profiles_empty_title">Nenhum perfil VPN ainda</string>
+    <string name="profiles_empty_sub">Importe um .conf, cole uma configuração WireGuard ou crie chaves protegidas pelo Keystore.</string>
+    <string name="btn_import_file">Importar .conf</string>
+    <string name="btn_paste_config">Colar config</string>
+    <string name="btn_new_profile">Novo perfil</string>
+    <string name="dialog_new_profile">Novo Perfil WireGuard</string>
+    <string name="dialog_edit_profile">Editar Perfil</string>
+    <string name="dialog_paste_config">Importar Config WireGuard / AmneziaWG</string>
+    <string name="field_profile_name">Nome do perfil</string>
+    <string name="field_country_label">País ou região</string>
+    <string name="field_private_key">Chave privada (Base64)</string>
+    <string name="field_address">Endereço da interface (ex.: 10.0.0.2/32)</string>
+    <string name="field_dns">Servidores DNS (separados por vírgula)</string>
+    <string name="field_mtu">MTU (opcional)</string>
+    <string name="field_peer_public_key">Chave pública do peer (Base64)</string>
+    <string name="field_preshared_key">Chave pré-compartilhada (pós-quântica, opcional)</string>
+    <string name="field_endpoint">Endpoint (host:porta)</string>
+    <string name="field_allowed_ips">IPs permitidos</string>
+    <string name="field_keepalive">Keepalive persistente (segundos)</string>
+    <string name="field_raw_config">Cole o texto .conf wg-quick</string>
+    <string name="btn_generate_keys">Gerar par de chaves</string>
+    <string name="btn_generate_psk">Gerar PSK</string>
+    <string name="toggle_multihop">Multi-hop (estilo Secure Core)</string>
+    <string name="field_entry_hop">Etiqueta do salto de entrada (ex.: Suíça)</string>
+    <string name="toggle_amnezia">AmneziaWG anti-DPI (parâmetros Stealth)</string>
+    <string name="badge_multihop">Multi-hop</string>
+    <string name="badge_stealth">Anti-DPI</string>
+    <string name="badge_pq_psk">PQ-PSK</string>
+    <string name="badge_selected">Ativo</string>
+    <string name="dialog_qr_title">QR Code do Perfil</string>
+    <string name="toggle_include_privkey">Incluir chave privada</string>
+    <string name="cd_favorite">Favoritar perfil</string>
+    <string name="cd_show_qr">Mostrar QR Code</string>
+    <string name="cd_edit_profile">Editar perfil</string>
+    <string name="cd_delete_profile">Excluir perfil</string>
+    <string name="confirm_delete_profile_title">Excluir perfil?</string>
+    <string name="confirm_delete_profile_msg">Remover \"%1$s\" permanentemente do cofre criptografado?</string>
+    <string name="msg_profile_saved">Perfil salvo com segurança</string>
+    <string name="msg_profile_imported">Perfil importado</string>
+    <string name="msg_profile_invalid">Configuração WireGuard inválida</string>
+    <string name="msg_profile_deleted">Perfil excluído</string>
+    <string name="msg_keys_generated">Novo par Curve25519 gerado</string>
+    <string name="msg_psk_generated">Nova PresharedKey de 256 bits gerada</string>
+
+    <!-- Krillion Shield (DNS) -->
+    <string name="section_shield_level">Nível do Escudo Krillion</string>
+    <string name="shield_off">Desligado</string>
+    <string name="shield_malware">Apenas malware</string>
+    <string name="shield_standard">Malware, anúncios e rastreadores</string>
+    <string name="shield_strict">Rigoroso (+ telemetria)</string>
+    <string name="section_dns_resolver">Resolvedor DNS</string>
+    <string name="dns_quad9">Quad9 (9.9.9.9)</string>
+    <string name="dns_adguard">AdGuard DNS (94.140.14.14)</string>
+    <string name="dns_mullvad">Mullvad Adblock (194.242.2.3)</string>
+    <string name="dns_cloudflare">Cloudflare Security (1.1.1.2)</string>
+    <string name="dns_custom">DNS personalizado</string>
+    <string name="field_dns_primary">IP DNS primário</string>
+    <string name="field_dns_secondary">IP DNS secundário</string>
+    <string name="toggle_override_tunnel_dns">Usar DNS do Escudo dentro do túnel WireGuard</string>
+    <string name="toggle_override_tunnel_dns_sub">Substitui o DNS do perfil pelo resolvedor escolhido acima</string>
+    <string name="section_custom_rules">Regras Personalizadas de Domínio</string>
+    <string name="btn_add_block_domain">Bloquear domínio</string>
+    <string name="btn_add_allow_domain">Permitir domínio</string>
+    <string name="dialog_add_domain_block">Bloquear Domínio</string>
+    <string name="dialog_add_domain_allow">Permitir Domínio</string>
+    <string name="field_domain">Domínio (ex.: ads.exemplo.com)</string>
+    <string name="label_blocked_domains">Bloqueados (%1$d)</string>
+    <string name="label_allowed_domains">Permitidos (%1$d)</string>
+    <string name="section_dns_log">Eventos DNS Recentes</string>
+    <string name="dns_log_empty">Nenhuma consulta DNS inspecionada ainda. Ative o Escudo DNS para monitorar localmente.</string>
+    <string name="dns_badge_blocked">BLOQUEADO</string>
+    <string name="dns_badge_allowed">PERMITIDO</string>
+    <string name="btn_clear_log">Limpar</string>
+
+    <!-- Segurança, Split Tunneling e Firewall -->
+    <string name="section_kill_switch">Kill Switch e Vazamentos</string>
+    <string name="pref_always_on_title">VPN Sempre Ativa e Kill Switch</string>
+    <string name="pref_always_on_sub">Abrir ajustes VPN do Android para ativar Bloquear conexões sem VPN</string>
+    <string name="toggle_block_ipv6">Bloquear vazamentos IPv6</string>
+    <string name="toggle_block_ipv6_sub">Força ::/0 no túnel para evitar exposição de IPv6 pela operadora</string>
+    <string name="toggle_lan_bypass">Permitir rede local (LAN)</string>
+    <string name="toggle_lan_bypass_sub">Mantém impressoras, NAS e LocalSend acessíveis no Wi-Fi local</string>
+    <string name="toggle_auto_wifi">Conectar automático em Wi-Fi público</string>
+    <string name="toggle_auto_wifi_sub">Ativa a proteção automaticamente ao entrar em Wi-Fi desconhecido</string>
+    <string name="section_split_tunnel">Split Tunneling (WireGuard)</string>
+    <string name="split_off">Desligado (todos os apps usam túnel)</string>
+    <string name="split_exclude">Excluir apps selecionados</string>
+    <string name="split_include">Incluir apenas apps selecionados</string>
+    <string name="section_firewall">Firewall por App (Sem Root)</string>
+    <string name="firewall_summary">%1$d app(s) bloqueado(s) quando o modo Firewall está ativo</string>
+    <string name="split_summary">%1$d app(s) selecionado(s)</string>
+    <string name="hint_search_apps">Buscar apps…</string>
+    <string name="section_vault_backup">Cofre Criptografado e Backup</string>
+    <string name="vault_status_hw">Android Keystore AES-256-GCM ativo</string>
+    <string name="btn_export_backup">Exportar backup sanitizado</string>
+    <string name="btn_import_backup">Importar backup</string>
+    <string name="msg_backup_exported">Backup exportado (chaves privadas omitidas)</string>
+    <string name="msg_backup_imported">Backup importado</string>
+    <string name="msg_backup_failed">Não foi possível processar o backup</string>
+
+    <!-- Configurações, Notificações, Tile e Widget -->
+    <string name="section_vpn_prefs">Padrões da VPN</string>
+    <string name="pref_privacy_sub">Cofre Keystore local • Zero telemetria • Conecta apenas ao servidor escolhido</string>
+    <string name="shizuku_vpn_benefit">Futuros diagnósticos avançados de rede e verificações automatizadas via Shizuku.</string>
+    <string name="notif_channel_name">Status do Krillion VPN</string>
+    <string name="notif_title_wg">Krillion VPN ativo: %1$s</string>
+    <string name="notif_title_shield">Escudo DNS Krillion ativo</string>
+    <string name="notif_title_firewall">Firewall de Apps Krillion ativo</string>
+    <string name="notif_body_stats">↓ %1$s/s • ↑ %2$s/s</string>
+    <string name="notif_body_shield">%1$d domínio(s) bloqueado(s) localmente</string>
+    <string name="notif_body_firewall">%1$d app(s) bloqueado(s) da internet</string>
+    <string name="tile_vpn_label">Krillion VPN</string>
+    <string name="widget_vpn_label">Proteção VPN</string>
+    <string name="widget_vpn_desc">Status rápido, bloqueios DNS e botão de alternar</string>
+    <string name="widget_vpn_badge">VPN</string>
+    <string name="widget_vpn_mode">Modo</string>
+    <string name="widget_vpn_blocked">Bloqueados</string>
+    <string name="widget_vpn_act_open">Abrir VPN</string>
+    <string name="widget_vpn_act_toggle">Alternar</string>
+</resources>

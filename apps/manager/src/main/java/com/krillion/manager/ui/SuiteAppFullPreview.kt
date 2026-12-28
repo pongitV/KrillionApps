@@ -77,6 +77,7 @@ import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
@@ -92,6 +93,7 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.ViewWeek
+import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material.icons.rounded.Alarm
@@ -130,6 +132,7 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Shield
@@ -138,6 +141,7 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.material.icons.rounded.WifiTethering
@@ -418,6 +422,17 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
             KrillionNavItem("Risk Map", Icons.Outlined.Map, Icons.Rounded.Map),
             KrillionNavItem("Locations", Icons.Outlined.LocationOn, Icons.Rounded.LocationOn),
             KrillionNavItem("Layout", Icons.Outlined.Tune, Icons.Rounded.Tune),
+        ),
+    ),
+    SuitePreviewAppSpec(
+        id = "vpn",
+        packageName = "com.krillion.vpn",
+        label = "VPN",
+        tabs = listOf(
+            KrillionNavItem("Connect", Icons.Outlined.Public, Icons.Rounded.Public),
+            KrillionNavItem("Profiles", Icons.Outlined.VpnKey, Icons.Rounded.VpnKey),
+            KrillionNavItem("Shield", Icons.Outlined.Shield, Icons.Rounded.Shield),
+            KrillionNavItem("Security", Icons.Outlined.Lock, Icons.Rounded.Lock),
         ),
     ),
 )
@@ -736,6 +751,10 @@ private fun sampleItemsForApp(id: String): List<SamplePreviewRow> = when (id) {
     "weather" -> listOf(
         SamplePreviewRow("São Paulo, Brazil", "Feels like 29 C • Humidity 68%", "26 C", Icons.Outlined.WbSunny),
         SamplePreviewRow("Next 24 Hours", "Partly cloudy with evening breeze", "10% rain", Icons.Outlined.Cloud),
+    )
+    "vpn" -> listOf(
+        SamplePreviewRow("WireGuard Tunnel", "CH-Secure • 185.159.157.10", "Protected", Icons.Outlined.Shield),
+        SamplePreviewRow("DNS Shield", "Malware, ads & trackers blocked", "Active", Icons.Outlined.Block),
     )
     else -> listOf(
         SamplePreviewRow("Sample Card", "Live theme and layout preview", "Active", Icons.Outlined.Palette),
