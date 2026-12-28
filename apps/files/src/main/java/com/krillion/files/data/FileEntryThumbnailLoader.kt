@@ -46,7 +46,7 @@ object FileEntryThumbnailLoader {
         val decoded = withContext(Dispatchers.IO) {
             runCatching {
                 when {
-                    entry.kind == FileKind.APK && entry.localPath != null ->
+                    entry.kind == FileKind.APK && entry.localPath != null && entry.name.endsWith(".apk", ignoreCase = true) ->
                         loadApkIcon(appContext, entry.localPath, sizePx)
                     entry.kind == FileKind.IMAGE ->
                         loadImageThumb(appContext, entry, sizePx)

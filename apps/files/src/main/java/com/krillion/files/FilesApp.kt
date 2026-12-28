@@ -1,10 +1,13 @@
 package com.krillion.files
 
 import com.krillion.files.ui.*
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -56,6 +59,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.outlined.Sort
@@ -85,7 +89,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
@@ -279,7 +282,9 @@ fun FilesApp(
             KrillionGridSortConfig(
                 isGrid = initialPrefs.isGrid,
                 columns = initialPrefs.gridColumns.coerceIn(1, 6),
-                sortFieldId = initialPrefs.sortField.ifBlank { sortOrder.name },
+                sortFieldId = runCatching { FileSortOrder.valueOf(initialPrefs.sortField) }
+                    .getOrDefault(sortOrder)
+                    .name,
                 sortAscending = initialPrefs.sortAscending,
             ),
         )
@@ -290,6 +295,11 @@ fun FilesApp(
             Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager(),
         )
     }
+    var canInstallPackages by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls(),
+        )
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -298,6 +308,11 @@ fun FilesApp(
                 if (granted != hasAllFilesAccess) {
                     hasAllFilesAccess = granted
                     onRefresh()
+                }
+                val installAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                    context.packageManager.canRequestPackageInstalls()
+                if (installAllowed != canInstallPackages) {
+                    canInstallPackages = installAllowed
                 }
             }
         }
@@ -311,6 +326,7 @@ fun FilesApp(
     var pendingDeleteEntry by remember { mutableStateOf<FileEntry?>(null) }
     var pendingBatchDeleteEntries by remember { mutableStateOf<List<FileEntry>?>(null) }
     var multiInfoEntries by remember { mutableStateOf<List<FileEntry>?>(null) }
+    var openAsEntry by remember { mutableStateOf<FileEntry?>(null) }
     var clipboardEntries by remember { mutableStateOf<Pair<List<FileEntry>, Boolean>?>(null) } // items to isMove
     var editingTextEntry by remember { mutableStateOf<Pair<FileEntry, String>?>(null) }
     var propertiesData by remember { mutableStateOf<Pair<FileEntry, String>?>(null) }
@@ -497,6 +513,34 @@ fun FilesApp(
                                 coroutineScope.launch { repository.setShowHiddenFiles(show) }
                             },
                         )
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            KrillionPreferenceRow(
+                                title = appString(R.string.pref_install_unknown_title),
+                                subtitle = appString(
+                                    if (canInstallPackages) R.string.pref_install_unknown_allowed
+                                    else R.string.pref_install_unknown_denied,
+                                ),
+                                icon = Icons.Outlined.Android,
+                                onClick = {
+                                    val launchCtx = context.findActivity() ?: context
+                                    val extraFlags = if (launchCtx is Activity) 0 else Intent.FLAG_ACTIVITY_NEW_TASK
+                                    runCatching {
+                                        launchCtx.startActivity(
+                                            Intent(
+                                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                                Uri.parse("package:${context.packageName}"),
+                                            ).addFlags(extraFlags),
+                                        )
+                                    }.onFailure {
+                                        runCatching {
+                                            launchCtx.startActivity(
+                                                Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(extraFlags),
+                                            )
+                                        }
+                                    }
+                                },
+                            )
+                        }
                     }
                     com.krillion.core.designsystem.components.KrillionShizukuSettingsCard(
                         benefitDescription = appString(R.string.shizuku_files_benefit),
@@ -655,6 +699,15 @@ fun FilesApp(
                             shareEntries(context, repository, picked) { showMessage(it) }
                         }
                     },
+                    onBatchOpenAction = {
+                        val target = entries.firstOrNull { it.id in selectedEntryIds && !it.isDirectory } ?: return@BrowseTab
+                        onClearSelection()
+                        if (target.name.endsWith(".apk", ignoreCase = true)) {
+                            openWithSystem(context, repository, target, alwaysShowChooser = true) { showMessage(it) }
+                        } else {
+                            openAsEntry = target
+                        }
+                    },
                     onBatchInfoAction = {
                         val picked = entries.filter { it.id in selectedEntryIds }
                         if (picked.size == 1 && !picked.first().isDirectory) {
@@ -696,6 +749,9 @@ fun FilesApp(
                         }
                         when {
                             entry.isDirectory -> onOpenDirectory(entry)
+                            FilesEngine.isEncryptedKrillionFile(entry.name) -> {
+                                cryptoTargetEntry = entry to true
+                            }
                             FilesEngine.isZipArchive(entry.name) -> {
                                 coroutineScope.launch {
                                     zipDialogEntries = repository.inspectZip(entry)
@@ -714,7 +770,13 @@ fun FilesApp(
                                     }
                                 }
                             }
-                            else -> openWithSystem(context, repository, entry) { showMessage(it) }
+                            else -> openWithSystem(
+                                context = context,
+                                repository = repository,
+                                entry = entry,
+                                alwaysShowChooser = false,
+                                onNeedOpenAs = { openAsEntry = entry },
+                            ) { showMessage(it) }
                         }
                     },
                     onEntryLongClick = { entry ->
@@ -738,6 +800,7 @@ fun FilesApp(
                         }
                     },
                     onOpenExternal = { entry -> openWithSystem(context, repository, entry, alwaysShowChooser = true) { showMessage(it) } },
+                    onOpenAs = { entry -> openAsEntry = entry },
                     onShareEntry = { entry -> shareEntry(context, repository, entry) { showMessage(it) } },
                     onRenameEntry = { renamingEntry = it },
                     onDeleteEntry = { pendingDeleteEntry = it },
@@ -967,6 +1030,32 @@ fun FilesApp(
                 )
             },
             onDismiss = { editingTextEntry = null },
+        )
+    }
+
+    openAsEntry?.let { target ->
+        OpenAsDialog(
+            entryName = target.name,
+            onDismiss = { openAsEntry = null },
+            onOpenInternalText = {
+                coroutineScope.launch {
+                    val text = repository.readTextFull(target)
+                    if (text != null) {
+                        editingTextEntry = target to text
+                    } else {
+                        showMessage(appResources.getString(R.string.msg_action_failed))
+                    }
+                }
+            },
+            onOpenWithMime = { mime ->
+                openWithSystem(
+                    context = context,
+                    repository = repository,
+                    entry = target,
+                    alwaysShowChooser = true,
+                    mimeOverride = mime,
+                ) { showMessage(it) }
+            },
         )
     }
 
@@ -1259,6 +1348,7 @@ private fun BrowseTab(
     onBatchCryptoAction: () -> Unit,
     onBatchLanAction: () -> Unit,
     onBatchShareAction: () -> Unit,
+    onBatchOpenAction: () -> Unit,
     onBatchInfoAction: () -> Unit,
     onBatchDeleteAction: () -> Unit,
     searchQuery: String,
@@ -1271,6 +1361,7 @@ private fun BrowseTab(
     onEncryptOrDecrypt: (FileEntry) -> Unit,
     onStageLan: (FileEntry) -> Unit,
     onOpenExternal: (FileEntry) -> Unit,
+    onOpenAs: (FileEntry) -> Unit,
     onShareEntry: (FileEntry) -> Unit,
     onRenameEntry: (FileEntry) -> Unit,
     onDeleteEntry: (FileEntry) -> Unit,
@@ -1367,7 +1458,7 @@ private fun BrowseTab(
                 }
             }
             IconButton(onClick = onCreateTextFile) {
-                Icon(Icons.Outlined.NoteAdd, contentDescription = appString(R.string.cd_new_text_file))
+                Icon(Icons.AutoMirrored.Outlined.NoteAdd, contentDescription = appString(R.string.cd_new_text_file))
             }
             IconButton(onClick = onPinCurrent) {
                 Icon(Icons.Outlined.BookmarkBorder, contentDescription = appString(R.string.cd_bookmark))
@@ -1643,6 +1734,14 @@ private fun BrowseTab(
                                             },
                                         )
                                         DropdownMenuItem(
+                                            text = { Text(appString(R.string.menu_open_as)) },
+                                            leadingIcon = { Icon(Icons.Outlined.Description, null) },
+                                            onClick = {
+                                                menuExpanded = false
+                                                onOpenAs(entry)
+                                            },
+                                        )
+                                        DropdownMenuItem(
                                             text = { Text(appString(DesignR.string.krillion_cd_share)) },
                                             leadingIcon = { Icon(Icons.Outlined.Share, null) },
                                             onClick = {
@@ -1683,6 +1782,7 @@ private fun BrowseTab(
         val hasFileSelected = selectedEntriesList.any { !it.isDirectory }
         val singleZipSelected = selectedEntriesList.size == 1 && FilesEngine.isZipArchive(selectedEntriesList.first().name)
         val singleLocalFile = selectedEntriesList.size == 1 && !selectedEntriesList.first().isDirectory && selectedEntriesList.first().localPath != null
+        val singleFileSelected = selectedEntriesList.size == 1 && !selectedEntriesList.first().isDirectory
 
         // Soft floating gradient shadow backdrop behind the side rail so files remain untouched underneath
         AnimatedVisibility(
@@ -1800,6 +1900,13 @@ private fun BrowseTab(
                             icon = Icons.Outlined.WifiTethering,
                             label = appString(R.string.action_lan_short),
                             onClick = onBatchLanAction,
+                        )
+                    }
+                    if (singleFileSelected) {
+                        SelectionRailButton(
+                            icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                            label = appString(R.string.action_open_short),
+                            onClick = onBatchOpenAction,
                         )
                     }
                     if (hasFileSelected) {
@@ -2017,7 +2124,9 @@ internal fun shareEntries(
         onError(context.getString(R.string.msg_action_failed))
         return
     }
-    val needsNewTask = context !is android.app.Activity
+    val activity = context.findActivity()
+    val launchContext = activity ?: context
+    val needsNewTask = activity == null
     runCatching {
         val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
             type = "*/*"
@@ -2028,7 +2137,7 @@ internal fun shareEntries(
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(chooser)
+        launchContext.startActivity(chooser)
     }.onFailure {
         onError(context.getString(R.string.msg_action_failed))
     }
@@ -2080,11 +2189,19 @@ internal fun iconForKind(kind: FileKind): ImageVector = when (kind) {
     FileKind.OTHER -> Icons.AutoMirrored.Outlined.InsertDriveFile
 }
 
+internal tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
 internal fun openWithSystem(
     context: Context,
     repository: FilesRepository,
     entry: FileEntry,
     alwaysShowChooser: Boolean = false,
+    mimeOverride: String? = null,
+    onNeedOpenAs: (() -> Unit)? = null,
     onError: (String) -> Unit,
 ) {
     val uri = repository.resolveContentUri(entry)
@@ -2092,13 +2209,12 @@ internal fun openWithSystem(
         onError(context.getString(R.string.msg_no_viewer))
         return
     }
-    val effectiveMime = if (entry.mimeType.isNotBlank() && entry.mimeType != "application/octet-stream") {
-        entry.mimeType
-    } else {
-        FilesEngine.resolveMimeType(entry.name, false)
-    }
-    val shouldShowChooser = alwaysShowChooser || entry.kind == FileKind.IMAGE || entry.kind == FileKind.VIDEO
-    val needsNewTask = context !is android.app.Activity
+    val activity = context.findActivity()
+    val launchContext = activity ?: context
+    val needsNewTask = activity == null
+    val pm = context.packageManager
+    val isApk = mimeOverride == "application/vnd.android.package-archive" ||
+        (mimeOverride == null && entry.name.endsWith(".apk", ignoreCase = true))
 
     fun buildViewIntent(mime: String): Intent = Intent(Intent.ACTION_VIEW).apply {
         setDataAndType(uri, mime)
@@ -2107,30 +2223,125 @@ internal fun openWithSystem(
         if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
-    fun launch(intent: Intent, useChooser: Boolean) {
-        val target = if (useChooser) {
-            Intent.createChooser(intent, context.getString(R.string.menu_open_with)).apply {
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    fun launchChooser(
+        intent: Intent,
+        title: String,
+        extraIntents: List<Intent> = emptyList(),
+    ) {
+        val chooser = Intent.createChooser(intent, title).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (extraIntents.isNotEmpty()) {
+                putExtra(Intent.EXTRA_INITIAL_INTENTS, extraIntents.toTypedArray())
             }
-        } else {
-            intent
         }
-        context.startActivity(target)
+        launchContext.startActivity(chooser)
     }
 
-    runCatching {
-        launch(buildViewIntent(effectiveMime), shouldShowChooser)
-    }.recoverCatching {
-        val wildcardMime = when (entry.kind) {
-            FileKind.IMAGE -> "image/*"
-            FileKind.VIDEO -> "video/*"
-            FileKind.AUDIO -> "audio/*"
-            else -> "*/*"
+    if (isApk) {
+        val apkMime = "application/vnd.android.package-archive"
+        val viewIntent = buildViewIntent(apkMime)
+        val viewMatches = pm.queryIntentActivities(viewIntent, PackageManager.MATCH_DEFAULT_ONLY)
+        val viewKeys = viewMatches.map { "${it.activityInfo.packageName}/${it.activityInfo.name}" }.toSet()
+
+        @Suppress("DEPRECATION")
+        val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+            setDataAndType(uri, apkMime)
+            clipData = ClipData.newRawUri(entry.name, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
+            putExtra(Intent.EXTRA_RETURN_RESULT, false)
+            if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        launch(buildViewIntent(wildcardMime), true)
-    }.onFailure {
-        onError(context.getString(R.string.msg_no_viewer))
+        val installMatches = pm.queryIntentActivities(installIntent, PackageManager.MATCH_DEFAULT_ONLY)
+        val extraIntents = installMatches.mapNotNull { info ->
+            val key = "${info.activityInfo.packageName}/${info.activityInfo.name}"
+            if (key in viewKeys) {
+                null
+            } else {
+                Intent(installIntent).setClassName(info.activityInfo.packageName, info.activityInfo.name)
+            }
+        }
+
+        runCatching {
+            launchChooser(viewIntent, context.getString(R.string.chooser_install_apk), extraIntents)
+        }.onFailure {
+            onError(context.getString(R.string.msg_no_viewer))
+        }
+        return
+    }
+
+    if (mimeOverride != null) {
+        runCatching {
+            launchChooser(buildViewIntent(mimeOverride), context.getString(R.string.menu_open_with))
+        }.onFailure {
+            onError(context.getString(R.string.msg_no_viewer))
+        }
+        return
+    }
+
+    val effectiveMime = FilesEngine.resolveMimeType(entry.name, false, entry.mimeType)
+    if (effectiveMime == "application/octet-stream" || effectiveMime == "*/*") {
+        if (onNeedOpenAs != null) {
+            onNeedOpenAs()
+        } else {
+            runCatching {
+                launchChooser(buildViewIntent("*/*"), context.getString(R.string.menu_open_with))
+            }.onFailure {
+                onError(context.getString(R.string.msg_no_viewer))
+            }
+        }
+        return
+    }
+
+    val viewIntent = buildViewIntent(effectiveMime)
+    val matches = pm.queryIntentActivities(viewIntent, PackageManager.MATCH_DEFAULT_ONLY)
+    if (matches.isNotEmpty()) {
+        val showChooser = alwaysShowChooser ||
+            entry.kind == FileKind.IMAGE ||
+            entry.kind == FileKind.VIDEO ||
+            matches.size > 1
+        runCatching {
+            if (showChooser) {
+                launchChooser(viewIntent, context.getString(R.string.menu_open_with))
+            } else {
+                launchContext.startActivity(viewIntent)
+            }
+        }.recoverCatching {
+            launchChooser(viewIntent, context.getString(R.string.menu_open_with))
+        }.onFailure {
+            onError(context.getString(R.string.msg_no_viewer))
+        }
+        return
+    }
+
+    val wildcardMime = when (entry.kind) {
+        FileKind.IMAGE -> "image/*"
+        FileKind.VIDEO -> "video/*"
+        FileKind.AUDIO -> "audio/*"
+        FileKind.TEXT -> "text/plain"
+        else -> null
+    }
+    if (wildcardMime != null) {
+        val wildcardIntent = buildViewIntent(wildcardMime)
+        if (pm.queryIntentActivities(wildcardIntent, PackageManager.MATCH_DEFAULT_ONLY).isNotEmpty()) {
+            runCatching {
+                launchChooser(wildcardIntent, context.getString(R.string.menu_open_with))
+            }.onFailure {
+                onError(context.getString(R.string.msg_no_viewer))
+            }
+            return
+        }
+    }
+
+    if (onNeedOpenAs != null) {
+        onNeedOpenAs()
+    } else {
+        runCatching {
+            launchChooser(buildViewIntent("*/*"), context.getString(R.string.menu_open_with))
+        }.onFailure {
+            onError(context.getString(R.string.msg_no_viewer))
+        }
     }
 }
 
@@ -2145,7 +2356,9 @@ internal fun shareEntry(
         onError(context.getString(R.string.msg_action_failed))
         return
     }
-    val needsNewTask = context !is android.app.Activity
+    val activity = context.findActivity()
+    val launchContext = activity ?: context
+    val needsNewTask = activity == null
     runCatching {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = entry.mimeType
@@ -2157,7 +2370,7 @@ internal fun shareEntry(
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(chooser)
+        launchContext.startActivity(chooser)
     }.onFailure {
         onError(context.getString(R.string.msg_action_failed))
     }

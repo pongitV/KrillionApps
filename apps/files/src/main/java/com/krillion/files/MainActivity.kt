@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.files.model.FileSortOrder
@@ -47,7 +48,11 @@ class MainActivity : KrillionActivity() {
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
         var selectedFilterId by rememberSaveable { mutableStateOf<String?>(null) }
-        var sortOrder by rememberSaveable { mutableStateOf(FileSortOrder.NAME_ASC) }
+        val initialSortOrder = remember {
+            val saved = KrillionViewPrefsRepository(this, "files").load().sortField
+            runCatching { FileSortOrder.valueOf(saved) }.getOrDefault(FileSortOrder.MODIFIED_DESC)
+        }
+        var sortOrder by rememberSaveable { mutableStateOf(initialSortOrder) }
         var refreshNonce by remember { mutableIntStateOf(0) }
         val selectedEntryIds = remember { mutableStateListOf<String>() }
 

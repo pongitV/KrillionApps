@@ -171,4 +171,62 @@ class FilesEngineTest {
             assertEquals(mime, FilesEngine.resolveMimeType(fileName, false, "application/octet-stream"))
         }
     }
+
+    @Test
+    fun resolvesApkAndExtendedFileTypes() {
+        // APK always resolves to package-archive even if platform MIME is generic or mismatched
+        assertEquals(FileKind.APK, FilesEngine.classifyKind("installer.apk", false))
+        assertEquals(
+            "application/vnd.android.package-archive",
+            FilesEngine.resolveMimeType("installer.apk", false, null),
+        )
+        assertEquals(
+            "application/vnd.android.package-archive",
+            FilesEngine.resolveMimeType("installer.apk", false, "application/octet-stream"),
+        )
+        assertEquals(
+            "application/vnd.android.package-archive",
+            FilesEngine.resolveMimeType("installer.apk", false, "application/zip"),
+        )
+
+        // Split APK packages classify as APK
+        listOf("bundle.apks", "split.xapk", "mirror.apkm").forEach { name ->
+            assertEquals(FileKind.APK, FilesEngine.classifyKind(name, false))
+        }
+
+        // Office docs and ebooks
+        val docs = mapOf(
+            "report.docx" to "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "sheet.xlsx" to "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "deck.pptx" to "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "book.epub" to "application/epub+zip",
+        )
+        docs.forEach { (name, mime) ->
+            assertEquals(mime, FilesEngine.resolveMimeType(name, false, null))
+        }
+
+        // Archives
+        val archives = mapOf(
+            "pack.rar" to "application/vnd.rar",
+            "backup.7z" to "application/x-7z-compressed",
+            "dump.tar" to "application/x-tar",
+            "logs.gz" to "application/gzip",
+        )
+        archives.forEach { (name, mime) ->
+            assertEquals(FileKind.ARCHIVE, FilesEngine.classifyKind(name, false))
+            assertEquals(mime, FilesEngine.resolveMimeType(name, false, null))
+        }
+
+        // Text and code
+        val textFiles = mapOf(
+            "readme.txt" to "text/plain",
+            "script.py" to "text/x-python",
+            "query.sql" to "application/sql",
+            "data.json" to "application/json",
+        )
+        textFiles.forEach { (name, mime) ->
+            assertEquals(FileKind.TEXT, FilesEngine.classifyKind(name, false))
+            assertEquals(mime, FilesEngine.resolveMimeType(name, false, null))
+        }
+    }
 }

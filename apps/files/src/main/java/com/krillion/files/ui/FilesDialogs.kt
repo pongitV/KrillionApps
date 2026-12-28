@@ -380,3 +380,83 @@ internal fun TextPromptDialog(
     )
 }
 
+@Composable
+internal fun OpenAsDialog(
+    entryName: String,
+    onDismiss: () -> Unit,
+    onOpenInternalText: () -> Unit,
+    onOpenWithMime: (String) -> Unit,
+) {
+    data class OpenAsOption(
+        @param:StringRes val labelRes: Int,
+        val icon: ImageVector,
+        val onClick: () -> Unit,
+    )
+
+    val options = listOf(
+        OpenAsOption(R.string.open_as_internal_text, Icons.Outlined.Edit, onOpenInternalText),
+        OpenAsOption(R.string.open_as_text, Icons.Outlined.Description) { onOpenWithMime("text/plain") },
+        OpenAsOption(R.string.open_as_image, Icons.Outlined.Image) { onOpenWithMime("image/*") },
+        OpenAsOption(R.string.open_as_audio, Icons.Outlined.AudioFile) { onOpenWithMime("audio/*") },
+        OpenAsOption(R.string.open_as_video, Icons.Outlined.VideoFile) { onOpenWithMime("video/*") },
+        OpenAsOption(R.string.open_as_apk, Icons.Outlined.Android) {
+            onOpenWithMime("application/vnd.android.package-archive")
+        },
+        OpenAsOption(R.string.open_as_any, Icons.AutoMirrored.Outlined.OpenInNew) { onOpenWithMime("*/*") },
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(appString(R.string.dialog_open_as_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = entryName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                options.forEach { option ->
+                    Surface(
+                        onClick = {
+                            onDismiss()
+                            option.onClick()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = option.icon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                text = appString(option.labelRes),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(appString(DesignR.string.krillion_btn_cancel))
+            }
+        },
+    )
+}
+

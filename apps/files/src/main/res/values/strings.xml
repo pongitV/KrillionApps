@@ -179,4 +179,18 @@
     <string name="dialog_multi_info_title">Selection Details</string>
     <string name="multi_info_summary">%1$d item(s) • %2$d file(s), %3$d folder(s)</string>
     <string name="multi_info_total_size">Total size: %1$s</string>
+    <string name="chooser_install_apk">Install with…</string>
+    <string name="menu_open_as">Open as…</string>
+    <string name="action_open_short">Open</string>
+    <string name="dialog_open_as_title">Open as</string>
+    <string name="open_as_internal_text">Text (Built-in editor)</string>
+    <string name="open_as_text">Text (External app)</string>
+    <string name="open_as_image">Image</string>
+    <string name="open_as_audio">Audio</string>
+    <string name="open_as_video">Video</string>
+    <string name="open_as_apk">APK Installer</string>
+    <string name="open_as_any">Other app (*/*)</string>
+    <string name="pref_install_unknown_title">Install unknown apps</string>
+    <string name="pref_install_unknown_allowed">Allowed • Tap to manage</string>
+    <string name="pref_install_unknown_denied">Not allowed • Required to install APKs</string>
 </resources>
