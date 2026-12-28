@@ -170,6 +170,7 @@ import com.krillion.music.model.TrackTagOverride
 import com.krillion.music.nativeaudio.KrillionNativeAudio
 import com.krillion.music.nativeaudio.UsbAudioDriver
 import com.krillion.music.ui.OceanShrimpSpectrogram
+import com.krillion.music.ui.drawDetailedShrimp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -347,24 +348,26 @@ internal fun DspScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (row in 0 until 5) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (col in 0..1) {
-                            val idx = row * 2 + col
-                            val valueDb = database.customEq10BandsDb.getOrElse(idx) { 0f }
-                            KrillionValueStepper(
-                                label = bandLabels[idx],
-                                valueText = String.format(Locale.US, "%+.1f", valueDb),
-                                isHighlighted = kotlin.math.abs(valueDb) > 0.05f,
-                                onDecrement = { onSetBand10Db(idx, (valueDb - 0.5f).coerceIn(-12f, 12f)) },
-                                onIncrement = { onSetBand10Db(idx, (valueDb + 0.5f).coerceIn(-12f, 12f)) },
-                                onReset = { onSetBand10Db(idx, 0f) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
+            var showFullEq by remember { mutableStateOf(false) }
+            Button(
+                onClick = { showFullEq = true },
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+            ) {
+                Icon(Icons.Outlined.Equalizer, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(appString(R.string.btn_open_full_eq), fontWeight = FontWeight.Bold)
+            }
+            if (showFullEq) {
+                com.krillion.music.ui.FullScreenEqualizerDialog(
+                    database = database,
+                    onSetEnabled = onSetEnabled,
+                    onSelectPreset = onSelectPreset,
+                    onSetBand10Db = onSetBand10Db,
+                    onSetPreampDb = onSetPreampDb,
+                    onSetBalance = onSetBalance,
+                    onDismiss = { showFullEq = false },
+                )
             }
         }
 
@@ -406,23 +409,13 @@ internal fun DspScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    androidx.compose.foundation.Canvas(modifier = Modifier.size(44.dp)) {
-                        drawCircle(color = androidx.compose.ui.graphics.Color(0xFF0A3D62))
-                        drawArc(
-                            color = androidx.compose.ui.graphics.Color(0xFF38BDF8),
-                            startAngle = 0f,
-                            sweepAngle = 180f,
-                            useCenter = true,
-                        )
-                        drawCircle(
-                            color = if (isDark) androidx.compose.ui.graphics.Color(0xFFFF6D1A) else androidx.compose.ui.graphics.Color(0xFF5A5E66),
-                            radius = size.minDimension * 0.22f,
-                            center = androidx.compose.ui.geometry.Offset(size.width * 0.52f, size.height * 0.50f),
-                        )
-                        drawCircle(
-                            color = androidx.compose.ui.graphics.Color(0xFF14100E),
-                            radius = size.minDimension * 0.055f,
-                            center = androidx.compose.ui.geometry.Offset(size.width * 0.60f, size.height * 0.46f),
+                    androidx.compose.foundation.Canvas(modifier = Modifier.size(52.dp)) {
+                        drawCircle(color = if (isDark) androidx.compose.ui.graphics.Color(0xFF0A2E6E) else androidx.compose.ui.graphics.Color(0xFF0288D1))
+                        drawDetailedShrimp(
+                            center = androidx.compose.ui.geometry.Offset(size.width * 0.50f, size.height * 0.52f),
+                            scale = 0.62f,
+                            isDark = isDark,
+                            active = true,
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -445,7 +438,7 @@ internal fun DspScreen(
                 }
             }
             if (showOceanDspDialog) {
-                OceanDspPipelineDialog(
+                com.krillion.music.ui.OceanDspVisualizerScreen(
                     database = database,
                     pipelineInfo = pipelineInfo,
                     onDismiss = { showOceanDspDialog = false },

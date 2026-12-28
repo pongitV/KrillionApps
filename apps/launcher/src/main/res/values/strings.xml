@@ -215,4 +215,16 @@
     <string name="widget_search_hint">Search apps, web, files...</string>
     <string name="universal_section_apps">Apps</string>
     <string name="universal_search_hint_home">Search web, apps, contacts, files...</string>
+    <string name="filter_hidden_apps">Hidden</string>
+    <string name="action_custom_icon">Custom icon</string>
+    <string name="section_quick_actions">Quick actions</string>
+    <string name="section_customize_app">Customize</string>
+    <string name="custom_icon_title">Custom Icon</string>
+    <string name="custom_icon_default_title">System default icon</string>
+    <string name="custom_icon_default_sub">Use the original app icon</string>
+    <string name="custom_icon_no_packs_title">No icon packs installed</string>
+    <string name="custom_icon_no_packs_sub">Install any icon pack from the Play Store (Nova, ADW, Apex compatible) and it will appear here automatically.</string>
+    <string name="custom_icon_suggested">Suggested match</string>
+    <string name="custom_icon_search_hint">Search icons in pack...</string>
+    <string name="btn_reset_icon">Reset</string>
 </resources>

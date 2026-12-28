@@ -64,4 +64,8 @@
     <string name="btn_shizuku_trim_caches">Limpar caches de apps (Shizuku)</string>
     <string name="msg_shizuku_trim_ok">Caches de apps limpos via Shizuku.</string>
     <string name="msg_shizuku_trim_fail">Falha ao limpar caches via Shizuku: %1$s</string>
+    <string name="storage_empty_title">Sem dados de armazenamento</string>
+    <string name="storage_empty_sub">Conceda acesso ao armazenamento e toque em Escanear para ver o mapa estilo WizTree.</string>
+    <string name="storage_categories_title">Por Categoria</string>
+    <string name="storage_largest_title">Maiores Arquivos</string>
 </resources>

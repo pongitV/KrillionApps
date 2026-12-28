@@ -88,11 +88,13 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ViewAgenda
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.BatteryChargingFull
@@ -176,6 +178,7 @@ import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.launcher.data.InstalledLauncherAppsLoader
 import com.krillion.launcher.data.KrillionNotificationBadgeService
+import com.krillion.launcher.data.LauncherCustomAppIcon
 import com.krillion.launcher.data.LauncherRepository
 import com.krillion.launcher.model.DrawerSortMode
 import com.krillion.launcher.model.GestureAction
@@ -695,21 +698,150 @@ internal fun AppActionsDialog(
     database: LauncherDatabase,
     repository: LauncherRepository,
     onDismiss: () -> Unit,
-    onOpenDockEditor: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onOpenDockEditor: () -> Unit,
     onAppInfo: () -> Unit,
     onUninstall: () -> Unit,
 ) {
+    val context = LocalContext.current
     var customLabel by remember(app.packageName) { mutableStateOf(database.customLabels[app.packageName].orEmpty()) }
-    var newFolderName by remember { mutableStateOf("") }
-    val inHome = app.packageName in database.homePackages
-    val inDock = app.packageName in database.dockPackages
+    var showIconPicker by remember(app.packageName) { mutableStateOf(false) }
+    val displayLabel = database.customLabels[app.packageName] ?: app.label
     val currentCat = LauncherCategoryEngine.classifyApp(app, database.categoryOverrides)
+    val isHidden = app.packageName in database.hiddenPackages
+    val iconShape = remember(database.iconShape) { resolveIconShape(database.iconShape) }
+    val shortcuts = remember(app.packageName) {
+        InstalledLauncherAppsLoader.loadAppShortcuts(context, app.packageName)
+    }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(database.customLabels[app.packageName] ?: app.label) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (showIconPicker) {
+        CustomIconPickerScreen(
+            app = app,
+            currentLabel = displayLabel,
+            currentCustomIconSpec = database.customIcons[app.packageName],
+            iconShape = iconShape,
+            onSelectIconSpec = { spec ->
+                repository.setCustomIcon(app.packageName, spec)
+            },
+            onDismiss = { showIconPicker = false },
+        )
+        return
+    }
+
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            tonalElevation = 6.dp,
+            shadowElevation = 12.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // Header with app icon and display label
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    LauncherCustomAppIcon(
+                        packageName = app.packageName,
+                        customIconSpec = database.customIcons[app.packageName],
+                        contentDescription = displayLabel,
+                        modifier = Modifier.size(48.dp).clip(iconShape),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = displayLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = app.packageName,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = appString(DesignR.string.krillion_btn_close),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+
+                // Quick actions (app shortcuts)
+                if (shortcuts.isNotEmpty()) {
+                    Text(
+                        text = appString(R.string.section_quick_actions),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column {
+                            shortcuts.forEachIndexed { idx, shortcut ->
+                                val scLabel = (shortcut.shortLabel ?: shortcut.longLabel ?: "").toString()
+                                if (scLabel.isNotBlank()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                InstalledLauncherAppsLoader.launchShortcut(context, shortcut)
+                                                onDismiss()
+                                            }
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Bolt,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Text(
+                                            text = scLabel,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    if (idx < shortcuts.lastIndex) {
+                                        androidx.compose.material3.HorizontalDivider(
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Customize section: Custom label + Custom icon (Play Store packs) + Category
+                Text(
+                    text = appString(R.string.section_customize_app),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 KrillionActionInputBar(
                     value = customLabel,
                     onValueChange = { customLabel = it },
@@ -717,55 +849,121 @@ internal fun AppActionsDialog(
                     actionContentDescription = appString(DesignR.string.krillion_btn_save),
                     onSubmit = { repository.setCustomLabel(app.packageName, customLabel) },
                 )
-                KrillionDropdownSelector(
-                    items = database.categories,
-                    selectedItem = database.categories.firstOrNull { it.id == currentCat } ?: database.categories.first(),
-                    itemLabel = { it.label },
-                    onSelect = { cat -> repository.setCategoryOverride(app.packageName, cat.id) },
+                OutlinedButton(
+                    onClick = { showIconPicker = true },
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Outlined.Palette, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(appString(R.string.action_custom_icon))
+                }
+                if (database.categories.isNotEmpty()) {
+                    KrillionDropdownSelector(
+                        items = database.categories,
+                        selectedItem = database.categories.firstOrNull { it.id == currentCat } ?: database.categories.first(),
+                        itemLabel = { it.label },
+                        onSelect = { cat -> repository.setCategoryOverride(app.packageName, cat.id) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                // Standard actions: Hide/Show, App info, Uninstall
+                androidx.compose.material3.HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick = { repository.toggleHomePackage(app.packageName); onDismiss() }, modifier = Modifier.weight(1f)) {
-                        Text(appString(if (inHome) R.string.action_unpin_home else R.string.action_pin_home), maxLines = 1)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Surface(
+                        onClick = {
+                            repository.toggleHidden(app.packageName)
+                            onDismiss()
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (isHidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(19.dp),
+                            )
+                            Text(
+                                text = appString(if (isHidden) R.string.action_unhide_app else R.string.action_hide_app),
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
-                    OutlinedButton(onClick = { repository.addOrReplaceDockPackage(app.packageName); onDismiss() }, modifier = Modifier.weight(1f)) {
-                        Text(appString(if (inDock) R.string.action_unpin_dock else R.string.action_pin_dock), maxLines = 1)
+                    Surface(
+                        onClick = onAppInfo,
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(19.dp),
+                            )
+                            Text(
+                                text = appString(R.string.action_app_info),
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
-                }
-                OutlinedButton(onClick = onOpenDockEditor, modifier = Modifier.fillMaxWidth()) {
-                    Text(appString(R.string.btn_customize_dock))
-                }
-                KrillionActionInputBar(
-                    value = newFolderName,
-                    onValueChange = { newFolderName = it },
-                    placeholder = appString(R.string.field_folder_name),
-                    actionContentDescription = appString(R.string.section_folders),
-                    onSubmit = {
-                        repository.addFolder(newFolderName, app.packageName)
-                        newFolderName = ""
-                        onDismiss()
-                    },
-                )
-                database.folders.take(3).forEach { folder ->
-                    TextButton(onClick = { repository.addPackageToFolder(folder.id, app.packageName); onDismiss() }) {
-                        Text(appString(R.string.action_add_to_folder, folder.name))
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(onClick = { repository.toggleHidden(app.packageName); onDismiss() }) {
-                        Text(appString(R.string.action_hide_app))
-                    }
-                    TextButton(onClick = onAppInfo) { Text(appString(R.string.action_app_info)) }
                     if (!app.isSystem) {
-                        TextButton(onClick = onUninstall) { Text(appString(R.string.action_uninstall)) }
+                        Surface(
+                            onClick = onUninstall,
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteOutline,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(19.dp),
+                                )
+                                Text(
+                                    text = appString(R.string.action_uninstall),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(appString(DesignR.string.krillion_btn_close)) }
-        },
-    )
+        }
+    }
 }
 
 @Composable

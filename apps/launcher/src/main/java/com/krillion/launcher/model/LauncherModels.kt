@@ -201,6 +201,7 @@ data class LauncherDatabase(
     val folders: List<LauncherFolder> = emptyList(),
     val hiddenPackages: List<String> = emptyList(),
     val customLabels: Map<String, String> = emptyMap(),
+    val customIcons: Map<String, String> = emptyMap(),
     val categoryOverrides: Map<String, String> = emptyMap(),
     val usageCounts: Map<String, Int> = emptyMap(),
     val categories: List<KrillionFilterItem> = defaultLauncherCategories(),
@@ -208,6 +209,8 @@ data class LauncherDatabase(
     val gesturesMigratedV2: Boolean = true,
     val appearance: LauncherAppearanceConfig = LauncherAppearanceConfig(),
 )
+
+const val LAUNCHER_HIDDEN_FILTER_ID = "__hidden__"
 
 /**
  * Categorias inteligentes padrão inspiradas no Smart Launcher 5.

@@ -12,6 +12,7 @@ import com.krillion.cleaner.model.JunkCandidate
 import com.krillion.cleaner.model.JunkKind
 import com.krillion.cleaner.model.LargeFileItem
 import com.krillion.cleaner.model.StorageCategorySummary
+import com.krillion.cleaner.model.StorageTreeNode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -96,11 +97,14 @@ object CleanerScanner {
             }
         }
 
-        // 2. Caminhada controlada pelo armazenamento para SystemCleaner, Deduplicator e StorageAnalyzer
+        // 2. Caminhada controlada pelo armazenamento para SystemCleaner, Deduplicator, StorageAnalyzer e árvore WizTree
         var walkedCount = 0
-        fun walk(dir: File, depth: Int) {
-            if (depth > MAX_DEPTH || walkedCount >= MAX_FILES_WALKED) return
-            val entries = runCatching { dir.listFiles() }.getOrNull() ?: return
+        fun walk(dir: File, depth: Int): StorageTreeNode {
+            if (depth > MAX_DEPTH || walkedCount >= MAX_FILES_WALKED) {
+                return StorageTreeNode(dir.absolutePath, dir.name.ifBlank { "Storage" }, 0L, true, "Folder", 0, emptyList())
+            }
+            val entries = runCatching { dir.listFiles() }.getOrNull()
+                ?: return StorageTreeNode(dir.absolutePath, dir.name.ifBlank { "Storage" }, 0L, true, "Folder", 0, emptyList())
             if (entries.isEmpty() && depth >= 1 && dir.name !in PROTECTED_ROOTS) {
                 systemJunk += JunkCandidate(
                     path = dir.absolutePath,
@@ -111,13 +115,24 @@ object CleanerScanner {
                     kind = JunkKind.EMPTY_FOLDER,
                     isDirectory = true,
                 )
-                return
+                return StorageTreeNode(dir.absolutePath, dir.name.ifBlank { "Storage" }, 0L, true, "Folder", 0, emptyList())
             }
+            val childNodes = mutableListOf<StorageTreeNode>()
+            var totalDirSize = 0L
+            var totalDirFiles = 0
             for (entry in entries) {
                 if (walkedCount >= MAX_FILES_WALKED) break
                 val name = entry.name
                 if (entry.isDirectory) {
-                    if (depth == 0 && name == "Android") continue
+                    if (depth == 0 && name == "Android") {
+                        val sz = computeDirSize(entry, maxFiles = 400)
+                        if (sz > 0L) {
+                            totalDirSize += sz
+                            totalDirFiles += 1
+                            childNodes += StorageTreeNode(entry.absolutePath, name, sz, true, "Android", 1, emptyList())
+                        }
+                        continue
+                    }
                     if (name.equals(".thumbnails", ignoreCase = true) || name.equals("cache", ignoreCase = true)) {
                         val sz = computeDirSize(entry, maxFiles = 400)
                         if (sz > 0L) {
@@ -130,10 +145,18 @@ object CleanerScanner {
                                 kind = if (name.equals(".thumbnails", ignoreCase = true)) JunkKind.THUMBNAIL else JunkKind.APP_CACHE,
                                 isDirectory = true,
                             )
+                            totalDirSize += sz
+                            totalDirFiles += 1
+                            childNodes += StorageTreeNode(entry.absolutePath, name, sz, true, "Cache", 1, emptyList())
                         }
                         continue
                     }
-                    walk(entry, depth + 1)
+                    val sub = walk(entry, depth + 1)
+                    if (sub.sizeBytes > 0L) {
+                        totalDirSize += sub.sizeBytes
+                        totalDirFiles += sub.fileCount
+                        childNodes += sub
+                    }
                 } else {
                     walkedCount++
                     val len = entry.length()
@@ -142,6 +165,9 @@ object CleanerScanner {
                     val cat = CleanerRulesEngine.classifyCategory(name)
                     val prev = categoryTotals[cat] ?: (0L to 0)
                     categoryTotals[cat] = (prev.first + len) to (prev.second + 1)
+                    totalDirSize += len
+                    totalDirFiles += 1
+                    childNodes += StorageTreeNode(entry.absolutePath, name, len, false, cat, 1, emptyList())
 
                     if (len >= minLargeBytes && (nowMs - mod) >= minAgeMs) {
                         largeFiles += LargeFileItem(
@@ -186,8 +212,17 @@ object CleanerScanner {
                     }
                 }
             }
+            return StorageTreeNode(
+                path = dir.absolutePath,
+                name = if (depth == 0) "Internal Storage" else dir.name.ifBlank { "Folder" },
+                sizeBytes = totalDirSize,
+                isDirectory = true,
+                category = "Folder",
+                fileCount = totalDirFiles,
+                children = childNodes.sortedByDescending { it.sizeBytes }.take(80),
+            )
         }
-        walk(root, 0)
+        val storageTreeRoot = walk(root, 0)
 
         // 3. Deduplicator em 2 estágios: tamanho -> partial hash -> SHA-256 completo
         val duplicateGroups = findDuplicates(duplicateCandidates)
@@ -207,6 +242,7 @@ object CleanerScanner {
                 .map { StorageCategorySummary(it.key, it.value.first, it.value.second) }
                 .sortedByDescending { it.totalBytes },
             largestFiles = largeFiles.sortedByDescending { it.sizeBytes }.take(200),
+            storageTreeRoot = storageTreeRoot,
             usedBytes = usedBytes,
             totalBytes = totalBytes,
             scannedAtMs = nowMs,

@@ -27,7 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -77,28 +83,58 @@ fun NiagaraAlphabetScroller(
         ),
         label = "niagara_wave_amp",
     )
+    val shadowAlpha by animateFloatAsState(
+        targetValue = if (touchIndex != null) 1f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "niagara_shadow_alpha",
+    )
 
     val maxWaveOffsetPx = with(density) { 40.dp.toPx() }
+    val verticalPadDp = 10.dp
+    val verticalPadPx = with(density) { verticalPadDp.toPx() }
     val bubbleSizeDp = 56.dp
-    val bubbleOffsetXPx = with(density) { -76.dp.toPx() }
+    val bubbleOffsetXPx = with(density) { -82.dp.toPx() }
     val bubbleHalfPx = with(density) { (bubbleSizeDp / 2).toPx() }
 
     BoxWithConstraints(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .width(40.dp)
+            .width(42.dp)
             .fillMaxHeight()
             .heightIn(min = 260.dp, max = 600.dp)
             .systemGestureExclusion()
-            .pointerInput(alphabet) {
+            .drawBehind {
+                if (shadowAlpha > 0.01f) {
+                    val leftSpread = 68.dp.toPx()
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.56f * shadowAlpha),
+                                Color.Black.copy(alpha = 0.68f * shadowAlpha),
+                            ),
+                            startX = -leftSpread,
+                            endX = size.width + 6.dp.toPx(),
+                        ),
+                        topLeft = Offset(-leftSpread, 0f),
+                        size = Size(size.width + leftSpread + 6.dp.toPx(), size.height),
+                        cornerRadius = CornerRadius(24.dp.toPx(), 24.dp.toPx()),
+                    )
+                }
+            }
+            .pointerInput(alphabet, verticalPadPx) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    val h = size.height.coerceAtLeast(1).toFloat()
+                    val innerH = (size.height.toFloat() - verticalPadPx * 2f).coerceAtLeast(1f)
+                    val slotH = innerH / alphabet.size.coerceAtLeast(1).toFloat()
                     fun updateAt(y: Float) {
-                        val frac = (y / h).coerceIn(0f, 1f)
-                        val idxFloat = frac * alphabet.lastIndex.coerceAtLeast(0).toFloat()
-                        touchIndex = idxFloat
-                        val snapped = idxFloat.roundToInt().coerceIn(0, alphabet.lastIndex)
+                        val localY = (y - verticalPadPx).coerceIn(0f, innerH - 0.001f)
+                        val snapped = (localY / slotH).toInt().coerceIn(0, alphabet.lastIndex)
+                        val exactCenterIdx = (localY / slotH - 0.5f).coerceIn(0f, alphabet.lastIndex.toFloat())
+                        touchIndex = exactCenterIdx
                         val letter = alphabet[snapped]
                         if (letter != lastSelectedLetter) {
                             lastSelectedLetter = letter
@@ -131,20 +167,21 @@ fun NiagaraAlphabetScroller(
             },
     ) {
         val heightPx = with(density) { maxHeight.toPx().coerceAtLeast(1f) }
-        val innerHeightDp = (maxHeight.value - 20f).coerceAtLeast(140f)
+        val innerHeightPx = (heightPx - verticalPadPx * 2f).coerceAtLeast(1f)
+        val slotHPx = innerHeightPx / alphabet.size.coerceAtLeast(1).toFloat()
+        val innerHeightDp = (maxHeight.value - verticalPadDp.value * 2f).coerceAtLeast(140f)
         val perItemDp = innerHeightDp / alphabet.size.coerceAtLeast(1)
         val letterFontSize = (perItemDp * 0.72f).coerceIn(10f, 14.5f).sp
         val letterLineHeight = perItemDp.coerceAtLeast(10f).sp
         val activeIdx = touchIndex
-        val activeLetter = activeIdx?.let {
-            alphabet[it.roundToInt().coerceIn(0, alphabet.lastIndex)]
-        }
+        val snappedActiveIdx = activeIdx?.roundToInt()?.coerceIn(0, alphabet.lastIndex)
+        val activeLetter = snappedActiveIdx?.let { alphabet[it] }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight()
-                .padding(vertical = 10.dp),
+                .padding(vertical = verticalPadDp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             alphabet.forEachIndexed { index, letter ->
@@ -157,8 +194,8 @@ fun NiagaraAlphabetScroller(
                 val isPopulated = letter in populatedLetters
                 val color = when {
                     isActive -> accentColor
-                    isPopulated -> textColor.copy(alpha = 0.90f)
-                    else -> textColor.copy(alpha = 0.34f)
+                    isPopulated -> textColor.copy(alpha = 0.92f)
+                    else -> textColor.copy(alpha = 0.36f)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -171,6 +208,15 @@ fun NiagaraAlphabetScroller(
                             lineHeight = letterLineHeight,
                             fontWeight = if (isActive || isPopulated) FontWeight.SemiBold else FontWeight.Normal,
                             platformStyle = PlatformTextStyle(includeFontPadding = false),
+                            shadow = if (shadowAlpha > 0.05f) {
+                                Shadow(
+                                    color = Color.Black.copy(alpha = 0.80f * shadowAlpha),
+                                    offset = Offset(0f, 2f),
+                                    blurRadius = 8f,
+                                )
+                            } else {
+                                null
+                            },
                         ),
                         maxLines = 1,
                         softWrap = false,
@@ -191,16 +237,15 @@ fun NiagaraAlphabetScroller(
             }
         }
 
-        if (activeIdx != null) {
-            val bubbleLetter = alphabet[activeIdx.roundToInt().coerceIn(0, alphabet.lastIndex)]
-            val frac = if (alphabet.lastIndex > 0) activeIdx / alphabet.lastIndex.toFloat() else 0.5f
-            val rawCenterY = frac * heightPx
+        if (snappedActiveIdx != null) {
+            val bubbleLetter = alphabet[snappedActiveIdx]
+            val rawCenterY = verticalPadPx + (snappedActiveIdx + 0.5f) * slotHPx
             val bubbleY = (rawCenterY - bubbleHalfPx).coerceIn(0f, (heightPx - bubbleHalfPx * 2f).coerceAtLeast(0f))
             Surface(
                 shape = CircleShape,
                 color = accentColor,
                 contentColor = resolveAutoContentColor(accentColor),
-                shadowElevation = 6.dp,
+                shadowElevation = 12.dp,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .size(bubbleSizeDp)

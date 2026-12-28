@@ -61,7 +61,25 @@ object WeatherRiskClient {
                 }
             }
         }
-        return combined.take(20)
+        return combined.distinctBy { it.id }.take(30)
+    }
+
+    /**
+     * Computes great-circle distance (km) between two latitude/longitude points using Haversine formula.
+     */
+    fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val r = 6371.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
+            kotlin.math.cos(Math.toRadians(lat1)) * kotlin.math.cos(Math.toRadians(lat2)) *
+            kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
+        return r * 2.0 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt((1.0 - a).coerceAtLeast(0.0)))
+    }
+
+    fun minDistanceToAlertKm(lat: Double, lon: Double, alert: OfficialWeatherAlert): Double {
+        if (alert.polygon.isEmpty()) return 0.0
+        return alert.polygon.minOf { (pLat, pLon) -> haversineKm(lat, lon, pLat, pLon) }
     }
 
     private fun extractPolygonPoints(polyJson: String): List<Pair<Double, Double>> {

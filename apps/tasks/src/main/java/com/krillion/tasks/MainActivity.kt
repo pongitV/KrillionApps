@@ -1,5 +1,7 @@
 package com.krillion.tasks
 
+import android.content.Intent
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,6 +24,24 @@ import kotlinx.coroutines.launch
  * Activity principal do Krillion Tasks herdando splash, troca de tema e recepção via ACTION_SEND.
  */
 class MainActivity : KrillionActivity() {
+    companion object {
+        const val EXTRA_OPEN_TASK_ID = "com.krillion.tasks.EXTRA_OPEN_TASK_ID"
+    }
+
+    private var pendingOpenTaskId by mutableStateOf<String?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        pendingOpenTaskId = intent?.getStringExtra(EXTRA_OPEN_TASK_ID)?.takeIf { it.isNotBlank() }
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_OPEN_TASK_ID)?.takeIf { it.isNotBlank() }?.let {
+            pendingOpenTaskId = it
+        }
+    }
+
     @Composable
     override fun KrillionContent(
         appState: KrillionAppState,
@@ -102,6 +122,8 @@ class MainActivity : KrillionActivity() {
                 onLogFocusMinutes = { taskId, mins -> coroutineScope.launch { repository.addFocusMinutes(taskId, mins) } },
                 onExportBackupJson = { repository.exportBackupJson() },
                 onImportBackupJson = { raw -> repository.importBackupJson(raw) },
+                openTaskId = pendingOpenTaskId,
+                onConsumeOpenTaskId = { pendingOpenTaskId = null },
             )
         }
     }

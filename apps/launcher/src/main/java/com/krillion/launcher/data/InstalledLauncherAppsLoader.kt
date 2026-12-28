@@ -6,9 +6,13 @@ import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
+import android.os.Process
 import android.provider.Settings
 import com.krillion.launcher.model.LauncherAppItem
 import kotlinx.coroutines.Dispatchers
@@ -130,5 +134,42 @@ object InstalledLauncherAppsLoader {
             val method = sb.javaClass.getMethod("expandNotificationsPanel")
             method.invoke(sb)
         }
+    }
+
+    fun loadAppShortcuts(context: Context, packageName: String): List<ShortcutInfo> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return emptyList()
+        return runCatching {
+            val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return emptyList()
+            if (!launcherApps.hasShortcutHostPermission()) return emptyList()
+            val query = LauncherApps.ShortcutQuery().apply {
+                setPackage(packageName)
+                setQueryFlags(
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                        LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                        LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED,
+                )
+            }
+            launcherApps.getShortcuts(query, Process.myUserHandle())
+                .orEmpty()
+                .filter { it.isEnabled }
+                .take(5)
+        }.getOrDefault(emptyList())
+    }
+
+    fun loadShortcutIcon(context: Context, shortcut: ShortcutInfo): Drawable? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return null
+        return runCatching {
+            val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return null
+            launcherApps.getShortcutIconDrawable(shortcut, context.resources.displayMetrics.densityDpi)
+        }.getOrNull()
+    }
+
+    fun launchShortcut(context: Context, shortcut: ShortcutInfo): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return false
+        return runCatching {
+            val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return false
+            launcherApps.startShortcut(shortcut, null, null)
+            true
+        }.getOrDefault(false)
     }
 }

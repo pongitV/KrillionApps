@@ -136,4 +136,10 @@
     <string name="widget_metric_wind">Vento</string>
     <string name="widget_metric_uv">UV</string>
     <string name="widget_feels_short">Sens. %1$s</string>
+    <string name="risk_radius_title">Raio de verificação: %1$d km</string>
+    <string name="risk_no_alerts_radius">Nenhum alerta meteorológico oficial dentro de %1$d km deste local.</string>
+    <string name="risk_low">Baixo</string>
+    <string name="risk_moderate">Mod.</string>
+    <string name="risk_high">Alto</string>
+    <string name="risk_extreme">Crít.</string>
 </resources>

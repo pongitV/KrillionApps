@@ -21,6 +21,7 @@ object AlarmScheduler {
     const val EXTRA_ALARM_LABEL = "alarm_label"
     const val EXTRA_ALARM_VIBRATE = "alarm_vibrate"
     const val EXTRA_IS_REPEATING = "is_repeating"
+    const val EXTRA_ALARM_HOUR = "alarm_hour"
 
     /**
      * Reagenda todos os alarmes ativos e cancela os desativados no sistema operacional.
@@ -62,6 +63,7 @@ object AlarmScheduler {
             label = alarm.label,
             vibrate = alarm.vibrate,
             isRepeating = alarm.repeatDays.isNotEmpty(),
+            alarmHour = alarm.hour,
         )
         val showIntent = PendingIntent.getActivity(
             context,
@@ -90,6 +92,7 @@ object AlarmScheduler {
         label: String,
         snoozeMinutes: Int,
         vibrate: Boolean,
+        alarmHour: Int = -1,
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val triggerAtMillis = System.currentTimeMillis() + (snoozeMinutes.coerceIn(1, 30) * 60_000L)
@@ -99,9 +102,22 @@ object AlarmScheduler {
             label = label,
             vibrate = vibrate,
             isRepeating = false,
+            alarmHour = alarmHour,
+        )
+        val showIntent = PendingIntent.getActivity(
+            context,
+            alarmId.hashCode(),
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         runCatching {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pending)
+            alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent), pending)
+        }.onFailure {
+            runCatching {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pending)
+            }
         }
     }
 
@@ -128,6 +144,7 @@ object AlarmScheduler {
         label: String,
         vibrate: Boolean,
         isRepeating: Boolean,
+        alarmHour: Int = -1,
     ): PendingIntent {
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             action = ACTION_TRIGGER_ALARM
@@ -135,6 +152,7 @@ object AlarmScheduler {
             putExtra(EXTRA_ALARM_LABEL, label)
             putExtra(EXTRA_ALARM_VIBRATE, vibrate)
             putExtra(EXTRA_IS_REPEATING, isRepeating)
+            putExtra(EXTRA_ALARM_HOUR, alarmHour)
         }
         return PendingIntent.getBroadcast(
             context,

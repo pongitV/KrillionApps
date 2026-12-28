@@ -221,6 +221,8 @@ fun TasksApp(
     onLogFocusMinutes: (String, Int) -> Unit,
     onExportBackupJson: suspend () -> String,
     onImportBackupJson: suspend (String) -> Boolean,
+    openTaskId: String? = null,
+    onConsumeOpenTaskId: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -250,6 +252,16 @@ fun TasksApp(
         )
     }
     var showGridSortDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(openTaskId, database.tasks) {
+        val targetId = openTaskId?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        val task = database.tasks.firstOrNull { it.id == targetId } ?: return@LaunchedEffect
+        onShowSettingsScreen(false)
+        onSelectTab(if (task.completed) TasksTab.COMPLETED else TasksTab.TASKS)
+        editingTask = task
+        showTaskDialog = true
+        onConsumeOpenTaskId()
+    }
 
     fun showMessage(message: String) {
         coroutineScope.launch {

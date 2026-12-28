@@ -157,6 +157,7 @@ import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.launcher.data.InstalledLauncherAppsLoader
 import com.krillion.launcher.data.KrillionNotificationBadgeService
+import com.krillion.launcher.data.LauncherCustomAppIcon
 import com.krillion.launcher.data.LauncherRepository
 import com.krillion.launcher.model.DrawerSortMode
 import com.krillion.launcher.model.GestureAction
@@ -399,6 +400,7 @@ internal fun HomeSurface(
                                 rowApps.forEach { app ->
                                     LauncherIconTile(
                                         packageName = app.packageName,
+                                        customIconSpec = database.customIcons[app.packageName],
                                         label = database.customLabels[app.packageName] ?: app.label,
                                         iconSizeDp = appearance.dockIconSizeDp,
                                         shape = iconShape,
@@ -742,6 +744,7 @@ internal fun FreeformHomePage(
                             if (app != null) {
                                 LauncherIconTileVisual(
                                     packageName = app.packageName,
+                                    customIconSpec = database.customIcons[app.packageName],
                                     label = database.customLabels[app.packageName] ?: app.label,
                                     iconSizeDp = effectiveIconSizeDp,
                                     shape = iconShape,
@@ -1127,6 +1130,7 @@ internal fun StructuredHomePage(
                 items(items = homeApps, key = { "home_${it.packageName}" }) { app ->
                     LauncherIconTile(
                         packageName = app.packageName,
+                        customIconSpec = database.customIcons[app.packageName],
                         label = database.customLabels[app.packageName] ?: app.label,
                         iconSizeDp = database.appearance.homeIconSizeDp,
                         shape = iconShape,
@@ -1540,6 +1544,7 @@ internal fun LauncherIconTileVisual(
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     labelSizeSp: Int = 12,
     iconPaddingDp: Int = 4,
+    customIconSpec: String? = null,
 ) {
     val badgeCounts by KrillionNotificationBadgeService.badgeCounts.collectAsStateWithLifecycle()
     val badgeCount = badgeCounts[packageName] ?: 0
@@ -1548,8 +1553,9 @@ internal fun LauncherIconTileVisual(
         modifier = Modifier.padding(vertical = iconPaddingDp.coerceIn(0, 16).dp, horizontal = 2.dp),
     ) {
         Box {
-            KrillionAppIcon(
+            LauncherCustomAppIcon(
                 packageName = packageName,
+                customIconSpec = customIconSpec,
                 contentDescription = label,
                 modifier = Modifier.size(iconSizeDp.dp).clip(shape),
             )
@@ -1607,13 +1613,14 @@ internal fun LauncherIconTile(
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     labelSizeSp: Int = 12,
     iconPaddingDp: Int = 4,
+    customIconSpec: String? = null,
 ) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
-        LauncherIconTileVisual(packageName, label, iconSizeDp, shape, showLabel, textColor, labelSizeSp, iconPaddingDp)
+        LauncherIconTileVisual(packageName, label, iconSizeDp, shape, showLabel, textColor, labelSizeSp, iconPaddingDp, customIconSpec)
     }
 }
 

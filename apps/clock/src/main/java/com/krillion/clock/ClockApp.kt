@@ -3,6 +3,7 @@ package com.krillion.clock
 import com.krillion.clock.ui.*
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.RingtoneManager
 import android.os.Build
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.AlarmOn
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Close
@@ -47,6 +49,7 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.NoDrinks
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Public
@@ -100,6 +103,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.krillion.clock.alarm.AlarmRingActivity
+import com.krillion.clock.alarm.AlarmScheduler
 import com.krillion.clock.model.AlarmItem
 import com.krillion.clock.model.ClockDatabase
 import com.krillion.clock.model.ClockEngine
@@ -107,7 +112,7 @@ import com.krillion.clock.model.CountdownTimerItem
 import com.krillion.clock.model.IntervalPreset
 import com.krillion.clock.model.StopwatchLap
 import com.krillion.clock.ui.AnalogClockCanvas
-import com.krillion.clock.ui.SunMoonAnimatedIcon
+import com.krillion.clock.ui.SleepingShrimpBedIcon
 import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.common.KrillionViewPrefsRepository
@@ -182,6 +187,7 @@ fun ClockApp(
     onToggleAlarm: (String) -> Unit,
     onDeleteAlarm: (String) -> Unit,
     onSetUse24HourFormat: (Boolean) -> Unit,
+    onSetAlarmScreenSolidBg: (Boolean) -> Unit,
     onAddWorldClock: (String, String) -> Unit,
     onRemoveWorldClock: (String) -> Unit,
     onCreateAlarmGroup: (String, String) -> Unit,
@@ -344,6 +350,34 @@ fun ClockApp(
                                 checked = database.use24HourFormat,
                                 onCheckedChange = onSetUse24HourFormat,
                             )
+                        },
+                    )
+                    KrillionPreferenceRow(
+                        title = appString(R.string.pref_alarm_solid_bg_title),
+                        subtitle = appString(
+                            if (database.alarmScreenSolidBg) R.string.pref_alarm_solid_bg_on else R.string.pref_alarm_solid_bg_off,
+                        ),
+                        icon = Icons.Outlined.Palette,
+                        onClick = { onSetAlarmScreenSolidBg(!database.alarmScreenSolidBg) },
+                        trailingContent = {
+                            KrillionSwitch(
+                                checked = database.alarmScreenSolidBg,
+                                onCheckedChange = onSetAlarmScreenSolidBg,
+                            )
+                        },
+                    )
+                    KrillionPreferenceRow(
+                        title = appString(R.string.pref_test_alarm_title),
+                        subtitle = appString(R.string.pref_test_alarm_sub),
+                        icon = Icons.Outlined.AlarmOn,
+                        onClick = {
+                            val testIntent = Intent(context, AlarmRingActivity::class.java).apply {
+                                putExtra(AlarmScheduler.EXTRA_ALARM_ID, "preview_test")
+                                putExtra(AlarmScheduler.EXTRA_ALARM_LABEL, appResources.getString(R.string.pref_test_alarm_label))
+                                putExtra(AlarmScheduler.EXTRA_ALARM_HOUR, currentTime.hour)
+                                putExtra(AlarmScheduler.EXTRA_ALARM_VIBRATE, false)
+                            }
+                            context.startActivity(testIntent)
                         },
                     )
                     KrillionBackupSection(
@@ -760,7 +794,7 @@ private fun AlarmsTab(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                SunMoonAnimatedIcon(hour = wakeHour, size = 46.dp)
+                SleepingShrimpBedIcon(size = 52.dp)
                 KrillionDirectNumberInput(
                     value = wakeHourText,
                     onValueChange = {

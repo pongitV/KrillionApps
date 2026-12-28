@@ -804,54 +804,48 @@ private fun ManagerSummaryCard(
     totalCount: Int,
 ) {
     val sem = LocalKrillionSemanticColors.current
-    KrillionBundledCard(
-        accentStripeColor = MaterialTheme.colorScheme.primary,
-        contentPadding = PaddingValues(16.dp),
+    val isDark = LocalKrillionIsDark.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        Image(
+            painter = painterResource(
+                id = if (isDark) R.drawable.ic_krillion_logo else R.drawable.ic_krillion_logo_light,
+            ),
+            contentDescription = appString(R.string.cd_krillion_logo),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(14.dp)),
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = appString(R.string.summary_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = appString(R.string.summary_installed_count, installedCount, totalCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                val isDark = LocalKrillionIsDark.current
-                Image(
-                    painter = painterResource(
-                        id = if (isDark) R.drawable.ic_krillion_logo else R.drawable.ic_krillion_logo_light,
-                    ),
-                    contentDescription = appString(R.string.cd_krillion_logo),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(16.dp)),
+                KrillionBadge(
+                    text = "$installedCount/$totalCount",
+                    accentColor = if (installedCount == totalCount) sem.success else MaterialTheme.colorScheme.primary,
+                    showDot = true,
                 )
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = appString(R.string.summary_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                KrillionBadge(
+                    text = "v${BuildConfig.VERSION_NAME}",
+                    highlighted = true,
                 )
-                Text(
-                    text = appString(R.string.summary_installed_count, installedCount, totalCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    KrillionBadge(
-                        text = "$installedCount/$totalCount",
-                        accentColor = if (installedCount == totalCount) sem.success else MaterialTheme.colorScheme.primary,
-                        showDot = true,
-                    )
-                    KrillionBadge(
-                        text = "v${BuildConfig.VERSION_NAME}",
-                        highlighted = true,
-                    )
-                }
             }
         }
     }

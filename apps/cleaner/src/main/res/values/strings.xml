@@ -64,4 +64,8 @@
     <string name="btn_shizuku_trim_caches">Trim App Caches (Shizuku)</string>
     <string name="msg_shizuku_trim_ok">System app caches trimmed via Shizuku.</string>
     <string name="msg_shizuku_trim_fail">Shizuku trim failed: %1$s</string>
+    <string name="storage_empty_title">No storage data yet</string>
+    <string name="storage_empty_sub">Grant storage access and tap Scan to view the WizTree storage map.</string>
+    <string name="storage_categories_title">By Category</string>
+    <string name="storage_largest_title">Largest Files</string>
 </resources>

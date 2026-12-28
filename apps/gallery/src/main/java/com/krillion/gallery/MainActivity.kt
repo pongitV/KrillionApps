@@ -84,7 +84,6 @@ class MainActivity : KrillionActivity() {
         var selectedAlbum by rememberSaveable { mutableStateOf<String?>(null) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
         var viewingUri by rememberSaveable { mutableStateOf<String?>(null) }
-        var vaultUnlocked by rememberSaveable { mutableStateOf(false) }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
 
         var hasPermission by remember { mutableStateOf(checkMediaPermission()) }
@@ -152,8 +151,6 @@ class MainActivity : KrillionActivity() {
                 onSearchQueryChange = { searchQuery = it },
                 viewingUri = viewingUri,
                 onViewUri = { viewingUri = it },
-                vaultUnlocked = vaultUnlocked,
-                onVaultUnlockedChange = { vaultUnlocked = it },
                 showSettingsScreen = showSettingsScreen,
                 onShowSettingsScreen = { showSettingsScreen = it },
                 onRefresh = {
@@ -174,10 +171,6 @@ class MainActivity : KrillionActivity() {
                 onSetRating = repository::setRating,
                 onSetTags = repository::setTags,
                 onToggleFavorite = repository::toggleFavorite,
-                onSetVaultPin = repository::setVaultPin,
-                onVerifyVaultPin = repository::verifyVaultPin,
-                onAddVaultEntry = repository::addVaultEntry,
-                onRemoveVaultEntry = repository::removeVaultEntry,
             )
         }
     }

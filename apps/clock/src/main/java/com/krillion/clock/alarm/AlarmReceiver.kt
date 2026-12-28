@@ -31,25 +31,39 @@ class AlarmReceiver : BroadcastReceiver() {
         val label = intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_LABEL).orEmpty()
         val vibrate = intent.getBooleanExtra(AlarmScheduler.EXTRA_ALARM_VIBRATE, true)
         val isRepeating = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_REPEATING, false)
+        val alarmHour = intent.getIntExtra(AlarmScheduler.EXTRA_ALARM_HOUR, -1)
 
         when (action) {
             AlarmScheduler.ACTION_DISMISS_ALARM -> {
                 val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-                nm?.cancel(AlarmScheduler.requestCodeFor(alarmId))
+                nm?.cancel(AlarmScheduler.requestCodeFor(alarmId.ifBlank { "krillion_alarm" }))
+                AlarmForegroundService.stop(appContext)
                 appContext.sendBroadcast(Intent(ACTION_STOP_RINGING).setPackage(appContext.packageName))
             }
 
             AlarmScheduler.ACTION_SNOOZE_ALARM -> {
                 val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-                nm?.cancel(AlarmScheduler.requestCodeFor(alarmId))
+                nm?.cancel(AlarmScheduler.requestCodeFor(alarmId.ifBlank { "krillion_alarm" }))
+                AlarmForegroundService.stop(appContext)
                 appContext.sendBroadcast(Intent(ACTION_STOP_RINGING).setPackage(appContext.packageName))
                 if (alarmId.isNotBlank()) {
-                    AlarmScheduler.scheduleSnooze(appContext, alarmId, label, 10, vibrate)
+                    AlarmScheduler.scheduleSnooze(appContext, alarmId, label, 10, vibrate, alarmHour)
                 }
             }
 
             AlarmScheduler.ACTION_TRIGGER_ALARM -> {
-                postAlarmNotification(appContext, alarmId, label, vibrate)
+                val svcIntent = Intent(appContext, AlarmForegroundService::class.java).apply {
+                    this.action = AlarmForegroundService.ACTION_START
+                    putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
+                    putExtra(AlarmScheduler.EXTRA_ALARM_LABEL, label)
+                    putExtra(AlarmScheduler.EXTRA_ALARM_VIBRATE, vibrate)
+                    putExtra(AlarmScheduler.EXTRA_ALARM_HOUR, alarmHour)
+                }
+                runCatching {
+                    ContextCompat.startForegroundService(appContext, svcIntent)
+                }.onFailure {
+                    postAlarmNotification(appContext, alarmId, label, vibrate)
+                }
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {

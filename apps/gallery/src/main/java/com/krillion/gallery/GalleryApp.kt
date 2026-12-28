@@ -56,31 +56,37 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.RotateRight
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Flip
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.rounded.AutoAwesomeMosaic
 import androidx.compose.material.icons.rounded.Collections
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -152,6 +158,10 @@ import com.krillion.core.designsystem.components.KrillionValueStepper
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.gallery.data.GalleryMediaLoader
+import com.krillion.gallery.data.GallerySmartGroupingEngine
+import com.krillion.gallery.data.SmartGroupKind
+import com.krillion.gallery.data.SmartGroupingResult
+import com.krillion.gallery.data.SmartPhotoGroup
 import com.krillion.gallery.model.CropAspect
 import com.krillion.gallery.model.EditParams
 import com.krillion.gallery.model.ExifMetadataSnapshot
@@ -161,7 +171,6 @@ import com.krillion.gallery.model.GalleryMediaItem
 import com.krillion.gallery.model.ImageEditorEngine
 import com.krillion.gallery.model.MediaAnnotation
 import com.krillion.gallery.model.PhotoFilterPreset
-import com.krillion.gallery.model.VaultMediaEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -174,11 +183,11 @@ enum class GalleryTab(
 ) {
     TIMELINE(R.string.tab_timeline, Icons.Rounded.PhotoLibrary, Icons.Outlined.PhotoLibrary),
     ALBUMS(R.string.tab_albums, Icons.Rounded.Collections, Icons.Outlined.Collections),
-    VAULT(R.string.tab_vault, Icons.Rounded.Lock, Icons.Outlined.Lock),
+    GROUPS(R.string.tab_groups, Icons.Rounded.AutoAwesomeMosaic, Icons.Outlined.AutoAwesomeMosaic),
 }
 
 /**
- * Interface principal do Krillion Gallery com filtros editáveis, remoção de EXIF/GPS e cofre privado por PIN.
+ * Interface principal do Krillion Gallery com filtros editáveis, remoção de EXIF/GPS e agrupamento virtual local.
  */
 @Composable
 fun GalleryApp(
@@ -200,8 +209,6 @@ fun GalleryApp(
     onSearchQueryChange: (String) -> Unit,
     viewingUri: String?,
     onViewUri: (String?) -> Unit,
-    vaultUnlocked: Boolean,
-    onVaultUnlockedChange: (Boolean) -> Unit,
     showSettingsScreen: Boolean,
     onShowSettingsScreen: (Boolean) -> Unit,
     onRefresh: () -> Unit,
@@ -213,10 +220,6 @@ fun GalleryApp(
     onSetRating: (String, Int) -> Unit,
     onSetTags: (String, List<String>) -> Unit,
     onToggleFavorite: (String) -> Unit,
-    onSetVaultPin: (String) -> Unit,
-    onVerifyVaultPin: (String) -> Boolean,
-    onAddVaultEntry: (VaultMediaEntry) -> Unit,
-    onRemoveVaultEntry: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val appResources = LocalAppResources.current
@@ -276,21 +279,6 @@ fun GalleryApp(
                 isVideo = mime.startsWith("video/"),
             ),
         )
-    }
-
-    val vaultImportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val entry = GalleryMediaLoader.importIntoVault(context, uri)
-            if (entry != null) {
-                onAddVaultEntry(entry)
-                showMessage(appResources.getString(R.string.msg_vault_imported))
-            } else {
-                showMessage(appResources.getString(R.string.msg_action_failed))
-            }
-        }
     }
 
     BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
@@ -353,21 +341,6 @@ fun GalleryApp(
                     title = "Default Gallery",
                     subtitle = "Open photos with Krillion Gallery",
                 ),
-                extraSections = {
-                    KrillionSectionHeader(title = appString(R.string.tab_vault))
-                    KrillionSettingsCard {
-                        OutlinedButton(
-                            onClick = { vaultImportLauncher.launch(arrayOf("image/*", "video/*")) },
-                            enabled = database.vaultPinHash.isNotBlank(),
-                            shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                        ) {
-                            Text(appString(R.string.btn_import_vault))
-                        }
-                    }
-                },
             )
         } else {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -417,19 +390,14 @@ fun GalleryApp(
                     modifier = contentModifier,
                 )
 
-                GalleryTab.VAULT -> VaultScreen(
-                    database = database,
-                    unlocked = vaultUnlocked,
-                    onUnlockChanged = onVaultUnlockedChange,
-                    onSetPin = onSetVaultPin,
-                    onVerifyPin = onVerifyVaultPin,
-                    onViewVaultEntry = { entry ->
-                        val f = GalleryMediaLoader.resolveVaultFile(context, entry)
-                        onViewUri(Uri.fromFile(f).toString())
-                    },
-                    onDeleteVaultEntry = { entry ->
-                        GalleryMediaLoader.resolveVaultFile(context, entry).delete()
-                        onRemoveVaultEntry(entry.id)
+                GalleryTab.GROUPS -> SmartGroupsScreen(
+                    mediaItems = mediaItems,
+                    onViewItem = { item ->
+                        if (isPickMode && onPickResult != null) {
+                            onPickResult(item.uriString)
+                        } else {
+                            onViewUri(item.uriString)
+                        }
                     },
                     modifier = contentModifier,
                 )
@@ -469,7 +437,7 @@ fun GalleryApp(
         val activeList = viewerItems.ifEmpty {
             listOf(
                 mediaItems.firstOrNull { it.uriString == uriStr }
-                    ?: GalleryMediaItem(uriStr, Uri.parse(uriStr).lastPathSegment ?: "Media", "Vault", "image/jpeg", 0L, 0, 0, 0L, 0L, false),
+                    ?: GalleryMediaItem(uriStr, Uri.parse(uriStr).lastPathSegment ?: "Media", "Media", "image/jpeg", 0L, 0, 0, 0L, 0L, false),
             )
         }
         val initialIdx = activeList.indexOfFirst { it.uriString == uriStr }.coerceAtLeast(0)
@@ -920,91 +888,233 @@ private fun AlbumsScreen(
 }
 
 @Composable
-private fun VaultScreen(
-    database: GalleryDatabase,
-    unlocked: Boolean,
-    onUnlockChanged: (Boolean) -> Unit,
-    onSetPin: (String) -> Unit,
-    onVerifyPin: (String) -> Boolean,
-    onViewVaultEntry: (VaultMediaEntry) -> Unit,
-    onDeleteVaultEntry: (VaultMediaEntry) -> Unit,
+private fun SmartGroupsScreen(
+    mediaItems: List<GalleryMediaItem>,
+    onViewItem: (GalleryMediaItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var pinInput by remember { mutableStateOf("") }
-    var wrongPin by remember { mutableStateOf(false) }
-    KrillionSecureScreenEffect(enabled = unlocked)
+    val context = LocalContext.current
+    val appResources = LocalAppResources.current
+    var scanNonce by remember { mutableStateOf(0) }
+    var isScanning by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf(SmartGroupingResult()) }
+    var openedGroup by remember { mutableStateOf<SmartPhotoGroup?>(null) }
 
-    if (database.vaultPinHash.isBlank()) {
-        Box(modifier = modifier, contentAlignment = Alignment.Center) {
-            Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(44.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(appString(R.string.vault_setup_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(
-                    value = pinInput,
-                    onValueChange = { pinInput = it.filter(Char::isDigit).take(12) },
-                    label = { Text(appString(R.string.vault_pin_hint)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                )
-                Button(enabled = pinInput.length >= 4, onClick = { onSetPin(pinInput); onUnlockChanged(true); pinInput = "" }) {
-                    Text(appString(R.string.btn_set_pin))
+    LaunchedEffect(mediaItems, scanNonce) {
+        if (mediaItems.isEmpty()) {
+            result = SmartGroupingResult()
+            isScanning = false
+            return@LaunchedEffect
+        }
+        isScanning = true
+        result = GallerySmartGroupingEngine.buildGroups(
+            context = context,
+            allItems = mediaItems,
+            locationFallbackLabel = appResources.getString(R.string.groups_location_fallback),
+            soloLabel = appResources.getString(R.string.groups_people_solo),
+            groupPeopleLabel = appResources.getString(R.string.groups_people_multi),
+            eventFallbackLabel = appResources.getString(R.string.groups_event_fallback),
+            itemCountFormatter = { count -> appResources.getString(R.string.album_count, count) },
+            morningLabel = appResources.getString(R.string.groups_part_morning),
+            afternoonLabel = appResources.getString(R.string.groups_part_afternoon),
+            eveningLabel = appResources.getString(R.string.groups_part_evening),
+            nightLabel = appResources.getString(R.string.groups_part_night),
+        )
+        isScanning = false
+    }
+
+    val activeGroup = openedGroup
+    if (activeGroup != null) {
+        BackHandler { openedGroup = null }
+        Column(modifier = modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                IconButton(onClick = { openedGroup = null }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = appString(R.string.groups_back),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = activeGroup.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = activeGroup.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 4.dp,
+                    end = 4.dp,
+                    top = 4.dp,
+                    bottom = LocalKrillionDockBottomPadding.current + 16.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                items(items = activeGroup.items, key = { it.uriString }) { item ->
+                    AlbumMosaicCell(
+                        item = item,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .clickable { onViewItem(item) },
+                    )
                 }
             }
         }
         return
     }
 
-    if (!unlocked) {
-        Box(modifier = modifier, contentAlignment = Alignment.Center) {
-            Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(44.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(appString(R.string.vault_unlock_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(
-                    value = pinInput,
-                    onValueChange = { pinInput = it.filter(Char::isDigit).take(12); wrongPin = false },
-                    label = { Text(appString(R.string.vault_pin_hint)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    isError = wrongPin,
-                    singleLine = true,
+    Column(modifier = modifier.fillMaxSize()) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
                 )
-                if (wrongPin) Text(appString(R.string.vault_wrong_pin), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                Button(
-                    onClick = {
-                        if (onVerifyPin(pinInput)) {
-                            onUnlockChanged(true)
-                            pinInput = ""
-                        } else {
-                            wrongPin = true
-                        }
-                    },
-                ) { Text(appString(R.string.btn_unlock)) }
+                Text(
+                    text = appString(R.string.groups_readonly_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    enabled = !isScanning,
+                    onClick = { scanNonce++ },
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Refresh,
+                        contentDescription = appString(R.string.cd_refresh),
+                    )
+                }
             }
         }
-        return
-    }
 
-    Column(modifier = modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { onUnlockChanged(false) }) { Text(appString(R.string.btn_lock_vault)) }
-        }
-        if (database.vaultItems.isEmpty()) {
-            Text(appString(R.string.vault_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (isScanning && result.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CircularProgressIndicator()
+                    Text(
+                        text = appString(R.string.groups_scanning),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        } else if (result.isEmpty()) {
+            KrillionEmptyState(
+                icon = Icons.Outlined.AutoAwesomeMosaic,
+                title = appString(R.string.groups_empty_title),
+                subtitle = appString(R.string.groups_empty_sub),
+                modifier = Modifier.fillMaxSize(),
+            )
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(items = database.vaultItems, key = { it.id }) { entry ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth().clickable { onViewVaultEntry(entry) },
-                    ) {
-                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(entry.originalName, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(KrillionFormatters.formatBytes(entry.sizeBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            IconButton(onClick = { onDeleteVaultEntry(entry) }) {
-                                Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_filter_delete))
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 14.dp,
+                    end = 14.dp,
+                    top = 6.dp,
+                    bottom = LocalKrillionDockBottomPadding.current + 20.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                val sections = listOf(
+                    Triple(R.string.groups_section_locations, Icons.Outlined.LocationOn, result.locations),
+                    Triple(R.string.groups_section_people, Icons.Outlined.People, result.people),
+                    Triple(R.string.groups_section_events, Icons.Outlined.Schedule, result.events),
+                ).filter { it.third.isNotEmpty() }
+
+                sections.forEach { (titleRes, icon, groups) ->
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "hdr_$titleRes") {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(top = 6.dp),
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = appString(titleRes),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    items(items = groups, key = { it.id }) { group ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { openedGroup = group },
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                AlbumCoverMosaic(
+                                    items = group.items,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(1f)
+                                        .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)),
+                                )
+                                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                                    Text(
+                                        text = group.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = group.subtitle,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                    )
+                                }
                             }
                         }
                     }

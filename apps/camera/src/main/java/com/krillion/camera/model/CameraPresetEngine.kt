@@ -22,6 +22,7 @@ object CameraPresetEngine {
                 "mode" -> next.copy(mode = if (value == "video") CameraCaptureMode.VIDEO else CameraCaptureMode.PHOTO)
                 "photo_mode" -> next.copy(
                     photoMode = when (value) {
+                        "unprocessed", "natural", "raw" -> CameraPhotoMode.UNPROCESSED
                         "pro" -> CameraPhotoMode.PRO
                         "night" -> CameraPhotoMode.NIGHT
                         "hdr" -> CameraPhotoMode.HDR

@@ -993,7 +993,9 @@ private fun WeatherRiskMapScreen(
     var loading by remember(location.id) { mutableStateOf(true) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
+    var radiusKm by remember { mutableStateOf(150) }
     var selectedAlert by remember { mutableStateOf<OfficialWeatherAlert?>(null) }
+    val radiusOptions = remember { listOf(15, 50, 150, 300, 500) }
 
     LaunchedEffect(location.id, location.latitude, location.longitude) {
         loading = true
@@ -1001,110 +1003,80 @@ private fun WeatherRiskMapScreen(
         loading = false
     }
 
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-    val bgColor = MaterialTheme.colorScheme.surfaceContainerLow
-    val sem = LocalKrillionSemanticColors.current
+    val filteredAlerts = remember(alerts, location.latitude, location.longitude, radiusKm) {
+        alerts.filter { alert ->
+            WeatherRiskClient.minDistanceToAlertKm(location.latitude, location.longitude, alert) <= radiusKm.toDouble()
+        }
+    }
 
     LazyColumn(
         modifier = modifier,
         contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = bgColor,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth().height(320.dp),
-            ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Canvas(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .pointerInput(Unit) {
-                                detectTransformGestures { _, panChange, z, _ ->
-                                    zoom = (zoom * z).coerceIn(0.6f, 4f)
-                                    pan += panChange
-                                }
+        item(key = "radius_selector") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = appString(R.string.risk_radius_title, radiusKm),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    items(items = radiusOptions, key = { it }) { km ->
+                        val selected = km == radiusKm
+                        Surface(
+                            onClick = {
+                                radiusKm = km
+                                pan = Offset.Zero
+                                zoom = 1f
                             },
-                    ) {
-                        val w = size.width
-                        val h = size.height
-                        val step = 48f * zoom
-                        var x = (pan.x % step + step) % step
-                        while (x < w) {
-                            drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
-                            x += step
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
+                            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                        ) {
+                            Text(
+                                text = "$km km",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            )
                         }
-                        var y = (pan.y % step + step) % step
-                        while (y < h) {
-                            drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
-                            y += step
-                        }
-
-                        fun project(lat: Double, lon: Double): Offset {
-                            val dLon = (lon - location.longitude).toFloat()
-                            val dLat = (lat - location.latitude).toFloat()
-                            val scale = 28f * zoom
-                            return Offset(w / 2f + dLon * scale + pan.x, h / 2f - dLat * scale + pan.y)
-                        }
-
-                        alerts.forEach { alert ->
-                            val color = when {
-                                alert.severity.contains("Grande", true) -> sem.danger
-                                alert.severity.contains("Perigo", true) && !alert.severity.contains("Potencial", true) -> sem.warning
-                                else -> sem.priorityMedium
-                            }
-                            if (alert.polygon.size >= 3) {
-                                val path = Path().apply {
-                                    alert.polygon.forEachIndexed { idx, (lat, lon) ->
-                                        val pt = project(lat, lon)
-                                        if (idx == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
-                                    }
-                                    close()
-                                }
-                                drawPath(path, color = color.copy(alpha = 0.28f))
-                                drawPath(path, color = color.copy(alpha = 0.85f), style = Stroke(width = 2.dp.toPx()))
-                            }
-                        }
-
-                        // Marcador da cidade selecionada
-                        val centerPt = project(location.latitude, location.longitude)
-                        drawCircle(color = primaryColor.copy(alpha = 0.22f), radius = 18.dp.toPx(), center = centerPt)
-                        drawCircle(color = primaryColor, radius = 6.dp.toPx(), center = centerPt)
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
-                    ) {
-                        Text(
-                            text = "${location.name} (${String.format(Locale.US, "%.2f, %.2f", location.latitude, location.longitude)})",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
-                    }
-
-                    if (loading) {
-                        KrillionSkeletonBox(
-                            modifier = Modifier.fillMaxSize(),
-                            shape = RoundedCornerShape(12.dp),
-                        )
                     }
                 }
             }
         }
 
-        item {
+        item(key = "risk_map_canvas") {
+            com.krillion.weather.ui.WeatherRiskMapCanvas(
+                location = location,
+                alerts = filteredAlerts,
+                radiusKm = radiusKm,
+                loading = loading,
+                zoom = zoom,
+                pan = pan,
+                onZoomChange = { zoom = it },
+                onPanChange = { pan = it },
+                onResetView = {
+                    zoom = 1f
+                    pan = Offset.Zero
+                },
+            )
+        }
+
+        item(key = "alerts_hdr") {
             KrillionSectionHeader(title = appString(R.string.section_official_alerts))
         }
 
-        if (!loading && alerts.isEmpty()) {
-            item {
+        if (!loading && filteredAlerts.isEmpty()) {
+            item(key = "alerts_empty") {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1112,7 +1084,7 @@ private fun WeatherRiskMapScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = "No active official government weather alerts for this region.",
+                        text = appString(R.string.risk_no_alerts_radius, radiusKm),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(14.dp),
@@ -1120,7 +1092,11 @@ private fun WeatherRiskMapScreen(
                 }
             }
         } else {
-            items(items = alerts, key = { it.id }) { alert ->
+            items(
+                count = filteredAlerts.size,
+                key = { idx -> "${idx}_${filteredAlerts[idx].id}" },
+            ) { idx ->
+                val alert = filteredAlerts[idx]
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,

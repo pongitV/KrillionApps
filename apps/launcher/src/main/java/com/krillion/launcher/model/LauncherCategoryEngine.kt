@@ -54,13 +54,19 @@ object LauncherCategoryEngine {
         customOrder: List<String> = emptyList(),
     ): List<LauncherAppItem> {
         val q = query.trim().lowercase(Locale.US)
+        val showHiddenOnly = categoryId == LAUNCHER_HIDDEN_FILTER_ID
         val filtered = apps.filter { app ->
-            if (app.packageName in hiddenPackages) return@filter false
+            val isHidden = app.packageName in hiddenPackages
+            if (showHiddenOnly) {
+                if (!isHidden) return@filter false
+            } else {
+                if (isHidden) return@filter false
+            }
             val displayLabel = customLabels[app.packageName]?.takeIf { it.isNotBlank() } ?: app.label
             val okQuery = q.isEmpty() ||
                 displayLabel.lowercase(Locale.US).contains(q) ||
                 app.packageName.lowercase(Locale.US).contains(q)
-            val okCategory = categoryId.isNullOrBlank() || classifyApp(app, categoryOverrides) == categoryId
+            val okCategory = showHiddenOnly || categoryId.isNullOrBlank() || classifyApp(app, categoryOverrides) == categoryId
             okQuery && okCategory
         }
         return when (sortMode) {

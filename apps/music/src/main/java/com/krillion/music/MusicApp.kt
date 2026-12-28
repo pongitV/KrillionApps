@@ -981,6 +981,7 @@ private fun LibraryScreen(
                             selectedPlaylistId = null
                         },
                         leadingIcon = Icons.Outlined.LibraryMusic,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
 

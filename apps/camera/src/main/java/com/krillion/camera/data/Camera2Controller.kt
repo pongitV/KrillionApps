@@ -15,6 +15,7 @@ import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.params.MeteringRectangle
+import android.media.ExifInterface
 import android.media.ImageReader
 import android.media.MediaRecorder
 import android.net.Uri
@@ -29,6 +30,7 @@ import android.view.Surface
 import android.view.TextureView
 import android.view.WindowManager
 import com.krillion.camera.model.CameraCaptureMode
+import com.krillion.camera.model.CameraExifPolicy
 import com.krillion.camera.model.CameraFlashMode
 import com.krillion.camera.model.CameraPhotoMode
 import com.krillion.camera.model.CameraSettingsState
@@ -311,7 +313,7 @@ class Camera2Controller(private val context: Context) {
                     CameraPhotoMode.NIGHT -> CaptureRequest.CONTROL_SCENE_MODE_NIGHT
                     CameraPhotoMode.HDR -> CaptureRequest.CONTROL_SCENE_MODE_HDR
                     CameraPhotoMode.PORTRAIT -> CaptureRequest.CONTROL_SCENE_MODE_PORTRAIT
-                    CameraPhotoMode.AUTO, CameraPhotoMode.PRO, CameraPhotoMode.BURST -> null
+                    CameraPhotoMode.UNPROCESSED, CameraPhotoMode.AUTO, CameraPhotoMode.PRO, CameraPhotoMode.BURST -> null
                 }
             } else {
                 null
@@ -322,6 +324,14 @@ class Camera2Controller(private val context: Context) {
                 builder.set(CaptureRequest.CONTROL_SCENE_MODE, targetScene)
             } else {
                 builder.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+            }
+
+            if (isPhoto && currentSettings.photoMode == CameraPhotoMode.UNPROCESSED) {
+                runCatching { builder.set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF) }
+                runCatching { builder.set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_OFF) }
+                runCatching { builder.set(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_FAST) }
+                runCatching { builder.set(CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE, CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_OFF) }
+                runCatching { builder.set(CaptureRequest.HOT_PIXEL_MODE, CaptureRequest.HOT_PIXEL_MODE_FAST) }
             }
 
             val aeMode = if (!isPhoto) {
@@ -491,9 +501,9 @@ class Camera2Controller(private val context: Context) {
                 val bytes = ByteArray(buf.remaining())
                 buf.get(bytes)
                 val uri = if (outputUriOverride != null) {
-                    writeJpegToUri(outputUriOverride, bytes, stripExif)
+                    writeJpegToUri(outputUriOverride, bytes, stripExif, currentSettings.exifPolicy)
                 } else {
-                    saveJpegToMediaStore(bytes, stripExif)
+                    saveJpegToMediaStore(bytes, stripExif, currentSettings.exifPolicy)
                 }
                 if (uri != null) {
                     _lastCapturedUri.value = uri
@@ -509,7 +519,8 @@ class Camera2Controller(private val context: Context) {
             val builder = device.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
                 addTarget(reader.surface)
                 applyRequestTuning(this, forCapture = true)
-                set(CaptureRequest.JPEG_QUALITY, 94)
+                val jpegQuality = if (currentSettings.photoMode == CameraPhotoMode.UNPROCESSED) 98 else 94
+                set(CaptureRequest.JPEG_QUALITY, jpegQuality.toByte())
                 set(CaptureRequest.JPEG_ORIENTATION, computeJpegOrientation())
             }
             session.capture(builder.build(), null, bgHandler)
@@ -519,24 +530,103 @@ class Camera2Controller(private val context: Context) {
         }
     }
 
-    private fun writeJpegToUri(uri: Uri, rawBytes: ByteArray, stripExif: Boolean): Uri? = runCatching {
-        context.contentResolver.openOutputStream(uri)?.use { out ->
-            if (stripExif) {
-                val bmp = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size)
-                if (bmp != null) {
-                    bmp.compress(Bitmap.CompressFormat.JPEG, 94, out)
-                    bmp.recycle()
-                } else {
-                    out.write(rawBytes)
-                }
-            } else {
-                out.write(rawBytes)
+    private fun encodeJpegWithExifPolicy(
+        rawBytes: ByteArray,
+        stripExif: Boolean,
+        policy: CameraExifPolicy,
+        quality: Int,
+    ): ByteArray {
+        val anySelected = policy.anyEnabled()
+        if (!anySelected && !stripExif) {
+            return rawBytes
+        }
+        val bmp = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size) ?: return rawBytes
+        val cleanBytes = runCatching {
+            java.io.ByteArrayOutputStream().use { bos ->
+                bmp.compress(Bitmap.CompressFormat.JPEG, quality, bos)
+                bos.toByteArray()
             }
+        }.getOrDefault(rawBytes)
+        bmp.recycle()
+
+        if (!anySelected) {
+            return cleanBytes
+        }
+
+        return runCatching {
+            val srcFile = File.createTempFile("krillion_src_", ".jpg", context.cacheDir)
+            val dstFile = File.createTempFile("krillion_dst_", ".jpg", context.cacheDir)
+            try {
+                srcFile.writeBytes(rawBytes)
+                dstFile.writeBytes(cleanBytes)
+                val srcExif = ExifInterface(srcFile.absolutePath)
+                val dstExif = ExifInterface(dstFile.absolutePath)
+                val tagsToCopy = buildList {
+                    if (policy.keepDateTime) {
+                        add(ExifInterface.TAG_DATETIME)
+                        add(ExifInterface.TAG_DATETIME_ORIGINAL)
+                        add(ExifInterface.TAG_DATETIME_DIGITIZED)
+                        add(ExifInterface.TAG_SUBSEC_TIME)
+                    }
+                    if (policy.keepDeviceModel) {
+                        add(ExifInterface.TAG_MAKE)
+                        add(ExifInterface.TAG_MODEL)
+                    }
+                    if (policy.keepExposureInfo) {
+                        add(ExifInterface.TAG_EXPOSURE_TIME)
+                        add(ExifInterface.TAG_F_NUMBER)
+                        add("ISOSpeedRatings")
+                        add(ExifInterface.TAG_FOCAL_LENGTH)
+                        add(ExifInterface.TAG_FLASH)
+                        add(ExifInterface.TAG_WHITE_BALANCE)
+                        add(ExifInterface.TAG_EXPOSURE_BIAS_VALUE)
+                    }
+                    if (policy.keepGpsLocation) {
+                        add(ExifInterface.TAG_GPS_LATITUDE)
+                        add(ExifInterface.TAG_GPS_LATITUDE_REF)
+                        add(ExifInterface.TAG_GPS_LONGITUDE)
+                        add(ExifInterface.TAG_GPS_LONGITUDE_REF)
+                        add(ExifInterface.TAG_GPS_ALTITUDE)
+                        add(ExifInterface.TAG_GPS_ALTITUDE_REF)
+                        add(ExifInterface.TAG_GPS_DATESTAMP)
+                        add(ExifInterface.TAG_GPS_TIMESTAMP)
+                    }
+                    if (policy.keepSoftwareTag) {
+                        add(ExifInterface.TAG_SOFTWARE)
+                    }
+                }
+                tagsToCopy.forEach { tag ->
+                    val value = srcExif.getAttribute(tag)
+                    if (value != null) dstExif.setAttribute(tag, value)
+                }
+                dstExif.saveAttributes()
+                dstFile.readBytes()
+            } finally {
+                srcFile.delete()
+                dstFile.delete()
+            }
+        }.getOrDefault(cleanBytes)
+    }
+
+    private fun writeJpegToUri(
+        uri: Uri,
+        rawBytes: ByteArray,
+        stripExif: Boolean,
+        policy: CameraExifPolicy,
+    ): Uri? = runCatching {
+        val quality = if (currentSettings.photoMode == CameraPhotoMode.UNPROCESSED) 98 else 94
+        val finalBytes = encodeJpegWithExifPolicy(rawBytes, stripExif, policy, quality)
+        context.contentResolver.openOutputStream(uri)?.use { out ->
+            out.write(finalBytes)
         } ?: return@runCatching null
         uri
     }.getOrNull()
 
-    private fun saveJpegToMediaStore(rawBytes: ByteArray, stripExif: Boolean): Uri? = runCatching {
+    private fun saveJpegToMediaStore(
+        rawBytes: ByteArray,
+        stripExif: Boolean,
+        policy: CameraExifPolicy,
+    ): Uri? = runCatching {
         val filename = String.format(Locale.US, "KRILLION_%d.jpg", System.currentTimeMillis())
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, filename)
@@ -547,19 +637,10 @@ class Camera2Controller(private val context: Context) {
         }
         val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
             ?: return@runCatching null
+        val quality = if (currentSettings.photoMode == CameraPhotoMode.UNPROCESSED) 98 else 94
+        val finalBytes = encodeJpegWithExifPolicy(rawBytes, stripExif, policy, quality)
         context.contentResolver.openOutputStream(uri)?.use { out ->
-            if (stripExif) {
-                // Recodifica o JPEG em memória para remover totalmente quaisquer tags EXIF originais
-                val bmp = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size)
-                if (bmp != null) {
-                    bmp.compress(Bitmap.CompressFormat.JPEG, 94, out)
-                    bmp.recycle()
-                } else {
-                    out.write(rawBytes)
-                }
-            } else {
-                out.write(rawBytes)
-            }
+            out.write(finalBytes)
         } ?: return@runCatching null
         uri
     }.getOrNull()

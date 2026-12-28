@@ -24,6 +24,8 @@
     <string name="mode_photo">Foto</string>
     <string name="mode_video">Vídeo</string>
 
+    <string name="photo_mode_unprocessed">Sem Proc.</string>
+    <string name="photo_mode_unprocessed_sub">Saída natural sem nitidez ou redução de ruído</string>
     <string name="photo_mode_auto">Auto</string>
     <string name="photo_mode_auto_sub">Captura automática equilibrada</string>
     <string name="photo_mode_pro">Pro</string>
@@ -100,4 +102,16 @@
     <string name="widget_camera_photo">Foto</string>
     <string name="widget_camera_video">Vídeo</string>
     <string name="widget_camera_pro">Pro</string>
+    <string name="exif_policy_title">Escudo de Metadados</string>
+    <string name="exif_policy_sub">Escolha quais tags de metadados serão salvas na foto.</string>
+    <string name="exif_policy_datetime">Data e hora</string>
+    <string name="exif_policy_device">Marca e modelo do aparelho</string>
+    <string name="exif_policy_exposure">Exposição (ISO, obturador, abertura)</string>
+    <string name="exif_policy_gps">Localização GPS</string>
+    <string name="exif_policy_software">Tag de software</string>
+    <string name="exif_strip_all">Remover tudo</string>
+    <string name="exif_keep_all">Manter tudo</string>
+    <string name="exif_badge_clean">Todos metadados removidos</string>
+    <string name="exif_badge_count">%1$d de 5 grupos mantidos</string>
+    <string name="presets_reset_short">Restaurar padrões</string>
 </resources>

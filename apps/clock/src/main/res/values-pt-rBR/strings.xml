@@ -138,4 +138,11 @@
     <string name="widget_clock_no_alarm">Nenhum alarme ativo</string>
     <string name="widget_clock_mode_alarm">Relógio e próximo alarme</string>
     <string name="widget_clock_mode_world">Foco em relógios mundiais</string>
+    <string name="pref_alarm_solid_bg_title">Fundo sólido no alarme</string>
+    <string name="pref_alarm_solid_bg_on">Usando cor sólida do tema na tela de alarme</string>
+    <string name="pref_alarm_solid_bg_off">Usando oceano animado dia/noite com camarões reagindo</string>
+    <string name="pref_test_alarm_title">Testar tela de alarme</string>
+    <string name="pref_test_alarm_sub">Abrir a tela cheia do alarme para pré-visualizar</string>
+    <string name="pref_test_alarm_label">Prévia do Alarme</string>
+    <string name="alarm_wake_up_hint">Hora de acordar</string>
 </resources>

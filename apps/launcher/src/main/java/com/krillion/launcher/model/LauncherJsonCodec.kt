@@ -60,6 +60,11 @@ object LauncherJsonCodec {
             if (idx > 0) append(',')
             KrillionJson.appendQuoted(this, k); append(':'); KrillionJson.appendQuoted(this, v)
         }
+        append("},\"customIcons\":{")
+        db.customIcons.entries.forEachIndexed { idx, (k, v) ->
+            if (idx > 0) append(',')
+            KrillionJson.appendQuoted(this, k); append(':'); KrillionJson.appendQuoted(this, v)
+        }
         append("},\"categoryOverrides\":{")
         db.categoryOverrides.entries.forEachIndexed { idx, (k, v) ->
             if (idx > 0) append(',')
@@ -186,6 +191,7 @@ object LauncherJsonCodec {
                 folders = folders,
                 hiddenPackages = (root["hiddenPackages"] as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
                 customLabels = parseStringMap(root["customLabels"]),
+                customIcons = parseStringMap(root["customIcons"]),
                 categoryOverrides = parseStringMap(root["categoryOverrides"]),
                 usageCounts = parseIntMap(root["usageCounts"]),
                 categories = categories,

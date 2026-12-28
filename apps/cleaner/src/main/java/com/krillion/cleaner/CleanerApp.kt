@@ -487,6 +487,7 @@ fun CleanerApp(
                         }
 
                         CleanerTab.JUNK -> {
+                            Column(modifier = Modifier.fillMaxSize()) {
                             val activeFilter = filters.firstOrNull { it.id == selectedFilterId }
                             val q = searchQuery.trim().lowercase()
                             val filtered = scanResult.allJunk.filter { item ->
@@ -611,9 +612,11 @@ fun CleanerApp(
                                     }
                                 }
                             }
+                            }
                         }
 
                         CleanerTab.DUPLICATES -> {
+                            Column(modifier = Modifier.fillMaxSize()) {
                             val q = searchQuery.trim().lowercase()
                             val groups = scanResult.duplicateGroups.filter { grp ->
                                 q.isEmpty() || grp.files.any { it.name.lowercase().contains(q) }
@@ -684,6 +687,7 @@ fun CleanerApp(
                                     }
                                 }
                             }
+                            }
                         }
 
                         CleanerTab.STORAGE -> {
@@ -698,51 +702,65 @@ fun CleanerApp(
                                 }
                                 if (gridSort.sortAscending) sorted else sorted.reversed()
                             }
+                            Column(modifier = Modifier.fillMaxSize()) {
                             KrillionActiveSearchChip(query = searchQuery, onOpenSearch = { showSearchDialog = true }, onClear = { searchQuery = "" })
-                            if (large.isNotEmpty()) {
-                                OutlinedButton(
-                                    onClick = { showSwiper = true },
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                                ) {
-                                    Icon(Icons.Outlined.Swipe, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(appString(R.string.btn_swiper))
+                            LazyColumn(
+                                modifier = Modifier.fillMaxWidth().weight(1f),
+                                contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(top = 8.dp, bottom = 92.dp)),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                if (large.isNotEmpty()) {
+                                    item(key = "swiper_btn") {
+                                        OutlinedButton(
+                                            onClick = { showSwiper = true },
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                        ) {
+                                            Icon(Icons.Outlined.Swipe, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(appString(R.string.btn_swiper))
+                                        }
+                                    }
                                 }
-                            }
-                            if (gridSort.isGrid) {
-                                LazyVerticalGrid(
-                                    columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
-                                    contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    items(large, key = { it.path }) { item ->
+
+                                val treeRoot = scanResult.storageTreeRoot
+                                if (treeRoot != null && treeRoot.sizeBytes > 0L) {
+                                    item(key = "wiztree_map") {
+                                        com.krillion.cleaner.ui.WizTreeStorageMap(
+                                            root = treeRoot,
+                                            onDeletePath = { path -> pendingConfirmDelete = setOf(path) },
+                                        )
+                                    }
+                                } else {
+                                    item(key = "storage_empty") {
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            KrillionEmptyState(
+                                                icon = Icons.Outlined.FolderDelete,
+                                                title = appString(R.string.storage_empty_title),
+                                                subtitle = appString(R.string.storage_empty_sub),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (scanResult.categories.isNotEmpty()) {
+                                    item(key = "cat_hdr") {
+                                        KrillionSectionHeader(
+                                            title = appString(R.string.storage_categories_title),
+                                            modifier = Modifier.padding(horizontal = 16.dp),
+                                        )
+                                    }
+                                    items(scanResult.categories, key = { "cat_${it.label}" }) { cat ->
                                         Surface(
                                             shape = RoundedCornerShape(12.dp),
                                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                            modifier = Modifier.fillMaxWidth().clickable { pendingConfirmDelete = setOf(item.path) },
-                                        ) {
-                                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                KrillionBadge(text = item.category, highlighted = false)
-                                                Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                                                Text(CleanerRulesEngine.formatBytes(item.sizeBytes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
-                                LazyColumn(
-                                    contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    items(scanResult.categories, key = { "cat_${it.label}" }) { cat ->
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                                         ) {
                                             Row(
-                                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                             ) {
                                                 Text("${cat.label} (${cat.fileCount})", fontWeight = FontWeight.Medium)
@@ -750,12 +768,21 @@ fun CleanerApp(
                                             }
                                         }
                                     }
+                                }
+
+                                if (large.isNotEmpty()) {
+                                    item(key = "large_hdr") {
+                                        KrillionSectionHeader(
+                                            title = appString(R.string.storage_largest_title),
+                                            modifier = Modifier.padding(horizontal = 16.dp),
+                                        )
+                                    }
                                     items(large, key = { it.path }) { item ->
                                         Surface(
                                             shape = RoundedCornerShape(12.dp),
                                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                            modifier = Modifier.fillMaxWidth(),
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                                         ) {
                                             Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                                 Column(modifier = Modifier.weight(1f)) {
@@ -770,6 +797,7 @@ fun CleanerApp(
                                         }
                                     }
                                 }
+                            }
                             }
                         }
                     }

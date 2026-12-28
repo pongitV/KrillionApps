@@ -4,7 +4,7 @@
 
     <string name="tab_timeline">Timeline</string>
     <string name="tab_albums">Albums</string>
-    <string name="tab_vault">Vault</string>
+    <string name="tab_groups">Groups</string>
 
     <string name="cd_refresh">Refresh media</string>
     <string name="btn_open_saf">Open via SAF</string>
@@ -47,12 +47,31 @@
     <string name="msg_action_failed">Operation failed</string>
     <string name="msg_vault_imported">Imported into private vault</string>
 
-    <string name="pref_privacy_sub">Offline • EXIF/GPS stripping &amp; salted PIN vault, zero network</string>
+    <string name="pref_privacy_sub">Offline • EXIF/GPS stripping &amp; local grouping, zero network</string>
     <string name="btn_edit_photo">Edit</string>
     <string name="editor_brightness">Brightness</string>
     <string name="editor_contrast">Contrast</string>
     <string name="editor_saturation">Saturation</string>
     <string name="msg_edited_saved">Edited copy saved to Pictures/KrillionGallery</string>
+    <string name="msg_edited_replaced">Original photo updated</string>
+    <string name="studio_save_mode_copy">Save as copy</string>
+    <string name="studio_save_mode_replace">Save &amp; replace original</string>
+    <string name="groups_readonly_note">Virtual albums only. Original files and folders are never moved or modified.</string>
+    <string name="groups_section_locations">Locations</string>
+    <string name="groups_section_people">People &amp; Faces</string>
+    <string name="groups_section_events">Similar Events</string>
+    <string name="groups_scanning">Analyzing photos locally…</string>
+    <string name="groups_empty_title">No smart groups yet</string>
+    <string name="groups_empty_sub">Photos with GPS tags, detected faces, or taken close together will appear here.</string>
+    <string name="groups_people_solo">Portraits (1 face)</string>
+    <string name="groups_people_multi">Group photos (2+ faces)</string>
+    <string name="groups_location_fallback">Area</string>
+    <string name="groups_event_fallback">Event</string>
+    <string name="groups_part_morning">Morning</string>
+    <string name="groups_part_afternoon">Afternoon</string>
+    <string name="groups_part_evening">Evening</string>
+    <string name="groups_part_night">Night</string>
+    <string name="groups_back">Back to groups</string>
     <string name="section_gps_map">GPS Locations</string>
 
     <!-- Full-screen Photo Studio Editor -->

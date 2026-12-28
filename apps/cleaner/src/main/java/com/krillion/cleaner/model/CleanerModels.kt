@@ -63,6 +63,16 @@ data class LargeFileItem(
     val category: String,
 )
 
+data class StorageTreeNode(
+    val path: String,
+    val name: String,
+    val sizeBytes: Long,
+    val isDirectory: Boolean,
+    val category: String,
+    val fileCount: Int = 1,
+    val children: List<StorageTreeNode> = emptyList(),
+)
+
 data class CleanerScanResult(
     val corpses: List<JunkCandidate> = emptyList(),
     val systemJunk: List<JunkCandidate> = emptyList(),
@@ -70,6 +80,7 @@ data class CleanerScanResult(
     val duplicateGroups: List<DuplicateGroup> = emptyList(),
     val categories: List<StorageCategorySummary> = emptyList(),
     val largestFiles: List<LargeFileItem> = emptyList(),
+    val storageTreeRoot: StorageTreeNode? = null,
     val usedBytes: Long = 0L,
     val totalBytes: Long = 0L,
     val scannedAtMs: Long = 0L,

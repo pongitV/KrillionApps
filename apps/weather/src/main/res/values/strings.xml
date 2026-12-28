@@ -136,4 +136,10 @@
     <string name="widget_metric_wind">Wind</string>
     <string name="widget_metric_uv">UV</string>
     <string name="widget_feels_short">Feels %1$s</string>
+    <string name="risk_radius_title">Verification radius: %1$d km</string>
+    <string name="risk_no_alerts_radius">No active official weather alerts within %1$d km of this location.</string>
+    <string name="risk_low">Low</string>
+    <string name="risk_moderate">Mod</string>
+    <string name="risk_high">High</string>
+    <string name="risk_extreme">Crit</string>
 </resources>

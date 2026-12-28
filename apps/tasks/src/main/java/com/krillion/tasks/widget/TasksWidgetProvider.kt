@@ -1,9 +1,11 @@
 package com.krillion.tasks.widget
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionWidgetConfig
@@ -48,7 +50,7 @@ class TasksWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val DB_FILE_NAME = "krillion_tasks_db.json"
 
-        fun loadRows(context: Context, mode: String): Pair<Int, List<Pair<String, String>>> {
+        fun loadRows(context: Context, mode: String): Triple<Int, List<Pair<String, String>>, List<String>> {
             val dbFile = File(context.filesDir, DB_FILE_NAME)
             val database = AtomicFileStore.readTextOrNull(dbFile)?.let { raw ->
                 runCatching { TasksJsonCodec.decode(raw) }.getOrNull()
@@ -81,7 +83,7 @@ class TasksWidgetProvider : AppWidgetProvider() {
                 }
                 "$badge ${item.title}" to sub
             }
-            return filtered.size to rows
+            return Triple(filtered.size, rows, filtered.map { it.id })
         }
 
         fun renderWidget(
@@ -91,8 +93,21 @@ class TasksWidgetProvider : AppWidgetProvider() {
             config: KrillionWidgetConfig,
             optionsOverride: Bundle? = null,
         ) {
-            val (count, rows) = loadRows(context, config.mode)
+            val (count, rows, taskIds) = loadRows(context, config.mode)
             val rootClick = KrillionWidgetRemoteHelper.launchActivityPendingIntent(context, MainActivity::class.java)
+            val rowClicks = taskIds.mapIndexed { idx, taskId ->
+                val intent = Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    putExtra(MainActivity.EXTRA_OPEN_TASK_ID, taskId)
+                }
+                val reqCode = ((appWidgetId * 31) + idx + 1) and 0x7FFFFFFF
+                PendingIntent.getActivity(
+                    context,
+                    reqCode,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+            }
             KrillionWidgetRemoteHelper.renderListWidget(
                 context = context,
                 manager = manager,
@@ -104,6 +119,7 @@ class TasksWidgetProvider : AppWidgetProvider() {
                 items = rows,
                 rootClick = rootClick,
                 optionsOverride = optionsOverride,
+                rowClicks = rowClicks,
             )
         }
 

@@ -158,7 +158,9 @@ import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.launcher.data.InstalledLauncherAppsLoader
+import com.krillion.launcher.data.LauncherCustomAppIcon
 import com.krillion.launcher.data.LauncherRepository
+import com.krillion.launcher.model.LAUNCHER_HIDDEN_FILTER_ID
 import com.krillion.launcher.model.DrawerAlphabetSections
 import com.krillion.launcher.model.DrawerListEntry
 import com.krillion.launcher.model.DrawerSortMode
@@ -853,45 +855,34 @@ fun LauncherApp(
                                     }
                                 }
 
+                                val hiddenFilterLabel = appString(R.string.filter_hidden_apps)
+                                val drawerFilters = remember(database.categories, hiddenFilterLabel) {
+                                    database.categories + com.krillion.core.common.KrillionFilterItem(
+                                        id = LAUNCHER_HIDDEN_FILTER_ID,
+                                        label = hiddenFilterLabel,
+                                        rule = "hidden",
+                                    )
+                                }
                                 KrillionEditableFilterBar(
-                                    filters = database.categories,
+                                    filters = drawerFilters,
                                     selectedFilterId = selectedCategoryId,
                                     onSelectFilter = { selectedCategoryId = it },
                                     onCreateFilter = repository::addCategory,
-                                    onUpdateFilter = repository::updateCategory,
-                                    onDeleteFilter = { id ->
-                                        if (selectedCategoryId == id) selectedCategoryId = null
-                                        repository.deleteCategory(id)
+                                    onUpdateFilter = { id, label, rule ->
+                                        if (id != LAUNCHER_HIDDEN_FILTER_ID) repository.updateCategory(id, label, rule)
                                     },
-                                    onMoveFilter = repository::moveCategory,
+                                    onDeleteFilter = { id ->
+                                        if (id != LAUNCHER_HIDDEN_FILTER_ID) {
+                                            if (selectedCategoryId == id) selectedCategoryId = null
+                                            repository.deleteCategory(id)
+                                        }
+                                    },
+                                    onMoveFilter = { id, delta ->
+                                        if (id != LAUNCHER_HIDDEN_FILTER_ID) repository.moveCategory(id, delta)
+                                    },
                                     onResetDefaults = {
                                         selectedCategoryId = null
                                         repository.resetCategories()
-                                    },
-                                    trailingContent = {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = effectiveAccent,
-                                            contentColor = resolveAutoContentColor(effectiveAccent),
-                                            shadowElevation = 4.dp,
-                                            onClick = {
-                                                drawerReorderMode = false
-                                                selectedReorderPkg = null
-                                                universalSearchIncludesApps = false
-                                                showUniversalSearch = true
-                                            },
-                                            modifier = Modifier
-                                                .size(44.dp)
-                                                .krillionMagneticPress(),
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.Search,
-                                                    contentDescription = appString(DesignR.string.krillion_search_title),
-                                                    modifier = Modifier.size(22.dp),
-                                                )
-                                            }
-                                        }
                                     },
                                     fillWidth = true,
                                     accentColor = effectiveAccent,
@@ -964,6 +955,7 @@ fun LauncherApp(
                                                                 ) {
                                                                     LauncherIconTile(
                                                                         packageName = app.packageName,
+                                                                        customIconSpec = database.customIcons[app.packageName],
                                                                         label = label,
                                                                         iconSizeDp = appearance.drawerIconSizeDp,
                                                                         shape = iconShape,
@@ -1001,6 +993,7 @@ fun LauncherApp(
                                                         ) {
                                                             LauncherIconTile(
                                                                 packageName = app.packageName,
+                                                                customIconSpec = database.customIcons[app.packageName],
                                                                 label = label,
                                                                 iconSizeDp = appearance.drawerIconSizeDp,
                                                                 shape = iconShape,
@@ -1100,8 +1093,9 @@ fun LauncherApp(
                                                                         .padding(horizontal = 14.dp, vertical = 8.dp),
                                                                     verticalAlignment = Alignment.CenterVertically,
                                                                 ) {
-                                                                    KrillionAppIcon(
+                                                                    LauncherCustomAppIcon(
                                                                         packageName = app.packageName,
+                                                                        customIconSpec = database.customIcons[app.packageName],
                                                                         contentDescription = label,
                                                                         modifier = Modifier.size(appearance.drawerIconSizeDp.coerceAtMost(56).dp).clip(iconShape),
                                                                     )
@@ -1160,8 +1154,9 @@ fun LauncherApp(
                                                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                                                             verticalAlignment = Alignment.CenterVertically,
                                                         ) {
-                                                            KrillionAppIcon(
+                                                            LauncherCustomAppIcon(
                                                                 packageName = app.packageName,
+                                                                customIconSpec = database.customIcons[app.packageName],
                                                                 contentDescription = label,
                                                                 modifier = Modifier.size(40.dp).clip(iconShape),
                                                             )
@@ -1268,8 +1263,10 @@ fun LauncherApp(
                         includeApps = universalSearchIncludesApps,
                         installedApps = remember(apps, hiddenSet) { apps.filterNot { it.packageName in hiddenSet } },
                         customLabels = database.customLabels,
+                        customIcons = database.customIcons,
                         iconShape = iconShape,
                         onLaunchApp = ::launchWithTracking,
+                        onLongPressApp = { actionTargetApp = it },
                         onOpenFolder = { folder ->
                             showUniversalSearch = false
                             openFolder = folder

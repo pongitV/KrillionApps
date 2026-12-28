@@ -222,6 +222,7 @@ object KrillionWidgetRemoteHelper {
         footerLabel: String? = null,
         footerClick: PendingIntent? = null,
         optionsOverride: Bundle? = null,
+        rowClicks: List<PendingIntent?> = emptyList(),
     ) {
         val (wDp, hDp) = extractWidgetSizeDp(manager, appWidgetId, optionsOverride)
         val metrics = KrillionWidgetConfigStore.computeWidgetMetrics(wDp, hDp, config.maxItems)
@@ -251,6 +252,9 @@ object KrillionWidgetRemoteHelper {
                     views.setViewVisibility(rowId, View.GONE)
                 } else {
                     views.setViewVisibility(rowId, View.VISIBLE)
+                    rowClicks.getOrNull(idx)?.let { clickPi ->
+                        views.setOnClickPendingIntent(rowId, clickPi)
+                    }
                     views.setTextViewText(rowTitleIds[idx], pair.first)
                     views.setTextColor(rowTitleIds[idx], palette.primaryText)
                     views.setTextViewTextSize(rowTitleIds[idx], TypedValue.COMPLEX_UNIT_SP, metrics.itemSp)

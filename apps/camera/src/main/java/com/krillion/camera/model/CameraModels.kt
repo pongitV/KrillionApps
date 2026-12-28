@@ -8,12 +8,32 @@ enum class CameraCaptureMode {
 }
 
 enum class CameraPhotoMode {
+    UNPROCESSED,
     AUTO,
     PRO,
     NIGHT,
     HDR,
     PORTRAIT,
     BURST,
+}
+
+data class CameraExifPolicy(
+    val keepDateTime: Boolean = false,
+    val keepDeviceModel: Boolean = false,
+    val keepExposureInfo: Boolean = false,
+    val keepGpsLocation: Boolean = false,
+    val keepSoftwareTag: Boolean = false,
+) {
+    fun anyEnabled(): Boolean =
+        keepDateTime || keepDeviceModel || keepExposureInfo || keepGpsLocation || keepSoftwareTag
+
+    fun enabledCount(): Int = listOf(
+        keepDateTime,
+        keepDeviceModel,
+        keepExposureInfo,
+        keepGpsLocation,
+        keepSoftwareTag,
+    ).count { it }
 }
 
 enum class CameraGridMode {
@@ -41,13 +61,14 @@ enum class CameraWbMode {
 
 data class CameraSettingsState(
     val mode: CameraCaptureMode = CameraCaptureMode.PHOTO,
-    val photoMode: CameraPhotoMode = CameraPhotoMode.AUTO,
+    val photoMode: CameraPhotoMode = CameraPhotoMode.UNPROCESSED,
     val lensFacingBack: Boolean = true,
     val flashMode: CameraFlashMode = CameraFlashMode.AUTO,
     val gridMode: CameraGridMode = CameraGridMode.THIRDS,
     val timerSeconds: Int = 0,
     val burstCount: Int = 1,
     val stripExif: Boolean = true,
+    val exifPolicy: CameraExifPolicy = CameraExifPolicy(),
     val recordAudioInVideo: Boolean = false,
     val showHistogram: Boolean = true,
     val showLevel: Boolean = true,

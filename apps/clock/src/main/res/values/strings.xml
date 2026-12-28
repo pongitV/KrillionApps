@@ -138,4 +138,11 @@
     <string name="widget_clock_no_alarm">No active alarm</string>
     <string name="widget_clock_mode_alarm">Clock and next alarm</string>
     <string name="widget_clock_mode_world">World clocks focus</string>
+    <string name="pref_alarm_solid_bg_title">Solid alarm background</string>
+    <string name="pref_alarm_solid_bg_on">Using a calm solid theme background on alarm screen</string>
+    <string name="pref_alarm_solid_bg_off">Using animated day/night ocean with reacting shrimps</string>
+    <string name="pref_test_alarm_title">Preview alarm screen</string>
+    <string name="pref_test_alarm_sub">Open the full-screen alarm animation without ringing</string>
+    <string name="pref_test_alarm_label">Alarm Preview</string>
+    <string name="alarm_wake_up_hint">Time to wake up</string>
 </resources>

@@ -10,6 +10,7 @@ object ClockJsonCodec {
     fun encode(db: ClockDatabase): String = buildString {
         append("{\"schemaVersion\":").append(db.schemaVersion)
         append(",\"use24HourFormat\":").append(db.use24HourFormat)
+        append(",\"alarmScreenSolidBg\":").append(db.alarmScreenSolidBg)
         append(",\"alarms\":[")
         db.alarms.forEachIndexed { idx, alarm ->
             if (idx > 0) append(',')
@@ -56,6 +57,7 @@ object ClockJsonCodec {
         val root = KrillionJson.parseObject(rawJson) ?: return ClockDatabase()
         val schemaVersion = (root["schemaVersion"] as? Number)?.toInt() ?: 1
         val use24HourFormat = root["use24HourFormat"] as? Boolean ?: true
+        val alarmScreenSolidBg = root["alarmScreenSolidBg"] as? Boolean ?: false
 
         val alarms = (root["alarms"] as? List<*>)?.mapNotNull { entry ->
             val obj = entry as? Map<*, *> ?: return@mapNotNull null
@@ -120,6 +122,7 @@ object ClockJsonCodec {
             alarms = alarms,
             worldClocks = worldClocks,
             use24HourFormat = use24HourFormat,
+            alarmScreenSolidBg = alarmScreenSolidBg,
             alarmGroups = alarmGroups,
             intervalPresets = intervalPresets,
         )

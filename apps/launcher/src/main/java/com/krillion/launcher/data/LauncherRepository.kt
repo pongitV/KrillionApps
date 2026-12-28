@@ -470,6 +470,12 @@ class LauncherRepository(context: Context) {
         db.copy(customLabels = next)
     }
 
+    fun setCustomIcon(packageName: String, iconSpec: String?) = update { db ->
+        val clean = iconSpec?.trim().orEmpty()
+        val next = if (clean.isEmpty()) db.customIcons - packageName else db.customIcons + (packageName to clean)
+        db.copy(customIcons = next)
+    }
+
     fun setCategoryOverride(packageName: String, categoryId: String) = update { db ->
         db.copy(categoryOverrides = db.categoryOverrides + (packageName to categoryId))
     }

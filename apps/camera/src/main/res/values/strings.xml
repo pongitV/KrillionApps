@@ -24,6 +24,8 @@
     <string name="mode_photo">Photo</string>
     <string name="mode_video">Video</string>
 
+    <string name="photo_mode_unprocessed">Natural</string>
+    <string name="photo_mode_unprocessed_sub">Unprocessed sensor output (no sharpening or NR)</string>
     <string name="photo_mode_auto">Auto</string>
     <string name="photo_mode_auto_sub">Balanced automatic capture</string>
     <string name="photo_mode_pro">Pro</string>
@@ -100,4 +102,16 @@
     <string name="widget_camera_photo">Photo</string>
     <string name="widget_camera_video">Video</string>
     <string name="widget_camera_pro">Pro</string>
+    <string name="exif_policy_title">Metadata &amp; Privacy Shield</string>
+    <string name="exif_policy_sub">Choose which metadata tags are kept when saving a photo.</string>
+    <string name="exif_policy_datetime">Date &amp; time</string>
+    <string name="exif_policy_device">Device make &amp; model</string>
+    <string name="exif_policy_exposure">Exposure info (ISO, shutter, aperture)</string>
+    <string name="exif_policy_gps">GPS location coordinates</string>
+    <string name="exif_policy_software">Software tag</string>
+    <string name="exif_strip_all">Strip all</string>
+    <string name="exif_keep_all">Keep all</string>
+    <string name="exif_badge_clean">All metadata stripped</string>
+    <string name="exif_badge_count">%1$d of 5 tag groups kept</string>
+    <string name="presets_reset_short">Reset defaults</string>
 </resources>

@@ -210,6 +210,9 @@ class MainActivity : KrillionActivity() {
                 onSetUse24HourFormat = { use24h ->
                     coroutineScope.launch { repository.setUse24HourFormat(use24h) }
                 },
+                onSetAlarmScreenSolidBg = { solid ->
+                    coroutineScope.launch { repository.setAlarmScreenSolidBg(solid) }
+                },
                 onAddWorldClock = { zoneId, label ->
                     coroutineScope.launch { repository.addWorldClock(zoneId, label) }
                 },

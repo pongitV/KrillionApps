@@ -215,4 +215,16 @@
     <string name="widget_search_hint">Pesquisar apps, web, arquivos...</string>
     <string name="universal_section_apps">Aplicativos</string>
     <string name="universal_search_hint_home">Pesquisar web, apps, contatos, arquivos...</string>
+    <string name="filter_hidden_apps">Ocultos</string>
+    <string name="action_custom_icon">Ícone customizado</string>
+    <string name="section_quick_actions">Ações rápidas</string>
+    <string name="section_customize_app">Personalizar</string>
+    <string name="custom_icon_title">Ícone Customizado</string>
+    <string name="custom_icon_default_title">Ícone padrão do sistema</string>
+    <string name="custom_icon_default_sub">Usar o ícone original do aplicativo</string>
+    <string name="custom_icon_no_packs_title">Nenhum pacote de ícones instalado</string>
+    <string name="custom_icon_no_packs_sub">Instale qualquer pacote de ícones da Play Store (compatível com Nova, ADW ou Apex) e ele aparecerá aqui automaticamente.</string>
+    <string name="custom_icon_suggested">Sugestão para este app</string>
+    <string name="custom_icon_search_hint">Pesquisar ícones no pacote...</string>
+    <string name="btn_reset_icon">Padrão</string>
 </resources>

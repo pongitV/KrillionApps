@@ -91,6 +91,10 @@ class ClockRepository(context: Context) {
         mutate { db -> db.copy(use24HourFormat = use24h) }
     }
 
+    suspend fun setAlarmScreenSolidBg(solid: Boolean) {
+        mutate { db -> db.copy(alarmScreenSolidBg = solid) }
+    }
+
     suspend fun addWorldClock(zoneId: String, cityLabel: String) {
         mutate { db ->
             if (db.worldClocks.any { it.zoneId == zoneId }) return@mutate db
@@ -181,6 +185,7 @@ class ClockRepository(context: Context) {
                 alarms = alarms,
                 worldClocks = clocks,
                 use24HourFormat = decoded.use24HourFormat,
+                alarmScreenSolidBg = decoded.alarmScreenSolidBg,
                 alarmGroups = mergedGroups,
                 intervalPresets = mergedPresets,
             )

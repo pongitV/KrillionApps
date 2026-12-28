@@ -81,6 +81,7 @@ data class ClockDatabase(
     val use24HourFormat: Boolean = true,
     val alarmGroups: List<KrillionFilterItem> = defaultAlarmGroups(),
     val intervalPresets: List<IntervalPreset> = defaultIntervalPresets(),
+    val alarmScreenSolidBg: Boolean = false,
 ) {
     companion object {
         fun defaultWorldClocks(): List<WorldClockEntry> = listOf(

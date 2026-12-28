@@ -1,5 +1,7 @@
 package com.krillion.gallery.editor
 
+import android.app.Activity
+import android.app.RecoverableSecurityException
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.net.Uri
@@ -11,6 +13,7 @@ import android.widget.Toast
 import com.krillion.core.designsystem.components.KrillionSkeletonBox
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -63,6 +66,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -201,6 +205,18 @@ fun PhotoEditorScreen(
     var showSaveDialog by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var pendingReplaceWriteAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val writePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+    ) { res ->
+        val action = pendingReplaceWriteAction
+        pendingReplaceWriteAction = null
+        if (res.resultCode == Activity.RESULT_OK) {
+            action?.invoke()
+        } else {
+            Toast.makeText(context, appResources.getString(R.string.msg_action_failed), Toast.LENGTH_SHORT).show()
+        }
+    }
 
     val latestState by rememberUpdatedState(state)
 
@@ -826,11 +842,142 @@ fun PhotoEditorScreen(
     if (showSaveDialog) {
         val defaultPng = state.eraseOps.isNotEmpty() && state.bgFillMode == BackgroundFillMode.TRANSPARENT
         var usePng by remember(defaultPng) { mutableStateOf(defaultPng) }
+        var replaceOriginal by remember { mutableStateOf(false) }
+
+        fun performSave(targetReplace: Boolean) {
+            val full = sourceFull ?: return
+            isSaving = true
+            scope.launch {
+                val format = if (usePng) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
+                val quality = if (usePng) 100 else 95
+                val ext = if (usePng) "png" else "jpg"
+                val mime = if (usePng) "image/png" else "image/jpeg"
+
+                val rendered = withContext(Dispatchers.Default) {
+                    runCatching {
+                        PhotoStudioEngine.renderStudioBitmap(
+                            source = full,
+                            state = state,
+                            overlayBitmaps = overlayBitmaps,
+                            backgroundBitmap = bgImageBitmap,
+                        )
+                    }.getOrNull()
+                }
+                if (rendered == null) {
+                    isSaving = false
+                    showSaveDialog = false
+                    Toast.makeText(context, appResources.getString(R.string.msg_action_failed), Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+
+                if (targetReplace) {
+                    val targetUri = Uri.parse(item.uriString)
+                    var recoverableSender: android.content.IntentSender? = null
+                    val writeResult = withContext(Dispatchers.IO) {
+                        try {
+                            val written = context.contentResolver.openOutputStream(targetUri, "wt")?.use { out ->
+                                rendered.compress(format, quality, out)
+                            } ?: false
+                            if (written) "OK" else "FAIL"
+                        } catch (sec: SecurityException) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                "NEED_WRITE_PERM"
+                            } else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && sec is RecoverableSecurityException) {
+                                recoverableSender = sec.userAction.actionIntent.intentSender
+                                "NEED_RECOVERABLE"
+                            } else {
+                                "FAIL"
+                            }
+                        } catch (_: Throwable) {
+                            "FAIL"
+                        }
+                    }
+
+                    if (writeResult == "OK") {
+                        rendered.recycle()
+                        isSaving = false
+                        showSaveDialog = false
+                        Toast.makeText(context, appResources.getString(R.string.msg_edited_replaced), Toast.LENGTH_SHORT).show()
+                        onSaved()
+                        return@launch
+                    } else if (writeResult == "NEED_WRITE_PERM" || writeResult == "NEED_RECOVERABLE") {
+                        rendered.recycle()
+                        isSaving = false
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            runCatching {
+                                val pi = MediaStore.createWriteRequest(context.contentResolver, listOf(targetUri))
+                                pendingReplaceWriteAction = { performSave(true) }
+                                writePermissionLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                                return@launch
+                            }
+                        } else if (recoverableSender != null) {
+                            runCatching {
+                                pendingReplaceWriteAction = { performSave(true) }
+                                writePermissionLauncher.launch(IntentSenderRequest.Builder(recoverableSender!!).build())
+                                return@launch
+                            }
+                        }
+                        Toast.makeText(context, appResources.getString(R.string.msg_action_failed), Toast.LENGTH_SHORT).show()
+                        showSaveDialog = false
+                        return@launch
+                    } else {
+                        rendered.recycle()
+                        isSaving = false
+                        showSaveDialog = false
+                        Toast.makeText(context, appResources.getString(R.string.msg_action_failed), Toast.LENGTH_SHORT).show()
+                        return@launch
+                    }
+                } else {
+                    val ok = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val values = ContentValues().apply {
+                                put(MediaStore.Images.Media.DISPLAY_NAME, "${item.displayName.substringBeforeLast('.')}_edited_${System.currentTimeMillis()}.$ext")
+                                put(MediaStore.Images.Media.MIME_TYPE, mime)
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/KrillionGallery")
+                                }
+                            }
+                            val dest = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                                ?: return@runCatching false
+                            context.contentResolver.openOutputStream(dest)?.use { out ->
+                                rendered.compress(format, quality, out)
+                            } ?: return@runCatching false
+                            true
+                        }.getOrDefault(false)
+                    }
+                    rendered.recycle()
+                    isSaving = false
+                    showSaveDialog = false
+                    Toast.makeText(
+                        context,
+                        appResources.getString(if (ok) R.string.msg_edited_saved else R.string.msg_action_failed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    if (ok) onSaved()
+                }
+            }
+        }
+
         AlertDialog(
             onDismissRequest = { if (!isSaving) showSaveDialog = false },
             title = { Text(appString(R.string.studio_save_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { replaceOriginal = false }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = !replaceOriginal, onClick = { replaceOriginal = false })
+                        Text(appString(R.string.studio_save_mode_copy))
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { replaceOriginal = true }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = replaceOriginal, onClick = { replaceOriginal = true })
+                        Text(appString(R.string.studio_save_mode_replace))
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable { usePng = true }.padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -850,48 +997,7 @@ fun PhotoEditorScreen(
             confirmButton = {
                 Button(
                     enabled = !isSaving,
-                    onClick = {
-                        val full = sourceFull ?: return@Button
-                        isSaving = true
-                        scope.launch {
-                            val ok = withContext(Dispatchers.Default) {
-                                runCatching {
-                                    val rendered = PhotoStudioEngine.renderStudioBitmap(
-                                        source = full,
-                                        state = state,
-                                        overlayBitmaps = overlayBitmaps,
-                                        backgroundBitmap = bgImageBitmap,
-                                    )
-                                    val ext = if (usePng) "png" else "jpg"
-                                    val mime = if (usePng) "image/png" else "image/jpeg"
-                                    val format = if (usePng) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
-                                    val quality = if (usePng) 100 else 95
-                                    val values = ContentValues().apply {
-                                        put(MediaStore.Images.Media.DISPLAY_NAME, "${item.displayName.substringBeforeLast('.')}_edited_${System.currentTimeMillis()}.$ext")
-                                        put(MediaStore.Images.Media.MIME_TYPE, mime)
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/KrillionGallery")
-                                        }
-                                    }
-                                    val dest = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                                        ?: return@runCatching false
-                                    context.contentResolver.openOutputStream(dest)?.use { out ->
-                                        rendered.compress(format, quality, out)
-                                    } ?: return@runCatching false
-                                    rendered.recycle()
-                                    true
-                                }.getOrDefault(false)
-                            }
-                            isSaving = false
-                            showSaveDialog = false
-                            Toast.makeText(
-                                context,
-                                appResources.getString(if (ok) R.string.msg_edited_saved else R.string.msg_action_failed),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                            if (ok) onSaved()
-                        }
-                    },
+                    onClick = { performSave(replaceOriginal) },
                 ) { Text(appString(R.string.studio_save)) }
             },
             dismissButton = {

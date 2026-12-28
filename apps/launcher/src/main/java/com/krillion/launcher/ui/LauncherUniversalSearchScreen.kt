@@ -9,7 +9,9 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,6 +93,7 @@ import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.launcher.R
+import com.krillion.launcher.data.LauncherCustomAppIcon
 import com.krillion.launcher.data.LauncherUniversalSearchEngine
 import com.krillion.launcher.data.UniversalFileCategory
 import com.krillion.launcher.data.UniversalSearchResults
@@ -116,8 +119,10 @@ fun LauncherUniversalSearchScreen(
     includeApps: Boolean = false,
     installedApps: List<LauncherAppItem> = emptyList(),
     customLabels: Map<String, String> = emptyMap(),
+    customIcons: Map<String, String> = emptyMap(),
     iconShape: Shape = CircleShape,
     onLaunchApp: (LauncherAppItem) -> Unit = {},
+    onLongPressApp: (LauncherAppItem) -> Unit = {},
 ) {
     val context = LocalContext.current
     val appResources = LocalAppResources.current
@@ -126,7 +131,6 @@ fun LauncherUniversalSearchScreen(
 
     var query by remember { mutableStateOf("") }
     var permTick by remember { mutableIntStateOf(0) }
-    var recentQueries by remember { mutableStateOf(LauncherUniversalSearchEngine.loadRecentQueries(context)) }
     var results by remember { mutableStateOf(UniversalSearchResults()) }
 
     val hasContacts = remember(permTick) { LauncherUniversalSearchEngine.hasContactsPermission(context) }
@@ -176,19 +180,13 @@ fun LauncherUniversalSearchScreen(
     fun launchGoogle(q: String) {
         val clean = q.trim()
         if (clean.isEmpty()) return
-        recentQueries = LauncherUniversalSearchEngine.saveRecentQuery(context, clean)
         LauncherUniversalSearchEngine.openUrlInBrowser(
             context,
             LauncherUniversalSearchEngine.buildGoogleSearchUrl(clean),
         )
     }
 
-    fun saveQueryIfNeeded(q: String) {
-        val clean = q.trim()
-        if (clean.isNotEmpty()) {
-            recentQueries = LauncherUniversalSearchEngine.saveRecentQuery(context, clean)
-        }
-    }
+    fun saveQueryIfNeeded(@Suppress("UNUSED_PARAMETER") q: String) = Unit
 
     Surface(
         color = MaterialTheme.colorScheme.background,
@@ -301,61 +299,6 @@ fun LauncherUniversalSearchScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (query.isBlank()) {
-                    item(key = "empty_hint") {
-                        Text(
-                            text = appString(R.string.universal_search_empty_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                        )
-                    }
-
-                    if (recentQueries.isNotEmpty()) {
-                        item(key = "recent_header") {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                KrillionSectionHeader(
-                                    title = appString(R.string.universal_section_recent),
-                                    modifier = Modifier.weight(1f),
-                                )
-                                TextButton(
-                                    onClick = {
-                                        LauncherUniversalSearchEngine.clearRecentQueries(context)
-                                        recentQueries = emptyList()
-                                    },
-                                ) {
-                                    Text(appString(R.string.universal_clear_recent))
-                                }
-                            }
-                        }
-                        item(key = "recent_chips") {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                recentQueries.forEach { recent ->
-                                    Surface(
-                                        shape = RoundedCornerShape(999.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainer,
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                        onClick = { query = recent },
-                                    ) {
-                                        Text(
-                                            text = recent,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     item(key = "sources_header") {
                         KrillionSectionHeader(title = appString(R.string.universal_section_sources))
                     }
@@ -477,20 +420,28 @@ fun LauncherUniversalSearchScreen(
                         }
                         items(items = results.apps, key = { "app_${it.packageName}" }) { app ->
                             val label = customLabels[app.packageName] ?: app.label
-                            KrillionBundledCard(
-                                onClick = {
-                                    saveQueryIfNeeded(query)
-                                    onLaunchApp(app)
-                                },
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .combinedClickable(
+                                        onClick = { onLaunchApp(app) },
+                                        onLongClick = { onLongPressApp(app) },
+                                    ),
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
                                 ) {
-                                    KrillionAppIcon(
+                                    LauncherCustomAppIcon(
                                         packageName = app.packageName,
+                                        customIconSpec = customIcons[app.packageName],
                                         contentDescription = label,
                                         modifier = Modifier.size(40.dp).clip(iconShape),
                                     )
@@ -724,44 +675,6 @@ fun LauncherUniversalSearchScreen(
                                                 overflow = TextOverflow.Ellipsis,
                                             )
                                         }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // 7. Pastas da tela inicial
-                    if (results.folders.isNotEmpty()) {
-                        item(key = "hdr_folders") {
-                            KrillionSectionHeader(title = appString(R.string.universal_section_folders, results.folders.size))
-                        }
-                        items(results.folders, key = { "fld_${it.id}" }) { folder ->
-                            KrillionBundledCard(
-                                onClick = {
-                                    saveQueryIfNeeded(query)
-                                    onDismiss()
-                                    onOpenFolder(folder)
-                                },
-                                contentPadding = PaddingValues(14.dp),
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    KrillionIconBadge(icon = Icons.Outlined.Folder, tint = accentColor)
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = folder.name,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            text = appString(R.string.universal_folder_apps_count, folder.packageNames.size),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
                                     }
                                 }
                             }

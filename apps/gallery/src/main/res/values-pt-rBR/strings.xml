@@ -4,7 +4,7 @@
 
     <string name="tab_timeline">Linha</string>
     <string name="tab_albums">Álbuns</string>
-    <string name="tab_vault">Cofre</string>
+    <string name="tab_groups">Grupos</string>
 
     <string name="cd_refresh">Atualizar mídia</string>
     <string name="btn_open_saf">Abrir via SAF</string>
@@ -47,12 +47,31 @@
     <string name="msg_action_failed">Falha na operação</string>
     <string name="msg_vault_imported">Importado para o cofre privado</string>
 
-    <string name="pref_privacy_sub">Offline • Remoção de EXIF/GPS e cofre com PIN, sem rede</string>
+    <string name="pref_privacy_sub">Offline • Remoção de EXIF/GPS e agrupamento local, sem rede</string>
     <string name="btn_edit_photo">Editar</string>
     <string name="editor_brightness">Brilho</string>
     <string name="editor_contrast">Contraste</string>
     <string name="editor_saturation">Saturação</string>
     <string name="msg_edited_saved">Cópia editada salva em Pictures/KrillionGallery</string>
+    <string name="msg_edited_replaced">Foto original atualizada</string>
+    <string name="studio_save_mode_copy">Salvar como cópia</string>
+    <string name="studio_save_mode_replace">Salvar e substituir original</string>
+    <string name="groups_readonly_note">Álbuns apenas virtuais. Os arquivos e pastas reais nunca são movidos ou alterados.</string>
+    <string name="groups_section_locations">Locais</string>
+    <string name="groups_section_people">Pessoas e Rostos</string>
+    <string name="groups_section_events">Eventos Similares</string>
+    <string name="groups_scanning">Analisando fotos localmente…</string>
+    <string name="groups_empty_title">Nenhum grupo ainda</string>
+    <string name="groups_empty_sub">Fotos com GPS, rostos detectados ou tiradas no mesmo momento aparecerão aqui.</string>
+    <string name="groups_people_solo">Retratos (1 rosto)</string>
+    <string name="groups_people_multi">Fotos em grupo (2+ rostos)</string>
+    <string name="groups_location_fallback">Local</string>
+    <string name="groups_event_fallback">Evento</string>
+    <string name="groups_part_morning">Manhã</string>
+    <string name="groups_part_afternoon">Tarde</string>
+    <string name="groups_part_evening">Noite</string>
+    <string name="groups_part_night">Madrugada</string>
+    <string name="groups_back">Voltar aos grupos</string>
     <string name="section_gps_map">Locais GPS</string>
 
     <!-- Full-screen Photo Studio Editor -->

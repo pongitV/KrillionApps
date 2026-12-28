@@ -81,15 +81,19 @@ import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.RawOn
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.TimerOff
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -147,6 +151,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.krillion.camera.data.Camera2Controller
 import com.krillion.camera.model.CameraCaptureMode
 import com.krillion.camera.model.CameraDatabase
+import com.krillion.camera.model.CameraExifPolicy
 import com.krillion.camera.model.CameraFlashMode
 import com.krillion.camera.model.CameraGridMode
 import com.krillion.camera.model.CameraPhotoMode
@@ -234,6 +239,7 @@ fun CameraApp(
     var showQualityMenu by remember { mutableStateOf(false) }
     var showZoomSlider by remember { mutableStateOf(false) }
     var showPresetsDialog by remember { mutableStateOf(false) }
+    var showExifPolicyDialog by remember { mutableStateOf(false) }
     var showCustomTimerDialog by remember { mutableStateOf(false) }
     var showCustomBurstDialog by remember { mutableStateOf(false) }
 
@@ -451,15 +457,14 @@ fun CameraApp(
                         },
                     )
                     KrillionPreferenceRow(
-                        title = appString(R.string.toggle_exif),
-                        icon = Icons.Outlined.PrivacyTip,
-                        onClick = { onUpdateSettings { it.copy(stripExif = !it.stripExif) } },
-                        trailingContent = {
-                            KrillionSwitch(
-                                checked = s.stripExif,
-                                onCheckedChange = { v -> onUpdateSettings { it.copy(stripExif = v) } },
-                            )
+                        title = appString(R.string.exif_policy_title),
+                        subtitle = if (!s.exifPolicy.anyEnabled()) {
+                            appString(R.string.exif_badge_clean)
+                        } else {
+                            appResources.getString(R.string.exif_badge_count, s.exifPolicy.enabledCount())
                         },
+                        icon = Icons.Outlined.Shield,
+                        onClick = { showExifPolicyDialog = true },
                     )
                     KrillionPreferenceRow(
                         title = appString(R.string.toggle_mic),
@@ -745,19 +750,16 @@ fun CameraApp(
                             }
                         }
 
-                        // Alternância EXIF limpo
+                        // Escudo de metadados EXIF (seleção granular de tags)
                         IconButton(
-                            onClick = {
-                                val nextVal = !s.stripExif
-                                onUpdateSettings { it.copy(stripExif = nextVal) }
-                                showMessage(appResources.getString(if (nextVal) R.string.msg_exif_on else R.string.msg_exif_off))
-                            },
+                            onClick = { showExifPolicyDialog = true },
                             modifier = Modifier.size(42.dp),
                         ) {
+                            val allClean = !s.exifPolicy.anyEnabled() && s.stripExif
                             Icon(
-                                imageVector = Icons.Outlined.PrivacyTip,
-                                contentDescription = appString(if (s.stripExif) R.string.exif_stripped_on else R.string.exif_stripped_off),
-                                tint = if (s.stripExif) Color(0xFF81C784) else Color.White.copy(alpha = 0.55f),
+                                imageVector = if (allClean) Icons.Outlined.VerifiedUser else Icons.Outlined.Shield,
+                                contentDescription = appString(R.string.exif_policy_title),
+                                tint = if (allClean) Color(0xFF81C784) else Color(0xFFFFD54F),
                                 modifier = Modifier.size(21.dp),
                             )
                         }
@@ -1078,7 +1080,7 @@ fun CameraApp(
                             }
                         } else {
                             val badgeParts = mutableListOf<String>()
-                            if (s.photoMode != CameraPhotoMode.AUTO) {
+                            if (s.photoMode != CameraPhotoMode.UNPROCESSED) {
                                 badgeParts.add(photoModeLabel(s.photoMode).uppercase(Locale.getDefault()))
                             }
                             if (s.photoMode == CameraPhotoMode.BURST || s.burstCount > 1) {
@@ -1304,7 +1306,7 @@ fun CameraApp(
 
                             if (!isVideoMode) {
                                 Box {
-                                    val isCustomMode = s.photoMode != CameraPhotoMode.AUTO
+                                    val isCustomMode = s.photoMode != CameraPhotoMode.UNPROCESSED
                                     Surface(
                                         color = ControlGlass,
                                         shape = RoundedCornerShape(24.dp),
@@ -1624,30 +1626,178 @@ fun CameraApp(
         }
     }
 
-    // Diálogo de presets editáveis (preserva gerenciamento completo fora do visor)
+    // Diálogo de presets (lista direta sem botão de filtro interno)
     if (showPresetsDialog) {
         AlertDialog(
             onDismissRequest = { showPresetsDialog = false },
             title = { Text(appString(R.string.presets_dialog_title)) },
             text = {
-                KrillionEditableFilterBar(
-                    filters = database.presets,
-                    selectedFilterId = selectedPresetId,
-                    onSelectFilter = { id ->
-                        onSelectPreset(id)
-                        showPresetsDialog = false
-                    },
-                    onCreateFilter = onCreatePreset,
-                    onUpdateFilter = onUpdatePreset,
-                    onDeleteFilter = onDeletePreset,
-                    onMoveFilter = onMovePreset,
-                    onResetDefaults = onResetPresets,
-                    showRuleField = true,
-                    ruleHint = appString(R.string.camera_preset_hint),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    database.presets.forEach { preset ->
+                        val isSelected = preset.id == selectedPresetId
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                            border = BorderStroke(
+                                width = if (isSelected) 1.5.dp else 1.dp,
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                },
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onSelectPreset(preset.id)
+                                    showPresetsDialog = false
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Bookmarks,
+                                    contentDescription = null,
+                                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = preset.label,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    if (preset.rule.isNotBlank()) {
+                                        Text(
+                                            text = preset.rule,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            onResetPresets()
+                            showMessage(appResources.getString(R.string.msg_presets_reset))
+                        },
+                        modifier = Modifier.align(Alignment.End),
+                    ) {
+                        Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(appString(R.string.presets_reset_short))
+                    }
+                }
             },
             confirmButton = {
                 TextButton(onClick = { showPresetsDialog = false }) {
+                    Text(appString(R.string.btn_close))
+                }
+            },
+        )
+    }
+
+    // Diálogo do Escudo de Metadados EXIF
+    if (showExifPolicyDialog) {
+        val policy = s.exifPolicy
+        fun updatePolicy(next: CameraExifPolicy) {
+            onUpdateSettings { it.copy(exifPolicy = next, stripExif = !next.anyEnabled()) }
+        }
+        AlertDialog(
+            onDismissRequest = { showExifPolicyDialog = false },
+            icon = {
+                Icon(
+                    imageVector = if (!policy.anyEnabled()) Icons.Outlined.VerifiedUser else Icons.Outlined.Shield,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            title = { Text(appString(R.string.exif_policy_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = appString(R.string.exif_policy_sub),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    val rows = listOf(
+                        Triple(R.string.exif_policy_datetime, policy.keepDateTime) { v: Boolean -> updatePolicy(policy.copy(keepDateTime = v)) },
+                        Triple(R.string.exif_policy_device, policy.keepDeviceModel) { v: Boolean -> updatePolicy(policy.copy(keepDeviceModel = v)) },
+                        Triple(R.string.exif_policy_exposure, policy.keepExposureInfo) { v: Boolean -> updatePolicy(policy.copy(keepExposureInfo = v)) },
+                        Triple(R.string.exif_policy_gps, policy.keepGpsLocation) { v: Boolean -> updatePolicy(policy.copy(keepGpsLocation = v)) },
+                        Triple(R.string.exif_policy_software, policy.keepSoftwareTag) { v: Boolean -> updatePolicy(policy.copy(keepSoftwareTag = v)) },
+                    )
+                    rows.forEach { (labelRes, checked, onChange) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { onChange(!checked) }
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = onChange,
+                            )
+                            Text(
+                                text = appString(labelRes),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { updatePolicy(CameraExifPolicy()) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(appString(R.string.exif_strip_all))
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                updatePolicy(
+                                    CameraExifPolicy(
+                                        keepDateTime = true,
+                                        keepDeviceModel = true,
+                                        keepExposureInfo = true,
+                                        keepGpsLocation = true,
+                                        keepSoftwareTag = true,
+                                    ),
+                                )
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(appString(R.string.exif_keep_all))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = { showExifPolicyDialog = false }) {
                     Text(appString(R.string.btn_close))
                 }
             },
@@ -1758,6 +1908,7 @@ private fun gridFullLabel(mode: CameraGridMode): String = when (mode) {
 }
 
 private fun photoModeIcon(mode: CameraPhotoMode): ImageVector = when (mode) {
+    CameraPhotoMode.UNPROCESSED -> Icons.Outlined.RawOn
     CameraPhotoMode.AUTO -> Icons.Outlined.AutoAwesome
     CameraPhotoMode.PRO -> Icons.Outlined.Tune
     CameraPhotoMode.NIGHT -> Icons.Outlined.NightsStay
@@ -1768,6 +1919,7 @@ private fun photoModeIcon(mode: CameraPhotoMode): ImageVector = when (mode) {
 
 @Composable
 private fun photoModeLabel(mode: CameraPhotoMode): String = when (mode) {
+    CameraPhotoMode.UNPROCESSED -> appString(R.string.photo_mode_unprocessed)
     CameraPhotoMode.AUTO -> appString(R.string.photo_mode_auto)
     CameraPhotoMode.PRO -> appString(R.string.photo_mode_pro)
     CameraPhotoMode.NIGHT -> appString(R.string.photo_mode_night)
@@ -1778,6 +1930,7 @@ private fun photoModeLabel(mode: CameraPhotoMode): String = when (mode) {
 
 @Composable
 private fun photoModeSubtitle(mode: CameraPhotoMode): String = when (mode) {
+    CameraPhotoMode.UNPROCESSED -> appString(R.string.photo_mode_unprocessed_sub)
     CameraPhotoMode.AUTO -> appString(R.string.photo_mode_auto_sub)
     CameraPhotoMode.PRO -> appString(R.string.photo_mode_pro_sub)
     CameraPhotoMode.NIGHT -> appString(R.string.photo_mode_night_sub)
