@@ -38,6 +38,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.automirrored.outlined.Message
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AudioFile
@@ -49,9 +51,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Message
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
@@ -700,7 +700,7 @@ fun LauncherUniversalSearchScreen(
                                             modifier = Modifier.size(48.dp),
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Outlined.Message,
+                                                imageVector = Icons.AutoMirrored.Outlined.Message,
                                                 contentDescription = appString(R.string.universal_cd_sms),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(20.dp),
@@ -872,7 +872,7 @@ private fun UniversalFileRowCard(
         UniversalFileCategory.VIDEO -> Icons.Outlined.VideoFile
         UniversalFileCategory.AUDIO -> Icons.Outlined.AudioFile
         UniversalFileCategory.DOCUMENT -> Icons.Outlined.Description
-        UniversalFileCategory.OTHER -> Icons.Outlined.InsertDriveFile
+        UniversalFileCategory.OTHER -> Icons.AutoMirrored.Outlined.InsertDriveFile
     }
     KrillionBundledCard(
         onClick = onClick,
@@ -931,7 +931,7 @@ private fun SearchSourceRow(
         ) {
             KrillionIconBadge(
                 icon = icon,
-                tint = (if (enabled && needsPermission && granted) Color(0xFF2ECC71) else accentColor).copy(alpha = contentAlpha),
+                tint = accentColor.copy(alpha = contentAlpha),
                 size = 38.dp,
                 iconSize = 18.dp,
             )
@@ -956,30 +956,31 @@ private fun SearchSourceRow(
                 checkedThumbColor = resolveAutoContentColor(accentColor),
             )
         }
-        if (enabled && needsPermission && onRequest != null) {
+        val showGrantButton = !granted && onRequest != null
+        val showExtraAction = extraActionLabel != null && onExtraAction != null
+        if (enabled && needsPermission && (showGrantButton || showExtraAction)) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 50.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = if (granted) Color(0xFF2ECC71).copy(alpha = 0.16f) else accentColor.copy(alpha = 0.16f),
-                    border = BorderStroke(
-                        1.dp,
-                        if (granted) Color(0xFF2ECC71).copy(alpha = 0.55f) else accentColor.copy(alpha = 0.55f),
-                    ),
-                    modifier = if (!granted) Modifier.clickable(onClick = onRequest) else Modifier,
-                ) {
-                    Text(
-                        text = appString(if (granted) R.string.universal_perm_granted else R.string.universal_perm_grant),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (granted) Color(0xFF2ECC71) else accentColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    )
+                if (showGrantButton) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = accentColor.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)),
+                        modifier = Modifier.clickable(onClick = onRequest),
+                    ) {
+                        Text(
+                            text = appString(R.string.universal_perm_grant),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = accentColor,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
                 }
-                if (extraActionLabel != null && onExtraAction != null) {
+                if (showExtraAction) {
                     TextButton(
                         onClick = onExtraAction,
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
