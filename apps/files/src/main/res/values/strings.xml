@@ -152,4 +152,20 @@
     <string name="widget_files_bookmarks">Saved</string>
     <string name="widget_files_act_browse">Browse Files</string>
     <string name="shizuku_files_benefit">Enables elevated storage diagnostics and future privileged operations via Shizuku.</string>
+    <string name="action_all">All</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_move">Move</string>
+    <string name="action_rename_short">Rename</string>
+    <string name="action_zip_short">ZIP</string>
+    <string name="action_lan_short">LAN</string>
+    <string name="action_share_short">Share</string>
+    <string name="action_delete_short">Delete</string>
+    <string name="confirm_delete_multi_title">Delete %1$d item(s)?</string>
+    <string name="confirm_delete_multi_msg">Remove all %1$d selected items permanently?</string>
+    <string name="msg_deleted_multi">Deleted %1$d item(s)</string>
+    <string name="banner_clipboard_copy">%1$d ready to copy</string>
+    <string name="banner_clipboard_move">%1$d ready to move</string>
+    <string name="btn_paste_here">Paste</string>
+    <string name="msg_copied_multi">Copied %1$d item(s)</string>
+    <string name="msg_moved_multi">Moved %1$d item(s)</string>
 </resources>

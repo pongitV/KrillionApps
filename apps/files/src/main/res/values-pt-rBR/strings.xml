@@ -152,4 +152,20 @@
     <string name="widget_files_bookmarks">Salvos</string>
     <string name="widget_files_act_browse">Explorar Arquivos</string>
     <string name="shizuku_files_benefit">Habilita diagnósticos avançados de armazenamento e operações privilegiadas via Shizuku.</string>
+    <string name="action_all">Tudo</string>
+    <string name="action_copy">Copiar</string>
+    <string name="action_move">Mover</string>
+    <string name="action_rename_short">Renom.</string>
+    <string name="action_zip_short">ZIP</string>
+    <string name="action_lan_short">LAN</string>
+    <string name="action_share_short">Enviar</string>
+    <string name="action_delete_short">Excluir</string>
+    <string name="confirm_delete_multi_title">Excluir %1$d item(ns)?</string>
+    <string name="confirm_delete_multi_msg">Remover permanentemente os %1$d itens selecionados?</string>
+    <string name="msg_deleted_multi">%1$d item(ns) excluído(s)</string>
+    <string name="banner_clipboard_copy">%1$d pronto(s) para copiar</string>
+    <string name="banner_clipboard_move">%1$d pronto(s) para mover</string>
+    <string name="btn_paste_here">Colar</string>
+    <string name="msg_copied_multi">%1$d item(ns) copiado(s)</string>
+    <string name="msg_moved_multi">%1$d item(ns) movido(s)</string>
 </resources>

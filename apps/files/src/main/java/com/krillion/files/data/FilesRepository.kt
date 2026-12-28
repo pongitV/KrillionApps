@@ -198,6 +198,60 @@ class FilesRepository(context: Context) {
         }
     }
 
+    suspend fun deleteEntries(entries: List<FileEntry>): Int = withContext(Dispatchers.IO) {
+        var count = 0
+        for (entry in entries) {
+            if (deleteEntry(entry)) count++
+        }
+        count
+    }
+
+    suspend fun copyOrMoveLocalEntries(
+        entries: List<FileEntry>,
+        destDir: File,
+        isMove: Boolean,
+    ): Int = withContext(Dispatchers.IO) {
+        if (!destDir.exists()) destDir.mkdirs()
+        val destCanonical = runCatching { destDir.canonicalPath }.getOrDefault(destDir.absolutePath)
+        var count = 0
+        for (entry in entries) {
+            val src = entry.localPath?.let(::File) ?: continue
+            if (!src.exists()) continue
+            val srcCanonical = runCatching { src.canonicalPath }.getOrDefault(src.absolutePath)
+            // Prevent moving/copying a directory into itself or its own descendant
+            if (src.isDirectory && (destCanonical == srcCanonical || destCanonical.startsWith("$srcCanonical${File.separator}"))) {
+                continue
+            }
+            if (isMove && src.parentFile?.canonicalPath == destCanonical) {
+                continue
+            }
+            var target = File(destDir, src.name)
+            if (target.exists()) {
+                val baseName = if (src.isDirectory) src.name else src.nameWithoutExtension
+                val ext = if (!src.isDirectory && src.extension.isNotBlank()) ".${src.extension}" else ""
+                var suffix = 1
+                while (target.exists()) {
+                    target = File(destDir, "${baseName}_$suffix$ext")
+                    suffix++
+                }
+            }
+            val ok = runCatching {
+                if (isMove) {
+                    if (src.renameTo(target)) {
+                        true
+                    } else {
+                        val copied = if (src.isDirectory) src.copyRecursively(target, overwrite = false) else { src.copyTo(target); true }
+                        if (copied) src.deleteRecursively() else false
+                    }
+                } else {
+                    if (src.isDirectory) src.copyRecursively(target, overwrite = false) else { src.copyTo(target); true }
+                }
+            }.getOrDefault(false)
+            if (ok) count++
+        }
+        count
+    }
+
     suspend fun readTextPreview(entry: FileEntry, maxBytes: Int = 131_072): String? = withContext(Dispatchers.IO) {
         runCatching {
             val input = openInputStream(entry) ?: return@runCatching null

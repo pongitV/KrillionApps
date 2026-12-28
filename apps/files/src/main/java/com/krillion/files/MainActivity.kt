@@ -78,6 +78,10 @@ class MainActivity : KrillionActivity() {
                     if (entryId in selectedEntryIds) selectedEntryIds.remove(entryId)
                     else selectedEntryIds.add(entryId)
                 },
+                onSetSelectedEntries = { ids ->
+                    selectedEntryIds.clear()
+                    selectedEntryIds.addAll(ids)
+                },
                 onClearSelection = { selectedEntryIds.clear() },
                 storageOverview = storageOverview,
                 folderUsage = folderUsage,

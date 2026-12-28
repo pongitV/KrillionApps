@@ -15,6 +15,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -57,8 +62,10 @@ import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.DataObject
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -76,6 +83,7 @@ import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.TableChart
@@ -228,6 +236,7 @@ fun FilesApp(
     entries: List<FileEntry>,
     selectedEntryIds: List<String>,
     onToggleSelectEntry: (String) -> Unit,
+    onSetSelectedEntries: (List<String>) -> Unit,
     onClearSelection: () -> Unit,
     storageOverview: StorageOverview?,
     folderUsage: List<Pair<String, Long>>,
@@ -286,6 +295,8 @@ fun FilesApp(
     var searchExpanded by remember { mutableStateOf(false) }
     var renamingEntry by remember { mutableStateOf<FileEntry?>(null) }
     var pendingDeleteEntry by remember { mutableStateOf<FileEntry?>(null) }
+    var pendingBatchDeleteEntries by remember { mutableStateOf<List<FileEntry>?>(null) }
+    var clipboardEntries by remember { mutableStateOf<Pair<List<FileEntry>, Boolean>?>(null) } // items to isMove
     var editingTextEntry by remember { mutableStateOf<Pair<FileEntry, String>?>(null) }
     var propertiesData by remember { mutableStateOf<Pair<FileEntry, String>?>(null) }
     var zipDialogTitle by remember { mutableStateOf<String?>(null) }
@@ -420,33 +431,6 @@ fun FilesApp(
                 } else {
                     null
                 },
-                actions = {
-                    if (selectedTab == FilesTab.BROWSE && !showSettingsScreen) {
-                        if (selectedEntryIds.isNotEmpty()) {
-                            IconButton(onClick = { showBatchRenameDialog = true }) {
-                                Icon(Icons.Outlined.DriveFileRenameOutline, contentDescription = appString(R.string.cd_batch_rename))
-                            }
-                            IconButton(
-                                onClick = {
-                                    val files = entries.filter { it.id in selectedEntryIds }
-                                        .mapNotNull { it.localPath?.let(::File) }
-                                        .filter { it.isFile }
-                                    if (files.isNotEmpty()) {
-                                        repository.localSendEngine.stageFiles(files)
-                                        onClearSelection()
-                                        showMessage(appResources.getString(R.string.lan_msg_staged, files.size))
-                                        onSelectTab(FilesTab.LAN_SHARE)
-                                    }
-                                },
-                            ) {
-                                Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = appString(R.string.cd_send_lan))
-                            }
-                            IconButton(onClick = { showCompressDialog = true }) {
-                                Icon(Icons.Outlined.Archive, contentDescription = appString(R.string.cd_compress_zip))
-                            }
-                        }
-                    }
-                },
             )
         },
         bottomBar = {
@@ -460,7 +444,7 @@ fun FilesApp(
             }
         },
         floatingActionButton = {
-            if (!showSettingsScreen && selectedTab == FilesTab.BROWSE && !searchExpanded) {
+            if (!showSettingsScreen && selectedTab == FilesTab.BROWSE && !searchExpanded && selectedEntryIds.isEmpty()) {
                 KrillionPrimaryFab(
                     icon = Icons.Outlined.CreateNewFolder,
                     contentDescription = appString(R.string.cd_new_folder),
@@ -572,6 +556,79 @@ fun FilesApp(
                     onMoveFilter = onMoveFilter,
                     onResetDefaultFilters = onResetDefaultFilters,
                     selectedIds = selectedEntryIds,
+                    clipboardInfo = clipboardEntries?.let { (items, isMove) -> items.size to isMove },
+                    onPasteClipboard = {
+                        val cb = clipboardEntries ?: return@BrowseTab
+                        val destDir = (currentLocation as? BrowseLocation.Local)?.dir ?: return@BrowseTab
+                        clipboardEntries = null
+                        coroutineScope.launch {
+                            val count = repository.copyOrMoveLocalEntries(cb.first, destDir, cb.second)
+                            onRefresh()
+                            showMessage(
+                                appResources.getString(
+                                    if (cb.second) R.string.msg_moved_multi else R.string.msg_copied_multi,
+                                    count,
+                                ),
+                            )
+                        }
+                    },
+                    onCancelClipboard = { clipboardEntries = null },
+                    onClearSelection = onClearSelection,
+                    onToggleSelectAll = {
+                        if (selectedEntryIds.size >= filteredEntries.size && filteredEntries.isNotEmpty()) {
+                            onClearSelection()
+                        } else {
+                            onSetSelectedEntries(filteredEntries.map { it.id })
+                        }
+                    },
+                    onBatchCopy = {
+                        val picked = entries.filter { it.id in selectedEntryIds && it.localPath != null }
+                        if (picked.isNotEmpty()) {
+                            clipboardEntries = picked to false
+                            onClearSelection()
+                            showMessage(appResources.getString(R.string.banner_clipboard_copy, picked.size))
+                        }
+                    },
+                    onBatchMove = {
+                        val picked = entries.filter { it.id in selectedEntryIds && it.localPath != null }
+                        if (picked.isNotEmpty()) {
+                            clipboardEntries = picked to true
+                            onClearSelection()
+                            showMessage(appResources.getString(R.string.banner_clipboard_move, picked.size))
+                        }
+                    },
+                    onBatchRenameAction = {
+                        val picked = entries.filter { it.id in selectedEntryIds }
+                        if (picked.size == 1) {
+                            renamingEntry = picked.first()
+                        } else if (picked.isNotEmpty()) {
+                            showBatchRenameDialog = true
+                        }
+                    },
+                    onBatchZipAction = { showCompressDialog = true },
+                    onBatchLanAction = {
+                        val files = entries.filter { it.id in selectedEntryIds }
+                            .mapNotNull { it.localPath?.let(::File) }
+                            .filter { it.isFile }
+                        if (files.isNotEmpty()) {
+                            repository.localSendEngine.stageFiles(files)
+                            onClearSelection()
+                            showMessage(appResources.getString(R.string.lan_msg_staged, files.size))
+                            onSelectTab(FilesTab.LAN_SHARE)
+                        }
+                    },
+                    onBatchShareAction = {
+                        val picked = entries.filter { it.id in selectedEntryIds && !it.isDirectory }
+                        if (picked.isNotEmpty()) {
+                            shareEntries(context, repository, picked) { showMessage(it) }
+                        }
+                    },
+                    onBatchDeleteAction = {
+                        val picked = entries.filter { it.id in selectedEntryIds }
+                        if (picked.isNotEmpty()) {
+                            pendingBatchDeleteEntries = picked
+                        }
+                    },
                     searchQuery = searchQuery,
                     onSearchQueryChange = onSearchQueryChange,
                     onNavigateUp = onNavigateUp,
@@ -588,7 +645,7 @@ fun FilesApp(
                         }
                     },
                     onEntryClick = { entry ->
-                        if (selectedEntryIds.isNotEmpty() && entry.localPath != null) {
+                        if (selectedEntryIds.isNotEmpty()) {
                             onToggleSelectEntry(entry.id)
                             return@BrowseTab
                         }
@@ -616,7 +673,7 @@ fun FilesApp(
                         }
                     },
                     onEntryLongClick = { entry ->
-                        if (entry.localPath != null) onToggleSelectEntry(entry.id)
+                        onToggleSelectEntry(entry.id)
                     },
                     onInspectSha256 = { entry ->
                         coroutineScope.launch {
@@ -797,6 +854,23 @@ fun FilesApp(
                 }
             },
             onDismiss = { pendingDeleteEntry = null },
+        )
+    }
+
+    pendingBatchDeleteEntries?.let { targets ->
+        KrillionConfirmDialog(
+            title = appString(R.string.confirm_delete_multi_title, targets.size),
+            message = appString(R.string.confirm_delete_multi_msg, targets.size),
+            onConfirm = {
+                pendingBatchDeleteEntries = null
+                coroutineScope.launch {
+                    val deleted = repository.deleteEntries(targets)
+                    onClearSelection()
+                    onRefresh()
+                    showMessage(appResources.getString(R.string.msg_deleted_multi, deleted))
+                }
+            },
+            onDismiss = { pendingBatchDeleteEntries = null },
         )
     }
 
@@ -1098,6 +1172,18 @@ private fun BrowseTab(
     onMoveFilter: (String, Int) -> Unit,
     onResetDefaultFilters: () -> Unit,
     selectedIds: List<String>,
+    clipboardInfo: Pair<Int, Boolean>?,
+    onPasteClipboard: () -> Unit,
+    onCancelClipboard: () -> Unit,
+    onClearSelection: () -> Unit,
+    onToggleSelectAll: () -> Unit,
+    onBatchCopy: () -> Unit,
+    onBatchMove: () -> Unit,
+    onBatchRenameAction: () -> Unit,
+    onBatchZipAction: () -> Unit,
+    onBatchLanAction: () -> Unit,
+    onBatchShareAction: () -> Unit,
+    onBatchDeleteAction: () -> Unit,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onNavigateUp: () -> Unit,
@@ -1217,6 +1303,41 @@ private fun BrowseTab(
             onClear = { onSearchQueryChange("") },
         )
 
+        if (clipboardInfo != null && location is BrowseLocation.Local) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(
+                        text = appString(
+                            if (clipboardInfo.second) R.string.banner_clipboard_move else R.string.banner_clipboard_copy,
+                            clipboardInfo.first,
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    TextButton(onClick = onCancelClipboard) {
+                        Text(appString(DesignR.string.krillion_btn_cancel))
+                    }
+                    Button(onClick = onPasteClipboard) {
+                        Text(appString(R.string.btn_paste_here))
+                    }
+                }
+            }
+        }
+
         if (!hasAllFilesAccess) {
             KrillionPermissionCard(
                 title = "All Files Access required",
@@ -1225,6 +1346,8 @@ private fun BrowseTab(
                 onRequestPermission = onRequestAllFilesAccess,
             )
         }
+
+        val listEndPad = if (selectedIds.isNotEmpty()) 86.dp else 16.dp
 
         if (entries.isEmpty()) {
             KrillionEmptyState(
@@ -1235,7 +1358,7 @@ private fun BrowseTab(
         } else if (gridSort.isGrid) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
-                contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp)),
+                contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = listEndPad, top = 6.dp, bottom = 92.dp)),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -1292,7 +1415,7 @@ private fun BrowseTab(
             }
         } else {
             LazyColumn(
-                contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp)),
+                contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = listEndPad, top = 6.dp, bottom = 92.dp)),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(items = entries, key = { it.id }) { entry ->
@@ -1324,7 +1447,7 @@ private fun BrowseTab(
                                 .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (selectedIds.isNotEmpty() && entry.localPath != null) {
+                            if (selectedIds.isNotEmpty()) {
                                 Checkbox(
                                     checked = isSelected,
                                     onCheckedChange = { onEntryLongClick(entry) },
@@ -1452,17 +1575,125 @@ private fun BrowseTab(
             }
         }
         }
-        KrillionExpandableSearchFab(
-            expanded = searchExpanded,
-            query = searchQuery,
-            placeholder = appString(R.string.hint_search_files),
-            onExpandedChange = onSearchExpandedChange,
-            onQueryChange = onSearchQueryChange,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(
-                end = if (searchExpanded) 0.dp else 16.dp,
-                bottom = if (searchExpanded) 0.dp else 84.dp,
-            ),
-        )
+
+        // Animated floating Side Action Bar (barra lateral) shown when 1+ files/folders are selected
+        val selectedEntriesList = remember(entries, selectedIds) { entries.filter { it.id in selectedIds } }
+        val hasLocalSelected = remember(selectedEntriesList) { selectedEntriesList.any { it.localPath != null } }
+        val hasFileSelected = remember(selectedEntriesList) { selectedEntriesList.any { !it.isDirectory } }
+
+        AnimatedVisibility(
+            visible = selectedIds.isNotEmpty(),
+            enter = fadeIn() + slideInHorizontally { it },
+            exit = fadeOut() + slideOutHorizontally { it },
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 10.dp, bottom = 72.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = 8.dp,
+                modifier = Modifier.width(68.dp),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    // Selection count + Close
+                    Surface(
+                        onClick = onClearSelection,
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(vertical = 6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = appString(DesignR.string.krillion_btn_close),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = "${selectedIds.size}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp))
+                    SelectionRailButton(
+                        icon = Icons.Outlined.SelectAll,
+                        label = appString(R.string.action_all),
+                        onClick = onToggleSelectAll,
+                    )
+                    if (hasLocalSelected) {
+                        SelectionRailButton(
+                            icon = Icons.Outlined.ContentCopy,
+                            label = appString(R.string.action_copy),
+                            onClick = onBatchCopy,
+                        )
+                        SelectionRailButton(
+                            icon = Icons.AutoMirrored.Outlined.DriveFileMove,
+                            label = appString(R.string.action_move),
+                            onClick = onBatchMove,
+                        )
+                        SelectionRailButton(
+                            icon = Icons.Outlined.DriveFileRenameOutline,
+                            label = appString(R.string.action_rename_short),
+                            onClick = onBatchRenameAction,
+                        )
+                        SelectionRailButton(
+                            icon = Icons.Outlined.Archive,
+                            label = appString(R.string.action_zip_short),
+                            onClick = onBatchZipAction,
+                        )
+                        if (hasFileSelected) {
+                            SelectionRailButton(
+                                icon = Icons.AutoMirrored.Outlined.Send,
+                                label = appString(R.string.action_lan_short),
+                                onClick = onBatchLanAction,
+                            )
+                        }
+                    }
+                    if (hasFileSelected) {
+                        SelectionRailButton(
+                            icon = Icons.Outlined.Share,
+                            label = appString(R.string.action_share_short),
+                            onClick = onBatchShareAction,
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp))
+                    SelectionRailButton(
+                        icon = Icons.Outlined.DeleteOutline,
+                        label = appString(R.string.action_delete_short),
+                        tint = MaterialTheme.colorScheme.error,
+                        onClick = onBatchDeleteAction,
+                    )
+                }
+            }
+        }
+
+        if (selectedIds.isEmpty()) {
+            KrillionExpandableSearchFab(
+                expanded = searchExpanded,
+                query = searchQuery,
+                placeholder = appString(R.string.hint_search_files),
+                onExpandedChange = onSearchExpandedChange,
+                onQueryChange = onSearchQueryChange,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(
+                    end = if (searchExpanded) 0.dp else 16.dp,
+                    bottom = if (searchExpanded) 0.dp else 84.dp,
+                ),
+            )
+        }
     }
 
     val fileToInspect = inspectingEntry
@@ -1522,6 +1753,76 @@ private fun BrowseTab(
     }
 }
 
+
+@Composable
+private fun SelectionRailButton(
+    icon: ImageVector,
+    label: String,
+    tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(vertical = 7.dp, horizontal = 2.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = tint,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = tint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+internal fun shareEntries(
+    context: Context,
+    repository: FilesRepository,
+    entries: List<FileEntry>,
+    onError: (String) -> Unit,
+) {
+    if (entries.size == 1) {
+        shareEntry(context, repository, entries.first(), onError)
+        return
+    }
+    val uris = ArrayList<Uri>()
+    entries.forEach { entry ->
+        repository.resolveContentUri(entry)?.let { uris.add(it) }
+    }
+    if (uris.isEmpty()) {
+        onError(context.getString(R.string.msg_action_failed))
+        return
+    }
+    val needsNewTask = context !is android.app.Activity
+    runCatching {
+        val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "*/*"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(intent, null).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (needsNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(chooser)
+    }.onFailure {
+        onError(context.getString(R.string.msg_action_failed))
+    }
+}
 
 internal fun fileExtensionBadge(entry: FileEntry): String? {
     if (entry.isDirectory) return null
