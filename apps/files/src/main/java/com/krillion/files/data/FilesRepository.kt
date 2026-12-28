@@ -482,17 +482,46 @@ class FilesRepository(context: Context) {
         entries: List<FileEntry>,
         pattern: String,
         replacement: String,
-    ): Int = withContext(Dispatchers.IO) {
-        val pairs = FilesEngine.previewBatchRegexRename(entries, pattern, replacement)
+    ): Int = batchRenamePairs(FilesEngine.previewBatchRegexRename(entries, pattern, replacement))
+
+    suspend fun batchRenamePairs(pairs: List<Pair<FileEntry, String>>): Int = withContext(Dispatchers.IO) {
+        if (pairs.isEmpty()) return@withContext 0
         var renamed = 0
-        pairs.forEach { (entry, targetName) ->
-            val local = entry.localPath?.let(::File) ?: return@forEach
-            val dest = File(local.parentFile ?: storageRootDir, targetName)
-            if (!dest.exists() && local.renameTo(dest)) {
-                renamed++
+        val localSourcePaths = pairs.mapNotNull { it.first.localPath?.let { p -> File(p).canonicalPath } }.toSet()
+        val stagedMoves = mutableListOf<Pair<File, File>>()
+
+        for ((entry, targetName) in pairs) {
+            val clean = targetName.trim()
+            if (clean.isEmpty() || clean.contains('/')) continue
+            if (entry.localPath != null) {
+                val src = File(entry.localPath)
+                if (!src.exists()) continue
+                val dest = File(src.parentFile ?: storageRootDir, clean)
+                val destCanonical = runCatching { dest.canonicalPath }.getOrDefault(dest.absolutePath)
+                if (dest.exists() && destCanonical !in localSourcePaths) continue
+                val temp = File(src.parentFile ?: storageRootDir, ".krillion_tmp_${System.nanoTime()}_${renamed}")
+                if (src.renameTo(temp)) {
+                    stagedMoves += temp to dest
+                    renamed++
+                }
+            } else if (entry.documentUriString != null) {
+                val ok = runCatching {
+                    DocumentsContract.renameDocument(
+                        appContext.contentResolver,
+                        Uri.parse(entry.documentUriString),
+                        clean,
+                    ) != null
+                }.getOrDefault(false)
+                if (ok) renamed++
             }
         }
-        renamed
+        var finalized = renamed - stagedMoves.size
+        for ((temp, dest) in stagedMoves) {
+            if (temp.renameTo(dest)) {
+                finalized++
+            }
+        }
+        finalized
     }
 
     suspend fun encryptLocalFile(entry: FileEntry, password: String): File? = withContext(Dispatchers.IO) {

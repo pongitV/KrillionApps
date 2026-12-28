@@ -169,6 +169,30 @@ object FilesEngine {
     }
 
     /**
+     * Generates sequential 1..N rename pairs while preserving file extensions.
+     * Example: baseName="photo", startIndex=1 -> photo_1.jpg, photo_2.jpg, ...
+     */
+    fun previewBatchSequentialRename(
+        entries: List<FileEntry>,
+        baseName: String,
+        startIndex: Int = 1,
+    ): List<Pair<FileEntry, String>> {
+        val cleanBase = baseName.trim()
+        if (cleanBase.isEmpty() || cleanBase.contains('/')) return emptyList()
+        val start = startIndex.coerceAtLeast(0)
+        return entries.mapIndexedNotNull { idx, entry ->
+            val ext = if (!entry.isDirectory) {
+                val dotIdx = entry.name.lastIndexOf('.')
+                if (dotIdx > 0) entry.name.substring(dotIdx) else ""
+            } else {
+                ""
+            }
+            val proposed = "${cleanBase}_${start + idx}$ext"
+            if (proposed != entry.name) entry to proposed else null
+        }
+    }
+
+    /**
      * Calcula pré-visualização segura de renomeação em lote por expressão regular (Regex).
      */
     fun previewBatchRegexRename(

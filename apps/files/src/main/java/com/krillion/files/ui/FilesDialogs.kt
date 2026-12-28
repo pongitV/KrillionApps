@@ -172,42 +172,93 @@ import java.text.DateFormat
 import java.util.Date
 import com.krillion.files.*
 @Composable
-internal fun BatchRegexRenameDialog(
+internal fun BatchRenameDialog(
     entries: List<FileEntry>,
     onDismiss: () -> Unit,
-    onConfirm: (pattern: String, replacement: String) -> Unit,
+    onConfirmPairs: (List<Pair<FileEntry, String>>) -> Unit,
 ) {
+    var sequentialMode by remember { mutableStateOf(true) }
+    var baseName by remember { mutableStateOf("") }
+    var startIndexText by remember { mutableStateOf("1") }
     var pattern by remember { mutableStateOf("") }
     var replacement by remember { mutableStateOf("") }
-    val preview = remember(entries, pattern, replacement) {
-        FilesEngine.previewBatchRegexRename(entries, pattern, replacement)
+
+    val startIndex = startIndexText.toIntOrNull()?.coerceAtLeast(0) ?: 1
+    val preview = remember(entries, sequentialMode, baseName, startIndex, pattern, replacement) {
+        if (sequentialMode) {
+            FilesEngine.previewBatchSequentialRename(entries, baseName, startIndex)
+        } else {
+            FilesEngine.previewBatchRegexRename(entries, pattern, replacement)
+        }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(appString(R.string.dialog_batch_rename)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = pattern,
-                    onValueChange = { pattern = it },
-                    singleLine = true,
-                    label = { Text(appString(R.string.field_regex_pattern)) },
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = replacement,
-                    onValueChange = { replacement = it },
-                    singleLine = true,
-                    label = { Text(appString(R.string.field_regex_replacement)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (sequentialMode) {
+                        Button(onClick = { sequentialMode = true }, modifier = Modifier.weight(1f)) {
+                            Text(appString(R.string.batch_mode_seq), maxLines = 1)
+                        }
+                        OutlinedButton(onClick = { sequentialMode = false }, modifier = Modifier.weight(1f)) {
+                            Text(appString(R.string.batch_mode_regex), maxLines = 1)
+                        }
+                    } else {
+                        OutlinedButton(onClick = { sequentialMode = true }, modifier = Modifier.weight(1f)) {
+                            Text(appString(R.string.batch_mode_seq), maxLines = 1)
+                        }
+                        Button(onClick = { sequentialMode = false }, modifier = Modifier.weight(1f)) {
+                            Text(appString(R.string.batch_mode_regex), maxLines = 1)
+                        }
+                    }
+                }
+                if (sequentialMode) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = baseName,
+                            onValueChange = { baseName = it },
+                            singleLine = true,
+                            label = { Text(appString(R.string.field_batch_base_name)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = startIndexText,
+                            onValueChange = { startIndexText = it.filter(Char::isDigit).take(5) },
+                            singleLine = true,
+                            label = { Text(appString(R.string.field_batch_start_num)) },
+                            modifier = Modifier.width(86.dp),
+                        )
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = pattern,
+                        onValueChange = { pattern = it },
+                        singleLine = true,
+                        label = { Text(appString(R.string.field_regex_pattern)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = replacement,
+                        onValueChange = { replacement = it },
+                        singleLine = true,
+                        label = { Text(appString(R.string.field_regex_replacement)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Text(
                     text = appString(R.string.batch_rename_preview, preview.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                preview.take(4).forEach { (item, target) ->
+                preview.take(5).forEach { (item, target) ->
                     Text(
                         text = "${item.name} -> $target",
                         style = MaterialTheme.typography.bodySmall,
@@ -219,7 +270,7 @@ internal fun BatchRegexRenameDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(pattern, replacement) },
+                onClick = { onConfirmPairs(preview) },
                 enabled = preview.isNotEmpty(),
             ) {
                 Text(appString(R.string.btn_ok))

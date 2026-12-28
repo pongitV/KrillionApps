@@ -168,4 +168,15 @@
     <string name="btn_paste_here">Colar</string>
     <string name="msg_copied_multi">%1$d item(ns) copiado(s)</string>
     <string name="msg_moved_multi">%1$d item(ns) movido(s)</string>
+    <string name="batch_mode_seq">1..N</string>
+    <string name="batch_mode_regex">Regex</string>
+    <string name="field_batch_base_name">Nome base (ex.: foto)</string>
+    <string name="field_batch_start_num">Início</string>
+    <string name="action_extract_short">Extrair</string>
+    <string name="action_encrypt_short">Cript.</string>
+    <string name="action_decrypt_short">Descript.</string>
+    <string name="action_info_short">Info</string>
+    <string name="dialog_multi_info_title">Detalhes da Seleção</string>
+    <string name="multi_info_summary">%1$d item(ns) • %2$d arquivo(s), %3$d pasta(s)</string>
+    <string name="multi_info_total_size">Tamanho total: %1$s</string>
 </resources>
