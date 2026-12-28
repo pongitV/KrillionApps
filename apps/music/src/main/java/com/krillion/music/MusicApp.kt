@@ -530,132 +530,193 @@ fun MusicApp(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        SwitchSettingRow(
-                            title = appString(R.string.pref_auto_lyrics_title),
-                            subtitle = appString(R.string.pref_auto_lyrics_sub),
-                            checked = database.autoFetchLyricsOnline,
-                            onCheckedChange = repository::setAutoFetchLyricsOnline,
-                        )
-                        OutlinedButton(
-                            onClick = { importM3u8.launch(arrayOf("audio/x-mpegurl", "text/*", "*/*")) },
+                        // Grupo 1: Reprodução e Letras
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(appString(R.string.btn_import_m3u8))
-                        }
-                        if (database.playlists.isNotEmpty()) {
-                            var selectedExportPlaylistId by remember(database.playlists) {
-                                mutableStateOf(database.playlists.first().id)
-                            }
-                            val selectedExportPlaylist = database.playlists.firstOrNull { it.id == selectedExportPlaylistId }
-                                ?: database.playlists.first()
-                            KrillionDropdownSelector(
-                                items = database.playlists,
-                                selectedItem = selectedExportPlaylist,
-                                itemLabel = { it.name },
-                                onSelect = { selectedExportPlaylistId = it.id },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            OutlinedButton(
-                                onClick = {
-                                    pendingExportPlaylistId = selectedExportPlaylist.id
-                                    exportM3u8.launch("${selectedExportPlaylist.name.replace(Regex("[^a-zA-Z0-9_-]"), "_")}.m3u8")
-                                },
-                                modifier = Modifier.fillMaxWidth(),
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Text(appString(R.string.btn_export_m3u8))
+                                Text(
+                                    text = appString(R.string.section_settings_playback),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                SwitchSettingRow(
+                                    title = appString(R.string.pref_auto_lyrics_title),
+                                    subtitle = appString(R.string.pref_auto_lyrics_sub),
+                                    checked = database.autoFetchLyricsOnline,
+                                    onCheckedChange = repository::setAutoFetchLyricsOnline,
+                                )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                OutlinedButton(
+                                    onClick = { openSafLrc.launch(arrayOf("text/*", "*/*")) },
+                                    enabled = currentTrack != null,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(appString(R.string.btn_import_lrc))
+                                }
                             }
                         }
-                        OutlinedButton(
-                            onClick = { openSafLrc.launch(arrayOf("text/*", "*/*")) },
-                            enabled = currentTrack != null,
+
+                        // Grupo 2: Playlists e Perfis DSP
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(appString(R.string.btn_import_lrc))
-                        }
-                        OutlinedButton(
-                            onClick = { importSpotifyCsv.launch(arrayOf("text/csv", "text/comma-separated-values", "text/*", "*/*")) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(appString(R.string.btn_import_spotify))
-                        }
-                        OutlinedButton(
-                            onClick = { importAutoEq.launch(arrayOf("text/plain", "text/*", "*/*")) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(appString(R.string.btn_import_autoeq))
-                        }
-                        if (database.parametricBands.isNotEmpty()) {
-                            TextButton(
-                                onClick = repository::clearAutoEqProfile,
-                                modifier = Modifier.fillMaxWidth(),
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Text(appString(R.string.btn_clear_autoeq))
-                            }
-                        }
-                        OutlinedButton(
-                            onClick = { importIrWav.launch(arrayOf("audio/wav", "audio/*", "*/*")) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(appString(R.string.btn_import_ir))
-                        }
-                        if (database.irTaps.isNotEmpty()) {
-                            TextButton(
-                                onClick = repository::clearIrProfile,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(appString(R.string.btn_clear_ir))
-                            }
-                        }
-                        KrillionSectionHeader(title = appString(R.string.section_subsonic))
-                        var sUrl by remember(database.subsonicUrl) { mutableStateOf(database.subsonicUrl) }
-                        var sUser by remember(database.subsonicUser) { mutableStateOf(database.subsonicUser) }
-                        var sPass by remember(database.subsonicPass) { mutableStateOf(database.subsonicPass) }
-                        var syncingLan by remember { mutableStateOf(false) }
-                        OutlinedTextField(
-                            value = sUrl,
-                            onValueChange = { sUrl = it },
-                            label = { Text(appString(R.string.hint_subsonic_url)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = sUser,
-                                onValueChange = { sUser = it },
-                                label = { Text(appString(R.string.hint_subsonic_user)) },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                            )
-                            OutlinedTextField(
-                                value = sPass,
-                                onValueChange = { sPass = it },
-                                label = { Text(appString(R.string.hint_subsonic_pass)) },
-                                visualTransformation = PasswordVisualTransformation(),
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        OutlinedButton(
-                            enabled = !syncingLan && sUrl.isNotBlank() && sUser.isNotBlank(),
-                            onClick = {
-                                repository.setSubsonicConfig(sUrl, sUser, sPass)
-                                syncingLan = true
-                                scope.launch {
-                                    val res = SubsonicClient.fetchLanLibrary(sUrl, sUser, sPass)
-                                    syncingLan = false
-                                    res.onSuccess { list ->
-                                        onMergeLanTracks(list)
-                                        showMessage(appResources.getString(R.string.msg_subsonic_synced, list.size))
-                                    }.onFailure {
-                                        showMessage(appResources.getString(R.string.msg_subsonic_failed))
+                                Text(
+                                    text = appString(R.string.section_settings_profiles),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                OutlinedButton(
+                                    onClick = { importM3u8.launch(arrayOf("audio/x-mpegurl", "text/*", "*/*")) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(appString(R.string.btn_import_m3u8))
+                                }
+                                if (database.playlists.isNotEmpty()) {
+                                    var selectedExportPlaylistId by remember(database.playlists) {
+                                        mutableStateOf(database.playlists.first().id)
+                                    }
+                                    val selectedExportPlaylist = database.playlists.firstOrNull { it.id == selectedExportPlaylistId }
+                                        ?: database.playlists.first()
+                                    KrillionDropdownSelector(
+                                        items = database.playlists,
+                                        selectedItem = selectedExportPlaylist,
+                                        itemLabel = { it.name },
+                                        onSelect = { selectedExportPlaylistId = it.id },
+                                        fillWidth = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    OutlinedButton(
+                                        onClick = {
+                                            pendingExportPlaylistId = selectedExportPlaylist.id
+                                            exportM3u8.launch("${selectedExportPlaylist.name.replace(Regex("[^a-zA-Z0-9_-]"), "_")}.m3u8")
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(appString(R.string.btn_export_m3u8))
                                     }
                                 }
-                            },
+                                OutlinedButton(
+                                    onClick = { importSpotifyCsv.launch(arrayOf("text/csv", "text/comma-separated-values", "text/*", "*/*")) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(appString(R.string.btn_import_spotify))
+                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                OutlinedButton(
+                                    onClick = { importAutoEq.launch(arrayOf("text/plain", "text/*", "*/*")) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(appString(R.string.btn_import_autoeq))
+                                }
+                                if (database.parametricBands.isNotEmpty()) {
+                                    TextButton(
+                                        onClick = repository::clearAutoEqProfile,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(appString(R.string.btn_clear_autoeq))
+                                    }
+                                }
+                                OutlinedButton(
+                                    onClick = { importIrWav.launch(arrayOf("audio/wav", "audio/*", "*/*")) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(appString(R.string.btn_import_ir))
+                                }
+                                if (database.irTaps.isNotEmpty()) {
+                                    TextButton(
+                                        onClick = repository::clearIrProfile,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(appString(R.string.btn_clear_ir))
+                                    }
+                                }
+                            }
+                        }
+
+                        // Grupo 3: Subsonic / Navidrome (LAN)
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(appString(R.string.btn_sync_subsonic))
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = appString(R.string.section_subsonic),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                var sUrl by remember(database.subsonicUrl) { mutableStateOf(database.subsonicUrl) }
+                                var sUser by remember(database.subsonicUser) { mutableStateOf(database.subsonicUser) }
+                                var sPass by remember(database.subsonicPass) { mutableStateOf(database.subsonicPass) }
+                                var syncingLan by remember { mutableStateOf(false) }
+                                OutlinedTextField(
+                                    value = sUrl,
+                                    onValueChange = { sUrl = it },
+                                    label = { Text(appString(R.string.hint_subsonic_url)) },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedTextField(
+                                        value = sUser,
+                                        onValueChange = { sUser = it },
+                                        label = { Text(appString(R.string.hint_subsonic_user)) },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    OutlinedTextField(
+                                        value = sPass,
+                                        onValueChange = { sPass = it },
+                                        label = { Text(appString(R.string.hint_subsonic_pass)) },
+                                        visualTransformation = PasswordVisualTransformation(),
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                OutlinedButton(
+                                    enabled = !syncingLan && sUrl.isNotBlank() && sUser.isNotBlank(),
+                                    onClick = {
+                                        repository.setSubsonicConfig(sUrl, sUser, sPass)
+                                        syncingLan = true
+                                        scope.launch {
+                                            val res = SubsonicClient.fetchLanLibrary(sUrl, sUser, sPass)
+                                            syncingLan = false
+                                            res.onSuccess { list ->
+                                                onMergeLanTracks(list)
+                                                showMessage(appResources.getString(R.string.msg_subsonic_synced, list.size))
+                                            }.onFailure {
+                                                showMessage(appResources.getString(R.string.msg_subsonic_failed))
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(appString(R.string.btn_sync_subsonic))
+                                }
+                            }
                         }
                     }
                 },
@@ -981,6 +1042,7 @@ private fun LibraryScreen(
                             selectedPlaylistId = null
                         },
                         leadingIcon = Icons.Outlined.LibraryMusic,
+                        fillWidth = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -1044,6 +1106,8 @@ private fun LibraryScreen(
                         selectedPlaylistId = null
                     },
                     leadingIcon = Icons.Outlined.LibraryMusic,
+                    fillWidth = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             val openPlaylist = database.playlists.firstOrNull { it.id == selectedPlaylistId }
@@ -1115,38 +1179,53 @@ private fun LibraryScreen(
                         )
                     }
                     item {
-                        KrillionSectionHeader(title = appString(R.string.section_smart_playlists))
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            SmartPlaylistKind.entries.forEach { kind ->
-                                val smartTracks = SmartPlaylistEngine.resolveSmartPlaylist(kind, tracks, database)
-                                val labelRes = when (kind) {
-                                    SmartPlaylistKind.FAVORITES -> R.string.smart_pl_favorites
-                                    SmartPlaylistKind.LOSSLESS_HIRES -> R.string.smart_pl_lossless
-                                    SmartPlaylistKind.LONG_TRACKS -> R.string.smart_pl_long
-                                    SmartPlaylistKind.EDITED_TAGS -> R.string.smart_pl_edited
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(KrillionTokens.ControlRadius),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable(enabled = smartTracks.isNotEmpty()) {
-                                            val uris = smartTracks.map { it.uriString }
-                                            onPlayTrackList(uris, uris.firstOrNull())
-                                        },
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = appString(R.string.section_smart_playlists),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                SmartPlaylistKind.entries.forEach { kind ->
+                                    val smartTracks = SmartPlaylistEngine.resolveSmartPlaylist(kind, tracks, database)
+                                    val labelRes = when (kind) {
+                                        SmartPlaylistKind.FAVORITES -> R.string.smart_pl_favorites
+                                        SmartPlaylistKind.LOSSLESS_HIRES -> R.string.smart_pl_lossless
+                                        SmartPlaylistKind.LONG_TRACKS -> R.string.smart_pl_long
+                                        SmartPlaylistKind.EDITED_TAGS -> R.string.smart_pl_edited
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(KrillionTokens.ControlRadius),
+                                        color = MaterialTheme.colorScheme.surfaceContainer,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable(enabled = smartTracks.isNotEmpty()) {
+                                                val uris = smartTracks.map { it.uriString }
+                                                onPlayTrackList(uris, uris.firstOrNull())
+                                            },
                                     ) {
-                                        Text(appString(labelRes), fontWeight = FontWeight.Medium)
-                                        Text(
-                                            appResources.getString(R.string.queue_tracks_count, smartTracks.size),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(appString(labelRes), fontWeight = FontWeight.Medium)
+                                            Text(
+                                                appResources.getString(R.string.queue_tracks_count, smartTracks.size),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1203,6 +1282,8 @@ private fun LibraryScreen(
                         selectedPlaylistId = null
                     },
                     leadingIcon = Icons.Outlined.LibraryMusic,
+                    fillWidth = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             val grouped = remember(tracks, browseMode) {

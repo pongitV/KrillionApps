@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,6 +44,7 @@ fun <T> KrillionDropdownSelector(
     onSelect: (T) -> Unit,
     leadingIcon: ImageVector? = null,
     prefixLabel: String? = null,
+    fillWidth: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -64,10 +66,18 @@ fun <T> KrillionDropdownSelector(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant
             ),
-            modifier = Modifier.heightIn(min = 38.dp)
+            modifier = if (fillWidth) {
+                Modifier.fillMaxWidth().heightIn(min = 42.dp)
+            } else {
+                Modifier.heightIn(min = 38.dp)
+            }
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = if (fillWidth) {
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
+                } else {
+                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -85,7 +95,7 @@ fun <T> KrillionDropdownSelector(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier.weight(1f, fill = fillWidth)
                 )
                 Icon(
                     imageVector = Icons.Outlined.ArrowDropDown,

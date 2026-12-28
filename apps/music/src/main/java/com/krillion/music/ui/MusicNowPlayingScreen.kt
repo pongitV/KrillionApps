@@ -535,91 +535,98 @@ internal fun NowPlayingScreen(
             }
         }
 
-        // Linhas horizontais padronizadas (A-B Loop, Velocidade, Sleep) cobrindo a largura inteira
+        // Grupo secundário com ferramentas de reprodução (A-B Loop, Velocidade, Sleep)
         item {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                HorizontalDivider()
-                // Linha 1: A-B Loop
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
                 ) {
-                    Text("A-B Loop", fontWeight = FontWeight.Medium, modifier = Modifier.width(86.dp))
-                    OutlinedButton(onClick = { onSetAbRange(positionMs, abPointBMs) }, modifier = Modifier.weight(1f)) {
-                        Text(if (abPointAMs != null) "A ${formatTime(abPointAMs)}" else appString(R.string.btn_set_a), maxLines = 1)
-                    }
-                    OutlinedButton(onClick = { onSetAbRange(abPointAMs ?: 0L, positionMs) }, modifier = Modifier.weight(1f)) {
-                        Text(if (abPointBMs != null) "B ${formatTime(abPointBMs)}" else appString(R.string.btn_set_b), maxLines = 1)
-                    }
-                    if (abPointAMs != null || abPointBMs != null) {
-                        TextButton(onClick = { onSetAbRange(null, null) }) { Text(appString(R.string.btn_clear_ab)) }
-                    }
-                }
-                HorizontalDivider()
-                // Linha 2: Velocidade direta
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(appString(R.string.label_speed_input), fontWeight = FontWeight.Medium, modifier = Modifier.width(86.dp))
-                    KrillionDirectNumberInput(
-                        value = speedText,
-                        onValueChange = { speedText = it },
-                        label = "0.25 - 4.0",
-                        suffix = "x",
-                        allowDecimal = true,
-                        onApply = {
-                            val parsed = speedText.replace(',', '.').toFloatOrNull()?.coerceIn(0.25f, 4.0f) ?: 1.0f
-                            speedText = String.format(Locale.US, "%.2f", parsed)
-                            onSetSpeed(parsed)
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(
-                        onClick = {
-                            val parsed = speedText.replace(',', '.').toFloatOrNull()?.coerceIn(0.25f, 4.0f) ?: 1.0f
-                            speedText = String.format(Locale.US, "%.2f", parsed)
-                            onSetSpeed(parsed)
-                        },
-                    ) { Text(appString(R.string.btn_apply)) }
-                }
-                HorizontalDivider()
-                // Linha 3: Sleep Timer com valor customizado direto
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = if (minsLeft != null) "Sleep (${minsLeft}m)" else appString(R.string.label_sleep),
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.width(86.dp),
-                    )
-                    KrillionDirectNumberInput(
-                        value = sleepText,
-                        onValueChange = { sleepText = it.filter(Char::isDigit).take(4) },
-                        label = appString(R.string.label_sleep_minutes),
-                        suffix = "m",
-                        onApply = {
-                            val m = sleepText.toIntOrNull() ?: 0
-                            onSetSleepMinutes(m)
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (minsLeft != null) {
-                        OutlinedButton(onClick = { onSetSleepMinutes(0); sleepText = "" }) {
-                            Text(appString(R.string.btn_stop_timer))
+                    // Linha 1: A-B Loop
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("A-B Loop", fontWeight = FontWeight.Medium, modifier = Modifier.width(86.dp))
+                        OutlinedButton(onClick = { onSetAbRange(positionMs, abPointBMs) }, modifier = Modifier.weight(1f)) {
+                            Text(if (abPointAMs != null) "A ${formatTime(abPointAMs)}" else appString(R.string.btn_set_a), maxLines = 1)
                         }
-                    } else {
+                        OutlinedButton(onClick = { onSetAbRange(abPointAMs ?: 0L, positionMs) }, modifier = Modifier.weight(1f)) {
+                            Text(if (abPointBMs != null) "B ${formatTime(abPointBMs)}" else appString(R.string.btn_set_b), maxLines = 1)
+                        }
+                        if (abPointAMs != null || abPointBMs != null) {
+                            TextButton(onClick = { onSetAbRange(null, null) }) { Text(appString(R.string.btn_clear_ab)) }
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    // Linha 2: Velocidade direta
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(appString(R.string.label_speed_input), fontWeight = FontWeight.Medium, modifier = Modifier.width(86.dp))
+                        KrillionDirectNumberInput(
+                            value = speedText,
+                            onValueChange = { speedText = it },
+                            label = "0.25 - 4.0",
+                            suffix = "x",
+                            allowDecimal = true,
+                            onApply = {
+                                val parsed = speedText.replace(',', '.').toFloatOrNull()?.coerceIn(0.25f, 4.0f) ?: 1.0f
+                                speedText = String.format(Locale.US, "%.2f", parsed)
+                                onSetSpeed(parsed)
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
                         Button(
-                            enabled = (sleepText.toIntOrNull() ?: 0) > 0,
-                            onClick = { onSetSleepMinutes(sleepText.toIntOrNull() ?: 0) },
+                            onClick = {
+                                val parsed = speedText.replace(',', '.').toFloatOrNull()?.coerceIn(0.25f, 4.0f) ?: 1.0f
+                                speedText = String.format(Locale.US, "%.2f", parsed)
+                                onSetSpeed(parsed)
+                            },
                         ) { Text(appString(R.string.btn_apply)) }
                     }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    // Linha 3: Sleep Timer com valor customizado direto
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (minsLeft != null) "Sleep (${minsLeft}m)" else appString(R.string.label_sleep),
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.width(86.dp),
+                        )
+                        KrillionDirectNumberInput(
+                            value = sleepText,
+                            onValueChange = { sleepText = it.filter(Char::isDigit).take(4) },
+                            label = appString(R.string.label_sleep_minutes),
+                            suffix = "m",
+                            onApply = {
+                                val m = sleepText.toIntOrNull() ?: 0
+                                onSetSleepMinutes(m)
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (minsLeft != null) {
+                            OutlinedButton(onClick = { onSetSleepMinutes(0); sleepText = "" }) {
+                                Text(appString(R.string.btn_stop_timer))
+                            }
+                        } else {
+                            Button(
+                                enabled = (sleepText.toIntOrNull() ?: 0) > 0,
+                                onClick = { onSetSleepMinutes(sleepText.toIntOrNull() ?: 0) },
+                            ) { Text(appString(R.string.btn_apply)) }
+                        }
+                    }
                 }
-                HorizontalDivider()
             }
         }
     }

@@ -49,23 +49,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.components.KrillionBundledCard
 import com.krillion.core.designsystem.components.KrillionSwitch
+import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.core.designsystem.theme.LocalKrillionIsDark
 import com.krillion.music.R
@@ -73,21 +79,22 @@ import com.krillion.music.data.AudioPipelineInfo
 import com.krillion.music.model.EqPresetId
 import com.krillion.music.model.MusicDatabase
 import java.util.Locale
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.sin
+import kotlin.math.roundToInt
 
-private data class OceanDspStage(
+private data class SignalChainStage(
+    val shortCode: String,
     val title: String,
-    val badge: String,
+    val telemetry: String,
     val explanation: String,
     val active: Boolean,
-    val isShrimpNode: Boolean = false,
+    val bypassed: Boolean = false,
 )
 
 /**
- * Full-screen interactive Ocean DSP Processing Map featuring a detailed anatomical Krillion shrimp
- * representing the EQ/AutoEQ engine alongside animated ocean currents and detailed stage explanations.
+ * Full-screen professional audio signal chain inspector.
+ * Draws a technical DSP block diagram with a single animated Krillion shrimp marker
+ * tracking where the audio signal currently travels (or along the Bit-Perfect bypass rail).
  */
 @Composable
 fun OceanDspVisualizerScreen(
@@ -96,59 +103,140 @@ fun OceanDspVisualizerScreen(
     onDismiss: () -> Unit,
 ) {
     val isDark = LocalKrillionIsDark.current
+    val appResources = LocalAppResources.current
     val bypass = database.bitPerfectUsbDac
-    val tideActive = database.replayGainEnabled || abs(database.preampDb) > 0.05f
-    val shrimpEqActive = database.eqEnabled || database.irEnabled || database.parametricBands.isNotEmpty()
-    val currentsActive = database.crossfeedEnabled || abs(database.balance) > 0.02f
-    val shellActive = database.limiterEnabled || database.ditherEnabled
+    val gainActive = database.replayGainEnabled || abs(database.preampDb) > 0.05f
+    val eqActive = database.eqEnabled || database.irEnabled || database.parametricBands.isNotEmpty()
+    val stereoActive = database.crossfeedEnabled || abs(database.balance) > 0.02f
+    val dynamicsActive = database.limiterEnabled || database.ditherEnabled
+
+    val sourceTelemetry = pipelineInfo?.let {
+        val codec = it.mimeType.substringAfter('/').uppercase(Locale.US)
+        "$codec • ${String.format(Locale.US, "%.1f kHz", it.sampleRateHz / 1000f)} • ${it.bitDepth}-bit"
+    } ?: "PCM Float32 • Ready"
+
+    val gainTelemetry = if (bypass) {
+        appString(R.string.dsp_status_bypassed)
+    } else {
+        val rgState = if (database.replayGainEnabled) database.replayGainMode.name else "RG Off"
+        "$rgState • ${String.format(Locale.US, "%+.1f dB", database.preampDb)}"
+    }
+
+    val eqTelemetry = if (bypass) {
+        appString(R.string.dsp_status_bypassed)
+    } else {
+        buildList {
+            if (database.eqEnabled) add("10-Band (${database.eqPreset.name})")
+            if (database.parametricBands.isNotEmpty()) add("AutoEQ ${database.parametricBands.size}f")
+            if (database.irEnabled && database.irTaps.isNotEmpty()) add("IR ${database.irTaps.size} taps")
+        }.joinToString(" • ").ifBlank { appString(R.string.dsp_status_off) }
+    }
+
+    val stereoTelemetry = if (bypass) {
+        appString(R.string.dsp_status_bypassed)
+    } else {
+        val balPct = (database.balance * 100f).roundToInt()
+        val balStr = when {
+            balPct == 0 -> "C"
+            balPct > 0 -> "R+$balPct%"
+            else -> "L+${-balPct}%"
+        }
+        val cfStr = if (database.crossfeedEnabled) "Crossfeed On" else "Crossfeed Off"
+        "$cfStr • Bal $balStr"
+    }
+
+    val dynamicsTelemetry = if (bypass) {
+        appString(R.string.dsp_status_bypassed)
+    } else {
+        listOfNotNull(
+            "Limiter -0.7 dBFS".takeIf { database.limiterEnabled },
+            "TPDF Dither".takeIf { database.ditherEnabled },
+        ).joinToString(" • ").ifBlank { appString(R.string.dsp_status_off) }
+    }
+
+    val sinkTelemetry = when {
+        bypass -> "USB DAC Bit-Perfect"
+        database.dopOutputEnabled -> "DoP 24-bit"
+        else -> "AudioTrack Float32"
+    }
 
     val stages = listOf(
-        OceanDspStage(
+        SignalChainStage(
+            shortCode = "IN",
             title = appString(R.string.ocean_dsp_stage_source),
-            badge = pipelineInfo?.let { "${it.sampleRateHz / 1000} kHz • ${it.bitDepth}-bit" } ?: "PCM / DSD",
+            telemetry = sourceTelemetry,
             explanation = appString(R.string.ocean_dsp_desc_source),
             active = true,
         ),
-        OceanDspStage(
+        SignalChainStage(
+            shortCode = "GAIN",
             title = appString(R.string.ocean_dsp_stage_tide),
-            badge = if (bypass) "Bypass" else "${database.replayGainMode.name} • ${String.format(Locale.US, "%+.1f dB", database.preampDb)}",
+            telemetry = gainTelemetry,
             explanation = appString(R.string.ocean_dsp_desc_tide),
-            active = !bypass && tideActive,
+            active = !bypass && gainActive,
+            bypassed = bypass,
         ),
-        OceanDspStage(
+        SignalChainStage(
+            shortCode = "EQ",
             title = appString(R.string.ocean_dsp_stage_shrimp_eq),
-            badge = if (bypass) "Bypass" else database.eqPreset.name,
+            telemetry = eqTelemetry,
             explanation = appString(R.string.ocean_dsp_desc_shrimp_eq),
-            active = !bypass && shrimpEqActive,
-            isShrimpNode = true,
+            active = !bypass && eqActive,
+            bypassed = bypass,
         ),
-        OceanDspStage(
+        SignalChainStage(
+            shortCode = "L/R",
             title = appString(R.string.ocean_dsp_stage_currents),
-            badge = if (bypass) "Bypass" else if (currentsActive) "Crossfeed" else "Neutral",
+            telemetry = stereoTelemetry,
             explanation = appString(R.string.ocean_dsp_desc_currents),
-            active = !bypass && currentsActive,
+            active = !bypass && stereoActive,
+            bypassed = bypass,
         ),
-        OceanDspStage(
+        SignalChainStage(
+            shortCode = "LIM",
             title = appString(R.string.ocean_dsp_stage_shell),
-            badge = if (bypass) "Bypass" else listOfNotNull("Limiter".takeIf { database.limiterEnabled }, "TPDF".takeIf { database.ditherEnabled }).joinToString(" + ").ifBlank { "Off" },
+            telemetry = dynamicsTelemetry,
             explanation = appString(R.string.ocean_dsp_desc_shell),
-            active = !bypass && shellActive,
+            active = !bypass && dynamicsActive,
+            bypassed = bypass,
         ),
-        OceanDspStage(
+        SignalChainStage(
+            shortCode = "OUT",
             title = appString(R.string.ocean_dsp_stage_pearl),
-            badge = if (bypass) "Bit-Perfect USB" else if (database.dopOutputEnabled) "DoP" else "AudioTrack",
+            telemetry = sinkTelemetry,
             explanation = appString(R.string.ocean_dsp_desc_pearl),
             active = true,
         ),
     )
 
-    var selectedIdx by remember { mutableIntStateOf(2) }
-    val pulse by rememberInfiniteTransition(label = "ocean_dsp_flow").animateFloat(
+    var selectedIdx by remember { mutableIntStateOf(0) }
+    val flowProgress by rememberInfiniteTransition(label = "dsp_signal_flow").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
-        label = "flow_t",
+        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
+        label = "signal_t",
     )
+
+    val currentStageIdx = if (bypass) {
+        if (flowProgress < 0.14f) 0 else if (flowProgress > 0.86f) 5 else -1
+    } else {
+        (flowProgress * stages.size).toInt().coerceIn(0, stages.lastIndex)
+    }
+    val currentStageLabel = if (currentStageIdx >= 0) {
+        stages[currentStageIdx].shortCode + " - " + stages[currentStageIdx].title
+    } else {
+        "Bit-Perfect Direct Rail"
+    }
+
+    val panelBg = if (isDark) Color(0xFF11161D) else Color(0xFFEEF2F7)
+    val gridColor = if (isDark) Color.White.copy(alpha = 0.055f) else Color.Black.copy(alpha = 0.06f)
+    val busColor = if (isDark) Color(0xFF475569) else Color(0xFF94A3B8)
+    val activeAccent = MaterialTheme.colorScheme.primary
+    val bypassAccent = Color(0xFFF59E0B)
+    val nodeSurface = if (isDark) Color(0xFF1B2430) else Color.White
+    val activeStatusLabel = appString(R.string.dsp_status_active)
+    val bypassedStatusLabel = appString(R.string.dsp_status_bypassed)
+    val offStatusLabel = appString(R.string.dsp_status_off)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -186,128 +274,215 @@ fun OceanDspVisualizerScreen(
                         Text(
                             text = if (bypass) appString(R.string.ocean_dsp_bitperfect_bypass) else appString(R.string.ocean_dsp_map_subtitle),
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (bypass) Color(0xFFFBBF24) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (bypass) bypassAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
 
-                // Detailed interactive ocean scene canvas with anatomical Krillion shrimp
-                Box(
+                // Technical signal-chain diagram card (no ocean/sea visuals)
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = panelBg,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(210.dp)
-                        .padding(horizontal = 16.dp)
-                        .clip(RoundedCornerShape(22.dp)),
+                        .padding(horizontal = 16.dp),
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val w = size.width
-                        val h = size.height
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = if (isDark) {
-                                    listOf(Color(0xFF0A2E6E), Color(0xFF051A3E), Color(0xFF030D21))
-                                } else {
-                                    listOf(Color(0xFF4FC3F7), Color(0xFF0288D1), Color(0xFF01579B))
-                                },
-                            ),
-                        )
-
-                        // Layered static ocean wave ridges
-                        for (layer in 0..2) {
-                            val baseY = h * (0.30f + layer * 0.22f)
-                            val wave = Path().apply {
-                                moveTo(0f, baseY)
-                                val steps = 40
-                                for (i in 1..steps) {
-                                    val t = i / steps.toFloat()
-                                    val y = baseY + sin(t * 2 * PI * (2 + layer) + layer).toFloat() * (6.dp.toPx())
-                                    lineTo(t * w, y)
-                                }
-                                lineTo(w, h)
-                                lineTo(0f, h)
-                                close()
-                            }
-                            drawPath(wave, color = Color(0xFF7DD3FC).copy(alpha = 0.08f + layer * 0.03f))
-                        }
-
-                        val midY = h * 0.56f
-                        val xs = List(stages.size) { idx -> w * 0.09f + w * 0.82f * (idx.toFloat() / (stages.size - 1)) }
-
-                        // Main signal current line
-                        drawLine(
-                            color = if (bypass) Color(0x5594A3B8) else Color(0xFF38BDF8),
-                            start = Offset(xs.first(), midY),
-                            end = Offset(xs.last(), midY),
-                            strokeWidth = 4.5.dp.toPx(),
-                            cap = StrokeCap.Round,
-                        )
-
-                        // Animated signal particles flowing left to right
-                        val particleCount = 6
-                        for (i in 0 until particleCount) {
-                            val frac = (pulse + i.toFloat() / particleCount) % 1f
-                            val px = xs.first() + (xs.last() - xs.first()) * frac
-                            val py = if (bypass) {
-                                val t = frac
-                                (1 - t) * (1 - t) * midY + 2 * (1 - t) * t * (h * 0.14f) + t * t * midY
-                            } else {
-                                midY
-                            }
-                            drawCircle(
-                                color = if (bypass) Color(0xFFFBBF24) else Color(0xFFE0F2FE),
-                                radius = 3.6.dp.toPx(),
-                                center = Offset(px, py),
-                            )
-                        }
-
-                        // Golden bit-perfect bypass arc above the DSP chain
-                        if (bypass) {
-                            val bypassPath = Path().apply {
-                                moveTo(xs.first(), midY)
-                                quadraticTo(w * 0.5f, h * 0.10f, xs.last(), midY)
-                            }
-                            drawPath(
-                                path = bypassPath,
-                                color = Color(0xFFFBBF24),
-                                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
-                            )
-                        }
-
-                        // Draw each stage node
-                        stages.forEachIndexed { idx, st ->
-                            val isSelected = idx == selectedIdx
-                            val cx = xs[idx]
-                            val nodeColor = when {
-                                idx == 5 -> Color(0xFFFDE68A)
-                                st.active -> Color(0xFF38BDF8)
-                                else -> Color(0xFF64748B)
-                            }
-                            if (st.isShrimpNode) {
-                                if (isSelected) {
-                                    drawCircle(
-                                        color = Color.White.copy(alpha = 0.25f),
-                                        radius = 36.dp.toPx(),
-                                        center = Offset(cx, midY - 6.dp.toPx()),
-                                        style = Stroke(width = 2.dp.toPx()),
-                                    )
-                                }
-                                drawDetailedShrimp(
-                                    center = Offset(cx, midY - 6.dp.toPx()),
-                                    scale = 1.15f,
-                                    isDark = isDark,
-                                    active = st.active,
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Live tracking caption
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = (if (bypass) bypassAccent else activeAccent).copy(alpha = 0.14f),
+                            ) {
+                                Text(
+                                    text = appResources.getString(R.string.dsp_signal_at_fmt, currentStageLabel),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (bypass) bypassAccent else activeAccent,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                 )
-                            } else {
-                                val r = if (isSelected) 16.dp.toPx() else 12.dp.toPx()
-                                drawCircle(color = nodeColor.copy(alpha = 0.26f), radius = r * 1.45f, center = Offset(cx, midY))
-                                drawCircle(color = nodeColor, radius = r, center = Offset(cx, midY))
-                                if (isSelected) {
-                                    drawCircle(
-                                        color = Color.White,
-                                        radius = r + 3.dp.toPx(),
-                                        center = Offset(cx, midY),
-                                        style = Stroke(width = 2.dp.toPx()),
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(156.dp),
+                        ) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val w = size.width
+                                val h = size.height
+
+                                // Technical subtle grid
+                                val gridStep = 24.dp.toPx()
+                                var gx = gridStep
+                                while (gx < w) {
+                                    drawLine(gridColor, Offset(gx, 0f), Offset(gx, h), 1.dp.toPx())
+                                    gx += gridStep
+                                }
+                                var gy = gridStep
+                                while (gy < h) {
+                                    drawLine(gridColor, Offset(0f, gy), Offset(w, gy), 1.dp.toPx())
+                                    gy += gridStep
+                                }
+
+                                val busY = h * 0.60f
+                                val bypassY = h * 0.24f
+                                val xs = List(stages.size) { idx ->
+                                    w * 0.085f + w * 0.83f * (idx.toFloat() / (stages.size - 1))
+                                }
+
+                                // Main DSP signal bus
+                                drawLine(
+                                    color = if (bypass) busColor.copy(alpha = 0.45f) else activeAccent.copy(alpha = 0.55f),
+                                    start = Offset(xs.first(), busY),
+                                    end = Offset(xs.last(), busY),
+                                    strokeWidth = 3.dp.toPx(),
+                                    cap = StrokeCap.Round,
+                                    pathEffect = if (bypass) PathEffect.dashPathEffect(floatArrayOf(10f, 8f)) else null,
+                                )
+
+                                // Bit-Perfect direct bypass rail above the DSP chain
+                                if (bypass) {
+                                    val bypassRail = Path().apply {
+                                        moveTo(xs.first(), busY)
+                                        lineTo(xs.first(), bypassY)
+                                        lineTo(xs.last(), bypassY)
+                                        lineTo(xs.last(), busY)
+                                    }
+                                    drawPath(
+                                        path = bypassRail,
+                                        color = bypassAccent,
+                                        style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                                     )
+                                }
+
+                                // Directional segment chevrons along active path
+                                if (!bypass) {
+                                    for (i in 0 until xs.lastIndex) {
+                                        val mx = (xs[i] + xs[i + 1]) * 0.5f
+                                        drawPath(
+                                            Path().apply {
+                                                moveTo(mx - 4.dp.toPx(), busY - 4.dp.toPx())
+                                                lineTo(mx + 2.dp.toPx(), busY)
+                                                lineTo(mx - 4.dp.toPx(), busY + 4.dp.toPx())
+                                            },
+                                            color = activeAccent.copy(alpha = 0.72f),
+                                            style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                                        )
+                                    }
+                                }
+
+                                // Draw 6 rectangular technical block nodes
+                                val boxW = 40.dp.toPx()
+                                val boxH = 28.dp.toPx()
+                                stages.forEachIndexed { idx, st ->
+                                    val cx = xs[idx]
+                                    val isCurrent = idx == currentStageIdx
+                                    val isSelected = idx == selectedIdx
+                                    val borderColor = when {
+                                        st.bypassed -> busColor.copy(alpha = 0.45f)
+                                        isCurrent || isSelected -> activeAccent
+                                        st.active -> activeAccent.copy(alpha = 0.70f)
+                                        else -> busColor.copy(alpha = 0.65f)
+                                    }
+                                    if (isCurrent) {
+                                        drawRoundRect(
+                                            color = (if (bypass && (idx == 0 || idx == 5)) bypassAccent else activeAccent).copy(alpha = 0.22f),
+                                            topLeft = Offset(cx - boxW / 2 - 4.dp.toPx(), busY - boxH / 2 - 4.dp.toPx()),
+                                            size = Size(boxW + 8.dp.toPx(), boxH + 8.dp.toPx()),
+                                            cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx()),
+                                        )
+                                    }
+                                    drawRoundRect(
+                                        color = nodeSurface,
+                                        topLeft = Offset(cx - boxW / 2, busY - boxH / 2),
+                                        size = Size(boxW, boxH),
+                                        cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
+                                    )
+                                    drawRoundRect(
+                                        color = borderColor,
+                                        topLeft = Offset(cx - boxW / 2, busY - boxH / 2),
+                                        size = Size(boxW, boxH),
+                                        cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
+                                        style = Stroke(width = if (isSelected || isCurrent) 2.2.dp.toPx() else 1.3.dp.toPx()),
+                                    )
+                                    // Status LED dot inside block top-right
+                                    val ledColor = when {
+                                        st.bypassed -> bypassAccent.copy(alpha = 0.6f)
+                                        st.active -> Color(0xFF22C55E)
+                                        else -> busColor.copy(alpha = 0.55f)
+                                    }
+                                    drawCircle(
+                                        color = ledColor,
+                                        radius = 2.6.dp.toPx(),
+                                        center = Offset(cx + boxW / 2 - 6.dp.toPx(), busY - boxH / 2 + 6.dp.toPx()),
+                                    )
+                                }
+
+                                // Single animated detailed Krillion shrimp marker showing exact audio position
+                                val markerPos = if (bypass) {
+                                    when {
+                                        flowProgress < 0.14f -> {
+                                            val lt = flowProgress / 0.14f
+                                            Offset(xs.first(), busY + (bypassY - busY) * lt)
+                                        }
+                                        flowProgress > 0.86f -> {
+                                            val lt = (flowProgress - 0.86f) / 0.14f
+                                            Offset(xs.last(), bypassY + (busY - bypassY) * lt)
+                                        }
+                                        else -> {
+                                            val lt = (flowProgress - 0.14f) / 0.72f
+                                            Offset(xs.first() + (xs.last() - xs.first()) * lt, bypassY)
+                                        }
+                                    }
+                                } else {
+                                    Offset(xs.first() + (xs.last() - xs.first()) * flowProgress, busY - 28.dp.toPx())
+                                }
+
+                                drawDetailedShrimp(
+                                    center = markerPos,
+                                    scale = 0.52f,
+                                    isDark = isDark,
+                                    active = true,
+                                )
+                            }
+
+                            // Crisp Compose labels aligned directly under the 6 technical blocks
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .align(Alignment.BottomCenter)
+                                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                            ) {
+                                stages.forEachIndexed { idx, st ->
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable { selectedIdx = idx }
+                                            .padding(vertical = 2.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        Text(
+                                            text = st.shortCode,
+                                            fontSize = 10.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = if (idx == selectedIdx || idx == currentStageIdx) FontWeight.Bold else FontWeight.Medium,
+                                            color = when {
+                                                idx == currentStageIdx -> activeAccent
+                                                idx == selectedIdx -> MaterialTheme.colorScheme.onSurface
+                                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            maxLines = 1,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -316,6 +491,7 @@ fun OceanDspVisualizerScreen(
 
                 Spacer(Modifier.height(12.dp))
 
+                // Detailed technical stage cards grouped on secondary background
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
@@ -323,17 +499,28 @@ fun OceanDspVisualizerScreen(
                 ) {
                     itemsIndexed(stages) { idx, stage ->
                         val selected = idx == selectedIdx
+                        val statusText = when {
+                            stage.bypassed -> bypassedStatusLabel
+                            stage.active -> activeStatusLabel
+                            else -> offStatusLabel
+                        }
+                        val statusColor = when {
+                            stage.bypassed -> bypassAccent
+                            stage.active -> Color(0xFF22C55E)
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                         KrillionBundledCard(
                             onClick = { selectedIdx = idx },
                             selected = selected,
                             accentStripeColor = when {
-                                stage.isShrimpNode && stage.active -> if (isDark) Color(0xFFFF6D1A) else Color(0xFF5A5E66)
-                                stage.active -> MaterialTheme.colorScheme.primary
+                                idx == currentStageIdx -> activeAccent
+                                stage.bypassed -> bypassAccent
+                                stage.active -> activeAccent
                                 else -> null
                             },
                             contentPadding = PaddingValues(14.dp),
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -343,20 +530,31 @@ fun OceanDspVisualizerScreen(
                                         text = "${idx + 1}. ${stage.title}",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f).padding(end = 8.dp),
                                     )
                                     Surface(
                                         shape = RoundedCornerShape(999.dp),
-                                        color = if (stage.active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        color = statusColor.copy(alpha = 0.14f),
                                     ) {
                                         Text(
-                                            text = stage.badge,
+                                            text = statusText,
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = if (stage.active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = statusColor,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                         )
                                     }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                ) {
+                                    Text(
+                                        text = stage.telemetry,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    )
                                 }
                                 Text(
                                     text = stage.explanation,

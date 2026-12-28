@@ -864,6 +864,8 @@ internal fun AppActionsDialog(
                         selectedItem = database.categories.firstOrNull { it.id == currentCat } ?: database.categories.first(),
                         itemLabel = { it.label },
                         onSelect = { cat -> repository.setCategoryOverride(app.packageName, cat.id) },
+                        leadingIcon = Icons.Outlined.Apps,
+                        fillWidth = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
