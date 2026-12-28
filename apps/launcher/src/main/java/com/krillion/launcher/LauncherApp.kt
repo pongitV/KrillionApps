@@ -281,6 +281,7 @@ fun LauncherApp(
 
     fun launchWithTracking(app: LauncherAppItem) {
         showUniversalSearch = false
+        onShowDrawer(false)
         repository.recordLaunch(app.packageName)
         InstalledLauncherAppsLoader.launchApp(context, app.packageName)
     }
@@ -1269,9 +1270,13 @@ fun LauncherApp(
                         onLongPressApp = { actionTargetApp = it },
                         onOpenFolder = { folder ->
                             showUniversalSearch = false
+                            onShowDrawer(false)
                             openFolder = folder
                         },
-                        onDismiss = { showUniversalSearch = false },
+                        onDismiss = {
+                            showUniversalSearch = false
+                            onShowDrawer(false)
+                        },
                     )
                 }
             }

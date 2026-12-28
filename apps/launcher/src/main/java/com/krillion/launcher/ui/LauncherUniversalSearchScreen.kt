@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -128,10 +129,51 @@ fun LauncherUniversalSearchScreen(
     val appResources = LocalAppResources.current
     val isPt = remember { Locale.getDefault().language.startsWith("pt", ignoreCase = true) }
     val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     var query by remember { mutableStateOf("") }
     var permTick by remember { mutableIntStateOf(0) }
     var results by remember { mutableStateOf(UniversalSearchResults()) }
+
+    // Pre-index normalized app labels so filtering happens synchronously on the exact same keystroke frame
+    val indexedApps = remember(installedApps, customLabels) {
+        installedApps.map { app ->
+            val displayLabel = customLabels[app.packageName] ?: app.label
+            Triple(
+                app,
+                LauncherUniversalSearchEngine.normalizeSearchText(displayLabel),
+                app.packageName.lowercase(Locale.US),
+            )
+        }
+    }
+
+    val instantApps = remember(query, includeApps, indexedApps) {
+        if (!includeApps) return@remember emptyList()
+        val normQuery = LauncherUniversalSearchEngine.normalizeSearchText(query)
+        if (normQuery.isEmpty()) return@remember emptyList()
+        val prefixMatches = mutableListOf<Pair<LauncherAppItem, String>>()
+        val otherMatches = mutableListOf<Pair<LauncherAppItem, String>>()
+        for ((app, normLabel, lowerPkg) in indexedApps) {
+            when {
+                normLabel.startsWith(normQuery) -> prefixMatches += app to normLabel
+                normLabel.contains(normQuery) || lowerPkg.contains(normQuery) -> otherMatches += app to normLabel
+            }
+        }
+        prefixMatches.sortBy { it.second }
+        otherMatches.sortBy { it.second }
+        (prefixMatches + otherMatches).take(12).map { it.first }
+    }
+
+    val instantDirectUrl = remember(query) {
+        LauncherUniversalSearchEngine.detectDirectUrl(query)
+    }
+
+    fun clearAndDismiss() {
+        keyboardController?.hide()
+        query = ""
+        results = UniversalSearchResults()
+        onDismiss()
+    }
 
     val hasContacts = remember(permTick) { LauncherUniversalSearchEngine.hasContactsPermission(context) }
     val hasMedia = remember(permTick) { LauncherUniversalSearchEngine.hasMediaPermission(context) }
@@ -160,30 +202,29 @@ fun LauncherUniversalSearchScreen(
         runCatching { focusRequester.requestFocus() }
     }
 
-    LaunchedEffect(query, folders, permTick, includeApps, installedApps) {
+    LaunchedEffect(query, folders, permTick) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
             results = UniversalSearchResults()
             return@LaunchedEffect
         }
-        delay(90)
+        delay(60)
         results = LauncherUniversalSearchEngine.searchAll(
             context = context,
             query = trimmed,
             folders = folders,
-            includeApps = includeApps,
-            installedApps = installedApps,
-            customLabels = customLabels,
+            includeApps = false,
+            installedApps = emptyList(),
+            customLabels = emptyMap(),
         )
     }
 
     fun launchGoogle(q: String) {
         val clean = q.trim()
         if (clean.isEmpty()) return
-        LauncherUniversalSearchEngine.openUrlInBrowser(
-            context,
-            LauncherUniversalSearchEngine.buildGoogleSearchUrl(clean),
-        )
+        val url = LauncherUniversalSearchEngine.buildGoogleSearchUrl(clean)
+        clearAndDismiss()
+        LauncherUniversalSearchEngine.openUrlInBrowser(context, url)
     }
 
     fun saveQueryIfNeeded(@Suppress("UNUSED_PARAMETER") q: String) = Unit
@@ -213,7 +254,7 @@ fun LauncherUniversalSearchScreen(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.size(48.dp),
-                    onClick = onDismiss,
+                    onClick = ::clearAndDismiss,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -380,11 +421,12 @@ fun LauncherUniversalSearchScreen(
                         }
                     }
 
-                    results.directUrl?.let { url ->
+                    (instantDirectUrl ?: results.directUrl)?.let { url ->
                         item(key = "direct_url_card") {
                             KrillionBundledCard(
                                 onClick = {
                                     saveQueryIfNeeded(query)
+                                    clearAndDismiss()
                                     LauncherUniversalSearchEngine.openUrlInBrowser(context, url)
                                 },
                                 contentPadding = PaddingValues(14.dp),
@@ -413,12 +455,12 @@ fun LauncherUniversalSearchScreen(
                         }
                     }
 
-                    // 1.5. Aplicativos (apenas quando aberto pela tela inicial / widget de pesquisa)
-                    if (includeApps && results.apps.isNotEmpty()) {
+                    // 1.5. Aplicativos instantâneos (sem delay / zero IO)
+                    if (includeApps && instantApps.isNotEmpty()) {
                         item(key = "hdr_apps") {
                             KrillionSectionHeader(title = appString(R.string.universal_section_apps))
                         }
-                        items(items = results.apps, key = { "app_${it.packageName}" }) { app ->
+                        items(items = instantApps, key = { "app_${it.packageName}" }) { app ->
                             val label = customLabels[app.packageName] ?: app.label
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
@@ -428,7 +470,12 @@ fun LauncherUniversalSearchScreen(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(18.dp))
                                     .combinedClickable(
-                                        onClick = { onLaunchApp(app) },
+                                        onClick = {
+                                            keyboardController?.hide()
+                                            query = ""
+                                            results = UniversalSearchResults()
+                                            onLaunchApp(app)
+                                        },
                                         onLongClick = { onLongPressApp(app) },
                                     ),
                             ) {
@@ -712,7 +759,7 @@ fun LauncherUniversalSearchScreen(
                         }
                     }
 
-                    if (!results.hasAnyLocalResult && hasContacts && hasFilesAccess) {
+                    if (!results.hasAnyLocalResult && instantApps.isEmpty() && hasContacts && hasFilesAccess) {
                         item(key = "no_local") {
                             Text(
                                 text = appString(R.string.universal_no_local_results),
