@@ -106,6 +106,7 @@ import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionPermissionCard
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroup
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionShizukuSettingsCard
 import com.krillion.core.designsystem.components.KrillionSortOption
@@ -293,31 +294,32 @@ fun CleanerApp(
                     KrillionShizukuSettingsCard(
                         benefitDescription = appString(R.string.shizuku_cleaner_benefit),
                     )
-                    KrillionSectionHeader(title = appString(R.string.tab_storage))
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        KrillionDirectNumberInput(
-                            value = minLargeMbText,
-                            onValueChange = {
-                                minLargeMbText = it.filter(Char::isDigit).take(4)
-                                viewPrefsRepo.putString("min_large_mb", minLargeMbText)
-                            },
-                            label = appString(R.string.label_min_size_mb),
-                            suffix = "MB",
-                            modifier = Modifier.weight(1f),
-                        )
-                        KrillionDirectNumberInput(
-                            value = minAgeDaysText,
-                            onValueChange = {
-                                minAgeDaysText = it.filter(Char::isDigit).take(4)
-                                viewPrefsRepo.putString("min_age_days", minAgeDaysText)
-                            },
-                            label = appString(R.string.label_min_age_days),
-                            suffix = "d",
-                            modifier = Modifier.weight(1f),
-                        )
+                    KrillionSettingsGroup(title = appString(R.string.tab_storage)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            KrillionDirectNumberInput(
+                                value = minLargeMbText,
+                                onValueChange = {
+                                    minLargeMbText = it.filter(Char::isDigit).take(4)
+                                    viewPrefsRepo.putString("min_large_mb", minLargeMbText)
+                                },
+                                label = appString(R.string.label_min_size_mb),
+                                suffix = "MB",
+                                modifier = Modifier.weight(1f),
+                            )
+                            KrillionDirectNumberInput(
+                                value = minAgeDaysText,
+                                onValueChange = {
+                                    minAgeDaysText = it.filter(Char::isDigit).take(4)
+                                    viewPrefsRepo.putString("min_age_days", minAgeDaysText)
+                                },
+                                label = appString(R.string.label_min_age_days),
+                                suffix = "d",
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 },
             )

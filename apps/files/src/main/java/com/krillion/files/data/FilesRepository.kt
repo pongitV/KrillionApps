@@ -208,6 +208,83 @@ class FilesRepository(context: Context) {
         }.getOrNull()
     }
 
+    suspend fun readTextFull(entry: FileEntry, maxBytes: Int = 1_048_576): String? =
+        readTextPreview(entry, maxBytes)
+
+    suspend fun writeTextContent(entry: FileEntry, content: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = content.toByteArray(Charsets.UTF_8)
+            when {
+                entry.localPath != null -> {
+                    File(entry.localPath).writeBytes(bytes)
+                    true
+                }
+                entry.documentUriString != null -> {
+                    appContext.contentResolver.openOutputStream(Uri.parse(entry.documentUriString), "wt")?.use { out ->
+                        out.write(bytes)
+                    } != null
+                }
+                else -> false
+            }
+        }.getOrDefault(false)
+    }
+
+    suspend fun createLocalTextFile(parent: File, fileName: String, content: String = ""): FileEntry? =
+        withContext(Dispatchers.IO) {
+            val clean = fileName.trim()
+            if (clean.isEmpty() || clean.contains('/')) return@withContext null
+            runCatching {
+                val target = File(parent, clean)
+                if (!target.exists()) target.writeText(content, Charsets.UTF_8)
+                FileEntry(
+                    id = target.absolutePath,
+                    name = target.name,
+                    isDirectory = false,
+                    sizeBytes = target.length(),
+                    lastModifiedMillis = target.lastModified(),
+                    mimeType = guessMime(target.name, false),
+                    kind = FilesEngine.classifyKind(target.name, false),
+                    localPath = target.absolutePath,
+                )
+            }.getOrNull()
+        }
+
+    suspend fun createSafTextFile(
+        treeUri: Uri,
+        parentDocId: String,
+        fileName: String,
+        content: String = "",
+    ): FileEntry? = withContext(Dispatchers.IO) {
+        val clean = fileName.trim()
+        if (clean.isEmpty() || clean.contains('/')) return@withContext null
+        runCatching {
+            val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
+            val mime = guessMime(clean, false).takeIf { it.startsWith("text/") } ?: "text/plain"
+            val createdUri = DocumentsContract.createDocument(
+                appContext.contentResolver,
+                parentDocUri,
+                mime,
+                clean,
+            ) ?: return@runCatching null
+            if (content.isNotEmpty()) {
+                appContext.contentResolver.openOutputStream(createdUri, "wt")?.use { out ->
+                    out.write(content.toByteArray(Charsets.UTF_8))
+                }
+            }
+            val docId = DocumentsContract.getDocumentId(createdUri)
+            FileEntry(
+                id = docId,
+                name = clean,
+                isDirectory = false,
+                sizeBytes = content.toByteArray(Charsets.UTF_8).size.toLong(),
+                lastModifiedMillis = System.currentTimeMillis(),
+                mimeType = mime,
+                kind = FilesEngine.classifyKind(clean, false),
+                documentUriString = createdUri.toString(),
+            )
+        }.getOrNull()
+    }
+
     suspend fun computeSha256(entry: FileEntry): String? = withContext(Dispatchers.IO) {
         runCatching {
             val input = openInputStream(entry) ?: return@runCatching null
@@ -338,6 +415,12 @@ class FilesRepository(context: Context) {
     suspend fun resetDefaultFilters() {
         mutateBookmarks { db ->
             db.copy(filters = defaultFileFilters())
+        }
+    }
+
+    suspend fun setShowHiddenFiles(show: Boolean) {
+        mutateBookmarks { db ->
+            db.copy(showHiddenFiles = show)
         }
     }
 

@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -265,12 +266,92 @@ fun KrillionSettingsCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    KrillionBundledCard(
-        modifier = modifier.padding(horizontal = 16.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        contentPadding = PaddingValues(vertical = 4.dp),
-        content = content,
-    )
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            content = content,
+        )
+    }
+}
+
+/**
+ * Grupo visual padronizado de configurações com fundo secundário (`surfaceContainerLow`),
+ * borda sutil e título destacado na cor primária (padrão Krillion Music).
+ */
+@Composable
+fun KrillionSettingsGroup(
+    title: String,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(14.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(contentPadding),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            content()
+        }
+    }
+}
+
+/**
+ * Variante de [KrillionSettingsGroup] para linhas que já possuem padding horizontal interno
+ * (como [KrillionPreferenceRow] e [KrillionSwitchRow]).
+ */
+@Composable
+fun KrillionSettingsGroupRows(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
+            )
+            content()
+        }
+    }
 }
 
 /**
@@ -302,14 +383,9 @@ fun KrillionSettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 24.dp),
+            .padding(top = 6.dp, bottom = 24.dp),
     ) {
-        KrillionSectionHeader(title = appString(R.string.krillion_section_appearance))
-
-        KrillionBundledCard(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(vertical = 4.dp),
-        ) {
+        KrillionSettingsGroupRows(title = appString(R.string.krillion_section_appearance)) {
             KrillionSwitchRow(
                 title = appString(R.string.krillion_pref_dynamic_color_title),
                 subtitle = appString(
@@ -339,12 +415,7 @@ fun KrillionSettingsScreen(
         }
 
         if (defaultAppConfig != null || secondaryDefaultAppConfig != null) {
-            Spacer(modifier = Modifier.padding(top = 8.dp))
-            KrillionSectionHeader(title = appString(R.string.krillion_section_default_app))
-            KrillionBundledCard(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(vertical = 4.dp),
-            ) {
+            KrillionSettingsGroupRows(title = appString(R.string.krillion_section_default_app)) {
                 if (defaultAppConfig != null) {
                     KrillionPreferenceRow(
                         title = defaultAppConfig.title,
@@ -389,11 +460,7 @@ fun KrillionSettingsScreen(
         if (showBatteryOptimizationOption) {
             val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
             val ignoringBattery = powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
-            Spacer(modifier = Modifier.padding(top = 8.dp))
-            KrillionBundledCard(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(vertical = 4.dp),
-            ) {
+            KrillionSettingsGroupRows(title = appString(R.string.krillion_section_battery)) {
                 KrillionPreferenceRow(
                     title = appString(R.string.krillion_pref_battery_title),
                     subtitle = appString(
@@ -430,18 +497,10 @@ fun KrillionSettingsScreen(
         }
 
         if (extraSections != null) {
-            Spacer(modifier = Modifier.padding(top = 8.dp))
             extraSections()
         }
 
-        Spacer(modifier = Modifier.padding(top = 8.dp))
-
-        KrillionSectionHeader(title = appString(R.string.krillion_section_about))
-
-        KrillionBundledCard(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(vertical = 4.dp),
-        ) {
+        KrillionSettingsGroupRows(title = appString(R.string.krillion_section_about)) {
             KrillionPreferenceRow(
                 title = appString(R.string.krillion_pref_version_title),
                 subtitle = versionName,

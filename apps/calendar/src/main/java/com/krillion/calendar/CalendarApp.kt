@@ -121,6 +121,7 @@ import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroup
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.components.KrillionToggleRow
@@ -428,17 +429,12 @@ fun CalendarApp(
                             emptyList()
                         }
                     }
-                    KrillionSectionHeader(title = appString(R.string.section_google_account))
-                    KrillionBundledCard(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        contentPadding = PaddingValues(14.dp),
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = appString(R.string.google_cal_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                            )
+                    KrillionSettingsGroup(title = appString(R.string.section_google_account)) {
+                        Text(
+                            text = appString(R.string.google_cal_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                             when {
                                 !hasReadCal -> {
                                     Text(
@@ -507,42 +503,37 @@ fun CalendarApp(
                                 }
                             }
                         }
-                    }
                     val writeCalPermLauncher = rememberLauncherForActivityResult(
                         contract = ActivityResultContracts.RequestPermission(),
                     ) { granted ->
                         writeDeviceCal = granted
                         calPrefs.edit().putBoolean("write_device_calendar", granted).apply()
                     }
-                    KrillionSectionHeader(title = appString(R.string.pref_write_device_cal_title))
-                    KrillionToggleRow(
-                        label = appString(R.string.pref_write_device_cal_title),
-                        subtitle = appString(R.string.pref_write_device_cal_sub),
-                        checked = writeDeviceCal,
-                        onCheckedChange = { enable ->
-                            if (!enable) {
-                                writeDeviceCal = false
-                                calPrefs.edit().putBoolean("write_device_calendar", false).apply()
-                            } else {
-                                val hasWrite = ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.WRITE_CALENDAR,
-                                ) == PackageManager.PERMISSION_GRANTED
-                                if (hasWrite) {
-                                    writeDeviceCal = true
-                                    calPrefs.edit().putBoolean("write_device_calendar", true).apply()
+                    KrillionSettingsGroup(title = appString(R.string.pref_write_device_cal_title)) {
+                        KrillionToggleRow(
+                            label = appString(R.string.pref_write_device_cal_title),
+                            subtitle = appString(R.string.pref_write_device_cal_sub),
+                            checked = writeDeviceCal,
+                            onCheckedChange = { enable ->
+                                if (!enable) {
+                                    writeDeviceCal = false
+                                    calPrefs.edit().putBoolean("write_device_calendar", false).apply()
                                 } else {
-                                    writeCalPermLauncher.launch(Manifest.permission.WRITE_CALENDAR)
+                                    val hasWrite = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.WRITE_CALENDAR,
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (hasWrite) {
+                                        writeDeviceCal = true
+                                        calPrefs.edit().putBoolean("write_device_calendar", true).apply()
+                                    } else {
+                                        writeCalPermLauncher.launch(Manifest.permission.WRITE_CALENDAR)
+                                    }
                                 }
-                            }
-                        },
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                    KrillionSectionHeader(title = "Holidays")
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                            },
+                        )
+                    }
+                    KrillionSettingsGroup(title = "Holidays") {
                         KrillionDropdownSelector(
                             items = WorldHolidayEngine.SUPPORTED_COUNTRIES,
                             selectedItem = WorldHolidayEngine.SUPPORTED_COUNTRIES.firstOrNull { it.first == holidayCountry }
@@ -553,6 +544,7 @@ fun CalendarApp(
                                 viewPrefsRepo.putString("holiday_country", it.first)
                             },
                             prefixLabel = "Country",
+                            fillWidth = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         if (holidayCountry == "BR") {
@@ -566,11 +558,11 @@ fun CalendarApp(
                                     viewPrefsRepo.putString("holiday_br_state", it.first)
                                 },
                                 prefixLabel = "State (UF)",
+                                fillWidth = true,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     KrillionBackupSection(
                         sectionTitle = appString(R.string.section_ics),
                         subtitle = appString(R.string.ics_sub),
@@ -579,7 +571,6 @@ fun CalendarApp(
                         onExportClick = { exportIcsLauncher.launch("krillion-calendar.ics") },
                         onImportClick = { importIcsLauncher.launch(arrayOf("text/calendar", "text/plain", "*/*")) },
                     )
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     KrillionBackupSection(
                         onExportClick = { exportBackupLauncher.launch("krillion-calendar-backup.json") },
                         onImportClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain")) },

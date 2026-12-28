@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.clock"
-        versionCode = 17
-        versionName = "0.2.13"
+        versionCode = 18
+        versionName = "0.2.14"
     }
 }

@@ -139,6 +139,7 @@ import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionPermissionCard
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroup
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
@@ -452,17 +453,12 @@ fun PhoneApp(
                             emptyList()
                         }
                     }
-                    KrillionSectionHeader(title = appString(R.string.section_google_account))
-                    com.krillion.core.designsystem.components.KrillionBundledCard(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        contentPadding = PaddingValues(14.dp),
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = appString(R.string.google_contacts_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                            )
+                    KrillionSettingsGroup(title = appString(R.string.section_google_account)) {
+                        Text(
+                            text = appString(R.string.google_contacts_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                             when {
                                 !hasReadContacts -> {
                                     Text(
@@ -535,18 +531,17 @@ fun PhoneApp(
                                 }
                             }
                         }
-                    }
                     KrillionBackupSection(
                         onExportClick = { exportBackup.launch("krillion-phone-backup.json") },
                         onImportClick = { importBackup.launch(arrayOf("application/json", "*/*")) },
                     )
-                    OutlinedButton(
-                        onClick = { importSpamList.launch(arrayOf("text/*", "text/csv", "*/*")) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                    ) {
-                        Text(appString(R.string.btn_import_spam_list))
+                    KrillionSettingsGroup(title = appString(R.string.btn_import_spam_list)) {
+                        OutlinedButton(
+                            onClick = { importSpamList.launch(arrayOf("text/*", "text/csv", "*/*")) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(appString(R.string.btn_import_spam_list))
+                        }
                     }
                 },
             )

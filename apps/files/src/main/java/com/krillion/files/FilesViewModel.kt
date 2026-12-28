@@ -134,6 +134,10 @@ class FilesViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repository.resetDefaultFilters() }
     }
 
+    fun setShowHiddenFiles(show: Boolean) {
+        viewModelScope.launch { repository.setShowHiddenFiles(show) }
+    }
+
     override fun onCleared() {
         repository.localSendEngine.stop()
         super.onCleared()

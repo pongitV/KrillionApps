@@ -109,6 +109,7 @@ import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
 import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroup
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionShizukuSettingsCard
 import com.krillion.core.designsystem.components.KrillionBundledCard
@@ -292,20 +293,19 @@ fun SysInfoApp(
                         benefitDescription = appString(R.string.shizuku_sysinfo_benefit),
                     )
                     if (report != null) {
-                        KrillionSectionHeader(title = appString(DesignR.string.krillion_section_backup))
-                        OutlinedButton(
-                            onClick = {
-                                exportMdLauncher.launch("krillion-sysinfo-${report.overview.device}.md")
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                        ) {
-                            Icon(Icons.Outlined.Description, contentDescription = null)
-                            Text(
-                                text = appString(R.string.btn_export_md),
-                                modifier = Modifier.padding(start = 8.dp),
-                            )
+                        KrillionSettingsGroup(title = appString(DesignR.string.krillion_section_backup)) {
+                            OutlinedButton(
+                                onClick = {
+                                    exportMdLauncher.launch("krillion-sysinfo-${report.overview.device}.md")
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.Outlined.Description, contentDescription = null)
+                                Text(
+                                    text = appString(R.string.btn_export_md),
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
                         }
                     }
                 },

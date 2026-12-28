@@ -143,23 +143,29 @@ object FilesEngine {
         query: String,
         sortOrder: FileSortOrder,
         customFilter: KrillionFilterItem? = null,
+        showHidden: Boolean = true,
+        ascending: Boolean = true,
     ): List<FileEntry> {
         val q = query.trim().lowercase()
         val filtered = entries.filter { entry ->
+            val matchesHidden = showHidden || !entry.name.startsWith(".")
             val matchesQuery = q.isEmpty() || entry.name.lowercase().contains(q)
             val matchesFilter = matchesCustomFilter(entry, customFilter)
-            matchesQuery && matchesFilter
+            matchesHidden && matchesQuery && matchesFilter
         }
-        val comparator = when (sortOrder) {
-            FileSortOrder.NAME_ASC -> compareBy<FileEntry>({ !it.isDirectory }, { it.name.lowercase() })
-            FileSortOrder.SIZE_DESC -> compareBy<FileEntry>({ !it.isDirectory })
-                .thenByDescending { it.sizeBytes }
+        val baseComparator: Comparator<FileEntry> = when (sortOrder) {
+            FileSortOrder.NAME_ASC -> compareBy { it.name.lowercase() }
+            FileSortOrder.SIZE_DESC -> compareByDescending<FileEntry> { it.sizeBytes }
                 .thenBy { it.name.lowercase() }
-            FileSortOrder.MODIFIED_DESC -> compareBy<FileEntry>({ !it.isDirectory })
-                .thenByDescending { it.lastModifiedMillis }
+            FileSortOrder.MODIFIED_DESC -> compareByDescending<FileEntry> { it.lastModifiedMillis }
+                .thenBy { it.name.lowercase() }
+            FileSortOrder.TYPE_ASC -> compareBy<FileEntry> { it.kind.name }
+                .thenBy { it.name.substringAfterLast('.', "").lowercase() }
                 .thenBy { it.name.lowercase() }
         }
-        return filtered.sortedWith(comparator)
+        val itemComparator = if (ascending) baseComparator else baseComparator.reversed()
+        // Keep directories always grouped above files
+        return filtered.sortedWith(compareBy<FileEntry> { !it.isDirectory }.then(itemComparator))
     }
 
     /**

@@ -120,6 +120,7 @@ import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroup
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionShizukuSettingsCard
 import com.krillion.core.designsystem.components.KrillionSortOption
@@ -298,38 +299,34 @@ fun AppManagerApp(
                             val prev = PackageDiffEngine.decodeSnapshots(raw)
                             if (prev.isEmpty()) 0 else PackageDiffEngine.diffSnapshots(prev, currentSnaps).size
                         }
-                        KrillionSectionHeader(title = appString(R.string.tab_packages))
-                        Text(
-                            text = appResources.getString(R.string.diff_changes_fmt, diffCount),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
-                        OutlinedButton(
-                            onClick = {
-                                AtomicFileStore.writeTextAtomic(
-                                    snapshotFile,
-                                    PackageDiffEngine.encodeSnapshots(currentSnaps),
-                                )
-                                showMessage(appResources.getString(R.string.msg_snapshot_saved, currentSnaps.size))
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                        ) {
-                            Text(appString(R.string.btn_save_snapshot))
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                pendingScriptText = DebloatScriptGenerator.buildBatchScript(selectedPackages.toList(), scriptAction)
-                                exportScriptLauncher.launch("krillion-debloat.sh")
-                            },
-                            enabled = selectedPackages.isNotEmpty(),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                        ) {
-                            Text(appString(R.string.btn_export_sh))
+                        KrillionSettingsGroup(title = appString(R.string.tab_packages)) {
+                            Text(
+                                text = appResources.getString(R.string.diff_changes_fmt, diffCount),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    AtomicFileStore.writeTextAtomic(
+                                        snapshotFile,
+                                        PackageDiffEngine.encodeSnapshots(currentSnaps),
+                                    )
+                                    showMessage(appResources.getString(R.string.msg_snapshot_saved, currentSnaps.size))
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(appString(R.string.btn_save_snapshot))
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    pendingScriptText = DebloatScriptGenerator.buildBatchScript(selectedPackages.toList(), scriptAction)
+                                    exportScriptLauncher.launch("krillion-debloat.sh")
+                                },
+                                enabled = selectedPackages.isNotEmpty(),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(appString(R.string.btn_export_sh))
+                            }
                         }
                     }
                 } else {

@@ -156,6 +156,7 @@ import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
 import com.krillion.core.designsystem.components.KrillionPreferenceRow
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroupRows
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.KrillionTopAppBar
@@ -579,8 +580,7 @@ fun NotesApp(
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
-                    KrillionSectionHeader(title = appString(R.string.section_notes_prefs))
-                    KrillionSettingsCard {
+                    KrillionSettingsGroupRows(title = appString(R.string.section_notes_prefs)) {
                         KrillionPreferenceRow(
                             title = appString(R.string.pref_default_template),
                             subtitle = appString(userPrefs.defaultPageTemplate.labelRes()),

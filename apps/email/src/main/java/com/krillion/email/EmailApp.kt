@@ -103,6 +103,7 @@ import com.krillion.core.designsystem.components.KrillionGridSortConfig
 import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroup
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionSwitchRow
@@ -301,51 +302,45 @@ fun EmailApp(
                     val gmailAccounts = remember(database.accounts) {
                         database.accounts.filter { it.imapHost.equals("imap.gmail.com", ignoreCase = true) }
                     }
-                    KrillionSectionHeader(title = appString(R.string.section_google_account))
-                    KrillionBundledCard(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        contentPadding = PaddingValues(14.dp),
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KrillionSettingsGroup(title = appString(R.string.section_google_account)) {
+                        Text(
+                            text = appString(R.string.google_gmail_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        if (gmailAccounts.isEmpty()) {
                             Text(
-                                text = appString(R.string.google_gmail_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
+                                text = appString(R.string.google_gmail_not_linked),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            if (gmailAccounts.isEmpty()) {
-                                Text(
-                                    text = appString(R.string.google_gmail_not_linked),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            } else {
-                                gmailAccounts.forEach { acc ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Text(
-                                            text = appString(R.string.google_gmail_linked_fmt, acc.emailAddress.ifBlank { acc.username }),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        TextButton(onClick = { syncAccount(acc) }) {
-                                            Text(appString(R.string.btn_sync_now))
-                                        }
-                                        TextButton(onClick = { repository.deleteAccount(acc.id) }) {
-                                            Text(appString(R.string.btn_unlink_gmail))
-                                        }
+                        } else {
+                            gmailAccounts.forEach { acc ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = appString(R.string.google_gmail_linked_fmt, acc.emailAddress.ifBlank { acc.username }),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TextButton(onClick = { syncAccount(acc) }) {
+                                        Text(appString(R.string.btn_sync_now))
+                                    }
+                                    TextButton(onClick = { repository.deleteAccount(acc.id) }) {
+                                        Text(appString(R.string.btn_unlink_gmail))
                                     }
                                 }
                             }
-                            Button(
-                                onClick = { showGmailDialog = true },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(appString(R.string.btn_link_gmail))
-                            }
+                        }
+                        Button(
+                            onClick = { showGmailDialog = true },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(appString(R.string.btn_link_gmail))
                         }
                     }
 

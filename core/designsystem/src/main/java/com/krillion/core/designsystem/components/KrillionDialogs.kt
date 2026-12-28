@@ -92,54 +92,46 @@ fun KrillionBackupSection(
     exportLabel: String = appString(R.string.krillion_btn_export),
     importLabel: String = appString(R.string.krillion_btn_import),
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    KrillionSettingsGroup(
+        title = sectionTitle,
+        modifier = modifier,
     ) {
-        KrillionSectionHeader(title = sectionTitle)
-        KrillionBundledCard(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            OutlinedButton(
+                onClick = onExportClick,
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Upload,
+                    contentDescription = null,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = onExportClick,
-                        shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Upload,
-                            contentDescription = null,
-                        )
-                        Text(
-                            text = exportLabel,
-                            modifier = Modifier.padding(start = 6.dp),
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = onImportClick,
-                        shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Download,
-                            contentDescription = null,
-                        )
-                        Text(
-                            text = importLabel,
-                            modifier = Modifier.padding(start = 6.dp),
-                        )
-                    }
-                }
+                Text(
+                    text = exportLabel,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+            OutlinedButton(
+                onClick = onImportClick,
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Download,
+                    contentDescription = null,
+                )
+                Text(
+                    text = importLabel,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
             }
         }
     }

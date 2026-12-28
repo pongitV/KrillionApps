@@ -96,6 +96,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -170,6 +171,7 @@ import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionPreferenceRow
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroupRows
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.components.KrillionValueStepper
@@ -444,73 +446,79 @@ fun CameraApp(
                     subtitle = appString(R.string.default_camera_sub),
                 ),
                 extraSections = {
-                    KrillionSectionHeader(title = appString(R.string.settings_section_camera))
-                    KrillionPreferenceRow(
-                        title = appString(R.string.toggle_level),
-                        icon = Icons.Outlined.Straighten,
-                        onClick = { onUpdateSettings { it.copy(showLevel = !it.showLevel) } },
-                        trailingContent = {
-                            KrillionSwitch(
-                                checked = s.showLevel,
-                                onCheckedChange = { v -> onUpdateSettings { it.copy(showLevel = v) } },
-                            )
-                        },
-                    )
-                    KrillionPreferenceRow(
-                        title = appString(R.string.exif_policy_title),
-                        subtitle = if (!s.exifPolicy.anyEnabled()) {
-                            appString(R.string.exif_badge_clean)
-                        } else {
-                            appResources.getString(R.string.exif_badge_count, s.exifPolicy.enabledCount())
-                        },
-                        icon = Icons.Outlined.Shield,
-                        onClick = { showExifPolicyDialog = true },
-                    )
-                    KrillionPreferenceRow(
-                        title = appString(R.string.toggle_mic),
-                        icon = Icons.Outlined.Mic,
-                        onClick = {
-                            val wantMic = !s.recordAudioInVideo
-                            if (wantMic && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                                micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    KrillionSettingsGroupRows(title = appString(R.string.settings_section_camera)) {
+                        KrillionPreferenceRow(
+                            title = appString(R.string.toggle_level),
+                            icon = Icons.Outlined.Straighten,
+                            onClick = { onUpdateSettings { it.copy(showLevel = !it.showLevel) } },
+                            trailingContent = {
+                                KrillionSwitch(
+                                    checked = s.showLevel,
+                                    onCheckedChange = { v -> onUpdateSettings { it.copy(showLevel = v) } },
+                                )
+                            },
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        KrillionPreferenceRow(
+                            title = appString(R.string.exif_policy_title),
+                            subtitle = if (!s.exifPolicy.anyEnabled()) {
+                                appString(R.string.exif_badge_clean)
                             } else {
-                                onUpdateSettings { it.copy(recordAudioInVideo = wantMic) }
-                            }
-                        },
-                        trailingContent = {
-                            KrillionSwitch(
-                                checked = s.recordAudioInVideo,
-                                onCheckedChange = { wantMic ->
-                                    if (wantMic && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                                        micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                    } else {
-                                        onUpdateSettings { it.copy(recordAudioInVideo = wantMic) }
-                                    }
-                                },
-                            )
-                        },
-                    )
-                    KrillionPreferenceRow(
-                        title = appString(R.string.label_timer),
-                        subtitle = appResources.getString(R.string.settings_timer_sub, s.timerSeconds),
-                        icon = Icons.Outlined.Timer,
-                        onClick = { showCustomTimerDialog = true },
-                    )
-                    KrillionPreferenceRow(
-                        title = appString(R.string.label_burst),
-                        subtitle = appResources.getString(R.string.settings_burst_sub, s.burstCount),
-                        icon = Icons.Outlined.BurstMode,
-                        onClick = { showCustomBurstDialog = true },
-                    )
-                    KrillionPreferenceRow(
-                        title = appString(R.string.settings_reset_presets),
-                        subtitle = appString(R.string.settings_reset_presets_sub),
-                        icon = Icons.Outlined.Restore,
-                        onClick = {
-                            onResetPresets()
-                            showMessage(appResources.getString(R.string.msg_presets_reset))
-                        },
-                    )
+                                appResources.getString(R.string.exif_badge_count, s.exifPolicy.enabledCount())
+                            },
+                            icon = Icons.Outlined.Shield,
+                            onClick = { showExifPolicyDialog = true },
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        KrillionPreferenceRow(
+                            title = appString(R.string.toggle_mic),
+                            icon = Icons.Outlined.Mic,
+                            onClick = {
+                                val wantMic = !s.recordAudioInVideo
+                                if (wantMic && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                                    micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                } else {
+                                    onUpdateSettings { it.copy(recordAudioInVideo = wantMic) }
+                                }
+                            },
+                            trailingContent = {
+                                KrillionSwitch(
+                                    checked = s.recordAudioInVideo,
+                                    onCheckedChange = { wantMic ->
+                                        if (wantMic && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                                            micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        } else {
+                                            onUpdateSettings { it.copy(recordAudioInVideo = wantMic) }
+                                        }
+                                    },
+                                )
+                            },
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        KrillionPreferenceRow(
+                            title = appString(R.string.label_timer),
+                            subtitle = appResources.getString(R.string.settings_timer_sub, s.timerSeconds),
+                            icon = Icons.Outlined.Timer,
+                            onClick = { showCustomTimerDialog = true },
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        KrillionPreferenceRow(
+                            title = appString(R.string.label_burst),
+                            subtitle = appResources.getString(R.string.settings_burst_sub, s.burstCount),
+                            icon = Icons.Outlined.BurstMode,
+                            onClick = { showCustomBurstDialog = true },
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        KrillionPreferenceRow(
+                            title = appString(R.string.settings_reset_presets),
+                            subtitle = appString(R.string.settings_reset_presets_sub),
+                            icon = Icons.Outlined.Restore,
+                            onClick = {
+                                onResetPresets()
+                                showMessage(appResources.getString(R.string.msg_presets_reset))
+                            },
+                        )
+                    }
                 },
             )
         }

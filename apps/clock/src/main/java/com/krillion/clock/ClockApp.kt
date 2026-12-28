@@ -70,6 +70,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -136,6 +137,8 @@ import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionPreferenceRow
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroup
+import com.krillion.core.designsystem.components.KrillionSettingsGroupRows
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.locale.LocalAppResources
@@ -337,60 +340,63 @@ fun ClockApp(
                 modifier = Modifier.padding(innerPadding),
                 showBatteryOptimizationOption = true,
                 extraSections = {
-                    KrillionSectionHeader(title = appString(R.string.section_clock_prefs))
-                    KrillionPreferenceRow(
-                        title = appString(R.string.pref_24h_title),
-                        subtitle = appString(
-                            if (database.use24HourFormat) R.string.pref_24h_sub_on else R.string.pref_24h_sub_off,
-                        ),
-                        icon = Icons.Outlined.AccessTime,
-                        onClick = { onSetUse24HourFormat(!database.use24HourFormat) },
-                        trailingContent = {
-                            KrillionSwitch(
-                                checked = database.use24HourFormat,
-                                onCheckedChange = onSetUse24HourFormat,
-                            )
-                        },
-                    )
-                    KrillionPreferenceRow(
-                        title = appString(R.string.pref_alarm_solid_bg_title),
-                        subtitle = appString(
-                            if (database.alarmScreenSolidBg) R.string.pref_alarm_solid_bg_on else R.string.pref_alarm_solid_bg_off,
-                        ),
-                        icon = Icons.Outlined.Palette,
-                        onClick = { onSetAlarmScreenSolidBg(!database.alarmScreenSolidBg) },
-                        trailingContent = {
-                            KrillionSwitch(
-                                checked = database.alarmScreenSolidBg,
-                                onCheckedChange = onSetAlarmScreenSolidBg,
-                            )
-                        },
-                    )
-                    KrillionPreferenceRow(
-                        title = appString(R.string.pref_test_alarm_title),
-                        subtitle = appString(R.string.pref_test_alarm_sub),
-                        icon = Icons.Outlined.AlarmOn,
-                        onClick = {
-                            val testIntent = Intent(context, AlarmRingActivity::class.java).apply {
-                                putExtra(AlarmScheduler.EXTRA_ALARM_ID, "preview_test")
-                                putExtra(AlarmScheduler.EXTRA_ALARM_LABEL, appResources.getString(R.string.pref_test_alarm_label))
-                                putExtra(AlarmScheduler.EXTRA_ALARM_HOUR, currentTime.hour)
-                                putExtra(AlarmScheduler.EXTRA_ALARM_VIBRATE, false)
-                            }
-                            context.startActivity(testIntent)
-                        },
-                    )
+                    KrillionSettingsGroupRows(title = appString(R.string.section_clock_prefs)) {
+                        KrillionPreferenceRow(
+                            title = appString(R.string.pref_24h_title),
+                            subtitle = appString(
+                                if (database.use24HourFormat) R.string.pref_24h_sub_on else R.string.pref_24h_sub_off,
+                            ),
+                            icon = Icons.Outlined.AccessTime,
+                            onClick = { onSetUse24HourFormat(!database.use24HourFormat) },
+                            trailingContent = {
+                                KrillionSwitch(
+                                    checked = database.use24HourFormat,
+                                    onCheckedChange = onSetUse24HourFormat,
+                                )
+                            },
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        KrillionPreferenceRow(
+                            title = appString(R.string.pref_alarm_solid_bg_title),
+                            subtitle = appString(
+                                if (database.alarmScreenSolidBg) R.string.pref_alarm_solid_bg_on else R.string.pref_alarm_solid_bg_off,
+                            ),
+                            icon = Icons.Outlined.Palette,
+                            onClick = { onSetAlarmScreenSolidBg(!database.alarmScreenSolidBg) },
+                            trailingContent = {
+                                KrillionSwitch(
+                                    checked = database.alarmScreenSolidBg,
+                                    onCheckedChange = onSetAlarmScreenSolidBg,
+                                )
+                            },
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        KrillionPreferenceRow(
+                            title = appString(R.string.pref_test_alarm_title),
+                            subtitle = appString(R.string.pref_test_alarm_sub),
+                            icon = Icons.Outlined.AlarmOn,
+                            onClick = {
+                                val testIntent = Intent(context, AlarmRingActivity::class.java).apply {
+                                    putExtra(AlarmScheduler.EXTRA_ALARM_ID, "preview_test")
+                                    putExtra(AlarmScheduler.EXTRA_ALARM_LABEL, appResources.getString(R.string.pref_test_alarm_label))
+                                    putExtra(AlarmScheduler.EXTRA_ALARM_HOUR, currentTime.hour)
+                                    putExtra(AlarmScheduler.EXTRA_ALARM_VIBRATE, false)
+                                }
+                                context.startActivity(testIntent)
+                            },
+                        )
+                    }
                     KrillionBackupSection(
                         onExportClick = { backupLaunchers.launchExport("krillion-clock-backup.json") },
                         onImportClick = { backupLaunchers.launchImport() },
                     )
-                    OutlinedButton(
-                        onClick = { exportLapsCsvLauncher.launch("krillion-stopwatch-laps.csv") },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                    ) {
-                        Text(appString(R.string.btn_export_csv))
+                    KrillionSettingsGroup(title = appString(R.string.tab_stopwatch)) {
+                        OutlinedButton(
+                            onClick = { exportLapsCsvLauncher.launch("krillion-stopwatch-laps.csv") },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(appString(R.string.btn_export_csv))
+                        }
                     }
                 },
             )

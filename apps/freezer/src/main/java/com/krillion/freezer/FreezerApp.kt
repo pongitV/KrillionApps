@@ -98,6 +98,7 @@ import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroup
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionShizukuSettingsCard
 import com.krillion.core.designsystem.components.KrillionSortOption
@@ -333,22 +334,22 @@ onImportClick = { backupLaunchers.launchImport() },
                         val frozen = apps.orEmpty().filter { it.isFrozen }.map { it.packageName }
                         (frozen + grouped).distinct()
                     }
-                    OutlinedButton(
-                        onClick = {
-                            pendingExportScript = FreezerEngine.buildBatchScript(
-                                packages = targetPkgs,
-                                mode = database.freezeMode,
-                                freeze = true,
-                                whitelist = database.whitelist.toSet(),
-                            )
-                            exportScriptLauncher.launch("krillion-freezer.sh")
-                        },
-                        enabled = targetPkgs.isNotEmpty(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                    ) {
-                        Text(appString(R.string.btn_export_script))
+                    KrillionSettingsGroup(title = appString(R.string.btn_export_script)) {
+                        OutlinedButton(
+                            onClick = {
+                                pendingExportScript = FreezerEngine.buildBatchScript(
+                                    packages = targetPkgs,
+                                    mode = database.freezeMode,
+                                    freeze = true,
+                                    whitelist = database.whitelist.toSet(),
+                                )
+                                exportScriptLauncher.launch("krillion-freezer.sh")
+                            },
+                            enabled = targetPkgs.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(appString(R.string.btn_export_script))
+                        }
                     }
                 },
             )

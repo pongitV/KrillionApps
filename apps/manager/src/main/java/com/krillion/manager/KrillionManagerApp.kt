@@ -117,6 +117,7 @@ import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionPreferenceRow
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroupRows
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionShizukuSettingsCard
 import com.krillion.core.designsystem.components.KrillionSortOption
@@ -385,9 +386,8 @@ fun KrillionManagerApp(
                     KrillionShizukuSettingsCard(
                         benefitDescription = appString(R.string.shizuku_manager_benefit),
                     )
-                    KrillionSectionHeader(title = appString(R.string.section_updates))
                     var bgUpdatesEnabled by remember { mutableStateOf(UpdateScheduler.isScheduled(context)) }
-                    KrillionSettingsCard {
+                    KrillionSettingsGroupRows(title = appString(R.string.section_updates)) {
                         KrillionPreferenceRow(
                             title = appString(R.string.pref_github_repo_title),
                             subtitle = githubRepo.ifBlank { appString(R.string.pref_github_repo_unset) },

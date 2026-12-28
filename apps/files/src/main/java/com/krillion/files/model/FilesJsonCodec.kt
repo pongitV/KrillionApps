@@ -21,6 +21,7 @@ object FilesJsonCodec {
         }
         append("],\"filters\":")
         KrillionFilterJson.appendFilterList(this, db.filters)
+        append(",\"showHiddenFiles\":").append(db.showHiddenFiles)
         append('}')
     }
 
@@ -46,10 +47,13 @@ object FilesJsonCodec {
             defaultFileFilters()
         }
 
+        val showHiddenFiles = root["showHiddenFiles"] as? Boolean ?: false
+
         return FilesDatabase(
             schemaVersion = schemaVersion,
             bookmarks = bookmarks,
             filters = filters,
+            showHiddenFiles = showHiddenFiles,
         )
     }
 }

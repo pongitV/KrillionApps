@@ -20,6 +20,7 @@ enum class FileSortOrder {
     NAME_ASC,
     SIZE_DESC,
     MODIFIED_DESC,
+    TYPE_ASC,
 }
 
 /**
@@ -76,4 +77,5 @@ data class FilesDatabase(
     val schemaVersion: Int = 2,
     val bookmarks: List<FileBookmark> = emptyList(),
     val filters: List<KrillionFilterItem> = defaultFileFilters(),
+    val showHiddenFiles: Boolean = false,
 )

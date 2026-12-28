@@ -60,99 +60,94 @@ fun KrillionShizukuSettingsCard(
         ShizukuStatus.NOT_INSTALLED -> appString(R.string.krillion_shizuku_status_missing) to MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        KrillionSectionHeader(title = appString(R.string.krillion_section_shizuku))
-        KrillionBundledCard(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(14.dp),
+    KrillionSettingsGroup(
+        title = appString(R.string.krillion_section_shizuku),
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            KrillionIconBadge(
+                icon = Icons.Outlined.AdminPanelSettings,
+                tint = badgeColor,
+                containerColor = badgeColor.copy(alpha = 0.16f),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = appString(R.string.krillion_shizuku_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                KrillionBadge(
+                    text = badgeLabel,
+                    accentColor = badgeColor,
+                )
+            }
+            IconButton(
+                onClick = { KrillionShizukuBridge.refresh(context) },
+                modifier = Modifier.size(38.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Refresh,
+                    contentDescription = appString(R.string.krillion_cd_refresh),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+
+        Text(
+            text = benefitDescription,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        when (shizukuState.status) {
+            ShizukuStatus.PERMISSION_REQUIRED -> {
+                Button(
+                    onClick = { KrillionShizukuBridge.requestPermission() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(appString(R.string.krillion_shizuku_btn_grant))
+                }
+            }
+            ShizukuStatus.NOT_INSTALLED,
+            ShizukuStatus.STOPPED,
+            -> {
+                OutlinedButton(
+                    onClick = { KrillionShizukuBridge.openShizukuApp(context) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        appString(
+                            if (shizukuState.status == ShizukuStatus.NOT_INSTALLED) {
+                                R.string.krillion_shizuku_btn_install
+                            } else {
+                                R.string.krillion_shizuku_btn_open
+                            },
+                        ),
+                    )
+                }
+            }
+            ShizukuStatus.READY_ADB,
+            ShizukuStatus.READY_ROOT,
+            -> {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    KrillionIconBadge(
-                        icon = Icons.Outlined.AdminPanelSettings,
-                        tint = badgeColor,
-                        containerColor = badgeColor.copy(alpha = 0.16f),
+                    Text(
+                        text = "UID ${shizukuState.uid}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
                     )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = appString(R.string.krillion_shizuku_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        KrillionBadge(
-                            text = badgeLabel,
-                            accentColor = badgeColor,
-                        )
-                    }
-                    IconButton(
-                        onClick = { KrillionShizukuBridge.refresh(context) },
-                        modifier = Modifier.size(38.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Refresh,
-                            contentDescription = appString(R.string.krillion_cd_refresh),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-
-                Text(
-                    text = benefitDescription,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                when (shizukuState.status) {
-                    ShizukuStatus.PERMISSION_REQUIRED -> {
-                        Button(
-                            onClick = { KrillionShizukuBridge.requestPermission() },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(appString(R.string.krillion_shizuku_btn_grant))
-                        }
-                    }
-                    ShizukuStatus.NOT_INSTALLED,
-                    ShizukuStatus.STOPPED,
-                    -> {
-                        OutlinedButton(
-                            onClick = { KrillionShizukuBridge.openShizukuApp(context) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                appString(
-                                    if (shizukuState.status == ShizukuStatus.NOT_INSTALLED) {
-                                        R.string.krillion_shizuku_btn_install
-                                    } else {
-                                        R.string.krillion_shizuku_btn_open
-                                    },
-                                ),
-                            )
-                        }
-                    }
-                    ShizukuStatus.READY_ADB,
-                    ShizukuStatus.READY_ROOT,
-                    -> {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "UID ${shizukuState.uid}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            OutlinedButton(onClick = { KrillionShizukuBridge.openShizukuApp(context) }) {
-                                Text(appString(R.string.krillion_shizuku_btn_open))
-                            }
-                        }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    OutlinedButton(onClick = { KrillionShizukuBridge.openShizukuApp(context) }) {
+                        Text(appString(R.string.krillion_shizuku_btn_open))
                     }
                 }
             }

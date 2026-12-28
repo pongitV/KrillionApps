@@ -52,10 +52,15 @@ import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.DataObject
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
@@ -67,13 +72,17 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material.icons.outlined.VideoFile
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Folder
@@ -158,6 +167,7 @@ import com.krillion.core.designsystem.components.KrillionPreferenceRow
 import com.krillion.core.designsystem.components.KrillionQrCode
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroupRows
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionSwitchRow
@@ -272,10 +282,11 @@ fun FilesApp(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
+    var showCreateTextFileDialog by remember { mutableStateOf(false) }
     var searchExpanded by remember { mutableStateOf(false) }
     var renamingEntry by remember { mutableStateOf<FileEntry?>(null) }
     var pendingDeleteEntry by remember { mutableStateOf<FileEntry?>(null) }
-    var textViewerData by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var editingTextEntry by remember { mutableStateOf<Pair<FileEntry, String>?>(null) }
     var propertiesData by remember { mutableStateOf<Pair<FileEntry, String>?>(null) }
     var zipDialogTitle by remember { mutableStateOf<String?>(null) }
     var zipDialogEntries by remember { mutableStateOf<List<ZipEntryInfo>>(emptyList()) }
@@ -360,8 +371,15 @@ fun FilesApp(
         }
     }
 
-    val filteredEntries = remember(entries, searchQuery, sortOrder) {
-        FilesEngine.sortAndFilter(entries, searchQuery, sortOrder, null)
+    val filteredEntries = remember(entries, searchQuery, sortOrder, database.showHiddenFiles, gridSort.sortAscending) {
+        FilesEngine.sortAndFilter(
+            entries = entries,
+            query = searchQuery,
+            sortOrder = sortOrder,
+            customFilter = null,
+            showHidden = database.showHiddenFiles,
+            ascending = gridSort.sortAscending,
+        )
     }
 
     val canNavigateUp = when (currentLocation) {
@@ -470,6 +488,17 @@ fun FilesApp(
                 ),
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
+                    KrillionSettingsGroupRows(title = appString(R.string.section_files_prefs)) {
+                        KrillionSwitchRow(
+                            title = appString(R.string.pref_show_hidden_title),
+                            subtitle = appString(R.string.pref_show_hidden_sub),
+                            icon = if (database.showHiddenFiles) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                            checked = database.showHiddenFiles,
+                            onCheckedChange = { show ->
+                                coroutineScope.launch { repository.setShowHiddenFiles(show) }
+                            },
+                        )
+                    }
                     com.krillion.core.designsystem.components.KrillionShizukuSettingsCard(
                         benefitDescription = appString(R.string.shizuku_files_benefit),
                     )
@@ -488,8 +517,32 @@ fun FilesApp(
                     location = currentLocation,
                     canNavigateUp = canNavigateUp,
                     workspaceRoot = repository.storageRootDir,
-                    entries = if (gridSort.sortAscending) filteredEntries else filteredEntries.reversed(),
+                    entries = filteredEntries,
                     gridSort = gridSort,
+                    sortOrder = sortOrder,
+                    showSortMenu = showSortMenu,
+                    onShowSortMenuChange = { showSortMenu = it },
+                    onSelectSortOrder = { nextOrder ->
+                        onSortOrderChange(nextOrder)
+                        gridSort = gridSort.copy(sortFieldId = nextOrder.name)
+                        viewPrefsRepo.saveGridSort(gridSort.isGrid, gridSort.columns, nextOrder.name, gridSort.sortAscending)
+                    },
+                    onToggleSortDirection = {
+                        val nextAsc = !gridSort.sortAscending
+                        gridSort = gridSort.copy(sortAscending = nextAsc)
+                        viewPrefsRepo.saveGridSort(gridSort.isGrid, gridSort.columns, sortOrder.name, nextAsc)
+                    },
+                    onCreateTextFile = { showCreateTextFileDialog = true },
+                    onEditAsText = { entry ->
+                        coroutineScope.launch {
+                            val text = repository.readTextFull(entry)
+                            if (text != null) {
+                                editingTextEntry = entry to text
+                            } else {
+                                showMessage(appResources.getString(R.string.msg_action_failed))
+                            }
+                        }
+                    },
                     hasAllFilesAccess = hasAllFilesAccess,
                     onRequestAllFilesAccess = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -551,9 +604,9 @@ fun FilesApp(
                             }
                             FilesEngine.isTextPreviewable(entry.name) -> {
                                 coroutineScope.launch {
-                                    val text = repository.readTextPreview(entry)
+                                    val text = repository.readTextFull(entry)
                                     if (text != null) {
-                                        textViewerData = entry.name to text
+                                        editingTextEntry = entry to text
                                     } else {
                                         showMessage(appResources.getString(R.string.msg_action_failed))
                                     }
@@ -675,6 +728,7 @@ fun FilesApp(
                     FileSortOrder.NAME_ASC -> R.string.sort_name
                     FileSortOrder.SIZE_DESC -> R.string.sort_size
                     FileSortOrder.MODIFIED_DESC -> R.string.sort_date
+                    FileSortOrder.TYPE_ASC -> R.string.sort_type
                 }
                 KrillionSortOption(order.name, appString(labelRes))
             },
@@ -746,39 +800,54 @@ fun FilesApp(
         )
     }
 
-    textViewerData?.let { (fileName, content) ->
-        AlertDialog(
-            onDismissRequest = { textViewerData = null },
-            title = { Text(fileName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            text = {
-                Text(
-                    text = content,
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier
-                        .height(340.dp)
-                        .verticalScroll(rememberScrollState()),
+    if (showCreateTextFileDialog) {
+        TextPromptDialog(
+            title = appString(R.string.dialog_new_text_file),
+            label = appString(R.string.field_file_name),
+            initialValue = "note.txt",
+            onDismiss = { showCreateTextFileDialog = false },
+            onConfirm = { fileName ->
+                showCreateTextFileDialog = false
+                coroutineScope.launch {
+                    val created = when (currentLocation) {
+                        is BrowseLocation.Local -> repository.createLocalTextFile(currentLocation.dir, fileName)
+                        is BrowseLocation.Saf -> repository.createSafTextFile(
+                            Uri.parse(currentLocation.treeUriString),
+                            currentLocation.docId,
+                            fileName,
+                        )
+                    }
+                    if (created != null) {
+                        onRefresh()
+                        editingTextEntry = created to ""
+                        showMessage(appResources.getString(R.string.msg_file_created))
+                    } else {
+                        showMessage(appResources.getString(R.string.msg_action_failed))
+                    }
+                }
+            },
+        )
+    }
+
+    editingTextEntry?.let { (entry, initialContent) ->
+        NativeTextEditorDialog(
+            entry = entry,
+            initialContent = initialContent,
+            onSave = { updated ->
+                val ok = repository.writeTextContent(entry, updated)
+                if (ok) onRefresh()
+                showMessage(appResources.getString(if (ok) R.string.msg_file_saved else R.string.msg_action_failed))
+                ok
+            },
+            onShare = { body ->
+                KrillionShareHelper.sharePlainText(
+                    context = context,
+                    title = entry.name,
+                    body = body,
+                    chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
                 )
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        KrillionShareHelper.sharePlainText(
-                            context = context,
-                            title = fileName,
-                            body = content,
-                            chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
-                        )
-                    },
-                ) {
-                    Text(appString(DesignR.string.krillion_cd_share))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { textViewerData = null }) {
-                    Text(appString(DesignR.string.krillion_btn_close))
-                }
-            },
+            onDismiss = { editingTextEntry = null },
         )
     }
 
@@ -1011,6 +1080,13 @@ private fun BrowseTab(
     workspaceRoot: File,
     entries: List<FileEntry>,
     gridSort: KrillionGridSortConfig,
+    sortOrder: FileSortOrder,
+    showSortMenu: Boolean,
+    onShowSortMenuChange: (Boolean) -> Unit,
+    onSelectSortOrder: (FileSortOrder) -> Unit,
+    onToggleSortDirection: () -> Unit,
+    onCreateTextFile: () -> Unit,
+    onEditAsText: (FileEntry) -> Unit,
     hasAllFilesAccess: Boolean,
     onRequestAllFilesAccess: () -> Unit,
     filters: List<KrillionFilterItem>,
@@ -1072,6 +1148,64 @@ private fun BrowseTab(
                     .weight(1f)
                     .padding(horizontal = 4.dp),
             )
+            Box {
+                IconButton(onClick = { onShowSortMenuChange(true) }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.Sort,
+                        contentDescription = appString(R.string.cd_sort),
+                    )
+                }
+                KrillionOriginMenu(
+                    expanded = showSortMenu,
+                    onDismissRequest = { onShowSortMenuChange(false) },
+                    transformOrigin = TransformOrigin(0.9f, 0f),
+                ) {
+                    FileSortOrder.entries.forEach { order ->
+                        val labelRes = when (order) {
+                            FileSortOrder.NAME_ASC -> R.string.sort_name
+                            FileSortOrder.SIZE_DESC -> R.string.sort_size
+                            FileSortOrder.MODIFIED_DESC -> R.string.sort_date
+                            FileSortOrder.TYPE_ASC -> R.string.sort_type
+                        }
+                        val selected = sortOrder == order
+                        DropdownMenuItem(
+                            text = { Text(appString(labelRes), fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) },
+                            trailingIcon = if (selected) {
+                                { Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary) }
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                onSelectSortOrder(order)
+                                onShowSortMenuChange(false)
+                            },
+                        )
+                    }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                appString(
+                                    if (gridSort.sortAscending) DesignR.string.krillion_sort_asc else DesignR.string.krillion_sort_desc,
+                                ),
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (gridSort.sortAscending) Icons.Outlined.ArrowUpward else Icons.Outlined.ArrowDownward,
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = {
+                            onToggleSortDirection()
+                            onShowSortMenuChange(false)
+                        },
+                    )
+                }
+            }
+            IconButton(onClick = onCreateTextFile) {
+                Icon(Icons.Outlined.NoteAdd, contentDescription = appString(R.string.cd_new_text_file))
+            }
             IconButton(onClick = onPinCurrent) {
                 Icon(Icons.Outlined.BookmarkBorder, contentDescription = appString(R.string.cd_bookmark))
             }
@@ -1124,11 +1258,12 @@ private fun BrowseTab(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Icon(
-                                imageVector = iconForKind(entry.kind),
-                                contentDescription = null,
-                                tint = if (entry.isDirectory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(32.dp),
+                            val (entryIcon, entryTint) = fileIconAndTint(entry, MaterialTheme.colorScheme.primary)
+                            KrillionIconBadge(
+                                icon = entryIcon,
+                                tint = entryTint,
+                                size = 44.dp,
+                                iconSize = 24.dp,
                             )
                             Text(
                                 text = entry.name,
@@ -1137,6 +1272,20 @@ private fun BrowseTab(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            val extBadge = fileExtensionBadge(entry)
+                            if (extBadge != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = entryTint.copy(alpha = 0.14f),
+                                ) {
+                                    Text(
+                                        text = extBadge,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = entryTint,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -1149,16 +1298,7 @@ private fun BrowseTab(
                 items(items = entries, key = { it.id }) { entry ->
                     var menuExpanded by remember { mutableStateOf(false) }
                     val isSelected = entry.id in selectedIds
-                    val kindTint = when (entry.kind) {
-                        FileKind.DIRECTORY -> MaterialTheme.colorScheme.primary
-                        FileKind.IMAGE -> androidx.compose.ui.graphics.Color(0xFF64B5F6)
-                        FileKind.VIDEO -> androidx.compose.ui.graphics.Color(0xFFBA68C8)
-                        FileKind.AUDIO -> androidx.compose.ui.graphics.Color(0xFF66BB6A)
-                        FileKind.TEXT, FileKind.PDF -> androidx.compose.ui.graphics.Color(0xFFFFB74D)
-                        FileKind.ARCHIVE -> androidx.compose.ui.graphics.Color(0xFF4DD0E1)
-                        FileKind.APK -> androidx.compose.ui.graphics.Color(0xFF81C784)
-                        FileKind.OTHER -> MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                    val (entryIcon, kindTint) = fileIconAndTint(entry, MaterialTheme.colorScheme.primary)
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1191,10 +1331,10 @@ private fun BrowseTab(
                                 )
                             } else {
                                 KrillionIconBadge(
-                                    icon = iconForKind(entry.kind),
+                                    icon = entryIcon,
                                     tint = kindTint,
-                                    size = 40.dp,
-                                    iconSize = 20.dp,
+                                    size = 42.dp,
+                                    iconSize = 21.dp,
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
@@ -1209,7 +1349,8 @@ private fun BrowseTab(
                                 val meta = if (entry.isDirectory) {
                                     appString(R.string.kind_folder)
                                 } else {
-                                    "${FilesEngine.formatSize(entry.sizeBytes)} • ${DateFormat.getDateInstance(DateFormat.SHORT).format(Date(entry.lastModifiedMillis))}"
+                                    val extTag = fileExtensionBadge(entry)?.let { "$it • " }.orEmpty()
+                                    "$extTag${FilesEngine.formatSize(entry.sizeBytes)} • ${DateFormat.getDateInstance(DateFormat.SHORT).format(Date(entry.lastModifiedMillis))}"
                                 }
                                 Text(
                                     text = meta,
@@ -1227,6 +1368,14 @@ private fun BrowseTab(
                                     transformOrigin = TransformOrigin(0.92f, 0f),
                                 ) {
                                     if (!entry.isDirectory) {
+                                        DropdownMenuItem(
+                                            text = { Text(appString(R.string.menu_edit_text)) },
+                                            leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                                            onClick = {
+                                                menuExpanded = false
+                                                onEditAsText(entry)
+                                            },
+                                        )
                                         DropdownMenuItem(
                                             text = { Text(appString(R.string.menu_sha256)) },
                                             leadingIcon = { Icon(Icons.Outlined.Fingerprint, null) },
@@ -1373,6 +1522,40 @@ private fun BrowseTab(
     }
 }
 
+
+internal fun fileExtensionBadge(entry: FileEntry): String? {
+    if (entry.isDirectory) return null
+    val ext = entry.name.substringAfterLast('.', "")
+    if (ext.isBlank() || ext.length > 5 || ext == entry.name) return null
+    return ext.uppercase()
+}
+
+internal fun fileIconAndTint(
+    entry: FileEntry,
+    primaryColor: androidx.compose.ui.graphics.Color,
+): Pair<ImageVector, androidx.compose.ui.graphics.Color> {
+    if (entry.isDirectory) return Icons.Outlined.Folder to primaryColor
+    val ext = entry.name.substringAfterLast('.', "").lowercase()
+    return when {
+        ext == "kenc" -> Icons.Outlined.Lock to androidx.compose.ui.graphics.Color(0xFFEF5350)
+        ext == "apk" -> Icons.Outlined.Android to androidx.compose.ui.graphics.Color(0xFF66BB6A)
+        ext == "pdf" -> Icons.Outlined.PictureAsPdf to androidx.compose.ui.graphics.Color(0xFFE53935)
+        ext in setOf("kt", "kts", "java", "py", "js", "ts", "c", "cpp", "h", "rs", "go", "sh", "html", "css") ->
+            Icons.Outlined.Code to androidx.compose.ui.graphics.Color(0xFF42A5F5)
+        ext in setOf("json", "xml", "yaml", "yml", "toml", "ini", "properties") ->
+            Icons.Outlined.DataObject to androidx.compose.ui.graphics.Color(0xFFFFA726)
+        ext in setOf("csv", "xls", "xlsx", "ods") ->
+            Icons.Outlined.TableChart to androidx.compose.ui.graphics.Color(0xFF26A69A)
+        ext in setOf("zip", "rar", "7z", "tar", "gz", "jar") ->
+            Icons.Outlined.Archive to androidx.compose.ui.graphics.Color(0xFF26C6DA)
+        ext in setOf("doc", "docx", "rtf", "odt", "md", "markdown", "txt", "log") ->
+            Icons.Outlined.Description to androidx.compose.ui.graphics.Color(0xFFFFB74D)
+        entry.kind == FileKind.IMAGE -> Icons.Outlined.Image to androidx.compose.ui.graphics.Color(0xFF64B5F6)
+        entry.kind == FileKind.VIDEO -> Icons.Outlined.VideoFile to androidx.compose.ui.graphics.Color(0xFFAB47BC)
+        entry.kind == FileKind.AUDIO -> Icons.Outlined.AudioFile to androidx.compose.ui.graphics.Color(0xFF66BB6A)
+        else -> Icons.AutoMirrored.Outlined.InsertDriveFile to androidx.compose.ui.graphics.Color(0xFF90A4AE)
+    }
+}
 
 internal fun iconForKind(kind: FileKind): ImageVector = when (kind) {
     FileKind.DIRECTORY -> Icons.Outlined.Folder
