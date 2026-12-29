@@ -267,13 +267,20 @@ object WeatherWidgetUpdater {
             views.setOnClickPendingIntent(R.id.widget_weather_root, pendingIntent)
         }
 
-        val isLightSolid = config.bgMode == WeatherWidgetBgMode.SOLID_COLOR &&
-            config.bgOpacityPct >= 45 &&
-            WeatherWidgetConfigStore.isLightColorHex(config.bgColorHex)
-        val primaryText = if (isLightSolid) Color.rgb(17, 24, 39) else Color.WHITE
-        val secondaryText = if (isLightSolid) Color.rgb(55, 65, 81) else Color.rgb(226, 232, 240)
-        val accentText = if (isLightSolid) Color.rgb(217, 79, 30) else Color.rgb(255, 138, 61)
-        val rainText = if (isLightSolid) Color.rgb(2, 132, 199) else Color.rgb(125, 211, 252)
+        val isDarkTheme = ThemePreferencesRepository.isDarkThemeSync(context)
+        val hostSurfaceIsLight = options
+            ?.takeIf { it.containsKey(WeatherWidgetConfigStore.EXTRA_HOST_SURFACE_IS_LIGHT) }
+            ?.getBoolean(WeatherWidgetConfigStore.EXTRA_HOST_SURFACE_IS_LIGHT)
+        val useDarkText = WeatherWidgetConfigStore.shouldUseDarkText(
+            config = config,
+            hostSurfaceIsLight = hostSurfaceIsLight,
+            appIsDarkTheme = isDarkTheme,
+            isDay = data.isDay,
+        )
+        val primaryText = if (useDarkText) Color.rgb(15, 23, 42) else Color.WHITE
+        val secondaryText = if (useDarkText) Color.rgb(30, 41, 59) else Color.rgb(226, 232, 240)
+        val accentText = if (useDarkText) Color.rgb(194, 65, 12) else Color.rgb(255, 138, 61)
+        val rainText = if (useDarkText) Color.rgb(3, 105, 161) else Color.rgb(125, 211, 252)
 
         if (config.bgMode == WeatherWidgetBgMode.SHRIMP_ANIMATED) {
             views.setViewVisibility(R.id.widget_bg_solid, View.GONE)
@@ -285,7 +292,6 @@ object WeatherWidgetUpdater {
                 maxHeightDp = sizeHeightDp,
                 density = density,
             )
-            val isDarkTheme = ThemePreferencesRepository.isDarkThemeSync(context)
             val publishedUri = runCatching {
                 val bmp = WeatherWidgetArtworkRenderer.renderShrimpSceneBitmap(
                     weatherCode = data.conditionCode,
@@ -313,8 +319,8 @@ object WeatherWidgetUpdater {
                 )
                 views.setImageViewBitmap(R.id.widget_bg_shrimp, fallbackBmp)
             }
-            views.setInt(R.id.widget_bg_border, "setColorFilter", Color.WHITE)
-            views.setInt(R.id.widget_bg_border, "setImageAlpha", 62)
+            views.setInt(R.id.widget_bg_border, "setColorFilter", if (useDarkText) Color.BLACK else Color.WHITE)
+            views.setInt(R.id.widget_bg_border, "setImageAlpha", if (useDarkText) 42 else 62)
         } else {
             views.setViewVisibility(R.id.widget_bg_shrimp, View.GONE)
             views.setViewVisibility(R.id.widget_bg_solid, View.VISIBLE)
@@ -323,8 +329,8 @@ object WeatherWidgetUpdater {
             views.setImageViewResource(R.id.widget_bg_solid, R.drawable.bg_weather_widget_solid_fill)
             views.setInt(R.id.widget_bg_solid, "setColorFilter", Color.rgb(r, g, b))
             views.setInt(R.id.widget_bg_solid, "setImageAlpha", alpha)
-            val borderColor = if (isLightSolid) Color.BLACK else Color.WHITE
-            val borderAlpha = if (isLightSolid) 36 else 52
+            val borderColor = if (useDarkText) Color.BLACK else Color.WHITE
+            val borderAlpha = if (useDarkText) 36 else 52
             views.setInt(R.id.widget_bg_border, "setColorFilter", borderColor)
             views.setInt(R.id.widget_bg_border, "setImageAlpha", borderAlpha)
         }

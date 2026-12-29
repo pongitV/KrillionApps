@@ -548,6 +548,16 @@ fun LauncherApp(
                             repository.setPlacementZLayer(id, z)
                         }
                     },
+                    onToggleSnapWidgetsToCenter = { snap ->
+                        repository.setSnapWidgetsToCenter(snap)
+                    },
+                    onCenterPlacementHorizontally = { id ->
+                        if (database.lockDesktop) {
+                            showMessage(appResources.getString(R.string.msg_layout_locked))
+                        } else {
+                            repository.centerPlacementHorizontally(id)
+                        }
+                    },
                     onAddWidgetForPage = { page ->
                         if (database.lockDesktop) {
                             showMessage(appResources.getString(R.string.msg_layout_locked))
@@ -1347,8 +1357,16 @@ fun LauncherApp(
                 defaultSnapToGrid = database.homeLayout == HomeLayoutMode.GRID || database.snapToGrid,
                 defaultIconSizeDp = database.appearance.homeIconSizeDp,
                 pageCount = database.pageCount,
+                snapWidgetsToCenter = database.snapWidgetsToCenter,
+                isWidgetFeedPage = database.widgetFeedPages[item.page]?.enabled == true,
                 onDismiss = { editingPlacementId = null },
                 onToggleFreePosition = { free -> repository.setPlacementFreePosition(item.id, free) },
+                onToggleSnapWidgetsToCenter = { snap -> repository.setSnapWidgetsToCenter(snap) },
+                onCenterHorizontally = if (item.kind == HomeItemKind.WIDGET) {
+                    { repository.centerPlacementHorizontally(item.id) }
+                } else {
+                    null
+                },
                 onSetZLayer = { z -> repository.setPlacementZLayer(item.id, z) },
                 onSetCustomIconSize = { dp -> repository.setPlacementCustomIconSize(item.id, dp) },
                 onResize = { w, h -> repository.resizePlacement(item.id, w, h) },

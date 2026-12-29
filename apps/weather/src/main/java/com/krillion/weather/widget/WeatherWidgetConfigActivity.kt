@@ -184,7 +184,8 @@ private fun WeatherWidgetConfigScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Prévia em tempo real sobre um wallpaper estilizado
+            // Prévia em tempo real sobre um wallpaper que acompanha o tema atual
+            val previewIsDark = com.krillion.core.designsystem.theme.LocalKrillionIsDark.current
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -192,7 +193,11 @@ private fun WeatherWidgetConfigScreen(
                     .clip(RoundedCornerShape(24.dp))
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xFF1F2A44), Color(0xFF0F172A), Color(0xFF090B10)),
+                            if (previewIsDark) {
+                                listOf(Color(0xFF1F2A44), Color(0xFF0F172A), Color(0xFF090B10))
+                            } else {
+                                listOf(Color(0xFFCBEBFF), Color(0xFF8FD3FF), Color(0xFF5BB3F0))
+                            },
                         ),
                     )
                     .padding(horizontal = 16.dp, vertical = 24.dp),
@@ -374,13 +379,26 @@ private fun WeatherWidgetLivePreview(
     data: WeatherWidgetViewData,
     modifier: Modifier = Modifier,
 ) {
-    val isLightSolid = bgMode == WeatherWidgetBgMode.SOLID_COLOR &&
-        opacityPct >= 45 &&
-        WeatherWidgetConfigStore.isLightColorHex(bgColorHex)
-    val primaryText = if (isLightSolid) Color(0xFF111827) else Color.White
-    val secondaryText = if (isLightSolid) Color(0xFF374151) else Color(0xFFE2E8F0)
-    val accentText = if (isLightSolid) Color(0xFFD94F1E) else Color(0xFFFF8A3D)
-    val rainText = if (isLightSolid) Color(0xFF0284C7) else Color(0xFF7DD3FC)
+    val isDarkTheme = com.krillion.core.designsystem.theme.LocalKrillionIsDark.current
+    val previewConfig = remember(kind, bgMode, bgColorHex, opacityPct) {
+        WeatherWidgetConfig(
+            appWidgetId = -1,
+            kind = kind,
+            bgMode = bgMode,
+            bgColorHex = bgColorHex,
+            bgOpacityPct = opacityPct,
+        )
+    }
+    val useDarkText = WeatherWidgetConfigStore.shouldUseDarkText(
+        config = previewConfig,
+        hostSurfaceIsLight = !isDarkTheme,
+        appIsDarkTheme = isDarkTheme,
+        isDay = data.isDay,
+    )
+    val primaryText = if (useDarkText) Color(0xFF0F172A) else Color.White
+    val secondaryText = if (useDarkText) Color(0xFF1E293B) else Color(0xFFE2E8F0)
+    val accentText = if (useDarkText) Color(0xFFC2410C) else Color(0xFFFF8A3D)
+    val rainText = if (useDarkText) Color(0xFF0369A1) else Color(0xFF7DD3FC)
 
     val (r, g, b) = WeatherWidgetConfigStore.parseRgb(bgColorHex)
     val cardHeight = if (kind == WeatherWidgetKind.SIMPLE) 118.dp else 148.dp
@@ -393,9 +411,9 @@ private fun WeatherWidgetLivePreview(
                 if (bgMode == WeatherWidgetBgMode.SOLID_COLOR) {
                     Modifier
                         .background(Color(r, g, b).copy(alpha = opacityPct.coerceIn(0, 100) / 100f))
-                        .border(1.dp, if (isLightSolid) Color.Black.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.20f), RoundedCornerShape(20.dp))
+                        .border(1.dp, if (useDarkText) Color.Black.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.20f), RoundedCornerShape(20.dp))
                 } else {
-                    Modifier.border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(20.dp))
+                    Modifier.border(1.dp, if (useDarkText) Color.Black.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.24f), RoundedCornerShape(20.dp))
                 },
             ),
     ) {

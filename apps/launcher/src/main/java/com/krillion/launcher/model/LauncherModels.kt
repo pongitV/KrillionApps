@@ -222,6 +222,7 @@ data class LauncherDatabase(
     val homeGridColumns: Int = 4,
     val homeGridRows: Int = 6,
     val snapToGrid: Boolean = true,
+    val snapWidgetsToCenter: Boolean = true,
     val iconSizeDp: Int = 52,
     val dockSlots: Int = 5,
     val dockRows: Int = 1,

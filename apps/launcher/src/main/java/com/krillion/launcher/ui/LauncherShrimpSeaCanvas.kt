@@ -505,6 +505,7 @@ internal fun LauncherShrimpSeaCanvas(
                         facingRight = facingRight,
                         tiltDeg = tiltDeg,
                         swimFlap = flap,
+                        swimPhase = swimPhase,
                         palette = layerPalette,
                         accessory = accessory,
                         candyColor = candyColor.copy(alpha = alphaMult),
@@ -633,6 +634,7 @@ private fun DrawScope.drawDetailedShrimp(
     facingRight: Boolean,
     tiltDeg: Float,
     swimFlap: Float,
+    swimPhase: Float,
     palette: ShrimpPalette,
     accessory: ShrimpAccessory,
     candyColor: Color,
@@ -768,18 +770,116 @@ private fun DrawScope.drawDetailedShrimp(
             center = Offset(eyeCenter.x + u * 0.025f, eyeCenter.y - u * 0.03f),
         )
 
-        // Acessórios divertidos (chapéu e/ou pirulito)
+        // Acessórios divertidos (camarões com pirulito usam sempre o chapéu de hélice colorido)
         val alpha = palette.shell.alpha
         when (accessory) {
             ShrimpAccessory.TOP_HAT -> drawTopHat(u, alpha)
             ShrimpAccessory.SUN_HAT -> drawSunHat(u, alpha, hatPath)
-            ShrimpAccessory.LOLLIPOP -> drawLollipop(u, candyColor, alpha, swimFlap)
-            ShrimpAccessory.HAT_AND_LOLLIPOP -> {
-                drawTopHat(u, alpha)
+            ShrimpAccessory.LOLLIPOP,
+            ShrimpAccessory.HAT_AND_LOLLIPOP,
+            -> {
+                drawPropellerHat(u, alpha, swimPhase, hatPath)
                 drawLollipop(u, candyColor, alpha, swimFlap)
             }
             ShrimpAccessory.NONE -> Unit
         }
+    }
+}
+
+private fun DrawScope.drawPropellerHat(
+    u: Float,
+    alpha: Float,
+    swimPhase: Float,
+    hatPath: Path,
+) {
+    withTransform({
+        translate(left = u * 0.25f, top = -u * 0.29f)
+        rotate(degrees = -10f, pivot = Offset.Zero)
+    }) {
+        val red = Color(0xFFFF4D6D).copy(alpha = alpha)
+        val yellow = Color(0xFFFFD166).copy(alpha = alpha)
+        val blue = Color(0xFF3A86FF).copy(alpha = alpha)
+        val green = Color(0xFF2EC4B6).copy(alpha = alpha)
+        val darkVisor = Color(0xFF2563EB).copy(alpha = alpha)
+
+        val domeLeft = -u * 0.28f
+        val domeTop = -u * 0.26f
+        val domeW = u * 0.56f
+        val domeH = u * 0.48f
+
+        // Cúpula colorida em 4 gomos
+        drawArc(
+            color = red,
+            startAngle = 180f,
+            sweepAngle = 45f,
+            useCenter = true,
+            topLeft = Offset(domeLeft, domeTop),
+            size = Size(domeW, domeH),
+        )
+        drawArc(
+            color = yellow,
+            startAngle = 225f,
+            sweepAngle = 45f,
+            useCenter = true,
+            topLeft = Offset(domeLeft, domeTop),
+            size = Size(domeW, domeH),
+        )
+        drawArc(
+            color = green,
+            startAngle = 270f,
+            sweepAngle = 45f,
+            useCenter = true,
+            topLeft = Offset(domeLeft, domeTop),
+            size = Size(domeW, domeH),
+        )
+        drawArc(
+            color = blue,
+            startAngle = 315f,
+            sweepAngle = 45f,
+            useCenter = true,
+            topLeft = Offset(domeLeft, domeTop),
+            size = Size(domeW, domeH),
+        )
+
+        // Faixa/aba frontal do bonezinho
+        drawRoundRect(
+            color = darkVisor,
+            topLeft = Offset(-u * 0.28f, -u * 0.05f),
+            size = Size(u * 0.68f, u * 0.09f),
+            cornerRadius = CornerRadius(u * 0.045f, u * 0.045f),
+        )
+
+        // Haste e hélice girando no topo
+        val stemTopY = -u * 0.36f
+        drawLine(
+            color = Color.White.copy(alpha = alpha),
+            start = Offset(0f, -u * 0.25f),
+            end = Offset(0f, stemTopY),
+            strokeWidth = (u * 0.045f).coerceAtLeast(1f),
+            cap = StrokeCap.Round,
+        )
+        val spinSpan = (cos(swimPhase * 5f) * u * 0.24f)
+        val bladeThickness = (u * 0.055f).coerceAtLeast(1.2f)
+        hatPath.reset()
+        drawLine(
+            color = yellow,
+            start = Offset(-spinSpan, stemTopY),
+            end = Offset(0f, stemTopY),
+            strokeWidth = bladeThickness,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = red,
+            start = Offset(0f, stemTopY),
+            end = Offset(spinSpan, stemTopY),
+            strokeWidth = bladeThickness,
+            cap = StrokeCap.Round,
+        )
+        drawCircle(
+            color = blue,
+            radius = u * 0.055f,
+            center = Offset(0f, stemTopY),
+        )
     }
 }
 

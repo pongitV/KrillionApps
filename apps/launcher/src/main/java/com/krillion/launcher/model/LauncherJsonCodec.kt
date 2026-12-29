@@ -15,6 +15,7 @@ object LauncherJsonCodec {
         append(",\"homeGridColumns\":").append(db.homeGridColumns)
         append(",\"homeGridRows\":").append(db.homeGridRows)
         append(",\"snapToGrid\":").append(db.snapToGrid)
+        append(",\"snapWidgetsToCenter\":").append(db.snapWidgetsToCenter)
         append(",\"iconSizeDp\":").append(db.iconSizeDp)
         append(",\"dockSlots\":").append(db.dockSlots)
         append(",\"dockRows\":").append(db.dockRows)
@@ -196,6 +197,7 @@ object LauncherJsonCodec {
                 homeGridColumns = ((root["homeGridColumns"] as? Number)?.toInt() ?: 4).coerceIn(2, 10),
                 homeGridRows = ((root["homeGridRows"] as? Number)?.toInt() ?: 6).coerceIn(3, 12),
                 snapToGrid = (root["snapToGrid"] as? Boolean) ?: true,
+                snapWidgetsToCenter = (root["snapWidgetsToCenter"] as? Boolean) ?: true,
                 iconSizeDp = appearance.homeIconSizeDp,
                 dockSlots = ((root["dockSlots"] as? Number)?.toInt() ?: 5).coerceIn(0, 7),
                 dockRows = ((root["dockRows"] as? Number)?.toInt() ?: 1).coerceIn(1, 2),

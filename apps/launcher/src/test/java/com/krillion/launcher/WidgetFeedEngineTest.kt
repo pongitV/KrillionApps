@@ -130,4 +130,20 @@ class WidgetFeedEngineTest {
         assertTrue(ShrimpAccessory.LOLLIPOP in found)
         assertTrue(ShrimpAccessory.HAT_AND_LOLLIPOP in found)
     }
+
+    @Test
+    fun snapWidgetToCenterSnapsWithinThresholdAndRoundTripsSetting() {
+        val (snappedX, didSnap) = LauncherCategoryEngine.snapWidgetToCenter(xFraction = 0.11f, widthFraction = 0.80f)
+        assertTrue(didSnap)
+        assertEquals(0.10f, snappedX, 0.001f)
+
+        val (freeX, didSnapFree) = LauncherCategoryEngine.snapWidgetToCenter(xFraction = 0.02f, widthFraction = 0.60f)
+        assertFalse(didSnapFree)
+        assertEquals(0.02f, freeX, 0.001f)
+
+        val encoded = LauncherJsonCodec.encode(LauncherDatabase(snapWidgetsToCenter = false))
+        val decoded = LauncherJsonCodec.decode(encoded)
+        assertNotNull(decoded)
+        assertFalse(decoded!!.snapWidgetsToCenter)
+    }
 }

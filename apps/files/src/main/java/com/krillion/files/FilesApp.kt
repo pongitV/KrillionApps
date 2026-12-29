@@ -505,15 +505,6 @@ fun FilesApp(
                 )
             }
         },
-        floatingActionButton = {
-            if (!showSettingsScreen && selectedTab == FilesTab.BROWSE && !searchExpanded && selectedEntryIds.isEmpty()) {
-                KrillionPrimaryFab(
-                    icon = Icons.Outlined.CreateNewFolder,
-                    contentDescription = appString(R.string.cd_new_folder),
-                    onClick = { showCreateFolderDialog = true },
-                )
-            }
-        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         KrillionTabTransition(
@@ -606,6 +597,7 @@ fun FilesApp(
                         gridSort = gridSort.copy(sortAscending = nextAsc)
                         viewPrefsRepo.saveGridSort(gridSort.isGrid, gridSort.columns, sortOrder.name, nextAsc)
                     },
+                    onCreateFolder = { showCreateFolderDialog = true },
                     onCreateTextFile = { showCreateTextFileDialog = true },
                     onEditAsText = { entry ->
                         coroutineScope.launch {
@@ -1361,6 +1353,7 @@ private fun BrowseTab(
     onShowSortMenuChange: (Boolean) -> Unit,
     onSelectSortOrder: (FileSortOrder) -> Unit,
     onToggleSortDirection: () -> Unit,
+    onCreateFolder: () -> Unit,
     onCreateTextFile: () -> Unit,
     onEditAsText: (FileEntry) -> Unit,
     hasAllFilesAccess: Boolean,
@@ -1495,6 +1488,9 @@ private fun BrowseTab(
                         },
                     )
                 }
+            }
+            IconButton(onClick = onCreateFolder) {
+                Icon(Icons.Outlined.CreateNewFolder, contentDescription = appString(R.string.cd_new_folder))
             }
             IconButton(onClick = onCreateTextFile) {
                 Icon(Icons.AutoMirrored.Outlined.NoteAdd, contentDescription = appString(R.string.cd_new_text_file))
@@ -1980,7 +1976,7 @@ private fun BrowseTab(
                 onQueryChange = onSearchQueryChange,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(
                     end = if (searchExpanded) 0.dp else 16.dp,
-                    bottom = if (searchExpanded) 0.dp else 84.dp,
+                    bottom = if (searchExpanded) 0.dp else 16.dp,
                 ),
             )
         }

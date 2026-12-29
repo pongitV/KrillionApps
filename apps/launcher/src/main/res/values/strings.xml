@@ -271,4 +271,10 @@
     <string name="widget_feed_bg_shrimp_desc">Orange shrimp swim in a dark night sea in dark mode, grey shrimp swim in a bright blue day sea in light mode, and the water level tracks your scroll.</string>
     <string name="widget_feed_height_section">Scrollable height</string>
     <string name="cd_shrimp_sea_bg">Animated ocean background with swimming shrimp that responds to scroll</string>
+    <string name="snap_center_label">Snap to center</string>
+    <string name="snap_center_sub">Align widgets to the vertical center line when dragging</string>
+    <string name="btn_center_widget">Center</string>
+    <string name="label_page_of_fmt">Screen %1$d / %2$d</string>
+    <string name="label_section_alignment">Alignment &amp; Layer</string>
+    <string name="label_section_page">Screen &amp; Actions</string>
 </resources>

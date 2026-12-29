@@ -114,6 +114,21 @@ object LauncherCategoryEngine {
     }
 
     /**
+     * Alinha um widget ao centro horizontal (eixo vertical central da tela) quando dentro do limiar.
+     */
+    fun snapWidgetToCenter(
+        xFraction: Float,
+        widthFraction: Float,
+        threshold: Float = 0.035f,
+    ): Pair<Float, Boolean> {
+        val safeW = widthFraction.coerceIn(0.14f, 1f)
+        val clampedX = xFraction.coerceIn(0f, (1f - safeW).coerceAtLeast(0f))
+        val centeredX = ((1f - safeW) / 2f).coerceAtLeast(0f)
+        val centerOffset = abs((clampedX + safeW / 2f) - 0.5f)
+        return if (centerOffset <= threshold) centeredX to true else clampedX to false
+    }
+
+    /**
      * Reposiciona automaticamente apps e pastas ao redimensionar a grade da tela inicial,
      * evitando colisões entre ícones e widgets e expandindo páginas em caso de overflow.
      */

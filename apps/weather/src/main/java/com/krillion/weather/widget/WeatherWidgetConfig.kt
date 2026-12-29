@@ -95,8 +95,27 @@ data class WidgetResponsiveLayout(
  * Armazenamento local e helpers puros para configuração e formatação dos 4 widgets de Clima.
  */
 object WeatherWidgetConfigStore {
+    const val EXTRA_HOST_SURFACE_IS_LIGHT = "krillion_host_is_light"
     private const val FILE_NAME = "krillion_weather_widgets.json"
     private val hexRegex = Regex("^[0-9A-Fa-f]{6}$")
+
+    fun shouldUseDarkText(
+        config: WeatherWidgetConfig,
+        hostSurfaceIsLight: Boolean?,
+        appIsDarkTheme: Boolean,
+        isDay: Boolean = true,
+    ): Boolean = when (config.bgMode) {
+        WeatherWidgetBgMode.SOLID_COLOR -> {
+            if (config.bgOpacityPct >= 45) {
+                isLightColorHex(config.bgColorHex)
+            } else {
+                hostSurfaceIsLight ?: !appIsDarkTheme
+            }
+        }
+        WeatherWidgetBgMode.SHRIMP_ANIMATED -> {
+            config.bgOpacityPct < 25 && !appIsDarkTheme && isDay
+        }
+    }
 
     fun loadAll(context: Context): Map<Int, WeatherWidgetConfig> {
         val raw = AtomicFileStore.readTextOrNull(File(context.filesDir, FILE_NAME)).orEmpty()

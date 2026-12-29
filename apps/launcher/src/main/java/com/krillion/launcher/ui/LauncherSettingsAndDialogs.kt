@@ -80,6 +80,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FormatAlignCenter
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
@@ -102,6 +103,7 @@ import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -209,8 +211,12 @@ internal fun PlacementEditDialog(
     defaultSnapToGrid: Boolean,
     defaultIconSizeDp: Int,
     pageCount: Int,
+    snapWidgetsToCenter: Boolean = true,
+    isWidgetFeedPage: Boolean = false,
     onDismiss: () -> Unit,
     onToggleFreePosition: (Boolean) -> Unit,
+    onToggleSnapWidgetsToCenter: (Boolean) -> Unit = {},
+    onCenterHorizontally: (() -> Unit)? = null,
     onSetZLayer: (Int) -> Unit,
     onSetCustomIconSize: (Int?) -> Unit,
     onResize: (Float, Float) -> Unit,
@@ -233,312 +239,485 @@ internal fun PlacementEditDialog(
     var iconDpText by remember(placement.id, placement.customIconSizeDp, defaultIconSizeDp) {
         mutableStateOf(effectiveIconDp.toString())
     }
+    val headerIcon = when (placement.kind) {
+        HomeItemKind.WIDGET -> Icons.Outlined.Widgets
+        HomeItemKind.FOLDER -> Icons.Outlined.Folder
+        else -> Icons.Outlined.Apps
+    }
+    val maxHeightPct = if (isWidgetFeedPage) 150 else 95
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(appString(R.string.edit_item_title)) },
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurface,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                ) {
+                    Icon(
+                        imageVector = headerIcon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = appString(R.string.edit_item_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = appString(R.string.label_page_of_fmt, placement.page + 1, pageCount.coerceAtLeast(1)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
         text = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Posicionamento: Seguir grade ou Livre
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = appString(R.string.label_position_mode),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (!isFree) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(
-                                1.dp,
-                                if (!isFree) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onToggleFreePosition(false) },
-                        ) {
-                            Text(
-                                text = appString(R.string.mode_follow_grid),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (!isFree) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 10.dp),
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isFree) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(
-                                1.dp,
-                                if (isFree) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onToggleFreePosition(true) },
-                        ) {
-                            Text(
-                                text = appString(R.string.mode_free_place),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isFree) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 10.dp),
-                            )
-                        }
-                    }
-                }
-
-                // Nível de altura (Z)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = appString(R.string.label_z_layer),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = appString(R.string.hint_z_layer),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (placement.zLayer != 0) {
-                            IconButton(
-                                onClick = { onSetZLayer(0) },
-                                modifier = Modifier.size(32.dp),
+                // Ações rápidas no topo para widgets
+                if (onStartOnScreenResize != null || onConfigureWidget != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (onStartOnScreenResize != null) {
+                            Button(
+                                onClick = onStartOnScreenResize,
+                                shape = RoundedCornerShape(14.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                modifier = Modifier.weight(1f),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.RestartAlt,
-                                    contentDescription = "Reset Z",
-                                    modifier = Modifier.size(18.dp),
+                                Icon(Icons.Outlined.AspectRatio, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = appString(R.string.btn_resize_widget),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        if (onConfigureWidget != null) {
+                            OutlinedButton(
+                                onClick = onConfigureWidget,
+                                shape = RoundedCornerShape(14.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Outlined.Tune, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = appString(R.string.btn_configure_widget),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
                     }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                }
+
+                // Cartão 1: Alinhamento e Camada Z
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        OutlinedButton(
-                            onClick = { onSetZLayer(placement.zLayer - 1) },
-                            enabled = placement.zLayer > -20,
-                            contentPadding = PaddingValues(0.dp),
-                            modifier = Modifier.size(40.dp),
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Icon(Icons.Outlined.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(
+                                text = appString(R.string.label_section_alignment),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (onCenterHorizontally != null) {
+                                TextButton(
+                                    onClick = onCenterHorizontally,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.height(30.dp),
+                                ) {
+                                    Icon(Icons.Outlined.FormatAlignCenter, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(appString(R.string.btn_center_widget), style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
                         }
-                        KrillionDirectNumberInput(
-                            value = zText,
-                            onValueChange = { raw ->
-                                val filtered = raw.filterIndexed { idx, ch -> ch.isDigit() || (ch == '-' && idx == 0) }.take(3)
-                                zText = filtered
-                                filtered.toIntOrNull()?.let { onSetZLayer(it) }
-                            },
-                            label = "Z (-20..20)",
-                            suffix = "",
-                            modifier = Modifier.weight(1f),
-                        )
-                        OutlinedButton(
-                            onClick = { onSetZLayer(placement.zLayer + 1) },
-                            enabled = placement.zLayer < 20,
-                            contentPadding = PaddingValues(0.dp),
-                            modifier = Modifier.size(40.dp),
+
+                        if (!isWidgetFeedPage) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (!isFree) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (!isFree) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { onToggleFreePosition(false) },
+                                ) {
+                                    Text(
+                                        text = appString(R.string.mode_follow_grid),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (!isFree) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 8.dp),
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isFree) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isFree) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { onToggleFreePosition(true) },
+                                ) {
+                                    Text(
+                                        text = appString(R.string.mode_free_place),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isFree) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 8.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        if (placement.kind == HomeItemKind.WIDGET) {
+                            KrillionToggleRow(
+                                label = appString(R.string.snap_center_label),
+                                subtitle = appString(R.string.snap_center_sub),
+                                checked = snapWidgetsToCenter,
+                                onCheckedChange = onToggleSnapWidgetsToCenter,
+                            )
+                        }
+
+                        // Nível de camada Z compacto
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = appString(R.string.label_z_layer),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = appString(R.string.hint_z_layer),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (placement.zLayer != 0) {
+                                IconButton(
+                                    onClick = { onSetZLayer(0) },
+                                    modifier = Modifier.size(30.dp),
+                                ) {
+                                    Icon(Icons.Outlined.RestartAlt, contentDescription = "Reset Z", modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            OutlinedButton(
+                                onClick = { onSetZLayer(placement.zLayer - 1) },
+                                enabled = placement.zLayer > -20,
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier.size(38.dp),
+                            ) {
+                                Icon(Icons.Outlined.Remove, contentDescription = null, modifier = Modifier.size(16.dp))
+                            }
+                            KrillionDirectNumberInput(
+                                value = zText,
+                                onValueChange = { raw ->
+                                    val filtered = raw.filterIndexed { idx, ch -> ch.isDigit() || (ch == '-' && idx == 0) }.take(3)
+                                    zText = filtered
+                                    filtered.toIntOrNull()?.let { onSetZLayer(it) }
+                                },
+                                label = "Z (-20..20)",
+                                suffix = "",
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedButton(
+                                onClick = { onSetZLayer(placement.zLayer + 1) },
+                                enabled = placement.zLayer < 20,
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier.size(38.dp),
+                            ) {
+                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            }
                         }
                     }
                 }
 
-                // Tamanho preciso + botão Tamanho padrão
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                // Cartão 2: Tamanho preciso
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = appString(R.string.label_precise_size),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = onResetDefaultSize,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                modifier = Modifier.height(30.dp),
+                            ) {
+                                Icon(Icons.Outlined.RestartAlt, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(appString(R.string.btn_default_size), style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+
+                        if (placement.kind == HomeItemKind.WIDGET) {
+                            val curW = (placement.widthFraction * 100).roundToInt().coerceIn(14, 100)
+                            val curH = (placement.heightFraction * 100).roundToInt().coerceIn(8, maxHeightPct)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val nw = (curW - 1).coerceIn(14, 100)
+                                        onResize(nw / 100f, curH / 100f)
+                                    },
+                                    contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier.size(36.dp),
+                                ) { Icon(Icons.Outlined.Remove, null, modifier = Modifier.size(16.dp)) }
+                                KrillionDirectNumberInput(
+                                    value = widthPct,
+                                    onValueChange = { raw ->
+                                        widthPct = raw.filter(Char::isDigit).take(3)
+                                        val w = (widthPct.toIntOrNull() ?: curW).coerceIn(14, 100) / 100f
+                                        onResize(w, curH / 100f)
+                                    },
+                                    label = appString(R.string.label_width_pct),
+                                    suffix = "%",
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OutlinedButton(
+                                    onClick = {
+                                        val nw = (curW + 1).coerceIn(14, 100)
+                                        onResize(nw / 100f, curH / 100f)
+                                    },
+                                    contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier.size(36.dp),
+                                ) { Icon(Icons.Outlined.Add, null, modifier = Modifier.size(16.dp)) }
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val nh = (curH - 1).coerceIn(8, maxHeightPct)
+                                        onResize(curW / 100f, nh / 100f)
+                                    },
+                                    contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier.size(36.dp),
+                                ) { Icon(Icons.Outlined.Remove, null, modifier = Modifier.size(16.dp)) }
+                                KrillionDirectNumberInput(
+                                    value = heightPct,
+                                    onValueChange = { raw ->
+                                        heightPct = raw.filter(Char::isDigit).take(3)
+                                        val h = (heightPct.toIntOrNull() ?: curH).coerceIn(8, maxHeightPct) / 100f
+                                        onResize(curW / 100f, h)
+                                    },
+                                    label = appString(R.string.label_height_pct),
+                                    suffix = "%",
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OutlinedButton(
+                                    onClick = {
+                                        val nh = (curH + 1).coerceIn(8, maxHeightPct)
+                                        onResize(curW / 100f, nh / 100f)
+                                    },
+                                    contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier.size(36.dp),
+                                ) { Icon(Icons.Outlined.Add, null, modifier = Modifier.size(16.dp)) }
+                            }
+                        } else {
+                            Text(
+                                text = if (placement.customIconSizeDp == null) {
+                                    appString(R.string.label_size_default_tag, defaultIconSizeDp)
+                                } else {
+                                    "$effectiveIconDp dp"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                OutlinedButton(
+                                    onClick = { onSetCustomIconSize((effectiveIconDp - 2).coerceIn(24, 128)) },
+                                    contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier.size(36.dp),
+                                ) { Icon(Icons.Outlined.Remove, null, modifier = Modifier.size(16.dp)) }
+                                KrillionDirectNumberInput(
+                                    value = iconDpText,
+                                    onValueChange = { raw ->
+                                        iconDpText = raw.filter(Char::isDigit).take(3)
+                                        iconDpText.toIntOrNull()?.let { onSetCustomIconSize(it) }
+                                    },
+                                    label = appString(R.string.label_icon_size),
+                                    suffix = "dp",
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OutlinedButton(
+                                    onClick = { onSetCustomIconSize((effectiveIconDp + 2).coerceIn(24, 128)) },
+                                    contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier.size(36.dp),
+                                ) { Icon(Icons.Outlined.Add, null, modifier = Modifier.size(16.dp)) }
+                            }
+                            Slider(
+                                value = effectiveIconDp.toFloat(),
+                                onValueChange = { onSetCustomIconSize(it.roundToInt()) },
+                                valueRange = 24f..128f,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+
+                // Cartão 3: Tela e ações de gerenciamento
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Text(
-                            text = appString(R.string.label_precise_size),
+                            text = appString(R.string.label_section_page),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.primary,
                         )
-                        TextButton(
-                            onClick = onResetDefaultSize,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        ) {
-                            Icon(Icons.Outlined.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(appString(R.string.btn_default_size), style = MaterialTheme.typography.labelMedium)
+                        if (pageCount > 1) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                OutlinedButton(
+                                    onClick = { onMovePage(placement.page - 1) },
+                                    enabled = placement.page > 0,
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                                }
+                                Text(
+                                    text = appString(R.string.label_page_of_fmt, placement.page + 1, pageCount),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OutlinedButton(
+                                    onClick = { onMovePage(placement.page + 1) },
+                                    enabled = placement.page < pageCount - 1,
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                                }
+                            }
                         }
-                    }
-
-                    if (placement.kind == HomeItemKind.WIDGET) {
-                        val curW = (placement.widthFraction * 100).roundToInt().coerceIn(14, 100)
-                        val curH = (placement.heightFraction * 100).roundToInt().coerceIn(8, 95)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
+                        if (onOpenAppInfo != null) {
                             OutlinedButton(
-                                onClick = {
-                                    val nw = (curW - 1).coerceIn(14, 100)
-                                    onResize(nw / 100f, curH / 100f)
-                                },
-                                contentPadding = PaddingValues(0.dp),
-                                modifier = Modifier.size(38.dp),
-                            ) { Icon(Icons.Outlined.Remove, null, modifier = Modifier.size(16.dp)) }
-                            KrillionDirectNumberInput(
-                                value = widthPct,
-                                onValueChange = { raw ->
-                                    widthPct = raw.filter(Char::isDigit).take(3)
-                                    val w = (widthPct.toIntOrNull() ?: curW).coerceIn(14, 100) / 100f
-                                    val h = curH / 100f
-                                    onResize(w, h)
-                                },
-                                label = appString(R.string.label_width_pct),
-                                suffix = "%",
-                                modifier = Modifier.weight(1f),
-                            )
-                            OutlinedButton(
-                                onClick = {
-                                    val nw = (curW + 1).coerceIn(14, 100)
-                                    onResize(nw / 100f, curH / 100f)
-                                },
-                                contentPadding = PaddingValues(0.dp),
-                                modifier = Modifier.size(38.dp),
-                            ) { Icon(Icons.Outlined.Add, null, modifier = Modifier.size(16.dp)) }
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    val nh = (curH - 1).coerceIn(8, 95)
-                                    onResize(curW / 100f, nh / 100f)
-                                },
-                                contentPadding = PaddingValues(0.dp),
-                                modifier = Modifier.size(38.dp),
-                            ) { Icon(Icons.Outlined.Remove, null, modifier = Modifier.size(16.dp)) }
-                            KrillionDirectNumberInput(
-                                value = heightPct,
-                                onValueChange = { raw ->
-                                    heightPct = raw.filter(Char::isDigit).take(2)
-                                    val w = curW / 100f
-                                    val h = (heightPct.toIntOrNull() ?: curH).coerceIn(8, 95) / 100f
-                                    onResize(w, h)
-                                },
-                                label = appString(R.string.label_height_pct),
-                                suffix = "%",
-                                modifier = Modifier.weight(1f),
-                            )
-                            OutlinedButton(
-                                onClick = {
-                                    val nh = (curH + 1).coerceIn(8, 95)
-                                    onResize(curW / 100f, nh / 100f)
-                                },
-                                contentPadding = PaddingValues(0.dp),
-                                modifier = Modifier.size(38.dp),
-                            ) { Icon(Icons.Outlined.Add, null, modifier = Modifier.size(16.dp)) }
-                        }
-                    } else {
-                        Text(
-                            text = if (placement.customIconSizeDp == null) {
-                                appString(R.string.label_size_default_tag, defaultIconSizeDp)
-                            } else {
-                                "$effectiveIconDp dp"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            OutlinedButton(
-                                onClick = { onSetCustomIconSize((effectiveIconDp - 2).coerceIn(24, 128)) },
-                                contentPadding = PaddingValues(0.dp),
-                                modifier = Modifier.size(38.dp),
-                            ) { Icon(Icons.Outlined.Remove, null, modifier = Modifier.size(16.dp)) }
-                            KrillionDirectNumberInput(
-                                value = iconDpText,
-                                onValueChange = { raw ->
-                                    iconDpText = raw.filter(Char::isDigit).take(3)
-                                    iconDpText.toIntOrNull()?.let { onSetCustomIconSize(it) }
-                                },
-                                label = appString(R.string.label_icon_size),
-                                suffix = "dp",
-                                modifier = Modifier.weight(1f),
-                            )
-                            OutlinedButton(
-                                onClick = { onSetCustomIconSize((effectiveIconDp + 2).coerceIn(24, 128)) },
-                                contentPadding = PaddingValues(0.dp),
-                                modifier = Modifier.size(38.dp),
-                            ) { Icon(Icons.Outlined.Add, null, modifier = Modifier.size(16.dp)) }
-                        }
-                        Slider(
-                            value = effectiveIconDp.toFloat(),
-                            onValueChange = { onSetCustomIconSize(it.roundToInt()) },
-                            valueRange = 24f..128f,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-
-                if (onConfigureWidget != null) {
-                    Button(onClick = onConfigureWidget, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.Tune, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(appString(R.string.btn_configure_widget))
-                    }
-                }
-                if (onStartOnScreenResize != null) {
-                    OutlinedButton(onClick = onStartOnScreenResize, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.AspectRatio, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(appString(R.string.btn_resize_widget))
-                    }
-                }
-                if (pageCount > 1) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { onMovePage(placement.page - 1) },
-                            enabled = placement.page > 0,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text("<- Page ${placement.page}")
+                                onClick = onOpenAppInfo,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.Outlined.Info, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(appString(R.string.action_app_info))
+                            }
                         }
                         OutlinedButton(
-                            onClick = { onMovePage(placement.page + 1) },
-                            enabled = placement.page < pageCount - 1,
-                            modifier = Modifier.weight(1f),
+                            onClick = onRemove,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("Page ${placement.page + 2} ->")
+                            Icon(Icons.Outlined.DeleteOutline, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(appString(if (placement.kind == HomeItemKind.WIDGET) R.string.btn_remove_widget else R.string.action_unpin_home))
                         }
                     }
-                }
-                if (onOpenAppInfo != null) {
-                    OutlinedButton(onClick = onOpenAppInfo, modifier = Modifier.fillMaxWidth()) {
-                        Text(appString(R.string.action_app_info))
-                    }
-                }
-                OutlinedButton(onClick = onRemove, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.DeleteOutline, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(appString(if (placement.kind == HomeItemKind.WIDGET) R.string.btn_remove_widget else R.string.action_unpin_home))
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(appString(DesignR.string.krillion_btn_close)) }
+            Button(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(999.dp),
+            ) {
+                Text(appString(DesignR.string.krillion_btn_close))
+            }
         },
     )
 }
@@ -1219,6 +1398,12 @@ internal fun LauncherSettingsContent(
                     }
                     KrillionToggleRow(appString(R.string.toggle_show_dock), database.showDock, repository::setShowDock)
                     KrillionToggleRow(appString(R.string.toggle_snap_grid), database.snapToGrid, repository::setSnapToGrid)
+                    KrillionToggleRow(
+                        label = appString(R.string.snap_center_label),
+                        subtitle = appString(R.string.snap_center_sub),
+                        checked = database.snapWidgetsToCenter,
+                        onCheckedChange = repository::setSnapWidgetsToCenter,
+                    )
                     KrillionToggleRow(appString(R.string.toggle_home_labels), database.showHomeLabels, repository::setShowHomeLabels)
                     KrillionToggleRow(appString(R.string.toggle_lock_desktop), database.lockDesktop, repository::setLockDesktop)
                     LauncherColorPickerRow(

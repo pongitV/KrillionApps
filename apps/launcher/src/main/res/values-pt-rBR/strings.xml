@@ -271,4 +271,10 @@
     <string name="widget_feed_bg_shrimp_desc">No tema escuro camarões laranjas nadam em mar noturno azul escuro; no claro, camarões cinzas nadam em água azul clara, com o nível do mar seguindo seu scroll.</string>
     <string name="widget_feed_height_section">Altura rolável</string>
     <string name="cd_shrimp_sea_bg">Fundo animado de mar com camarões nadando que reage ao scroll</string>
+    <string name="snap_center_label">Encaixar no centro</string>
+    <string name="snap_center_sub">Alinha widgets ao centro vertical ao arrastar</string>
+    <string name="btn_center_widget">Centralizar</string>
+    <string name="label_page_of_fmt">Tela %1$d / %2$d</string>
+    <string name="label_section_alignment">Alinhamento e Camada</string>
+    <string name="label_section_page">Tela e Ações</string>
 </resources>

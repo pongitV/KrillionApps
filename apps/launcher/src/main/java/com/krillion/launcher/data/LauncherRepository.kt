@@ -42,6 +42,21 @@ class LauncherRepository(context: Context) {
         resizeHomeGridWithAutoReflow(newCols = _database.value.homeGridColumns, newRows = rows, ignoreLock = true)
     }
     fun setSnapToGrid(snap: Boolean) = update { it.copy(snapToGrid = snap) }
+    fun setSnapWidgetsToCenter(snap: Boolean) = update { it.copy(snapWidgetsToCenter = snap) }
+
+    fun centerPlacementHorizontally(id: String) = update { db ->
+        if (db.lockDesktop) return@update db
+        db.copy(
+            freeformPlacements = db.freeformPlacements.map { p ->
+                if (p.id == id) {
+                    val safeW = p.widthFraction.coerceIn(0.14f, 1f)
+                    p.copy(xFraction = ((1f - safeW) / 2f).coerceAtLeast(0f))
+                } else {
+                    p
+                }
+            },
+        )
+    }
 
     fun addHomePage(): Int? {
         val db = _database.value

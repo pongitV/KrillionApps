@@ -73,8 +73,11 @@ import androidx.compose.ui.zIndex
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.components.KrillionToggleRow
 import com.krillion.core.designsystem.locale.appString
+import com.krillion.core.designsystem.theme.LocalKrillionIsDark
 import com.krillion.launcher.R
 import com.krillion.launcher.model.HomeItemKind
+import com.krillion.launcher.model.LauncherCategoryEngine
+import com.krillion.launcher.model.LauncherColorUtils
 import com.krillion.launcher.model.LauncherDatabase
 import com.krillion.launcher.model.LauncherHomePlacement
 import com.krillion.launcher.model.LauncherWidgetFeedPageConfig
@@ -100,6 +103,8 @@ internal fun LauncherWidgetFeedPage(
     onUpdatePlacementBounds: (String, Float, Float, Float, Float) -> Unit,
     onLongPressPlacement: (LauncherHomePlacement) -> Unit,
     onSetPlacementZLayer: (String, Int) -> Unit,
+    onToggleSnapWidgetsToCenter: (Boolean) -> Unit = {},
+    onCenterPlacementHorizontally: (String) -> Unit = {},
     onAddWidget: () -> Unit,
     onOpenFeedSettings: () -> Unit,
     onOpenHomeMenu: () -> Unit,
@@ -128,11 +133,22 @@ internal fun LauncherWidgetFeedPage(
         maxOf(baseMultiplier, lowestWidgetBottom + 0.5f)
     }
     var liveWidgetBounds by remember { mutableStateOf<Map<String, WidgetBounds>>(emptyMap()) }
+    var rawWidgetDragX by remember { mutableStateOf<Float?>(null) }
+    var isSnappedCenter by remember { mutableStateOf(false) }
     var activeResizingGesture by remember { mutableStateOf(false) }
     val resizingPlacement = resizingWidgetId?.let { id ->
         widgets.firstOrNull { it.id == id }
     }
     val accentColor = resolveHexColor(database.appearance.accentColorHex, MaterialTheme.colorScheme.primary)
+    val isDark = LocalKrillionIsDark.current
+    val hostSurfaceIsLight = when (config.bgMode) {
+        WidgetFeedBgMode.SHRIMP_SEA -> !isDark
+        WidgetFeedBgMode.CUSTOM_COLOR -> {
+            val rgb = LauncherColorUtils.parseHexRgb(config.customBgColorHex)
+            rgb != null && !LauncherColorUtils.isDarkRgb(rgb.first, rgb.second, rgb.third)
+        }
+        WidgetFeedBgMode.TRANSPARENT -> !isDark
+    }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -236,6 +252,7 @@ internal fun LauncherWidgetFeedPage(
                                 appWidgetManager = appWidgetManager,
                                 widthDp = widgetW.value.roundToInt().coerceAtLeast(48),
                                 heightDp = widgetH.value.roundToInt().coerceAtLeast(48),
+                                hostSurfaceIsLight = hostSurfaceIsLight,
                                 isActivelyResizing = isResizing && activeResizingGesture,
                                 onDragLift = {
                                     if (database.lockDesktop) {
@@ -244,22 +261,40 @@ internal fun LauncherWidgetFeedPage(
                                     }
                                     if (resizingWidgetId != null) onExitResizeWidget()
                                     liveWidgetBounds = liveWidgetBounds + (placement.id to baseBounds)
+                                    rawWidgetDragX = baseBounds.x
+                                    isSnappedCenter = false
                                     onActiveDragChange(placement.id)
                                     true
                                 },
                                 onDragMove = { dxPx, dyPx ->
                                     val cur = liveWidgetBounds[placement.id] ?: baseBounds
-                                    val nextX = (cur.x + dxPx / parentWidthPx).coerceIn(0f, (1f - cur.w).coerceAtLeast(0f))
+                                    val nextRawX = ((rawWidgetDragX ?: cur.x) + dxPx / parentWidthPx).coerceIn(0f, (1f - cur.w).coerceAtLeast(0f))
+                                    rawWidgetDragX = nextRawX
+                                    val (displayX, snapped) = if (database.snapWidgetsToCenter) {
+                                        LauncherCategoryEngine.snapWidgetToCenter(nextRawX, cur.w)
+                                    } else {
+                                        nextRawX to false
+                                    }
+                                    isSnappedCenter = snapped
                                     val nextY = (cur.y + dyPx / viewportHeightPx).coerceIn(0f, (canvasMultiplier - cur.h).coerceAtLeast(0f))
-                                    liveWidgetBounds = liveWidgetBounds + (placement.id to cur.copy(x = nextX, y = nextY))
+                                    liveWidgetBounds = liveWidgetBounds + (placement.id to cur.copy(x = displayX, y = nextY))
                                 },
                                 onDragDrop = {
+                                    rawWidgetDragX = null
+                                    isSnappedCenter = false
                                     val rawFinal = liveWidgetBounds[placement.id] ?: baseBounds
                                     liveWidgetBounds = liveWidgetBounds - placement.id
                                     onActiveDragChange(null)
-                                    onUpdatePlacementBounds(placement.id, rawFinal.x, rawFinal.y, rawFinal.w, rawFinal.h)
+                                    val finalX = if (database.snapWidgetsToCenter) {
+                                        LauncherCategoryEngine.snapWidgetToCenter(rawFinal.x, rawFinal.w).first
+                                    } else {
+                                        rawFinal.x
+                                    }
+                                    onUpdatePlacementBounds(placement.id, finalX, rawFinal.y, rawFinal.w, rawFinal.h)
                                 },
                                 onDragCancel = {
+                                    rawWidgetDragX = null
+                                    isSnappedCenter = false
                                     liveWidgetBounds = liveWidgetBounds - placement.id
                                     onActiveDragChange(null)
                                 },
@@ -408,15 +443,22 @@ internal fun LauncherWidgetFeedPage(
                                                 startBounds.copy(w = nextW, h = nextH)
                                             }
                                             WidgetResizeMode.MOVE -> {
-                                                val nextX = (startBounds.x + dxFrac).coerceIn(0f, (1f - startBounds.w).coerceAtLeast(0f))
+                                                val rawNextX = (startBounds.x + dxFrac).coerceIn(0f, (1f - startBounds.w).coerceAtLeast(0f))
+                                                val (finalX, snapped) = if (database.snapWidgetsToCenter) {
+                                                    LauncherCategoryEngine.snapWidgetToCenter(rawNextX, startBounds.w)
+                                                } else {
+                                                    rawNextX to false
+                                                }
+                                                isSnappedCenter = snapped
                                                 val nextY = (startBounds.y + dyFrac).coerceIn(0f, (canvasMultiplier - startBounds.h).coerceAtLeast(0f))
-                                                startBounds.copy(x = nextX, y = nextY)
+                                                startBounds.copy(x = finalX, y = nextY)
                                             }
                                             WidgetResizeMode.NONE -> startBounds
                                         }
                                         liveWidgetBounds = liveWidgetBounds + (resizingPlacement.id to currentBounds)
                                     }
                                     activeResizingGesture = false
+                                    isSnappedCenter = false
                                     liveWidgetBounds = liveWidgetBounds - resizingPlacement.id
                                     onUpdatePlacementBounds(
                                         resizingPlacement.id,
@@ -428,33 +470,16 @@ internal fun LauncherWidgetFeedPage(
                                 }
                             },
                     ) {
-                        val knobSize = 14.dp
-                        val knobModifier = Modifier
-                            .size(knobSize)
-                            .clip(CircleShape)
-                            .background(accentColor)
-                            .border(2.dp, Color.White, CircleShape)
-                        Box(
-                            modifier = Modifier
-                                .offset {
-                                    IntOffset(
-                                        (live.x * parentWidthPx).roundToInt(),
-                                        (live.y * viewportHeightPx).roundToInt(),
-                                    )
-                                }
-                                .width(safeViewportWidth * live.w)
-                                .height(safeViewportHeight * live.h)
-                                .border(2.dp, accentColor, RoundedCornerShape(14.dp)),
-                        ) {
-                            Box(knobModifier.align(Alignment.CenterStart).offset(x = -knobSize / 2))
-                            Box(knobModifier.align(Alignment.CenterEnd).offset(x = knobSize / 2))
-                            Box(knobModifier.align(Alignment.TopCenter).offset(y = -knobSize / 2))
-                            Box(knobModifier.align(Alignment.BottomCenter).offset(y = knobSize / 2))
-                            Box(knobModifier.align(Alignment.TopStart).offset(x = -knobSize / 2, y = -knobSize / 2))
-                            Box(knobModifier.align(Alignment.TopEnd).offset(x = knobSize / 2, y = -knobSize / 2))
-                            Box(knobModifier.align(Alignment.BottomStart).offset(x = -knobSize / 2, y = knobSize / 2))
-                            Box(knobModifier.align(Alignment.BottomEnd).offset(x = knobSize / 2, y = knobSize / 2))
-                        }
+                        WidgetResizeFrameVisual(
+                            xPx = (live.x * parentWidthPx).roundToInt(),
+                            yPx = (live.y * viewportHeightPx).roundToInt(),
+                            widthDp = safeViewportWidth * live.w,
+                            heightDp = safeViewportHeight * live.h,
+                            widthPct = (live.w * 100).roundToInt(),
+                            heightPct = (live.h * 100).roundToInt(),
+                            accentColor = accentColor,
+                            isActivelyResizing = activeResizingGesture,
+                        )
                     }
                 }
             }
@@ -524,40 +549,36 @@ internal fun LauncherWidgetFeedPage(
             }
         }
 
+        VerticalCenterSnapGuideLine(
+            visible = isSnappedCenter,
+            accentColor = accentColor,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = startPad, end = endPad)
+                .zIndex(1150f),
+        )
+
         // 4. Barra fixa de redimensionamento ou pílula flutuante de ações
         if (resizingPlacement != null) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f),
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            WidgetResizeToolbarPopup(
+                zLayer = resizingPlacement.zLayer,
+                snapToCenter = database.snapWidgetsToCenter,
+                showGridToggle = false,
+                followsGrid = false,
+                accentColor = accentColor,
+                onToggleSnapToCenter = { onToggleSnapWidgetsToCenter(!database.snapWidgetsToCenter) },
+                onToggleFollowGrid = {},
+                onStepZLayer = { delta -> onSetPlacementZLayer(resizingPlacement.id, resizingPlacement.zLayer + delta) },
+                onCenterNow = { onCenterPlacementHorizontally(resizingPlacement.id) },
+                onDone = {
+                    isSnappedCenter = false
+                    onExitResizeWidget()
+                },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .zIndex(1200f)
-                    .padding(top = topPad + 12.dp, start = startPad + 12.dp, end = endPad + 12.dp),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = "Z: ${resizingPlacement.zLayer}",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    TextButton(
-                        onClick = { onSetPlacementZLayer(resizingPlacement.id, resizingPlacement.zLayer - 1) },
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                    ) { Text("-") }
-                    TextButton(
-                        onClick = { onSetPlacementZLayer(resizingPlacement.id, resizingPlacement.zLayer + 1) },
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                    ) { Text("+") }
-                    TextButton(onClick = onExitResizeWidget) {
-                        Text(appString(R.string.btn_done_reorder))
-                    }
-                }
-            }
+                    .padding(top = topPad + 12.dp),
+            )
         } else {
             Surface(
                 shape = RoundedCornerShape(999.dp),

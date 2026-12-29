@@ -143,4 +143,33 @@ class WeatherWidgetConfigTest {
         assertTrue(wideWeek.showForecastRow)
         assertTrue(wideWeek.showWeekHeaderHl)
     }
+
+    @Test
+    fun shouldUseDarkTextAdaptsToBgOpacityAndHostTheme() {
+        val opaqueDark = WeatherWidgetConfig(
+            appWidgetId = 1,
+            bgMode = WeatherWidgetBgMode.SOLID_COLOR,
+            bgColorHex = "#121418",
+            bgOpacityPct = 84,
+        )
+        assertFalse(WeatherWidgetConfigStore.shouldUseDarkText(opaqueDark, hostSurfaceIsLight = true, appIsDarkTheme = false))
+
+        val opaqueLight = opaqueDark.copy(bgColorHex = "#FFFFFF", bgOpacityPct = 84)
+        assertTrue(WeatherWidgetConfigStore.shouldUseDarkText(opaqueLight, hostSurfaceIsLight = false, appIsDarkTheme = true))
+
+        val transparent = opaqueDark.copy(bgOpacityPct = 0)
+        assertTrue(WeatherWidgetConfigStore.shouldUseDarkText(transparent, hostSurfaceIsLight = true, appIsDarkTheme = true))
+        assertFalse(WeatherWidgetConfigStore.shouldUseDarkText(transparent, hostSurfaceIsLight = false, appIsDarkTheme = false))
+        assertTrue(WeatherWidgetConfigStore.shouldUseDarkText(transparent, hostSurfaceIsLight = null, appIsDarkTheme = false))
+        assertFalse(WeatherWidgetConfigStore.shouldUseDarkText(transparent, hostSurfaceIsLight = null, appIsDarkTheme = true))
+
+        val shrimpLightDay = WeatherWidgetConfig(
+            appWidgetId = 2,
+            bgMode = WeatherWidgetBgMode.SHRIMP_ANIMATED,
+            bgOpacityPct = 15,
+        )
+        assertTrue(WeatherWidgetConfigStore.shouldUseDarkText(shrimpLightDay, hostSurfaceIsLight = true, appIsDarkTheme = false, isDay = true))
+        assertFalse(WeatherWidgetConfigStore.shouldUseDarkText(shrimpLightDay.copy(bgOpacityPct = 40), hostSurfaceIsLight = true, appIsDarkTheme = false, isDay = true))
+        assertFalse(WeatherWidgetConfigStore.shouldUseDarkText(shrimpLightDay, hostSurfaceIsLight = false, appIsDarkTheme = true, isDay = true))
+    }
 }
