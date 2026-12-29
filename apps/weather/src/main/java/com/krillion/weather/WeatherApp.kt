@@ -998,9 +998,12 @@ private fun WeatherRiskMapScreen(
 ) {
     var alerts by remember(location.id) { mutableStateOf<List<OfficialWeatherAlert>>(emptyList()) }
     var loading by remember(location.id) { mutableStateOf(true) }
-    var zoom by remember { mutableFloatStateOf(1f) }
-    var pan by remember { mutableStateOf(Offset.Zero) }
     var radiusKm by remember { mutableStateOf(150) }
+    var zoom by remember(location.id) {
+        mutableFloatStateOf(com.krillion.weather.ui.WeatherMapMath.defaultZoomForRadius(radiusKm))
+    }
+    var centerLat by remember(location.id) { mutableStateOf(location.latitude) }
+    var centerLon by remember(location.id) { mutableStateOf(location.longitude) }
     var selectedAlert by remember { mutableStateOf<OfficialWeatherAlert?>(null) }
     val radiusOptions = remember { listOf(15, 50, 150, 300, 500) }
 
@@ -1038,8 +1041,9 @@ private fun WeatherRiskMapScreen(
                         Surface(
                             onClick = {
                                 radiusKm = km
-                                pan = Offset.Zero
-                                zoom = 1f
+                                centerLat = location.latitude
+                                centerLon = location.longitude
+                                zoom = com.krillion.weather.ui.WeatherMapMath.defaultZoomForRadius(km)
                             },
                             shape = RoundedCornerShape(999.dp),
                             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1068,12 +1072,17 @@ private fun WeatherRiskMapScreen(
                 radiusKm = radiusKm,
                 loading = loading,
                 zoom = zoom,
-                pan = pan,
-                onZoomChange = { zoom = it },
-                onPanChange = { pan = it },
+                centerLat = centerLat,
+                centerLon = centerLon,
+                onCameraChange = { newZoom, newLat, newLon ->
+                    zoom = newZoom
+                    centerLat = newLat
+                    centerLon = newLon
+                },
                 onResetView = {
-                    zoom = 1f
-                    pan = Offset.Zero
+                    zoom = com.krillion.weather.ui.WeatherMapMath.defaultZoomForRadius(radiusKm)
+                    centerLat = location.latitude
+                    centerLon = location.longitude
                 },
             )
         }
