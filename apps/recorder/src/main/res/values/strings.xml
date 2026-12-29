@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Krillion Recorder</string>
+    <string name="privacy_summary">All recordings stay locally on this device. No internet permission, no cloud, and no telemetry.</string>
+
+    <string name="tab_record">Record</string>
+    <string name="tab_recordings">Recordings</string>
+    <string name="tab_trash">Trash</string>
+
+    <string name="status_idle">Ready to record</string>
+    <string name="status_recording">Recording</string>
+    <string name="status_paused">Paused</string>
+
+    <string name="btn_record">Record</string>
+    <string name="btn_pause">Pause</string>
+    <string name="btn_resume">Resume</string>
+    <string name="btn_stop">Save</string>
+    <string name="btn_discard">Discard</string>
+    <string name="btn_bookmark">Bookmark</string>
+    <string name="btn_play">Play</string>
+    <string name="btn_trim">Trim WAV</string>
+    <string name="btn_rename">Rename</string>
+    <string name="btn_share">Share</string>
+    <string name="btn_export_audio">Export</string>
+    <string name="btn_restore">Restore</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_delete_forever">Delete forever</string>
+    <string name="btn_empty_trash">Empty trash</string>
+    <string name="btn_grant_mic">Grant microphone access</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_cancel">Cancel</string>
+
+    <string name="perm_mic_title">Microphone permission required</string>
+    <string name="perm_mic_sub">Allow microphone access to capture audio locally in WAV or M4A format.</string>
+
+    <string name="label_format">Format</string>
+    <string name="label_sample_rate">Sample rate</string>
+    <string name="label_gain">Gain boost</string>
+    <string name="label_peak_db">Peak %1$s dB</string>
+    <string name="label_chapters">Chapters (%1$d)</string>
+    <string name="label_search_recordings">Search recordings</string>
+    <string name="label_rename_title">Rename recording</string>
+    <string name="label_name">Name</string>
+    <string name="label_trim_title">Lossless WAV trim</string>
+    <string name="label_trim_start">Start (sec)</string>
+    <string name="label_trim_end">End (sec)</string>
+    <string name="label_speed">Speed</string>
+    <string name="label_settings_audio">Audio capture</string>
+    <string name="label_waveform_cd">Live audio waveform</string>
+    <string name="label_waveform_state">%1$s, peak %2$s dB</string>
+    <string name="label_default_recording_name">Recording %1$s</string>
+    <string name="label_bookmark_default">Marker %1$d</string>
+
+    <string name="empty_recordings_title">No recordings yet</string>
+    <string name="empty_recordings_sub">Tap the Record tab to capture your first voice memo locally.</string>
+    <string name="empty_trash_title">Trash is empty</string>
+    <string name="empty_trash_sub">Deleted recordings remain here for 30 days before permanent removal.</string>
+
+    <string name="confirm_delete_title">Delete permanently?</string>
+    <string name="confirm_delete_sub">This recording file will be removed from disk and cannot be recovered.</string>
+    <string name="confirm_empty_trash_title">Empty trash?</string>
+    <string name="confirm_empty_trash_sub">All recordings currently in trash will be permanently deleted.</string>
+
+    <string name="msg_saved">Recording saved</string>
+    <string name="msg_bookmark_added">Chapter marker added</string>
+    <string name="msg_moved_trash">Moved to trash</string>
+    <string name="msg_restored">Recording restored</string>
+    <string name="msg_trimmed">Trimmed copy saved</string>
+    <string name="msg_trim_error">Could not trim this file</string>
+    <string name="msg_exported">Audio exported</string>
+    <string name="msg_export_error">Could not export audio</string>
+    <string name="msg_backup_ok">Metadata backup updated</string>
+    <string name="msg_backup_error">Could not process backup file</string>
+    <string name="msg_service_error">Failed to start audio capture</string>
+
+    <string name="notif_channel_name">Recording session</string>
+    <string name="notif_recording_title">Recording audio</string>
+    <string name="notif_paused_title">Recording paused</string>
+
+    <string name="widget_recorder_label">Krillion Recorder</string>
+    <string name="widget_recorder_desc">Quick voice recorder status and shortcut</string>
+    <string name="widget_recorder_badge">AUDIO</string>
+    <string name="widget_recorder_recordings">Recordings</string>
+    <string name="widget_recorder_duration">Total time</string>
+    <string name="widget_recorder_act_open">Record</string>
+</resources>

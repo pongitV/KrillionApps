@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import com.krillion.core.designsystem.components.krillionCanvasSemantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -44,7 +45,7 @@ fun DetailedMoonCanvas(
         label = "twinkle_phase",
     )
 
-    Canvas(modifier = modifier.clip(RoundedCornerShape(18.dp))) {
+    Canvas(modifier = modifier.clip(RoundedCornerShape(18.dp)).krillionCanvasSemantics("Moon phase illustration")) {
         val twinklePhase = twinklePhaseState.value
         val w = size.width
         val h = size.height

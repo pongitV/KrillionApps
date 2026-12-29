@@ -399,9 +399,12 @@ fun NotesApp(
         fabExpanded = false
     }
 
-    BackHandler(enabled = showSettingsScreen) {
-        onShowSettingsScreen(false)
-    }
+    BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen && !fabExpanded,
+    )
 
     val isTrashTab = selectedTab == NotesTab.TRASH
     val filteredNotes = remember(

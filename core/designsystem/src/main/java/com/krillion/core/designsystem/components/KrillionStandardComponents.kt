@@ -53,8 +53,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,6 +69,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -672,4 +675,96 @@ fun KrillionGridSortDialog(
             }
         },
     )
+}
+
+/**
+ * Pilha pura de histórico de abas visitadas para permitir que o gesto Voltar retorne à última tela acessada.
+ */
+class KrillionTabBackStack<T>(
+    initialTab: T,
+    private val maxSize: Int = 24,
+) {
+    private val history = ArrayDeque<T>()
+    private var current: T = initialTab
+
+    val canPop: Boolean
+        get() = history.isNotEmpty()
+
+    val size: Int
+        get() = history.size
+
+    fun recordTab(next: T) {
+        if (next == current) return
+        if (history.lastOrNull() != current) {
+            history.addLast(current)
+            if (history.size > maxSize) {
+                history.removeFirst()
+            }
+        }
+        current = next
+    }
+
+    fun pop(): T? {
+        if (history.isEmpty()) return null
+        val previous = history.removeLast()
+        current = previous
+        return previous
+    }
+}
+
+/**
+ * Intercepta o gesto/botão Voltar do Android para retornar à última aba visitada antes de sair do app.
+ */
+@Composable
+fun <T> KrillionTabBackStackHandler(
+    currentTab: T,
+    onNavigateToTab: (T) -> Unit,
+    enabled: Boolean = true,
+) {
+    val history = remember { mutableStateListOf<T>() }
+    var lastObserved by remember { mutableStateOf(currentTab) }
+
+    SideEffect {
+        if (currentTab != lastObserved) {
+            if (history.lastOrNull() != lastObserved) {
+                history.add(lastObserved)
+                if (history.size > 24) {
+                    history.removeAt(0)
+                }
+            }
+            lastObserved = currentTab
+        }
+    }
+
+    androidx.activity.compose.BackHandler(enabled = enabled && history.isNotEmpty()) {
+        val previous = history.removeAt(history.lastIndex)
+        lastObserved = previous
+        onNavigateToTab(previous)
+    }
+}
+
+/**
+ * Intercepta o gesto/botão Voltar do Android para retornar à aba principal antes de fechar o app.
+ */
+@Composable
+fun KrillionBackToHomeHandler(
+    isOnHomeTab: Boolean,
+    onReturnHome: () -> Unit,
+) {
+    androidx.activity.compose.BackHandler(enabled = !isOnHomeTab) {
+        onReturnHome()
+    }
+}
+
+/**
+ * Adiciona descrição e estado semântico para Canvas interativos ou indicadores visuais (TalkBack).
+ */
+fun Modifier.krillionCanvasSemantics(
+    description: String,
+    state: String? = null,
+): Modifier = this.semantics {
+    contentDescription = description
+    if (!state.isNullOrBlank()) {
+        stateDescription = state
+    }
 }

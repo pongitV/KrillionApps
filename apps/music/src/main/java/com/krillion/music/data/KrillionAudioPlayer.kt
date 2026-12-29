@@ -12,6 +12,7 @@ import com.krillion.music.dsp.DspConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 
 /**
@@ -22,6 +23,7 @@ import kotlin.math.abs
 class KrillionAudioPlayer {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val hiResEngine = HiResPcmEngine()
+    private val playGeneration = AtomicLong(0L)
 
     private var mediaPlayer: MediaPlayer? = null
     private var equalizer: Equalizer? = null
@@ -62,6 +64,7 @@ class KrillionAudioPlayer {
         onCompletion: () -> Unit,
         onError: () -> Unit = {},
     ) {
+        val gen = playGeneration.incrementAndGet()
         stopActiveEngines()
         lastContext = context.applicationContext
         currentUri = uriString
@@ -87,16 +90,26 @@ class KrillionAudioPlayer {
                 nextUriProvider = nextUriProvider,
                 onGaplessAdvance = { nextUri ->
                     mainHandler.post {
+                        if (playGeneration.get() != gen) return@post
                         currentUri = nextUri
                         onGaplessAdvance(nextUri)
                     }
                 },
-                onPipelineInfo = { info -> _pipelineInfo.value = info },
-                onCompletion = { mainHandler.post(onCompletion) },
+                onPipelineInfo = { info ->
+                    if (playGeneration.get() == gen) {
+                        _pipelineInfo.value = info
+                    }
+                },
+                onCompletion = {
+                    mainHandler.post {
+                        if (playGeneration.get() == gen) onCompletion()
+                    }
+                },
                 onError = {
                     mainHandler.post {
-                        if (currentUri == uriString && usingHiRes) {
+                        if (playGeneration.get() == gen && currentUri == uriString && usingHiRes) {
                             playWithMediaPlayer(
+                                gen = gen,
                                 context = context,
                                 uriString = uriString,
                                 mimeType = mimeType,
@@ -114,6 +127,7 @@ class KrillionAudioPlayer {
             )
         } else {
             playWithMediaPlayer(
+                gen = gen,
                 context = context,
                 uriString = uriString,
                 mimeType = mimeType,
@@ -129,6 +143,7 @@ class KrillionAudioPlayer {
     }
 
     private fun playWithMediaPlayer(
+        gen: Long,
         context: Context,
         uriString: String,
         mimeType: String,
@@ -140,6 +155,7 @@ class KrillionAudioPlayer {
         onCompletion: () -> Unit,
         onError: () -> Unit,
     ) {
+        if (playGeneration.get() != gen) return
         usingHiRes = false
         releaseMediaPlayer()
         val mp = MediaPlayer()
@@ -156,6 +172,10 @@ class KrillionAudioPlayer {
         runCatching {
             mp.setDataSource(context, Uri.parse(uriString))
             mp.setOnPreparedListener { ready ->
+                if (playGeneration.get() != gen || mediaPlayer !== ready) {
+                    runCatching { ready.release() }
+                    return@setOnPreparedListener
+                }
                 if (startPositionMs > 0L && startPositionMs < ready.duration) {
                     ready.seekTo(startPositionMs.toInt())
                 }
@@ -165,14 +185,16 @@ class KrillionAudioPlayer {
                 }
                 attachEffects(ready.audioSessionId, eqEnabled, bandsMb, bassStrength)
             }
-            mp.setOnCompletionListener { onCompletion() }
+            mp.setOnCompletionListener {
+                if (playGeneration.get() == gen) onCompletion()
+            }
             mp.setOnErrorListener { _, _, _ ->
-                onError()
+                if (playGeneration.get() == gen) onError()
                 true
             }
             mp.prepareAsync()
         }.onFailure {
-            onError()
+            if (playGeneration.get() == gen) onError()
         }
     }
 
@@ -309,7 +331,15 @@ class KrillionAudioPlayer {
         releaseMediaPlayer()
     }
 
+    fun stop() {
+        playGeneration.incrementAndGet()
+        stopActiveEngines()
+        currentUri = null
+        _pipelineInfo.value = null
+    }
+
     fun release() {
+        playGeneration.incrementAndGet()
         hiResEngine.release()
         releaseMediaPlayer()
         currentUri = null

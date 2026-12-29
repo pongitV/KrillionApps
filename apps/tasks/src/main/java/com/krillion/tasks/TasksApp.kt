@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -289,6 +290,11 @@ fun TasksApp(
             onSearchActiveChange(false)
         }
     }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen && !searchActive,
+    )
 
     val allTags = remember(database.tasks) { TasksEngine.collectDistinctTags(database.tasks) }
     val todayEpochDay = remember { LocalDate.now().toEpochDay() }
@@ -1347,13 +1353,14 @@ private fun TaskEditorDialog(
     var recurrence by remember { mutableStateOf(initialTask.recurrence) }
     var customDaysText by remember { mutableStateOf(initialTask.customRecurrenceDays.toString()) }
     var dueDateEpochDay by remember { mutableStateOf(initialTask.dueDateEpochDay) }
-    var showDueDatePicker by remember { mutableStateOf(false) }
+    var showCustomDueDatePicker by remember { mutableStateOf(false) }
     var listId by remember { mutableStateOf(initialTask.listId) }
     val subtasks = remember { mutableStateListOf<TaskSubItem>().apply { addAll(initialTask.subtasks) } }
     var newSubtaskText by remember { mutableStateOf("") }
 
     val todayEpoch = remember { LocalDate.now().toEpochDay() }
     val isEditing = initialTask.title.isNotBlank() || initialTask.notes.isNotBlank()
+    val doneSubtasks = subtasks.count { it.completed }
 
     KrillionModalSheet(
         title = appString(if (isEditing) R.string.dialog_edit_task else R.string.dialog_new_task),
@@ -1388,171 +1395,182 @@ private fun TaskEditorDialog(
             }
         },
     ) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text(appString(R.string.field_title)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    label = { Text(appString(R.string.field_notes)) },
-                    minLines = 2,
-                    maxLines = 4,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = tagsText,
-                    onValueChange = { tagsText = it },
-                    label = { Text(appString(R.string.field_tags)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+        // 1. Compact grouped controls at the top (zero redundancy, zero wasted space)
+        val pickDateSentinel = Long.MIN_VALUE
+        val baseDueOptions = listOf<Pair<Long?, String>>(
+            null to appString(R.string.due_none),
+            todayEpoch to appString(R.string.due_today),
+            (todayEpoch + 1L) to appString(R.string.due_tomorrow),
+            (todayEpoch + 7L) to appString(R.string.due_next_week),
+        )
+        val selectedDay = dueDateEpochDay
+        val customSelected = selectedDay != null && baseDueOptions.none { it.first == selectedDay }
+        val dueOptions = buildList {
+            addAll(baseDueOptions)
+            if (customSelected) {
+                add(selectedDay to LocalDate.ofEpochDay(selectedDay).format(DateTimeFormatter.ISO_LOCAL_DATE))
+            }
+            add(pickDateSentinel to appString(R.string.due_pick_date))
+        }
+        val selectedDue = dueOptions.firstOrNull { it.first == dueDateEpochDay } ?: dueOptions.first()
 
-                Text(
-                    text = appString(R.string.field_priority),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                KrillionDropdownSelector(
-                    items = TaskPriority.entries,
-                    selectedItem = priority,
-                    itemLabel = { item -> priorityLabel(item) },
-                    onSelect = { priority = it },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                Text(
-                    text = appString(R.string.field_due_date),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                val baseDueOptions = listOf(
-                    null to appString(R.string.due_none),
-                    todayEpoch to appString(R.string.due_today),
-                    (todayEpoch + 1L) to appString(R.string.due_tomorrow),
-                    (todayEpoch + 7L) to appString(R.string.due_next_week),
-                )
-                val selectedDay = dueDateEpochDay
-                val customSelected = selectedDay != null && baseDueOptions.none { it.first == selectedDay }
-                val dueOptions = if (customSelected && selectedDay != null) {
-                    baseDueOptions + (selectedDay to LocalDate.ofEpochDay(selectedDay).format(DateTimeFormatter.ISO_LOCAL_DATE))
-                } else {
-                    baseDueOptions
-                }
-                val selectedDue = dueOptions.firstOrNull { it.first == dueDateEpochDay } ?: dueOptions.first()
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     KrillionDropdownSelector(
+                        items = TaskPriority.entries,
+                        selectedItem = priority,
+                        itemLabel = { item -> priorityLabel(item) },
+                        onSelect = { priority = it },
+                        modifier = Modifier.weight(1f),
+                    )
+                    KrillionDropdownSelector(
                         items = dueOptions,
                         selectedItem = selectedDue,
                         itemLabel = { it.second },
-                        onSelect = { dueDateEpochDay = it.first },
+                        onSelect = { opt ->
+                            if (opt.first == pickDateSentinel) {
+                                showCustomDueDatePicker = true
+                            } else {
+                                dueDateEpochDay = opt.first
+                            }
+                        },
                         modifier = Modifier.weight(1f),
                     )
-                    OutlinedButton(onClick = { showDueDatePicker = true }) {
-                        Text(appString(R.string.due_pick_date), maxLines = 1)
-                    }
-                }
-                var nlpDueText by remember { mutableStateOf("") }
-                val parsedDueEpoch = NaturalDateParser.parseDueEpochDay(nlpDueText, todayEpoch)
-                KrillionActionInputBar(
-                    value = nlpDueText,
-                    onValueChange = { nlpDueText = it },
-                    placeholder = appString(R.string.field_nlp_due_hint),
-                    actionContentDescription = appString(R.string.btn_apply_nlp_due),
-                    enabled = parsedDueEpoch != null,
-                    onSubmit = {
-                        parsedDueEpoch?.let {
-                            dueDateEpochDay = it
-                            nlpDueText = ""
-                        }
-                    },
-                )
-
-                if (showDueDatePicker) {
-                    val baseEpoch = dueDateEpochDay ?: todayEpoch
-                    val pickerState = rememberDatePickerState(
-                        initialSelectedDateMillis = LocalDate.ofEpochDay(baseEpoch)
-                            .atStartOfDay(ZoneOffset.UTC)
-                            .toInstant()
-                            .toEpochMilli(),
-                    )
-                    DatePickerDialog(
-                        onDismissRequest = { showDueDatePicker = false },
-                        confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    pickerState.selectedDateMillis?.let { millis ->
-                                        dueDateEpochDay = Instant.ofEpochMilli(millis)
-                                            .atZone(ZoneOffset.UTC)
-                                            .toLocalDate()
-                                            .toEpochDay()
-                                    }
-                                    showDueDatePicker = false
-                                },
-                            ) {
-                                Text(appString(R.string.btn_save))
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showDueDatePicker = false }) {
-                                Text(appString(DesignR.string.krillion_btn_cancel))
-                            }
-                        },
-                    ) {
-                        DatePicker(state = pickerState)
-                    }
                 }
 
-                Text(
-                    text = appString(R.string.field_recurrence),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                KrillionDropdownSelector(
-                    items = TaskRecurrence.entries,
-                    selectedItem = recurrence,
-                    itemLabel = { item -> recurrenceLabel(item) },
-                    onSelect = { recurrence = it },
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    KrillionDropdownSelector(
+                        items = TaskRecurrence.entries,
+                        selectedItem = recurrence,
+                        itemLabel = { item -> recurrenceLabel(item) },
+                        onSelect = { recurrence = it },
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (lists.isNotEmpty()) {
+                        val listOptions = listOf<Pair<String?, String>>(null to appString(R.string.list_none)) +
+                            lists.map { it.id to it.name }
+                        val selectedListOption = listOptions.firstOrNull { it.first == listId } ?: listOptions.first()
+                        KrillionDropdownSelector(
+                            items = listOptions,
+                            selectedItem = selectedListOption,
+                            itemLabel = { it.second },
+                            onSelect = { listId = it.first },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
                 if (recurrence == TaskRecurrence.CUSTOM_DAYS) {
                     OutlinedTextField(
                         value = customDaysText,
-                        onValueChange = { next -> customDaysText = next.filter { it.isDigit() } },
+                        onValueChange = { next -> customDaysText = next.filter { it.isDigit() }.take(3) },
                         label = { Text(appString(R.string.field_custom_days)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+            }
+        }
 
-                if (lists.isNotEmpty()) {
-                    Text(
-                        text = appString(R.string.field_list),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    val listOptions = listOf<Pair<String?, String>>(null to appString(R.string.list_none)) +
-                        lists.map { it.id to it.name }
-                    val selectedListOption = listOptions.firstOrNull { it.first == listId } ?: listOptions.first()
-                    KrillionDropdownSelector(
-                        items = listOptions,
-                        selectedItem = selectedListOption,
-                        itemLabel = { it.second },
-                        onSelect = { listId = it.first },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+        if (showCustomDueDatePicker) {
+            val baseEpoch = dueDateEpochDay ?: todayEpoch
+            val pickerState = rememberDatePickerState(
+                initialSelectedDateMillis = LocalDate.ofEpochDay(baseEpoch)
+                    .atStartOfDay(ZoneOffset.UTC)
+                    .toInstant()
+                    .toEpochMilli(),
+            )
+            DatePickerDialog(
+                onDismissRequest = { showCustomDueDatePicker = false },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pickerState.selectedDateMillis?.let { millis ->
+                                dueDateEpochDay = Instant.ofEpochMilli(millis)
+                                    .atZone(ZoneOffset.UTC)
+                                    .toLocalDate()
+                                    .toEpochDay()
+                            }
+                            showCustomDueDatePicker = false
+                        },
+                    ) {
+                        Text(appString(R.string.btn_save))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showCustomDueDatePicker = false }) {
+                        Text(appString(DesignR.string.krillion_btn_cancel))
+                    }
+                },
+            ) {
+                DatePicker(state = pickerState)
+            }
+        }
 
-                HorizontalDivider()
+        // 2. Title, enlarged description box, and tags
+        OutlinedTextField(
+            value = title,
+            onValueChange = { title = it },
+            label = { Text(appString(R.string.field_title)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = notes,
+            onValueChange = { notes = it },
+            label = { Text(appString(R.string.field_notes)) },
+            minLines = 6,
+            maxLines = 12,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 152.dp),
+        )
+        OutlinedTextField(
+            value = tagsText,
+            onValueChange = { tagsText = it },
+            label = { Text(appString(R.string.field_tags)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        // 3. Subtasks anchored at the bottom
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(
-                    text = appString(R.string.field_subtasks),
+                    text = if (subtasks.isEmpty()) {
+                        appString(R.string.field_subtasks)
+                    } else {
+                        "${appString(R.string.field_subtasks)} ($doneSubtasks/${subtasks.size})"
+                    },
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -1571,6 +1589,7 @@ private fun TaskEditorDialog(
                             text = sub.text,
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium,
+                            textDecoration = if (sub.completed) TextDecoration.LineThrough else null,
                         )
                         IconButton(onClick = { subtasks.removeAt(index) }) {
                             Icon(
@@ -1594,6 +1613,8 @@ private fun TaskEditorDialog(
                         }
                     },
                 )
+            }
+        }
     }
 }
 

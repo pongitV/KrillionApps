@@ -181,6 +181,8 @@ internal fun DspScreen(
     database: MusicDatabase,
     pipelineInfo: AudioPipelineInfo?,
     currentTrack: AudioTrackItem?,
+    isPlaying: Boolean = false,
+    playbackSpeed: Float = 1f,
     onSetHiResEnabled: (Boolean) -> Unit,
     onSetBitPerfect: (Boolean) -> Unit,
     onSetReplayGain: (Boolean) -> Unit,
@@ -400,11 +402,18 @@ internal fun DspScreen(
         item {
             val isDark = com.krillion.core.designsystem.theme.LocalKrillionIsDark.current
             var showSignalChainDialog by remember { mutableStateOf(false) }
-            val tideActive = database.replayGainEnabled || kotlin.math.abs(database.preampDb) > 0.05f
-            val eqActive = database.eqEnabled || database.irEnabled || database.parametricBands.isNotEmpty()
-            val spatialActive = database.crossfeedEnabled || kotlin.math.abs(database.balance) > 0.02f
-            val outputActive = database.limiterEnabled || database.ditherEnabled
-            val activeCount = listOf(tideActive, eqActive, spatialActive, outputActive, database.bitPerfectUsbDac).count { it }
+            val bitPerfectLive = pipelineInfo?.bitPerfectActive == true
+            val isMediaPlayer = pipelineInfo?.engineLabel == "MediaPlayer" ||
+                !database.hiResEngineEnabled ||
+                kotlin.math.abs(playbackSpeed - 1.0f) >= 0.01f
+            val tideActive = !bitPerfectLive && !isMediaPlayer && (database.replayGainEnabled || kotlin.math.abs(database.preampDb) > 0.05f)
+            val eqActive = !bitPerfectLive && (
+                database.eqEnabled ||
+                    (!isMediaPlayer && ((database.irEnabled && database.irTaps.isNotEmpty()) || database.parametricBands.isNotEmpty()))
+                )
+            val spatialActive = !bitPerfectLive && !isMediaPlayer && (database.crossfeedEnabled || kotlin.math.abs(database.balance) > 0.02f)
+            val outputActive = !bitPerfectLive && !isMediaPlayer && (database.limiterEnabled || database.ditherEnabled)
+            val activeCount = listOf(tideActive, eqActive, spatialActive, outputActive, bitPerfectLive).count { it }
 
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -484,6 +493,8 @@ internal fun DspScreen(
                         com.krillion.music.ui.OceanDspVisualizerScreen(
                             database = database,
                             pipelineInfo = pipelineInfo,
+                            isPlaying = isPlaying,
+                            playbackSpeed = playbackSpeed,
                             onDismiss = { showSignalChainDialog = false },
                         )
                     }

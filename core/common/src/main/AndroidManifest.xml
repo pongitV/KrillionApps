@@ -7,6 +7,11 @@
     </queries>
     <application>
         <provider
+            android:name="com.krillion.core.common.backup.KrillionSuiteBackupProvider"
+            android:authorities="${applicationId}.krillion_backup"
+            android:enabled="true"
+            android:exported="true" />
+        <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
             android:enabled="true"

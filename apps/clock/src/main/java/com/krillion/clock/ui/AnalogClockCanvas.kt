@@ -1,6 +1,7 @@
 package com.krillion.clock.ui
 
 import androidx.compose.foundation.Canvas
+import com.krillion.core.designsystem.components.krillionCanvasSemantics
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -29,7 +30,7 @@ fun AnalogClockCanvas(
     val hourMinuteColor = MaterialTheme.colorScheme.onSurface
     val secondColor = MaterialTheme.colorScheme.primary
 
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(size).krillionCanvasSemantics("Analog clock")) {
         val radius = this.size.minDimension / 2f
         val center = Offset(this.size.width / 2f, this.size.height / 2f)
 

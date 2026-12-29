@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import com.krillion.core.designsystem.components.krillionCanvasSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -119,6 +120,7 @@ fun WeatherRiskMapCanvas(
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
+                    .krillionCanvasSemantics("Weather risk map")
                     .pointerInput(Unit) {
                         detectTransformGestures { _, panChange, z, _ ->
                             onZoomChange((zoom * z).coerceIn(0.6f, 5.0f))

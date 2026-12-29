@@ -167,6 +167,7 @@ import com.krillion.music.model.LibraryBrowseMode
 import com.krillion.music.model.LrcParser
 import com.krillion.music.model.MusicDatabase
 import com.krillion.music.model.MusicFilterEngine
+import com.krillion.music.model.MusicFolderFilter
 import com.krillion.music.model.PlaylistCodec
 import com.krillion.music.model.RepeatMode
 import com.krillion.music.model.ReplayGainMode
@@ -202,6 +203,7 @@ fun MusicApp(
     appState: KrillionAppState,
     database: MusicDatabase,
     tracks: List<AudioTrackItem>,
+    allDiscoveredTracks: List<AudioTrackItem> = tracks,
     hasAudioPermission: Boolean,
     onPermissionResult: (Boolean) -> Unit,
     onAddSafTrack: (AudioTrackItem) -> Unit,
@@ -299,16 +301,6 @@ fun MusicApp(
     val permLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted -> onPermissionResult(granted) }
-
-    val openSafAudio = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val item = MusicLibraryLoader.inspectSafTrack(context, uri)
-            onAddSafTrack(item)
-        }
-    }
 
     val openSafLrc = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -455,6 +447,11 @@ fun MusicApp(
     }
 
     BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen,
+    )
 
     val navItems = MusicTab.entries.map { tab ->
         val label = appString(tab.labelRes)
@@ -482,11 +479,6 @@ fun MusicApp(
                     null
                 },
                 actions = {
-                    if (selectedTab != MusicTab.NOW_PLAYING) {
-                        IconButton(onClick = { openSafAudio.launch(arrayOf("audio/*")) }, modifier = Modifier.size(44.dp)) {
-                            Icon(Icons.Outlined.FolderOpen, contentDescription = appString(R.string.btn_open_saf), modifier = Modifier.size(22.dp))
-                        }
-                    }
                     IconButton(onClick = onRefresh, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh), modifier = Modifier.size(22.dp))
                     }
@@ -532,6 +524,110 @@ fun MusicApp(
                             .padding(horizontal = 16.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
+                        // Grupo 0: Pastas da Biblioteca
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            val discoveredFolders = remember(allDiscoveredTracks) {
+                                MusicFolderFilter.discoveredFoldersWithCounts(allDiscoveredTracks)
+                            }
+                            val allFolderPaths = remember(discoveredFolders) {
+                                discoveredFolders.map { it.first }
+                            }
+                            val includedFolders = remember(allFolderPaths, database.includedFolderPaths, database.folderFilterCustomized) {
+                                MusicFolderFilter.effectiveIncludedFolders(allFolderPaths, database)
+                            }
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = appString(R.string.section_settings_folders),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = appString(R.string.pref_folders_sub),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (discoveredFolders.isEmpty()) {
+                                    Text(
+                                        text = appString(R.string.pref_folders_empty),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                } else {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = { repository.setFolderSelection(allFolderPaths, customized = true) },
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        ) {
+                                            Text(appString(R.string.btn_folders_select_all), style = MaterialTheme.typography.labelSmall)
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                val onlyMusic = allFolderPaths.filter { MusicFolderFilter.isMusicFolderPath(it) }
+                                                repository.setFolderSelection(onlyMusic, customized = true)
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        ) {
+                                            Text(appString(R.string.btn_folders_music_only), style = MaterialTheme.typography.labelSmall)
+                                        }
+                                        OutlinedButton(
+                                            onClick = repository::resetFolderFilterToDefault,
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        ) {
+                                            Text(appString(R.string.btn_folders_reset_default), style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                    discoveredFolders.forEach { (folderPath, count) ->
+                                        val isIncluded = folderPath in includedFolders
+                                        val excludedByDefault = MusicFolderFilter.isExcludedByDefault(folderPath)
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .clickable { repository.toggleIncludedFolder(folderPath, allFolderPaths) }
+                                                .padding(vertical = 4.dp, horizontal = 2.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Checkbox(
+                                                checked = isIncluded,
+                                                onCheckedChange = { repository.toggleIncludedFolder(folderPath, allFolderPaths) },
+                                            )
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = folderPath,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = FontWeight.Medium,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                Text(
+                                                    text = if (excludedByDefault) {
+                                                        "${appResources.getString(R.string.queue_tracks_count, count)} • ${appString(R.string.pref_folders_voice_hint)}"
+                                                    } else {
+                                                        appResources.getString(R.string.queue_tracks_count, count)
+                                                    },
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         // Grupo 1: Reprodução e Letras
                         Surface(
                             shape = RoundedCornerShape(18.dp),
@@ -860,6 +956,8 @@ fun MusicApp(
                     database = database,
                     pipelineInfo = pipelineInfo,
                     currentTrack = currentTrack,
+                    isPlaying = isPlaying,
+                    playbackSpeed = playbackSpeed,
                     onSetHiResEnabled = repository::setHiResEngineEnabled,
                     onSetBitPerfect = repository::setBitPerfectUsbDac,
                     onSetReplayGain = repository::setReplayGainEnabled,
@@ -970,22 +1068,15 @@ private fun LibraryScreen(
     var newPlaylistName by remember { mutableStateOf("") }
 
     val activeFilter: com.krillion.core.common.KrillionFilterItem? = null
-    val filtered = remember(tracks, activeFilter, searchQuery, database.favoriteUris, database.savedPositionsMs, gridSort) {
-        val q = searchQuery.trim().lowercase()
+    val allSortedTracks = remember(tracks, activeFilter, database.favoriteUris, database.savedPositionsMs, gridSort) {
         val matched = tracks.filter { track ->
-            val okFilter = activeFilter == null || MusicFilterEngine.matches(
+            activeFilter == null || MusicFilterEngine.matches(
                 track = track,
                 tags = database.trackTags[track.uriString].orEmpty(),
                 isFavorite = track.uriString in database.favoriteUris,
                 savedPosMs = database.savedPositionsMs[track.uriString] ?: 0L,
                 filter = activeFilter,
             )
-            val okQuery = q.isEmpty() ||
-                track.title.lowercase().contains(q) ||
-                track.artist.lowercase().contains(q) ||
-                track.album.lowercase().contains(q) ||
-                track.folderName.lowercase().contains(q)
-            okFilter && okQuery
         }
         val sorted = when (gridSort.sortFieldId) {
             "artist" -> matched.sortedBy { it.artist.lowercase() }
@@ -996,8 +1087,28 @@ private fun LibraryScreen(
         }
         if (gridSort.sortAscending) sorted else sorted.reversed()
     }
+    val filtered = remember(allSortedTracks, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) {
+            allSortedTracks
+        } else {
+            allSortedTracks.filter { track ->
+                track.title.lowercase().contains(q) ||
+                    track.artist.lowercase().contains(q) ||
+                    track.album.lowercase().contains(q) ||
+                    track.folderName.lowercase().contains(q)
+            }
+        }
+    }
 
     var showSearchDialog by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = showSearchDialog) { showSearchDialog = false }
+    BackHandler(enabled = !showSearchDialog && selectedGroupKey != null) { selectedGroupKey = null }
+    BackHandler(enabled = !showSearchDialog && selectedPlaylistId != null) { selectedPlaylistId = null }
+    BackHandler(enabled = !showSearchDialog && selectedGroupKey == null && selectedPlaylistId == null && browseMode != LibraryBrowseMode.TRACKS) {
+        browseMode = LibraryBrowseMode.TRACKS
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -1059,7 +1170,11 @@ private fun LibraryScreen(
                             TrackGridCard(
                                 track = track,
                                 customArtPath = database.customCoverPaths[track.uriString],
-                                onPlay = { onPlayTrackList(filtered.map { it.uriString }, track.uriString) },
+                                onPlay = {
+                                    onPlayTrackList(allSortedTracks.map { it.uriString }, track.uriString)
+                                    if (searchQuery.isNotBlank()) onSearchQueryChange("")
+                                    showSearchDialog = false
+                                },
                                 onPickPlaylist = { onPickPlaylist(track) },
                                 onEditTags = { onEditTags(track) },
                             )
@@ -1075,7 +1190,11 @@ private fun LibraryScreen(
                             TrackRowCard(
                                 track = track,
                                 customArtPath = database.customCoverPaths[track.uriString],
-                                onPlay = { onPlayTrackList(filtered.map { it.uriString }, track.uriString) },
+                                onPlay = {
+                                    onPlayTrackList(allSortedTracks.map { it.uriString }, track.uriString)
+                                    if (searchQuery.isNotBlank()) onSearchQueryChange("")
+                                    showSearchDialog = false
+                                },
                                 onPickPlaylist = { onPickPlaylist(track) },
                                 onEditTags = { onEditTags(track) },
                             )

@@ -10,20 +10,24 @@ import com.krillion.core.designsystem.widget.KrillionWidgetPreviewData
 
 class CalendarWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
     override val defaultTitle: String
-        get() = getString(R.string.app_name)
+        get() = getString(R.string.widget_calendar_label)
+
+    override val showMaxItemsSlider: Boolean = false
 
     override val modeOptions: List<KrillionWidgetModeOption>
         get() = listOf(
+            KrillionWidgetModeOption("upcoming", getString(R.string.widget_calendar_mode_30d)),
             KrillionWidgetModeOption("week", getString(R.string.widget_calendar_mode_week)),
             KrillionWidgetModeOption("today", getString(R.string.widget_calendar_mode_today)),
+            KrillionWidgetModeOption("month", getString(R.string.widget_calendar_mode_this_month)),
         )
 
     override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         val (count, rows) = CalendarWidgetProvider.loadRows(context, config.mode)
         return KrillionWidgetPreviewData(
-            headerTitle = defaultTitle,
+            headerTitle = config.titleOverride.ifBlank { defaultTitle },
             badgeText = count.toString(),
-            rows = if (rows.isNotEmpty()) rows else listOf(context.getString(R.string.widget_calendar_empty) to ""),
+            rows = if (rows.isNotEmpty()) rows.take(5) else listOf(context.getString(R.string.widget_calendar_empty) to ""),
         )
     }
 

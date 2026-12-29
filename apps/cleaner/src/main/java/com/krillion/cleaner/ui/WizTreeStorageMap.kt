@@ -270,7 +270,7 @@ fun WizTreeStorageMap(
                         IconButton(onClick = { onDeletePath(child.path) }, modifier = Modifier.size(34.dp)) {
                             Icon(
                                 Icons.Outlined.DeleteOutline,
-                                contentDescription = null,
+                                contentDescription = child.name,
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(18.dp),
                             )

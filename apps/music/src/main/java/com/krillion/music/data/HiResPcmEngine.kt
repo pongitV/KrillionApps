@@ -20,9 +20,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
@@ -51,12 +54,25 @@ data class AudioPipelineInfo(
  * DSP em ponto flutuante (Float32), Gapless e passthrough bit-perfect USB no Android 14+.
  */
 class HiResPcmEngine {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scopeLock = Any()
+    @Volatile
+    private var scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var playbackJob: Job? = null
+    private val engineMutex = Mutex()
+    private val sessionSeq = AtomicLong(0L)
 
     private val running = AtomicBoolean(false)
     private val paused = AtomicBoolean(false)
     private val pendingSeekMs = AtomicLong(-1L)
+
+    private fun ensureScope(): CoroutineScope = synchronized(scopeLock) {
+        if (!scope.isActive) {
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        }
+        scope
+    }
+
+    fun currentSessionId(): Long = sessionSeq.get()
 
     @Volatile
     private var dspConfig: DspConfig = DspConfig()
@@ -111,7 +127,16 @@ class HiResPcmEngine {
         onCompletion: () -> Unit,
         onError: () -> Unit,
     ) {
-        stop()
+        val mySession = sessionSeq.incrementAndGet()
+        val prevJob = playbackJob
+        // Unblock any AudioTrack.write(WRITE_BLOCKING) from previous track immediately
+        currentTrack?.let { prevTrack ->
+            runCatching { prevTrack.pause() }
+            runCatching { prevTrack.flush() }
+            runCatching { prevTrack.stop() }
+        }
+        prevJob?.cancel()
+
         dspConfig = initialDspConfig
         running.set(true)
         paused.set(false)
@@ -121,7 +146,12 @@ class HiResPcmEngine {
 
         val appContext = context.applicationContext
 
-        playbackJob = scope.launch {
+        playbackJob = ensureScope().launch {
+            prevJob?.let { runCatching { it.cancelAndJoin() } }
+            engineMutex.withLock {
+                if (!isActive || sessionSeq.get() != mySession || !running.get()) {
+                    return@withLock
+                }
             var extractor: MediaExtractor? = null
             var codec: MediaCodec? = null
             var audioTrack: AudioTrack? = null
@@ -330,7 +360,7 @@ class HiResPcmEngine {
                 var shortScratch = ShortArray(8192)
                 val bufferInfo = MediaCodec.BufferInfo()
 
-                while (isActive && running.get()) {
+                while (isActive && running.get() && sessionSeq.get() == mySession) {
                     val uri = Uri.parse(activeUriString)
                     val rgInfo = ReplayGainParser.readFromUri(appContext, uri)
                     detectedReplayGainDb = rgInfo?.trackGainDb
@@ -399,7 +429,7 @@ class HiResPcmEngine {
                     var inputDone = false
                     var outputDone = false
 
-                    while (isActive && running.get() && !outputDone) {
+                    while (isActive && running.get() && sessionSeq.get() == mySession && !outputDone) {
                         val requestedSeek = pendingSeekMs.getAndSet(-1L)
                         if (requestedSeek >= 0L) {
                             ext.seekTo(requestedSeek * 1000L, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
@@ -578,7 +608,7 @@ class HiResPcmEngine {
                     runCatching { ext.release() }
                     extractor = null
 
-                    if (!isActive || !running.get()) break
+                    if (!isActive || !running.get() || sessionSeq.get() != mySession) break
 
                     val nextUri = nextUriProvider()
                     if (nextUri != null) {
@@ -592,14 +622,19 @@ class HiResPcmEngine {
                     }
                 }
             } catch (_: Throwable) {
-                if (running.get()) {
+                if (running.get() && sessionSeq.get() == mySession) {
                     hadError = true
                 }
             } finally {
-                clearBitPerfectMixer()
-                currentTrack = null
-                dspProcessor = null
+                val isCurrentSession = sessionSeq.get() == mySession
+                if (isCurrentSession) {
+                    clearBitPerfectMixer()
+                    currentTrack = null
+                    dspProcessor = null
+                }
                 runCatching {
+                    audioTrack?.pause()
+                    audioTrack?.flush()
                     audioTrack?.stop()
                     audioTrack?.release()
                 }
@@ -610,15 +645,18 @@ class HiResPcmEngine {
                 runCatching {
                     extractor?.release()
                 }
-                val wasStillRunning = running.getAndSet(false)
-                if (wasStillRunning) {
-                    if (hadError) {
-                        onError()
-                    } else if (reachedCompletion) {
-                        currentPosMs = 0L
-                        onCompletion()
+                if (isCurrentSession) {
+                    val wasStillRunning = running.getAndSet(false)
+                    if (wasStillRunning) {
+                        if (hadError) {
+                            onError()
+                        } else if (reachedCompletion) {
+                            currentPosMs = 0L
+                            onCompletion()
+                        }
                     }
                 }
+            }
             }
         }
     }
@@ -642,8 +680,14 @@ class HiResPcmEngine {
     }
 
     fun stop() {
+        sessionSeq.incrementAndGet()
         running.set(false)
         paused.set(false)
+        currentTrack?.let { track ->
+            runCatching { track.pause() }
+            runCatching { track.flush() }
+            runCatching { track.stop() }
+        }
         playbackJob?.cancel()
         playbackJob = null
         clearBitPerfectMixer()
@@ -651,7 +695,9 @@ class HiResPcmEngine {
 
     fun release() {
         stop()
-        scope.cancel()
+        synchronized(scopeLock) {
+            scope.cancel()
+        }
     }
 
     private fun tryEnableUsbBitPerfect(

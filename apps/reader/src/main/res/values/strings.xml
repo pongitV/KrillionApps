@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Krillion Reader</string>
+    <string name="privacy_summary">All documents are read locally on this device. No internet permission, no cloud sync, and no telemetry.</string>
+
+    <string name="tab_library">Library</string>
+    <string name="tab_favorites">Favorites</string>
+
+    <string name="btn_open_file">Open file</string>
+    <string name="btn_add_bookmark">Bookmark</string>
+    <string name="btn_search">Search</string>
+    <string name="btn_theme">Theme</string>
+    <string name="btn_remove">Remove</string>
+    <string name="btn_favorite">Favorite</string>
+    <string name="btn_prev">Previous</string>
+    <string name="btn_next">Next</string>
+    <string name="btn_close">Close</string>
+
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_sepia">Sepia</string>
+    <string name="theme_paper">Paper</string>
+
+    <string name="font_serif">Serif</string>
+    <string name="font_sans">Sans</string>
+    <string name="font_mono">Mono</string>
+
+    <string name="label_settings_reading">Reading preferences</string>
+    <string name="label_font_size">Font size (%1$d sp)</string>
+    <string name="label_line_height">Line height</string>
+    <string name="label_margins">Side margin (%1$d dp)</string>
+    <string name="label_font_family">Font family</string>
+    <string name="label_page_of">Page %1$d / %2$d</string>
+    <string name="label_chapter_of">Chapter %1$d / %2$d</string>
+    <string name="label_bookmarks">Bookmarks (%1$d)</string>
+    <string name="label_search_hint">Search text in book</string>
+    <string name="label_search_results">%1$d match(es)</string>
+    <string name="label_toc">Chapters</string>
+    <string name="label_progress_pct">%1$d%%</string>
+
+    <string name="empty_library_title">Your shelf is empty</string>
+    <string name="empty_library_sub">Open a local PDF, EPUB, TXT, Markdown or CBZ file to start reading.</string>
+    <string name="empty_favorites_title">No favorites yet</string>
+    <string name="empty_favorites_sub">Star documents in your library to keep them pinned here.</string>
+
+    <string name="msg_imported">Added to library</string>
+    <string name="msg_import_error">Could not open this document</string>
+    <string name="msg_bookmark_added">Bookmark saved</string>
+    <string name="msg_backup_ok">Library backup updated</string>
+    <string name="msg_backup_error">Could not process backup file</string>
+    <string name="msg_load_error">Unable to render this file</string>
+
+    <string name="widget_reader_label">Krillion Reader</string>
+    <string name="widget_reader_desc">Reading shelf progress and quick open</string>
+    <string name="widget_reader_badge">DOCS</string>
+    <string name="widget_reader_books">Books</string>
+    <string name="widget_reader_favorites">Favorites</string>
+    <string name="widget_reader_act_open">Read</string>
+</resources>

@@ -48,6 +48,7 @@ data class AudioTrackItem(
     val trackNumber: Int = 0,
     val albumId: Long = 0L,
     val genre: String = "",
+    val relativePath: String = "",
 )
 
 @Immutable
@@ -112,6 +113,8 @@ data class MusicDatabase(
     val dopOutputEnabled: Boolean = true,
     val autoFetchLyricsOnline: Boolean = true,
     val audioDefaultsVersion: Int = 1,
+    val includedFolderPaths: List<String> = emptyList(),
+    val folderFilterCustomized: Boolean = false,
 )
 
 /**

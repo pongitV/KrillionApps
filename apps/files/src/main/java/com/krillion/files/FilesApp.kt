@@ -130,6 +130,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -268,6 +269,11 @@ fun FilesApp(
     onDeleteFilter: (String) -> Unit,
     onMoveFilter: (String, Int) -> Unit,
     onResetDefaultFilters: () -> Unit,
+    isPickerMode: Boolean = false,
+    onPickEntryUri: (Uri) -> Unit = {},
+    pendingSendUri: Uri? = null,
+    onConsumePendingSendUri: () -> Unit = {},
+    defaultReceiveDir: File? = null,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -429,13 +435,38 @@ fun FilesApp(
         is BrowseLocation.Saf -> true
     }
 
-    BackHandler(enabled = showSettingsScreen || selectedEntryIds.isNotEmpty() || (selectedTab == FilesTab.BROWSE && canNavigateUp)) {
+    LaunchedEffect(pendingSendUri) {
+        val uri = pendingSendUri ?: return@LaunchedEffect
+        onConsumePendingSendUri()
+        val displayName = resolveDisplayName(context, uri) ?: "shared_${System.currentTimeMillis()}"
+        val targetDir = (currentLocation as? BrowseLocation.Local)?.dir
+            ?: defaultReceiveDir
+            ?: File(context.filesDir, "received").apply { mkdirs() }
+        val ok = repository.importUriIntoDirectory(uri, targetDir, displayName)
+        if (ok) {
+            onRefresh()
+            showMessage(appResources.getString(R.string.msg_copied_multi, 1))
+        } else {
+            showMessage(appResources.getString(R.string.msg_action_failed))
+        }
+    }
+
+    BackHandler(
+        enabled = showSettingsScreen ||
+            selectedEntryIds.isNotEmpty() ||
+            (selectedTab == FilesTab.BROWSE && canNavigateUp),
+    ) {
         when {
             showSettingsScreen -> onShowSettingsScreen(false)
             selectedEntryIds.isNotEmpty() -> onClearSelection()
             selectedTab == FilesTab.BROWSE && canNavigateUp -> onNavigateUp()
         }
     }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen && selectedEntryIds.isEmpty() && !(selectedTab == FilesTab.BROWSE && canNavigateUp),
+    )
 
     val navItems = FilesTab.entries.map { tab ->
         val label = appString(tab.labelRes)
@@ -749,6 +780,14 @@ fun FilesApp(
                         }
                         when {
                             entry.isDirectory -> onOpenDirectory(entry)
+                            isPickerMode -> {
+                                val picked = repository.resolveContentUri(entry)
+                                if (picked != null) {
+                                    onPickEntryUri(picked)
+                                } else {
+                                    showMessage(appResources.getString(R.string.msg_action_failed))
+                                }
+                            }
                             FilesEngine.isEncryptedKrillionFile(entry.name) -> {
                                 cryptoTargetEntry = entry to true
                             }

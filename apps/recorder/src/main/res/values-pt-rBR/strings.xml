@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Krillion Recorder</string>
+    <string name="privacy_summary">Todas as gravações ficam localmente neste dispositivo. Sem permissão de internet, sem nuvem e sem telemetria.</string>
+
+    <string name="tab_record">Gravar</string>
+    <string name="tab_recordings">Gravações</string>
+    <string name="tab_trash">Lixeira</string>
+
+    <string name="status_idle">Pronto para gravar</string>
+    <string name="status_recording">Gravando</string>
+    <string name="status_paused">Pausado</string>
+
+    <string name="btn_record">Gravar</string>
+    <string name="btn_pause">Pausar</string>
+    <string name="btn_resume">Retomar</string>
+    <string name="btn_stop">Salvar</string>
+    <string name="btn_discard">Descartar</string>
+    <string name="btn_bookmark">Marcar</string>
+    <string name="btn_play">Reproduzir</string>
+    <string name="btn_trim">Cortar WAV</string>
+    <string name="btn_rename">Renomear</string>
+    <string name="btn_share">Compartilhar</string>
+    <string name="btn_export_audio">Exportar</string>
+    <string name="btn_restore">Restaurar</string>
+    <string name="btn_delete">Excluir</string>
+    <string name="btn_delete_forever">Excluir de vez</string>
+    <string name="btn_empty_trash">Esvaziar lixeira</string>
+    <string name="btn_grant_mic">Permitir microfone</string>
+    <string name="btn_save">Salvar</string>
+    <string name="btn_cancel">Cancelar</string>
+
+    <string name="perm_mic_title">Permissão de microfone necessária</string>
+    <string name="perm_mic_sub">Permita o acesso ao microfone para capturar áudio localmente em WAV ou M4A.</string>
+
+    <string name="label_format">Formato</string>
+    <string name="label_sample_rate">Taxa de amostragem</string>
+    <string name="label_gain">Ganho</string>
+    <string name="label_peak_db">Pico %1$s dB</string>
+    <string name="label_chapters">Capítulos (%1$d)</string>
+    <string name="label_search_recordings">Pesquisar gravações</string>
+    <string name="label_rename_title">Renomear gravação</string>
+    <string name="label_name">Nome</string>
+    <string name="label_trim_title">Corte WAV sem perdas</string>
+    <string name="label_trim_start">Início (seg)</string>
+    <string name="label_trim_end">Fim (seg)</string>
+    <string name="label_speed">Velocidade</string>
+    <string name="label_settings_audio">Captura de áudio</string>
+    <string name="label_waveform_cd">Forma de onda ao vivo</string>
+    <string name="label_waveform_state">%1$s, pico %2$s dB</string>
+    <string name="label_default_recording_name">Gravação %1$s</string>
+    <string name="label_bookmark_default">Marcador %1$d</string>
+
+    <string name="empty_recordings_title">Nenhuma gravação ainda</string>
+    <string name="empty_recordings_sub">Abra a aba Gravar para capturar sua primeira nota de voz localmente.</string>
+    <string name="empty_trash_title">Lixeira vazia</string>
+    <string name="empty_trash_sub">Gravações excluídas ficam aqui por 30 dias antes da remoção definitiva.</string>
+
+    <string name="confirm_delete_title">Excluir definitivamente?</string>
+    <string name="confirm_delete_sub">O arquivo de áudio será removido do disco e não poderá ser recuperado.</string>
+    <string name="confirm_empty_trash_title">Esvaziar lixeira?</string>
+    <string name="confirm_empty_trash_sub">Todas as gravações na lixeira serão excluídas permanentemente.</string>
+
+    <string name="msg_saved">Gravação salva</string>
+    <string name="msg_bookmark_added">Marcador de capítulo adicionado</string>
+    <string name="msg_moved_trash">Movida para a lixeira</string>
+    <string name="msg_restored">Gravação restaurada</string>
+    <string name="msg_trimmed">Cópia cortada salva</string>
+    <string name="msg_trim_error">Não foi possível cortar este arquivo</string>
+    <string name="msg_exported">Áudio exportado</string>
+    <string name="msg_export_error">Não foi possível exportar o áudio</string>
+    <string name="msg_backup_ok">Backup de metadados atualizado</string>
+    <string name="msg_backup_error">Não foi possível processar o arquivo de backup</string>
+    <string name="msg_service_error">Falha ao iniciar captura de áudio</string>
+
+    <string name="notif_channel_name">Sessão de gravação</string>
+    <string name="notif_recording_title">Gravando áudio</string>
+    <string name="notif_paused_title">Gravação pausada</string>
+
+    <string name="widget_recorder_label">Krillion Recorder</string>
+    <string name="widget_recorder_desc">Status rápido e atalho do gravador de voz</string>
+    <string name="widget_recorder_badge">ÁUDIO</string>
+    <string name="widget_recorder_recordings">Gravações</string>
+    <string name="widget_recorder_duration">Tempo total</string>
+    <string name="widget_recorder_act_open">Gravar</string>
+</resources>

@@ -33,6 +33,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import com.krillion.core.designsystem.components.krillionCanvasSemantics
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -954,7 +955,7 @@ fun CameraApp(
                     )
 
                     // Grades de enquadramento e nível de horizonte
-                    Canvas(modifier = Modifier.fillMaxSize()) {
+                    Canvas(modifier = Modifier.fillMaxSize().krillionCanvasSemantics("Camera framing grid")) {
                         val w = size.width
                         val h = size.height
                         val gridColor = Color.White.copy(alpha = 0.44f)

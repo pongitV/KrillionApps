@@ -30,11 +30,11 @@ data class MatchedAppRelease(
 object ReleaseUpdateMatcher {
     private val TOKEN_SPLIT_REGEX = Regex("[^a-z0-9]+")
     private val PRERELEASE_KEYWORDS = setOf("alpha", "beta", "rc", "pre", "dev", "snapshot")
-    private val APP_PATCH_SUFFIX_REGEX = Regex("^([A-Za-z]+)(\\d+)$")
+    private val APP_PATCH_SUFFIX_REGEX = Regex("^([A-Za-z]+)-?(\\d+)$")
 
     /**
-     * Compara duas versões semânticas (ex.: `"v0.2.1-WEATHER1"`, `"v0.2.0"` ou `"0.1.5-beta"`).
-     * Sufixos de patch individual (`x.x.x-NOMEAPPY`, com `Y` numérico) ficam acima da versão base `x.x.x`.
+     * Compara duas versões semânticas (ex.: `"v0.2.14-MUSIC-1"`, `"v0.2.1-WEATHER1"`, `"v0.2.0"` ou `"0.1.5-beta"`).
+     * Sufixos de patch individual (`x.x.x-NOMEAPP-Y` ou legado `x.x.x-NOMEAPPY`, com `Y` numérico) ficam acima da versão base `x.x.x`.
      * Pré-releases padrão (`-alpha`, `-beta`, `-rc`, `-pre`, `-dev`, `-snapshot`) ficam abaixo da versão base.
      * Retorna > 0 quando [a] for mais recente que [b], 0 se equivalentes, < 0 se anterior.
      */

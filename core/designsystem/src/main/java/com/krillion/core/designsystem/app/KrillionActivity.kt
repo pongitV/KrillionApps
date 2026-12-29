@@ -250,7 +250,12 @@ abstract class KrillionActivity : ComponentActivity() {
             )
 
             KrillionContent(appState = appState) { screenContent ->
-                ProvideAppLanguage(language = themePreferences.language) {
+                val resolvedLanguage = when (effectiveAppearance.globalLanguageCode.lowercase()) {
+                    "en", "en-us", "en_us" -> AppLanguage.EN_US
+                    "pt-br", "pt_br", "pt" -> AppLanguage.PT_BR
+                    else -> themePreferences.language
+                }
+                ProvideAppLanguage(language = resolvedLanguage) {
                     KrillionWaterThemeHost(
                         state = themeTransitionState,
                         dynamicColor = themePreferences.dynamicColor,

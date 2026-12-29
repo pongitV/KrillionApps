@@ -93,4 +93,30 @@ class CleanerEngineTest {
         assertEquals(400L, result.totalDuplicateBytes)
         assertEquals(3, result.allJunk.size)
     }
+
+    @Test
+    fun mediaSwipeProgressEngineGroupsByMonthAndTracksRemaining() {
+        val dec = java.time.YearMonth.of(2026, 12)
+        val nov = java.time.YearMonth.of(2026, 11)
+        val items = listOf(
+            com.krillion.cleaner.model.SwipeMediaItem(1, "u1", "/p1", "1.jpg", 100L, 1000L, false, 0L, 100, 100, dec),
+            com.krillion.cleaner.model.SwipeMediaItem(2, "u2", "/p2", "2.mp4", 300L, 2000L, true, 5000L, 100, 100, dec),
+            com.krillion.cleaner.model.SwipeMediaItem(3, "u3", "/p3", "3.jpg", 200L, 500L, false, 0L, 100, 100, nov),
+        )
+        val reviewed = setOf("u1")
+        val trashed = setOf("u2")
+        val groups = com.krillion.cleaner.model.MediaSwipeProgressEngine.groupByMonth(items, reviewed, trashed)
+        assertEquals(listOf(dec, nov), groups.map { it.yearMonth })
+        assertTrue(groups[0].isCompleted)
+        assertEquals(0, groups[0].remainingCount)
+        assertFalse(groups[1].isCompleted)
+        assertEquals(1, groups[1].remainingCount)
+
+        val stats = com.krillion.cleaner.model.MediaSwipeProgressEngine.computeOverview(items, reviewed, trashed)
+        assertEquals(3, stats.totalItems)
+        assertEquals(1, stats.reviewedItems)
+        assertEquals(1, stats.queuedTrashItems)
+        assertEquals(1, stats.remainingItems)
+        assertEquals(300L, stats.queuedTrashBytes)
+    }
 }

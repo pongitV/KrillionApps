@@ -1,0 +1,98 @@
+package com.krillion.recorder
+
+import com.krillion.recorder.model.ChapterBookmark
+import com.krillion.recorder.model.RecorderDatabase
+import com.krillion.recorder.model.RecorderJsonCodec
+import com.krillion.recorder.model.RecorderSettings
+import com.krillion.recorder.model.RecordingEntry
+import com.krillion.recorder.model.RecordingFormat
+import com.krillion.recorder.model.WavAudioEngine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+class RecorderEngineTest {
+    @Test
+    fun wavHeaderAndTrimPreservePcmDuration() {
+        val sampleRate = 16000
+        val pcmSamples = ShortArray(sampleRate * 2) { idx -> ((idx % 100) * 100).toShort() }
+        val pcmBytes = ByteArray(pcmSamples.size * 2)
+        ByteBuffer.wrap(pcmBytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(pcmSamples)
+
+        val header = WavAudioEngine.buildHeader(pcmBytes.size.toLong(), sampleRateHz = sampleRate, channels = 1)
+        assertEquals(44, header.size)
+        assertEquals('R'.code.toByte(), header[0])
+        assertEquals('W'.code.toByte(), header[8])
+
+        val fullWav = ByteArrayOutputStream().apply {
+            write(header)
+            write(pcmBytes)
+        }.toByteArray()
+
+        val trimmed = WavAudioEngine.trimWavBytes(fullWav, startMs = 500L, endMs = 1500L)
+        assertNotNull(trimmed)
+        val trimmedPcmLen = (trimmed!!.size - WavAudioEngine.HEADER_SIZE_BYTES).toLong()
+        assertEquals(1000L, WavAudioEngine.estimateDurationMs(trimmedPcmLen, sampleRate, channels = 1))
+    }
+
+    @Test
+    fun jsonCodecRoundTripsChaptersAndSettings() {
+        val db = RecorderDatabase(
+            entries = listOf(
+                RecordingEntry(
+                    id = "r1",
+                    title = "Interview",
+                    fileName = "rec_1.wav",
+                    format = RecordingFormat.WAV,
+                    sampleRateHz = 48000,
+                    durationMs = 45000L,
+                    sizeBytes = 4_320_044L,
+                    chapters = listOf(ChapterBookmark(id = "c1", label = "Intro", positionMs = 2000L)),
+                    waveformPreview = listOf(0.2f, 0.7f, 0.4f),
+                ),
+            ),
+            settings = RecorderSettings(
+                format = RecordingFormat.M4A,
+                sampleRateHz = 48000,
+                gainMultiplier = 1.5f,
+                playbackSpeed = 1.25f,
+            ),
+        )
+        val decoded = RecorderJsonCodec.decode(RecorderJsonCodec.encode(db))
+        assertNotNull(decoded)
+        assertEquals(RecordingFormat.M4A, decoded!!.settings.format)
+        assertEquals(1, decoded.entries.size)
+        assertEquals("Intro", decoded.entries.first().chapters.first().label)
+    }
+
+    @Test
+    fun trashExpirationSeparatesOldEntries() {
+        val now = 100L * 24L * 60L * 60L * 1000L
+        val old = RecordingEntry(
+            title = "Old",
+            fileName = "old.wav",
+            format = RecordingFormat.WAV,
+            sampleRateHz = 44100,
+            durationMs = 1000L,
+            sizeBytes = 100L,
+            trashedAtMillis = now - WavAudioEngine.TRASH_RETENTION_MS - 1000L,
+        )
+        val recent = RecordingEntry(
+            title = "Recent",
+            fileName = "recent.wav",
+            format = RecordingFormat.WAV,
+            sampleRateHz = 44100,
+            durationMs = 1000L,
+            sizeBytes = 100L,
+            trashedAtMillis = now - 1000L,
+        )
+        val (kept, expired) = WavAudioEngine.partitionExpiredTrash(listOf(old, recent), now)
+        assertEquals(1, kept.size)
+        assertEquals(1, expired.size)
+        assertTrue(expired.first().title == "Old")
+    }
+}

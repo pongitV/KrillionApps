@@ -2,6 +2,7 @@ package com.krillion.manager.model
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.Apps
@@ -15,6 +16,8 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayCircle
@@ -186,6 +189,27 @@ object KrillionAppCatalog {
             descriptionRes = R.string.app_vpn_desc,
             icon = Icons.Outlined.Shield,
             requiresNetwork = true,
+        ),
+        KrillionAppSpec(
+            id = "recorder",
+            nameRes = R.string.app_recorder_name,
+            packageName = "com.krillion.recorder",
+            descriptionRes = R.string.app_recorder_desc,
+            icon = Icons.Outlined.Mic,
+        ),
+        KrillionAppSpec(
+            id = "reader",
+            nameRes = R.string.app_reader_name,
+            packageName = "com.krillion.reader",
+            descriptionRes = R.string.app_reader_desc,
+            icon = Icons.AutoMirrored.Outlined.MenuBook,
+        ),
+        KrillionAppSpec(
+            id = "keyboard",
+            nameRes = R.string.app_keyboard_name,
+            packageName = "com.krillion.keyboard",
+            descriptionRes = R.string.app_keyboard_desc,
+            icon = Icons.Outlined.Keyboard,
         ),
     )
 }

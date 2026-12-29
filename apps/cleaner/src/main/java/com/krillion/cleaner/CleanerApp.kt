@@ -35,9 +35,9 @@ import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Swipe
 import androidx.compose.material.icons.rounded.CleaningServices
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FileCopy
 import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -76,9 +76,10 @@ import com.krillion.cleaner.data.CleanerScanner
 import com.krillion.cleaner.model.CleanerRulesEngine
 import com.krillion.cleaner.model.CleanerScanResult
 import com.krillion.cleaner.model.CleanerTab
+import com.krillion.cleaner.model.JunkCandidate
 import com.krillion.cleaner.model.JunkKind
-import com.krillion.cleaner.model.LargeFileItem
 import com.krillion.cleaner.model.defaultCleanerFilters
+import com.krillion.cleaner.ui.MediaSwipeScreen
 import com.krillion.core.designsystem.components.KrillionSkeletonBox
 import com.krillion.core.designsystem.components.KrillionSkeletonHandoff
 import com.krillion.core.common.KrillionFilterItem
@@ -134,8 +135,10 @@ fun CleanerApp(
     val initialPrefs = remember { viewPrefsRepo.load() }
     var selectedTab by remember {
         mutableStateOf(
-            runCatching { CleanerTab.valueOf(initialPrefs.selectedTabName.orEmpty()) }
-                .getOrDefault(CleanerTab.OVERVIEW),
+            when (val saved = initialPrefs.selectedTabName.orEmpty()) {
+                "JUNK" -> CleanerTab.MEDIA_SWIPE
+                else -> runCatching { CleanerTab.valueOf(saved) }.getOrDefault(CleanerTab.OVERVIEW)
+            },
         )
     }
     var selectedFilterId by remember { mutableStateOf(initialPrefs.selectedFilterId) }
@@ -162,7 +165,9 @@ fun CleanerApp(
     var scanResult by remember { mutableStateOf(CleanerScanResult()) }
     var selectedPaths by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingConfirmDelete by remember { mutableStateOf<Set<String>?>(null) }
-    var showSwiper by remember { mutableStateOf(false) }
+    var junkSheetTitle by remember { mutableStateOf<String?>(null) }
+    var junkSheetItems by remember { mutableStateOf<List<JunkCandidate>>(emptyList()) }
+    var mediaRefreshNonce by remember { mutableStateOf(0) }
     val shizukuState by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { KrillionShizukuBridge.init(context) }
 
@@ -225,10 +230,15 @@ fun CleanerApp(
     }
 
     BackHandler(enabled = showSettingsScreen) { showSettingsScreen = false }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = { selectedTab = it },
+        enabled = !showSettingsScreen,
+    )
 
     val tabTitle = when (selectedTab) {
         CleanerTab.OVERVIEW -> appString(R.string.tab_overview)
-        CleanerTab.JUNK -> appString(R.string.tab_junk)
+        CleanerTab.MEDIA_SWIPE -> appString(R.string.tab_media_swipe)
         CleanerTab.DUPLICATES -> appString(R.string.tab_duplicates)
         CleanerTab.STORAGE -> appString(R.string.tab_storage)
     }
@@ -242,14 +252,20 @@ fun CleanerApp(
                 themeTransitionState = appState.themeTransitionState,
                 onOpenSettings = { showSettingsScreen = true },
                 onBackFromSettings = { showSettingsScreen = false },
-                onOpenGridSort = if (selectedTab == CleanerTab.STORAGE || selectedTab == CleanerTab.JUNK) {
+                onOpenGridSort = if (selectedTab == CleanerTab.STORAGE) {
                     { showGridSortDialog = true }
                 } else {
                     null
                 },
                 actions = {
                     IconButton(
-                        onClick = { runScan() },
+                        onClick = {
+                            if (selectedTab == CleanerTab.MEDIA_SWIPE) {
+                                mediaRefreshNonce++
+                            } else {
+                                runScan()
+                            }
+                        },
                         modifier = Modifier.size(44.dp),
                     ) {
                         Icon(
@@ -265,7 +281,7 @@ fun CleanerApp(
             if (!showSettingsScreen) {
                 val navTabs = listOf(
                     CleanerTab.OVERVIEW to KrillionNavItem(appString(R.string.tab_overview), Icons.Outlined.CleaningServices, Icons.Rounded.CleaningServices),
-                    CleanerTab.JUNK to KrillionNavItem(appString(R.string.tab_junk), Icons.Outlined.DeleteOutline, Icons.Rounded.DeleteOutline),
+                    CleanerTab.MEDIA_SWIPE to KrillionNavItem(appString(R.string.tab_media_swipe), Icons.Outlined.Swipe, Icons.Rounded.Swipe),
                     CleanerTab.DUPLICATES to KrillionNavItem(appString(R.string.tab_duplicates), Icons.Outlined.FileCopy, Icons.Rounded.FileCopy),
                     CleanerTab.STORAGE to KrillionNavItem(appString(R.string.tab_storage), Icons.Outlined.PieChart, Icons.Rounded.PieChart),
                 )
@@ -332,7 +348,7 @@ fun CleanerApp(
                 .padding(innerPadding.withoutBottom())
             Box(modifier = contentMod) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (!hasStorageAccess) {
+                if (!hasStorageAccess && selectedTab != CleanerTab.MEDIA_SWIPE) {
                     KrillionPermissionCard(
                         title = appString(R.string.perm_storage_title),
                         subtitle = appString(R.string.perm_storage_sub),
@@ -439,7 +455,11 @@ fun CleanerApp(
                                         subtitle = appString(R.string.card_corpse_sub),
                                         sizeText = CleanerRulesEngine.formatBytes(scanResult.corpses.sumOf { it.sizeBytes }),
                                         countText = appResources.getString(R.string.label_items_found, scanResult.corpses.size),
-                                        onClick = { selectedTab = CleanerTab.JUNK; selectedFilterId = "corpse" },
+                                        onClick = {
+                                            junkSheetTitle = appResources.getString(R.string.card_corpse_title)
+                                            junkSheetItems = scanResult.corpses
+                                            selectedPaths = emptySet()
+                                        },
                                     )
                                 }
                                 item {
@@ -448,7 +468,11 @@ fun CleanerApp(
                                         subtitle = appString(R.string.card_system_sub),
                                         sizeText = CleanerRulesEngine.formatBytes(scanResult.systemJunk.sumOf { it.sizeBytes }),
                                         countText = appResources.getString(R.string.label_items_found, scanResult.systemJunk.size),
-                                        onClick = { selectedTab = CleanerTab.JUNK; selectedFilterId = null },
+                                        onClick = {
+                                            junkSheetTitle = appResources.getString(R.string.card_system_title)
+                                            junkSheetItems = scanResult.systemJunk
+                                            selectedPaths = emptySet()
+                                        },
                                     )
                                 }
                                 item {
@@ -457,7 +481,11 @@ fun CleanerApp(
                                         subtitle = appString(R.string.card_cache_sub),
                                         sizeText = CleanerRulesEngine.formatBytes(scanResult.appCaches.sumOf { it.sizeBytes }),
                                         countText = appResources.getString(R.string.label_items_found, scanResult.appCaches.size),
-                                        onClick = { selectedTab = CleanerTab.JUNK; selectedFilterId = "cache" },
+                                        onClick = {
+                                            junkSheetTitle = appResources.getString(R.string.card_cache_title)
+                                            junkSheetItems = scanResult.appCaches
+                                            selectedPaths = emptySet()
+                                        },
                                     )
                                 }
                                 item {
@@ -488,133 +516,12 @@ fun CleanerApp(
                             }
                         }
 
-                        CleanerTab.JUNK -> {
-                            Column(modifier = Modifier.fillMaxSize()) {
-                            val activeFilter = filters.firstOrNull { it.id == selectedFilterId }
-                            val q = searchQuery.trim().lowercase()
-                            val filtered = scanResult.allJunk.filter { item ->
-                                (activeFilter == null || CleanerRulesEngine.matchesFilter(item, activeFilter)) &&
-                                    (q.isEmpty() || item.name.lowercase().contains(q) || item.path.lowercase().contains(q))
-                            }.let { list ->
-                                val sorted = when (gridSort.sortFieldId) {
-                                    "name" -> list.sortedBy { it.name.lowercase() }
-                                    "date" -> list.sortedBy { it.lastModifiedMs }
-                                    else -> list.sortedBy { it.sizeBytes }
-                                }
-                                if (gridSort.sortAscending) sorted else sorted.reversed()
-                            }
-
-                            KrillionEditableFilterBar(
-                                filters = filters,
-                                selectedFilterId = selectedFilterId,
-                                onSelectFilter = { id -> selectedFilterId = id; viewPrefsRepo.saveFilterId(id) },
-                                onCreateFilter = { l, r -> filters = KrillionFilterMutations.addFilter(filters, l, r) },
-                                onUpdateFilter = { id, l, r -> filters = KrillionFilterMutations.updateFilter(filters, id, l, r) },
-                                onDeleteFilter = { id -> filters = KrillionFilterMutations.deleteFilter(filters, id) },
-                                onMoveFilter = { id, d -> filters = KrillionFilterMutations.moveFilter(filters, id, d) },
-                                onResetDefaults = { filters = defaultCleanerFilters(); selectedFilterId = null },
-                                showRuleField = true,
-                                ruleHint = appString(R.string.cleaner_filter_hint),
+                        CleanerTab.MEDIA_SWIPE -> {
+                            MediaSwipeScreen(
+                                refreshNonce = mediaRefreshNonce,
+                                onShowMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+                                modifier = Modifier.fillMaxSize(),
                             )
-
-                            KrillionActiveSearchChip(query = searchQuery, onOpenSearch = { showSearchDialog = true }, onClear = { searchQuery = "" })
-
-                            val selectedJunkBytes = filtered.filter { it.path in selectedPaths }.sumOf { it.sizeBytes }
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        selectedPaths = if (filtered.all { it.path in selectedPaths }) {
-                                            selectedPaths - filtered.map { it.path }.toSet()
-                                        } else {
-                                            selectedPaths + filtered.map { it.path }
-                                        }
-                                    },
-                                ) {
-                                    Text(appString(if (filtered.isNotEmpty() && filtered.all { it.path in selectedPaths }) R.string.btn_clear_selection else R.string.btn_select_all))
-                                }
-                                Button(
-                                    enabled = selectedPaths.isNotEmpty(),
-                                    onClick = { pendingConfirmDelete = selectedPaths },
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Text(
-                                        appResources.getString(R.string.btn_clean_selected, CleanerRulesEngine.formatBytes(selectedJunkBytes)),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-
-                            if (filtered.isEmpty()) {
-                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    KrillionEmptyState(
-                                        icon = Icons.Outlined.FolderDelete,
-                                        title = appString(R.string.empty_clean_title),
-                                        subtitle = appString(R.string.empty_clean_sub),
-                                    )
-                                }
-                            } else if (gridSort.isGrid) {
-                                LazyVerticalGrid(
-                                    columns = GridCells.Fixed(gridSort.columns.coerceIn(1, 6)),
-                                    contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    items(filtered, key = { it.path }) { item ->
-                                        val checked = item.path in selectedPaths
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                            border = BorderStroke(1.dp, if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                                            modifier = Modifier.fillMaxWidth().clickable {
-                                                selectedPaths = if (checked) selectedPaths - item.path else selectedPaths + item.path
-                                            },
-                                        ) {
-                                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Checkbox(checked = checked, onCheckedChange = null)
-                                                    Spacer(Modifier.width(4.dp))
-                                                    KrillionBadge(text = item.kind.name.take(6), highlighted = checked)
-                                                }
-                                                Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(CleanerRulesEngine.formatBytes(item.sizeBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
-                                LazyColumn(
-                                    contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    items(filtered, key = { it.path }) { item ->
-                                        val checked = item.path in selectedPaths
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                            border = BorderStroke(1.dp, if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                                            modifier = Modifier.fillMaxWidth().clickable {
-                                                selectedPaths = if (checked) selectedPaths - item.path else selectedPaths + item.path
-                                            },
-                                        ) {
-                                            Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                Checkbox(checked = checked, onCheckedChange = null)
-                                                Spacer(Modifier.width(8.dp))
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                }
-                                                Text(CleanerRulesEngine.formatBytes(item.sizeBytes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            }
                         }
 
                         CleanerTab.DUPLICATES -> {
@@ -711,19 +618,6 @@ fun CleanerApp(
                                 contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(top = 8.dp, bottom = 92.dp)),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                if (large.isNotEmpty()) {
-                                    item(key = "swiper_btn") {
-                                        OutlinedButton(
-                                            onClick = { showSwiper = true },
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                        ) {
-                                            Icon(Icons.Outlined.Swipe, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text(appString(R.string.btn_swiper))
-                                        }
-                                    }
-                                }
-
                                 val treeRoot = scanResult.storageTreeRoot
                                 if (treeRoot != null && treeRoot.sizeBytes > 0L) {
                                     item(key = "wiztree_map") {
@@ -805,7 +699,7 @@ fun CleanerApp(
                     }
                 }
             }
-                if (selectedTab != CleanerTab.OVERVIEW) {
+                if (selectedTab == CleanerTab.DUPLICATES || selectedTab == CleanerTab.STORAGE) {
                     KrillionExpandableSearchFab(
                         expanded = showSearchDialog,
                         query = searchQuery,
@@ -872,11 +766,73 @@ fun CleanerApp(
         )
     }
 
-    if (showSwiper) {
-        QuickSwiperDialog(
-            items = scanResult.largestFiles,
-            onDeleteItem = { item -> executeDelete(setOf(item.path)) },
-            onDismiss = { showSwiper = false },
+    val activeJunkTitle = junkSheetTitle
+    if (activeJunkTitle != null) {
+        val selectedBytes = junkSheetItems.filter { it.path in selectedPaths }.sumOf { it.sizeBytes }
+        AlertDialog(
+            onDismissRequest = { junkSheetTitle = null },
+            title = { Text(activeJunkTitle) },
+            text = {
+                if (junkSheetItems.isEmpty()) {
+                    Text(appString(R.string.empty_clean_title))
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                val all = junkSheetItems.mapTo(HashSet()) { it.path }
+                                selectedPaths = if (all.all { it in selectedPaths }) selectedPaths - all else selectedPaths + all
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(appString(if (junkSheetItems.all { it.path in selectedPaths }) R.string.btn_clear_selection else R.string.btn_select_all))
+                        }
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth().height(260.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            items(junkSheetItems, key = { it.path }) { item ->
+                                val checked = item.path in selectedPaths
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedPaths = if (checked) selectedPaths - item.path else selectedPaths + item.path
+                                        }
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Checkbox(checked = checked, onCheckedChange = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Text(CleanerRulesEngine.formatBytes(item.sizeBytes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (junkSheetItems.isNotEmpty()) {
+                    Button(
+                        enabled = selectedPaths.isNotEmpty(),
+                        onClick = {
+                            val targets = selectedPaths.intersect(junkSheetItems.mapTo(HashSet()) { it.path })
+                            junkSheetTitle = null
+                            if (targets.isNotEmpty()) pendingConfirmDelete = targets
+                        },
+                    ) {
+                        Text(appResources.getString(R.string.btn_clean_selected, CleanerRulesEngine.formatBytes(selectedBytes)))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { junkSheetTitle = null }) {
+                    Text(appString(DesignR.string.krillion_btn_close))
+                }
+            },
         )
     }
 }
@@ -913,46 +869,4 @@ private fun CleanerModuleCard(
             Text(sizeText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
     }
-}
-
-@Composable
-private fun QuickSwiperDialog(
-    items: List<LargeFileItem>,
-    onDeleteItem: (LargeFileItem) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var index by remember { mutableStateOf(0) }
-    val current = items.getOrNull(index)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(appString(R.string.btn_swiper)) },
-        text = {
-            if (current == null) {
-                Text(appString(R.string.swiper_done))
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(current.name, fontWeight = FontWeight.Bold)
-                    Text("${current.category} • ${current.folder}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(CleanerRulesEngine.formatBytes(current.sizeBytes), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                    Text("${index + 1} / ${items.size}", style = MaterialTheme.typography.labelSmall)
-                }
-            }
-        },
-        confirmButton = {
-            if (current != null) {
-                Button(onClick = { onDeleteItem(current); index++ }) {
-                    Text(appString(R.string.swiper_delete))
-                }
-            } else {
-                Button(onClick = onDismiss) { Text(appString(DesignR.string.krillion_btn_close)) }
-            }
-        },
-        dismissButton = {
-            if (current != null) {
-                TextButton(onClick = { index++ }) {
-                    Text(appString(R.string.swiper_keep))
-                }
-            }
-        },
-    )
 }

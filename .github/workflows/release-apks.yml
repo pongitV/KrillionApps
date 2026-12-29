@@ -31,7 +31,7 @@ jobs:
         run: |
           chmod +x gradlew
           rm -rf apks/debug
-          if [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-([A-Za-z]+)[0-9]+$ ]]; then
+          if [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-([A-Za-z]+)-?[0-9]+$ ]]; then
             TARGET_APP="$(echo "${BASH_REMATCH[1]}" | tr '[:upper:]' '[:lower:]')"
             if [ -d "apps/${TARGET_APP}" ]; then
               echo "Building individual release APK for :apps:${TARGET_APP} (${GITHUB_REF_NAME})"

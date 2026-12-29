@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import com.krillion.core.designsystem.components.krillionCanvasSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -100,55 +101,75 @@ private data class SignalChainStage(
 fun OceanDspVisualizerScreen(
     database: MusicDatabase,
     pipelineInfo: AudioPipelineInfo?,
+    isPlaying: Boolean = false,
+    playbackSpeed: Float = 1f,
     onDismiss: () -> Unit,
 ) {
     val isDark = LocalKrillionIsDark.current
     val appResources = LocalAppResources.current
-    val bypass = database.bitPerfectUsbDac
-    val gainActive = database.replayGainEnabled || abs(database.preampDb) > 0.05f
-    val eqActive = database.eqEnabled || database.irEnabled || database.parametricBands.isNotEmpty()
-    val stereoActive = database.crossfeedEnabled || abs(database.balance) > 0.02f
-    val dynamicsActive = database.limiterEnabled || database.ditherEnabled
+    val bypass = pipelineInfo?.bitPerfectActive == true
+    val isMediaPlayer = pipelineInfo?.engineLabel == "MediaPlayer" ||
+        !database.hiResEngineEnabled ||
+        abs(playbackSpeed - 1.0f) >= 0.01f
+    val gainActive = !bypass && !isMediaPlayer && (database.replayGainEnabled || abs(database.preampDb) > 0.05f)
+    val eqActive = !bypass && (
+        database.eqEnabled ||
+            (!isMediaPlayer && ((database.irEnabled && database.irTaps.isNotEmpty()) || database.parametricBands.isNotEmpty()))
+        )
+    val stereoActive = !bypass && !isMediaPlayer && (database.crossfeedEnabled || abs(database.balance) > 0.02f)
+    val dynamicsActive = !bypass && !isMediaPlayer && (database.limiterEnabled || database.ditherEnabled)
 
     val sourceTelemetry = pipelineInfo?.let {
         val codec = it.mimeType.substringAfter('/').uppercase(Locale.US)
-        "$codec • ${String.format(Locale.US, "%.1f kHz", it.sampleRateHz / 1000f)} • ${it.bitDepth}-bit"
-    } ?: "PCM Float32 • Ready"
+        val state = if (isPlaying) "Playing" else "Paused"
+        "$state • $codec • ${String.format(Locale.US, "%.1f kHz", it.sampleRateHz / 1000f)} • ${it.bitDepth}-bit"
+    } ?: if (isPlaying) "PCM Float32 • Active" else "Idle • Ready"
 
-    val gainTelemetry = if (bypass) {
-        appString(R.string.dsp_status_bypassed)
-    } else {
-        val rgState = if (database.replayGainEnabled) database.replayGainMode.name else "RG Off"
-        "$rgState • ${String.format(Locale.US, "%+.1f dB", database.preampDb)}"
+    val gainTelemetry = when {
+        bypass -> appString(R.string.dsp_status_bypassed)
+        isMediaPlayer -> appString(R.string.dsp_status_off) + " (MediaPlayer)"
+        else -> {
+            val rgState = if (database.replayGainEnabled) database.replayGainMode.name else "RG Off"
+            "$rgState • ${String.format(Locale.US, "%+.1f dB", database.preampDb)}"
+        }
     }
 
-    val eqTelemetry = if (bypass) {
-        appString(R.string.dsp_status_bypassed)
-    } else {
-        buildList {
-            if (database.eqEnabled) add("10-Band (${database.eqPreset.name})")
-            if (database.parametricBands.isNotEmpty()) add("AutoEQ ${database.parametricBands.size}f")
-            if (database.irEnabled && database.irTaps.isNotEmpty()) add("IR ${database.irTaps.size} taps")
+    val eqTelemetry = when {
+        bypass -> appString(R.string.dsp_status_bypassed)
+        else -> buildList {
+            if (database.eqEnabled) {
+                val maxBoost = database.customEq10BandsDb.maxByOrNull { abs(it) } ?: 0f
+                val peakStr = String.format(Locale.US, "%+.1f dB", maxBoost)
+                if (isMediaPlayer) {
+                    add("Native 5-Band (${database.eqPreset.name}, peak $peakStr)")
+                } else {
+                    add("10-Band (${database.eqPreset.name}, peak $peakStr)")
+                }
+            }
+            if (!isMediaPlayer && database.parametricBands.isNotEmpty()) add("AutoEQ ${database.parametricBands.size}f")
+            if (!isMediaPlayer && database.irEnabled && database.irTaps.isNotEmpty()) add("IR ${database.irTaps.size} taps")
         }.joinToString(" • ").ifBlank { appString(R.string.dsp_status_off) }
     }
 
-    val stereoTelemetry = if (bypass) {
-        appString(R.string.dsp_status_bypassed)
-    } else {
-        val balPct = (database.balance * 100f).roundToInt()
-        val balStr = when {
-            balPct == 0 -> "C"
-            balPct > 0 -> "R+$balPct%"
-            else -> "L+${-balPct}%"
+    val stereoTelemetry = when {
+        bypass -> appString(R.string.dsp_status_bypassed)
+        isMediaPlayer -> appString(R.string.dsp_status_off) + " (MediaPlayer)"
+        else -> {
+            val balPct = (database.balance * 100f).roundToInt()
+            val balStr = when {
+                balPct == 0 -> "C"
+                balPct > 0 -> "R+$balPct%"
+                else -> "L+${-balPct}%"
+            }
+            val cfStr = if (database.crossfeedEnabled) "Crossfeed On" else "Crossfeed Off"
+            "$cfStr • Bal $balStr"
         }
-        val cfStr = if (database.crossfeedEnabled) "Crossfeed On" else "Crossfeed Off"
-        "$cfStr • Bal $balStr"
     }
 
-    val dynamicsTelemetry = if (bypass) {
-        appString(R.string.dsp_status_bypassed)
-    } else {
-        listOfNotNull(
+    val dynamicsTelemetry = when {
+        bypass -> appString(R.string.dsp_status_bypassed)
+        isMediaPlayer -> appString(R.string.dsp_status_off) + " (MediaPlayer)"
+        else -> listOfNotNull(
             "Limiter -0.7 dBFS".takeIf { database.limiterEnabled },
             "TPDF Dither".takeIf { database.ditherEnabled },
         ).joinToString(" • ").ifBlank { appString(R.string.dsp_status_off) }
@@ -156,8 +177,10 @@ fun OceanDspVisualizerScreen(
 
     val sinkTelemetry = when {
         bypass -> "USB DAC Bit-Perfect"
-        database.dopOutputEnabled -> "DoP 24-bit"
-        else -> "AudioTrack Float32"
+        pipelineInfo != null -> pipelineInfo.engineLabel
+        isMediaPlayer -> "MediaPlayer (${String.format(Locale.US, "%.2fx", playbackSpeed)})"
+        database.dopOutputEnabled -> "DoP 24-bit (Ready)"
+        else -> "AudioTrack Float32 (Ready)"
     }
 
     val stages = listOf(
@@ -166,14 +189,14 @@ fun OceanDspVisualizerScreen(
             title = appString(R.string.ocean_dsp_stage_source),
             telemetry = sourceTelemetry,
             explanation = appString(R.string.ocean_dsp_desc_source),
-            active = true,
+            active = pipelineInfo != null || isPlaying,
         ),
         SignalChainStage(
             shortCode = "GAIN",
             title = appString(R.string.ocean_dsp_stage_tide),
             telemetry = gainTelemetry,
             explanation = appString(R.string.ocean_dsp_desc_tide),
-            active = !bypass && gainActive,
+            active = gainActive,
             bypassed = bypass,
         ),
         SignalChainStage(
@@ -181,7 +204,7 @@ fun OceanDspVisualizerScreen(
             title = appString(R.string.ocean_dsp_stage_shrimp_eq),
             telemetry = eqTelemetry,
             explanation = appString(R.string.ocean_dsp_desc_shrimp_eq),
-            active = !bypass && eqActive,
+            active = eqActive,
             bypassed = bypass,
         ),
         SignalChainStage(
@@ -189,7 +212,7 @@ fun OceanDspVisualizerScreen(
             title = appString(R.string.ocean_dsp_stage_currents),
             telemetry = stereoTelemetry,
             explanation = appString(R.string.ocean_dsp_desc_currents),
-            active = !bypass && stereoActive,
+            active = stereoActive,
             bypassed = bypass,
         ),
         SignalChainStage(
@@ -197,7 +220,7 @@ fun OceanDspVisualizerScreen(
             title = appString(R.string.ocean_dsp_stage_shell),
             telemetry = dynamicsTelemetry,
             explanation = appString(R.string.ocean_dsp_desc_shell),
-            active = !bypass && dynamicsActive,
+            active = dynamicsActive,
             bypassed = bypass,
         ),
         SignalChainStage(
@@ -205,27 +228,29 @@ fun OceanDspVisualizerScreen(
             title = appString(R.string.ocean_dsp_stage_pearl),
             telemetry = sinkTelemetry,
             explanation = appString(R.string.ocean_dsp_desc_pearl),
-            active = true,
+            active = pipelineInfo != null || isPlaying,
         ),
     )
 
     var selectedIdx by remember { mutableIntStateOf(0) }
-    val flowProgress by rememberInfiniteTransition(label = "dsp_signal_flow").animateFloat(
+    val animProgress by rememberInfiniteTransition(label = "dsp_signal_flow").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
         label = "signal_t",
     )
+    val flowProgress = if (isPlaying) animProgress else 0f
 
-    val currentStageIdx = if (bypass) {
-        if (flowProgress < 0.14f) 0 else if (flowProgress > 0.86f) 5 else -1
-    } else {
-        (flowProgress * stages.size).toInt().coerceIn(0, stages.lastIndex)
+    val currentStageIdx = when {
+        !isPlaying -> -1
+        bypass -> if (flowProgress < 0.14f) 0 else if (flowProgress > 0.86f) 5 else -1
+        else -> (flowProgress * stages.size).toInt().coerceIn(0, stages.lastIndex)
     }
-    val currentStageLabel = if (currentStageIdx >= 0) {
-        stages[currentStageIdx].shortCode + " - " + stages[currentStageIdx].title
-    } else {
-        "Bit-Perfect Direct Rail"
+    val currentStageLabel = when {
+        !isPlaying && pipelineInfo != null -> "Paused"
+        !isPlaying -> "Idle"
+        currentStageIdx >= 0 -> stages[currentStageIdx].shortCode + " - " + stages[currentStageIdx].title
+        else -> "Bit-Perfect Direct Rail"
     }
 
     val panelBg = if (isDark) Color(0xFF11161D) else Color(0xFFEEF2F7)
@@ -316,7 +341,11 @@ fun OceanDspVisualizerScreen(
                                 .fillMaxWidth()
                                 .height(156.dp),
                         ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
+                            Canvas(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .krillionCanvasSemantics("DSP frequency response"),
+                            ) {
                                 val w = size.width
                                 val h = size.height
 
@@ -747,7 +776,12 @@ fun FullScreenEqualizerDialog(
                         .height(110.dp)
                         .padding(horizontal = 16.dp),
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .krillionCanvasSemantics("Audio waveform visualizer"),
+                    ) {
                         val w = size.width
                         val h = size.height
                         val midY = h / 2f

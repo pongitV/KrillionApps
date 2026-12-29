@@ -210,4 +210,11 @@
     <string name="dsp_status_off">Desl.</string>
     <string name="btn_open_full_eq">Abrir Equalizador</string>
     <string name="eq_full_title">Equalizador de 10 Bandas</string>
+    <string name="section_settings_folders">Pastas da Biblioteca</string>
+    <string name="pref_folders_sub">Escolha quais pastas entram na biblioteca para evitar áudios do WhatsApp e gravações de voz.</string>
+    <string name="pref_folders_empty">Nenhuma pasta de áudio encontrada ainda. Conceda permissão e atualize a biblioteca.</string>
+    <string name="pref_folders_voice_hint">Oculta por padrão</string>
+    <string name="btn_folders_select_all">Selecionar todas</string>
+    <string name="btn_folders_music_only">Só Music</string>
+    <string name="btn_folders_reset_default">Filtro padrão</string>
 </resources>

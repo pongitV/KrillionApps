@@ -2,6 +2,7 @@ package com.krillion.calendar
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -177,6 +178,12 @@ fun CalendarApp(
     onToggleWeekNumbers: () -> Unit,
     agendaQuery: String,
     onAgendaQueryChange: (String) -> Unit,
+    openNewEventRequest: Boolean = false,
+    onConsumeNewEventRequest: () -> Unit = {},
+    pendingIcsUri: Uri? = null,
+    onConsumePendingIcsUri: () -> Unit = {},
+    pendingPrefillEvent: CalendarEvent? = null,
+    onConsumePendingPrefillEvent: () -> Unit = {},
     onUpsertEvent: (CalendarEvent) -> Unit,
     onDeleteEvent: (String) -> Unit,
     onCreateFilter: (String, String) -> Unit,
@@ -195,6 +202,23 @@ fun CalendarApp(
     val appResources = LocalAppResources.current
 
     var editingEvent by remember { mutableStateOf<CalendarEvent?>(null) }
+    LaunchedEffect(openNewEventRequest) {
+        if (openNewEventRequest) {
+            editingEvent = CalendarEvent(
+                title = "",
+                dateEpochDay = selectedDate.toEpochDay(),
+                categoryId = selectedCategoryId ?: database.filters.firstOrNull()?.id ?: "personal",
+            )
+            onConsumeNewEventRequest()
+        }
+    }
+    LaunchedEffect(pendingPrefillEvent) {
+        val prefill = pendingPrefillEvent ?: return@LaunchedEffect
+        editingEvent = prefill
+        onSelectDate(LocalDate.ofEpochDay(prefill.dateEpochDay))
+        onShowSettingsScreen(false)
+        onConsumePendingPrefillEvent()
+    }
     var searchExpanded by remember { mutableStateOf(false) }
     var pendingDeleteEvent by remember { mutableStateOf<CalendarEvent?>(null) }
     var threeDayView by remember { mutableStateOf(false) }
@@ -323,7 +347,32 @@ fun CalendarApp(
         }
     }
 
+    LaunchedEffect(pendingIcsUri) {
+        val uri = pendingIcsUri ?: return@LaunchedEffect
+        onConsumePendingIcsUri()
+        val raw = withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use {
+                    it.readBytes().toString(Charsets.UTF_8)
+                }
+            }.getOrNull()
+        }
+        val count = if (raw != null) onImportIcs(raw) else 0
+        showMessage(
+            if (count > 0) {
+                appResources.getString(R.string.ics_imported, count)
+            } else {
+                appResources.getString(R.string.ics_failed)
+            },
+        )
+    }
+
     BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen,
+    )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,

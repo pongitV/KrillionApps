@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Krillion Keyboard</string>
+    <string name="privacy_summary">Cada tecla digitada fica estritamente neste dispositivo. Sem permissão de internet, sem aprendizado em nuvem e sem telemetria.</string>
+
+    <string name="subtype_pt_br">Português (Brasil)</string>
+    <string name="subtype_en_us">Inglês (EUA)</string>
+
+    <string name="tab_setup">Ativar</string>
+    <string name="tab_theme">Visual</string>
+    <string name="tab_typing">Digitação</string>
+    <string name="tab_data">Dados</string>
+
+    <string name="btn_enable_ime">1. Ativar nas configurações</string>
+    <string name="btn_select_ime">2. Selecionar como teclado ativo</string>
+    <string name="btn_add_word">Adicionar</string>
+    <string name="btn_clear_clipboard">Limpar histórico</string>
+    <string name="btn_reset_theme">Resetar visual</string>
+
+    <string name="label_test_field">Teste digitando aqui</string>
+    <string name="label_ime_enabled">Teclado ativado</string>
+    <string name="label_ime_disabled">Ainda não ativado</string>
+    <string name="label_ime_active">Teclado ativo padrão</string>
+    <string name="label_ime_inactive">Não selecionado como ativo</string>
+    <string name="label_preview">Prévia ao vivo</string>
+
+    <string name="label_theme_preset">Tema</string>
+    <string name="label_custom_colors">Cores hex personalizadas</string>
+    <string name="label_bg_hex">Hex do fundo</string>
+    <string name="label_key_hex">Hex da tecla</string>
+    <string name="label_accent_hex">Hex do destaque</string>
+    <string name="label_text_hex">Hex do texto</string>
+    <string name="label_key_height">Altura da tecla (%1$d dp)</string>
+    <string name="label_corner_radius">Raio da borda (%1$d dp)</string>
+    <string name="label_key_gap">Espaço entre teclas (%1$d dp)</string>
+    <string name="label_bottom_padding">Margem inferior (%1$d dp)</string>
+    <string name="label_key_opacity">Opacidade da tecla (%1$d%%)</string>
+    <string name="label_show_borders">Mostrar bordas nas teclas</string>
+    <string name="label_one_handed">Modo uma mão</string>
+    <string name="one_handed_off">Desligado</string>
+    <string name="one_handed_left">Esquerda</string>
+    <string name="one_handed_right">Direita</string>
+
+    <string name="label_layout_lang">Layout padrão</string>
+    <string name="label_number_row">Mostrar linha numérica</string>
+    <string name="label_haptic_ms">Duração da vibração (%1$d ms)</string>
+    <string name="label_sound">Som ao digitar</string>
+    <string name="label_popup">Popup de prévia da tecla</string>
+    <string name="label_auto_cap">Maiúscula automática</string>
+    <string name="label_double_space">Duplo espaço insere ponto</string>
+    <string name="label_suggestions">Barra de sugestões</string>
+    <string name="label_clipboard">Histórico local de transferência</string>
+
+    <string name="label_personal_dict">Dicionário pessoal (%1$d)</string>
+    <string name="label_new_word_hint">Nova palavra</string>
+    <string name="label_clipboard_history">Área de transferência (%1$d)</string>
+    <string name="label_clipboard_empty">Nenhum trecho salvo ainda.</string>
+    <string name="label_space_pt">Português (BR)</string>
+    <string name="label_space_en">Inglês (US)</string>
+
+    <string name="msg_backup_ok">Backup do teclado atualizado</string>
+    <string name="msg_backup_error">Não foi possível processar o arquivo de backup</string>
+
+    <string name="widget_keyboard_label">Krillion Keyboard</string>
+    <string name="widget_keyboard_desc">Status, tema e atalho para o estúdio do teclado</string>
+    <string name="widget_keyboard_badge">IME</string>
+    <string name="widget_keyboard_theme">Tema</string>
+    <string name="widget_keyboard_words">Palavras</string>
+    <string name="widget_keyboard_act_open">Personalizar</string>
+</resources>

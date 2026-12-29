@@ -142,6 +142,9 @@ import com.krillion.manager.data.AppBackupManager
 import com.krillion.manager.data.AppUpdateStatus
 import com.krillion.manager.model.BackupRetentionEngine
 import com.krillion.core.common.KrillionSuiteAppearance
+import com.krillion.core.common.backup.AppBackupSnapshot
+import com.krillion.core.common.backup.KrillionSuiteBackupArchive
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.manager.data.GitHubRelease
 import com.krillion.manager.data.InstalledAppInfo
 import com.krillion.manager.data.InstalledAppsInspector
@@ -150,6 +153,7 @@ import com.krillion.manager.data.KrillionSuiteThemeStore
 import com.krillion.manager.data.ManagerFilterEngine
 import com.krillion.manager.data.MatchedAppRelease
 import com.krillion.manager.data.ReleaseUpdateMatcher
+import com.krillion.manager.data.UniversalSuiteBackupClient
 import com.krillion.manager.data.UpdateScheduler
 import com.krillion.manager.data.UpdateCheckResult
 import com.krillion.manager.data.UpdateError
@@ -233,6 +237,12 @@ fun KrillionManagerApp(
 
     var pendingDeleteBackup by remember { mutableStateOf<ApkBackupEntry?>(null) }
     var pendingExportBackup by remember { mutableStateOf<ApkBackupEntry?>(null) }
+    var universalBusy by remember { mutableStateOf(false) }
+    var showExportPassDialog by remember { mutableStateOf(false) }
+    var pendingExportPassphrase by remember { mutableStateOf<String?>(null) }
+    var pendingEncryptedRestoreBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var pendingRestoreSnapshots by remember { mutableStateOf<List<AppBackupSnapshot>?>(null) }
+    var batchUpdating by remember { mutableStateOf(false) }
     val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "manager") }
     val initialPrefs = remember { viewPrefsRepo.load() }
     var gridSort by remember {
@@ -291,6 +301,91 @@ fun KrillionManagerApp(
         }
     }
 
+    val exportUniversalBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { uri ->
+        val pass = pendingExportPassphrase
+        pendingExportPassphrase = null
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            universalBusy = true
+            val result = runCatching {
+                val snaps = UniversalSuiteBackupClient.exportAllInstalledApps(
+                    context = context,
+                    apps = KrillionAppCatalog.allApps,
+                    installedMap = installedMap,
+                )
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        KrillionSuiteBackupArchive.writeSuiteArchive(snaps, pass, out)
+                    } ?: error("Output stream unavailable")
+                }
+                snaps.size
+            }
+            universalBusy = false
+            result.onSuccess { count ->
+                showMessage(appResources.getString(R.string.msg_universal_export_ok, count))
+            }.onFailure { err ->
+                showMessage(appResources.getString(R.string.msg_universal_backup_err, err.localizedMessage ?: ""))
+            }
+        }
+    }
+
+    val importUniversalBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        coroutineScope.launch {
+            universalBusy = true
+            val rawBytes = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                }.getOrNull()
+            }
+            universalBusy = false
+            if (rawBytes == null || rawBytes.isEmpty()) {
+                showMessage(appResources.getString(R.string.msg_universal_backup_err, "empty"))
+                return@launch
+            }
+            if (KrillionSuiteBackupArchive.isEncryptedArchive(rawBytes)) {
+                pendingEncryptedRestoreBytes = rawBytes
+            } else {
+                KrillionSuiteBackupArchive.readSuiteArchive(rawBytes, null)
+                    .onSuccess { (_, snaps) -> pendingRestoreSnapshots = snaps }
+                    .onFailure { err ->
+                        showMessage(appResources.getString(R.string.msg_universal_backup_err, err.localizedMessage ?: ""))
+                    }
+            }
+        }
+    }
+
+    fun triggerBatchUpdate() {
+        if (batchUpdating) return
+        val targets = matchedUpdates.values.filter { it.status == AppUpdateStatus.UPDATE_AVAILABLE }
+        if (targets.isEmpty()) return
+        batchUpdating = true
+        coroutineScope.launch {
+            val useShizuku = KrillionShizukuBridge.state.value.isReady
+            var okCount = 0
+            for (rel in targets) {
+                val dl = InternalApkInstaller.downloadApk(context, rel.asset.downloadUrl, rel.asset.name) { }
+                val file = dl.getOrNull()?.file ?: continue
+                if (useShizuku) {
+                    val installRes = KrillionShizukuBridge.runShizukuCommand(
+                        context,
+                        "pm install -r -d \"${file.absolutePath}\"",
+                    )
+                    if (installRes.isSuccess) okCount++
+                } else {
+                    if (InternalApkInstaller.launchInstaller(context, file)) okCount++
+                }
+            }
+            batchUpdating = false
+            showMessage(appResources.getString(R.string.msg_batch_update_done, okCount, targets.size))
+            onRefreshAll()
+        }
+    }
+
     fun triggerReleaseInstall(url: String, fileName: String) {
         onDownloadAndInstall(url, fileName) { launched, sha256, error ->
             when {
@@ -307,9 +402,12 @@ fun KrillionManagerApp(
         KrillionAppCatalog.allApps.find { it.id == selectedAppId }
     }
 
-    BackHandler(enabled = showSettingsScreen) {
-        onShowSettingsScreen(false)
-    }
+    BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen,
+    )
 
     val navItems = ManagerTab.entries.map { tab ->
         val tabLabel = appString(tab.labelRes)
@@ -483,6 +581,9 @@ fun KrillionManagerApp(
                     matchedUpdates = matchedUpdates,
                     downloadingUrl = downloadingUrl,
                     downloadProgress = downloadProgress,
+                    batchUpdating = batchUpdating,
+                    onBatchUpdateAll = ::triggerBatchUpdate,
+                    onCheckUpdates = onRefreshAll,
                     gridSort = gridSort,
                     filters = catalogFilters,
                     selectedFilterId = selectedFilterId,
@@ -519,7 +620,12 @@ fun KrillionManagerApp(
                     backups = backups,
                     cacheSizeBytes = cacheSizeBytes,
                     canInstallPackages = canInstallPackages,
+                    isUniversalBusy = universalBusy,
                     onAllowInstall = { InternalApkInstaller.openInstallPermissionSettings(context) },
+                    onExportUniversalBackup = { showExportPassDialog = true },
+                    onRestoreUniversalBackup = {
+                        importUniversalBackupLauncher.launch(arrayOf("*/*"))
+                    },
                     onBackupAllInstalled = {
                         onBackupAllInstalled { count ->
                             showMessage(appResources.getString(R.string.msg_backup_batch, count))
@@ -632,6 +738,55 @@ fun KrillionManagerApp(
         )
     }
 
+    if (showExportPassDialog) {
+        PassphraseDialog(
+            title = appString(R.string.universal_export_pass_title),
+            subtitle = appString(R.string.universal_export_pass_sub),
+            confirmLabel = appString(R.string.btn_universal_export),
+            allowEmpty = true,
+            onDismiss = { showExportPassDialog = false },
+            onConfirm = { pass ->
+                showExportPassDialog = false
+                pendingExportPassphrase = pass
+                exportUniversalBackupLauncher.launch("krillion-suite-backup.krillion-backup")
+            },
+        )
+    }
+
+    pendingEncryptedRestoreBytes?.let { encBytes ->
+        PassphraseDialog(
+            title = appString(R.string.universal_restore_pass_title),
+            subtitle = appString(R.string.universal_restore_pass_sub),
+            confirmLabel = appString(R.string.btn_universal_restore),
+            allowEmpty = false,
+            onDismiss = { pendingEncryptedRestoreBytes = null },
+            onConfirm = { pass ->
+                pendingEncryptedRestoreBytes = null
+                KrillionSuiteBackupArchive.readSuiteArchive(encBytes, pass)
+                    .onSuccess { (_, snaps) -> pendingRestoreSnapshots = snaps }
+                    .onFailure { err ->
+                        showMessage(appResources.getString(R.string.msg_universal_backup_err, err.localizedMessage ?: ""))
+                    }
+            },
+        )
+    }
+
+    pendingRestoreSnapshots?.let { snaps ->
+        UniversalRestoreSelectDialog(
+            snapshots = snaps,
+            onDismiss = { pendingRestoreSnapshots = null },
+            onConfirmRestore = { chosen ->
+                pendingRestoreSnapshots = null
+                coroutineScope.launch {
+                    universalBusy = true
+                    val (appsCount, filesCount) = UniversalSuiteBackupClient.restoreSnapshots(context, chosen)
+                    universalBusy = false
+                    showMessage(appResources.getString(R.string.msg_universal_restore_ok, appsCount, filesCount))
+                }
+            },
+        )
+    }
+
     if (showRepoDialog) {
         GitHubRepoDialog(
             currentRepo = githubRepo,
@@ -657,6 +812,9 @@ private fun AppsCatalogScreen(
     matchedUpdates: Map<String, MatchedAppRelease>,
     downloadingUrl: String?,
     downloadProgress: Float,
+    batchUpdating: Boolean = false,
+    onBatchUpdateAll: () -> Unit = {},
+    onCheckUpdates: () -> Unit = {},
     gridSort: KrillionGridSortConfig,
     filters: List<KrillionFilterItem>,
     selectedFilterId: String?,
@@ -706,10 +864,46 @@ private fun AppsCatalogScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "summary_card") {
-                ManagerSummaryCard(
-                    installedCount = installedCount,
-                    totalCount = allApps.size,
-                )
+                val updatesCount = matchedUpdates.values.count { it.status == AppUpdateStatus.UPDATE_AVAILABLE }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ManagerSummaryCard(
+                        installedCount = installedCount,
+                        totalCount = allApps.size,
+                    )
+                    if (updatesCount > 0) {
+                        Button(
+                            onClick = onBatchUpdateAll,
+                            enabled = !batchUpdating,
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Outlined.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = if (batchUpdating) {
+                                    appString(R.string.btn_updating_all)
+                                } else {
+                                    appString(R.string.btn_update_all_fmt, updatesCount)
+                                },
+                            )
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = onCheckUpdates,
+                            enabled = !batchUpdating,
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Outlined.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = appString(
+                                    if (batchUpdating) R.string.btn_updating_all else R.string.btn_update_all,
+                                ),
+                            )
+                        }
+                    }
+                }
             }
 
             if (searchQuery.isNotBlank()) {

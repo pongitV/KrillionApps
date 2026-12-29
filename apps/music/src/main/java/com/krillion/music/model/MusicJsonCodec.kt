@@ -26,6 +26,8 @@ object MusicJsonCodec {
         sb.append(",\n  \"dopOutputEnabled\": ").append(db.dopOutputEnabled)
         sb.append(",\n  \"autoFetchLyricsOnline\": ").append(db.autoFetchLyricsOnline)
         sb.append(",\n  \"audioDefaultsVersion\": ").append(db.audioDefaultsVersion)
+        sb.append(",\n  \"folderFilterCustomized\": ").append(db.folderFilterCustomized)
+        sb.append(",\n  \"includedFolderPaths\": "); KrillionJson.appendStringList(sb, db.includedFolderPaths)
         sb.append(",\n  \"ditherEnabled\": ").append(db.ditherEnabled)
         sb.append(",\n  \"irEnabled\": ").append(db.irEnabled)
         sb.append(",\n  \"irName\": "); KrillionJson.appendQuoted(sb, db.irName)
@@ -263,6 +265,8 @@ object MusicJsonCodec {
                 dopOutputEnabled = (root["dopOutputEnabled"] as? Boolean) ?: true,
                 autoFetchLyricsOnline = (root["autoFetchLyricsOnline"] as? Boolean) ?: true,
                 audioDefaultsVersion = (root["audioDefaultsVersion"] as? Number)?.toInt() ?: 0,
+                includedFolderPaths = (root["includedFolderPaths"] as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
+                folderFilterCustomized = (root["folderFilterCustomized"] as? Boolean) ?: false,
             )
         }.getOrNull()
     }

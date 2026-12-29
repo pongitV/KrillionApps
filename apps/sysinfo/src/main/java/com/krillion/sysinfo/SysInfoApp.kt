@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import com.krillion.core.designsystem.components.krillionCanvasSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -206,6 +207,11 @@ fun SysInfoApp(
     }
 
     BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen,
+    )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -1266,7 +1272,8 @@ private fun TelemetrySparklineCard(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp),
+                .height(64.dp)
+                .krillionCanvasSemantics("Live metric sparkline"),
         ) {
             val w = size.width
             val h = size.height
@@ -1385,6 +1392,7 @@ private fun DisplayDiagnosticsDialog(
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
+                        .krillionCanvasSemantics("Multi-touch test surface")
                         .pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) {

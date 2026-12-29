@@ -133,6 +133,8 @@ data class KrillionSuiteAppearance(
     val dockReverseOrder: Boolean = false,
     val cardCornerRadiusDp: Int = 20,
     val showCardAccentStripe: Boolean = true,
+    val globalLanguageCode: String = "",
+    val highContrast: Boolean = false,
     val appTabOrders: Map<String, List<Int>> = emptyMap(),
     val appOverrides: Map<String, KrillionAppAppearanceOverride> = emptyMap(),
     val updatedAtMillis: Long = 0L,
@@ -252,6 +254,10 @@ object KrillionSuiteAppearanceJson {
         )
         sb.append(",\"showCardAccentStripe\":")
         sb.append(appearance.showCardAccentStripe)
+        sb.append(",\"globalLanguageCode\":")
+        KrillionJson.appendQuoted(sb, appearance.globalLanguageCode)
+        sb.append(",\"highContrast\":")
+        sb.append(appearance.highContrast)
         sb.append(",\"updatedAtMillis\":")
         sb.append(appearance.updatedAtMillis)
         sb.append(",\"appTabOrders\":{")
@@ -306,6 +312,8 @@ object KrillionSuiteAppearanceJson {
                 KrillionSuiteAppearance.MAX_CARD_RADIUS_DP,
             )
             val showStripe = (root["showCardAccentStripe"] as? Boolean) ?: true
+            val globalLanguageCode = (root["globalLanguageCode"] as? String).orEmpty()
+            val highContrast = (root["highContrast"] as? Boolean) ?: false
             val updatedAt = (root["updatedAtMillis"] as? Number)?.toLong() ?: 0L
             val orders = buildMap<String, List<Int>> {
                 val ordersMap = root["appTabOrders"] as? Map<*, *> ?: return@buildMap
@@ -339,6 +347,8 @@ object KrillionSuiteAppearanceJson {
                 dockReverseOrder = dockReverse,
                 cardCornerRadiusDp = cardRadius,
                 showCardAccentStripe = showStripe,
+                globalLanguageCode = globalLanguageCode,
+                highContrast = highContrast,
                 appTabOrders = orders,
                 appOverrides = appOverrides,
                 updatedAtMillis = updatedAt,

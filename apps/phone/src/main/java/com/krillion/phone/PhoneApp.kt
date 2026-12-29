@@ -311,6 +311,11 @@ fun PhoneApp(
     }
 
     BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen,
+    )
 
     if (showAddContactScreen && !showSettingsScreen) {
         BackHandler { showAddContactScreen = false }

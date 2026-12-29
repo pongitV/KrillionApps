@@ -1,5 +1,9 @@
 package com.krillion.calendar
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.CalendarContract
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,16 +16,74 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krillion.calendar.alarm.CalendarReminderScheduler
 import com.krillion.calendar.data.CalendarRepository
 import com.krillion.calendar.data.DeviceCalendarWriter
+import com.krillion.calendar.model.CalendarEvent
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 
 /**
  * Activity principal do Krillion Calendar herdando splash, tema AMOLED/Claro e persistência local.
  */
 class MainActivity : KrillionActivity() {
+    companion object {
+        const val EXTRA_OPEN_DATE_EPOCH_DAY = "com.krillion.calendar.EXTRA_OPEN_DATE_EPOCH_DAY"
+        const val EXTRA_CREATE_EVENT = "com.krillion.calendar.EXTRA_CREATE_EVENT"
+    }
+
+    private var pendingOpenDateEpoch by mutableStateOf<Long?>(null)
+    private var pendingCreateEvent by mutableStateOf(false)
+    private var pendingIcsUri by mutableStateOf<Uri?>(null)
+    private var pendingPrefillEvent by mutableStateOf<CalendarEvent?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        extractWidgetExtras(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        extractWidgetExtras(intent)
+    }
+
+    private fun extractWidgetExtras(intent: Intent?) {
+        if (intent == null) return
+        if (intent.hasExtra(EXTRA_OPEN_DATE_EPOCH_DAY)) {
+            pendingOpenDateEpoch = intent.getLongExtra(EXTRA_OPEN_DATE_EPOCH_DAY, LocalDate.now().toEpochDay())
+        }
+        if (intent.getBooleanExtra(EXTRA_CREATE_EVENT, false)) {
+            pendingCreateEvent = true
+        }
+        when (intent.action) {
+            Intent.ACTION_VIEW -> {
+                intent.data?.let { pendingIcsUri = it }
+            }
+            Intent.ACTION_INSERT -> {
+                val beginMs = intent.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, -1L)
+                val allDay = intent.getBooleanExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, false)
+                val zone = ZoneId.systemDefault()
+                val zdt = if (beginMs > 0L) {
+                    Instant.ofEpochMilli(beginMs).atZone(zone)
+                } else {
+                    LocalDate.now().atTime(9, 0).atZone(zone)
+                }
+                pendingPrefillEvent = CalendarEvent(
+                    title = intent.getStringExtra(CalendarContract.Events.TITLE).orEmpty(),
+                    description = intent.getStringExtra(CalendarContract.Events.DESCRIPTION).orEmpty(),
+                    location = intent.getStringExtra(CalendarContract.Events.EVENT_LOCATION).orEmpty(),
+                    dateEpochDay = zdt.toLocalDate().toEpochDay(),
+                    startMinute = zdt.hour * 60 + zdt.minute,
+                    endMinute = (zdt.hour * 60 + zdt.minute + 60).coerceAtMost(23 * 60 + 59),
+                    allDay = allDay,
+                    categoryId = "personal",
+                )
+            }
+        }
+    }
+
     @Composable
     override fun KrillionContent(
         appState: KrillionAppState,
@@ -50,6 +112,15 @@ class MainActivity : KrillionActivity() {
             CalendarReminderScheduler.rescheduleAll(applicationContext, database.events)
         }
 
+        LaunchedEffect(pendingOpenDateEpoch) {
+            val epoch = pendingOpenDateEpoch ?: return@LaunchedEffect
+            val date = LocalDate.ofEpochDay(epoch)
+            selectedDateEpoch = epoch
+            currentMonthEpoch = date.withDayOfMonth(1).toEpochDay()
+            showSettingsScreen = false
+            pendingOpenDateEpoch = null
+        }
+
         hostContent {
             CalendarApp(
                 appState = appState,
@@ -68,6 +139,12 @@ class MainActivity : KrillionActivity() {
                 onToggleWeekNumbers = { showWeekNumbers = !showWeekNumbers },
                 agendaQuery = agendaQuery,
                 onAgendaQueryChange = { agendaQuery = it },
+                openNewEventRequest = pendingCreateEvent,
+                onConsumeNewEventRequest = { pendingCreateEvent = false },
+                pendingIcsUri = pendingIcsUri,
+                onConsumePendingIcsUri = { pendingIcsUri = null },
+                pendingPrefillEvent = pendingPrefillEvent,
+                onConsumePendingPrefillEvent = { pendingPrefillEvent = null },
                 onUpsertEvent = { event ->
                     coroutineScope.launch {
                         repository.upsertEvent(event)

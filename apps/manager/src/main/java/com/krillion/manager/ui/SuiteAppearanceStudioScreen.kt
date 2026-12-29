@@ -988,6 +988,45 @@ internal fun SuiteAppearanceStudioScreen(
             }
         }
 
+        // Idioma Global & Acessibilidade (Alto Contraste)
+        if (singleApp == null) {
+            item(key = "global_accessibility_card") {
+                KrillionBundledCard(contentPadding = PaddingValues(14.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = appString(R.string.appearance_section_global_a11y),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        val langOptions = listOf(
+                            "" to appString(R.string.appearance_lang_per_app),
+                            "en" to "English (US)",
+                            "pt-BR" to "Português (Brasil)",
+                        )
+                        val selLang = langOptions.firstOrNull { it.first == draft.globalLanguageCode } ?: langOptions.first()
+                        KrillionDropdownSelector(
+                            items = langOptions,
+                            selectedItem = selLang,
+                            itemLabel = { it.second },
+                            onSelect = { draft = draft.copy(globalLanguageCode = it.first) },
+                            fillWidth = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        SwitchParameterRow(
+                            title = appString(R.string.appearance_high_contrast_title),
+                            subtitle = appString(R.string.appearance_high_contrast_sub),
+                            checked = draft.highContrast,
+                            isModified = draft.highContrast,
+                            resetContentDescription = resetParamCd,
+                            onCheckedChange = { draft = draft.copy(highContrast = it) },
+                            onReset = { draft = draft.copy(highContrast = false) },
+                        )
+                    }
+                }
+            }
+        }
+
         // Ações finais: Aplicar + Restaurar app para global (quando aplicável) + Restaurar padrões globais
         item(key = "actions") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -61,6 +61,11 @@
     <string name="groups_section_people">Pessoas e Rostos</string>
     <string name="groups_section_events">Eventos Similares</string>
     <string name="groups_scanning">Analisando fotos localmente…</string>
+    <string name="groups_scanning_progress">Indexando fotos (%1$d / %2$d)…</string>
+    <string name="groups_person_fallback">Pessoa %1$d</string>
+    <string name="groups_trip_label">Viagem</string>
+    <string name="groups_rename_person">Renomear pessoa</string>
+    <string name="groups_person_name_hint">Nome</string>
     <string name="groups_empty_title">Nenhum grupo ainda</string>
     <string name="groups_empty_sub">Fotos com GPS, rostos detectados ou tiradas no mesmo momento aparecerão aqui.</string>
     <string name="groups_people_solo">Retratos (1 rosto)</string>

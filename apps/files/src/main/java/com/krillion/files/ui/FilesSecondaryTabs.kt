@@ -17,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import com.krillion.core.designsystem.components.krillionCanvasSemantics
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.combinedClickable
@@ -284,6 +285,7 @@ internal fun StorageTab(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(180.dp)
+                            .krillionCanvasSemantics("Storage treemap")
                             .pointerInput(rects) {
                                 detectTapGestures { tap ->
                                     val nx = tap.x / size.width.coerceAtLeast(1)

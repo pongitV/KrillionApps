@@ -1,6 +1,11 @@
 package com.krillion.files
 
+import android.app.Activity
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
 import android.provider.DocumentsContract
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +34,37 @@ sealed interface BrowseLocation {
  * Activity principal do Krillion Files com navegação local/SAF, filtros editáveis, LocalSend, criptografia e ZIP.
  */
 class MainActivity : KrillionActivity() {
+    private var pendingSendUri by mutableStateOf<Uri?>(null)
+    private var isPickerMode by mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        handleIncomingIntent(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
+        if (intent.action == Intent.ACTION_GET_CONTENT) {
+            isPickerMode = true
+        }
+        if (intent.action == Intent.ACTION_SEND) {
+            val stream = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
+            if (stream != null) {
+                pendingSendUri = stream
+            }
+        }
+    }
+
     @Composable
     override fun KrillionContent(
         appState: KrillionAppState,
@@ -118,6 +154,23 @@ class MainActivity : KrillionActivity() {
                 onDeleteFilter = viewModel::deleteFilter,
                 onMoveFilter = viewModel::moveFilter,
                 onResetDefaultFilters = viewModel::resetDefaultFilters,
+                isPickerMode = isPickerMode,
+                onPickEntryUri = { uri ->
+                    setResult(
+                        Activity.RESULT_OK,
+                        Intent().setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                    )
+                    finish()
+                },
+                pendingSendUri = pendingSendUri,
+                onConsumePendingSendUri = { pendingSendUri = null },
+                defaultReceiveDir = if (
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
+                ) {
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                } else {
+                    java.io.File(filesDir, "received").apply { mkdirs() }
+                },
             )
         }
     }

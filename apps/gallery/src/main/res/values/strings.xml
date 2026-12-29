@@ -61,6 +61,11 @@
     <string name="groups_section_people">People &amp; Faces</string>
     <string name="groups_section_events">Similar Events</string>
     <string name="groups_scanning">Analyzing photos locally…</string>
+    <string name="groups_scanning_progress">Indexing photos (%1$d / %2$d)…</string>
+    <string name="groups_person_fallback">Person %1$d</string>
+    <string name="groups_trip_label">Trip</string>
+    <string name="groups_rename_person">Rename person</string>
+    <string name="groups_person_name_hint">Name</string>
     <string name="groups_empty_title">No smart groups yet</string>
     <string name="groups_empty_sub">Photos with GPS tags, detected faces, or taken close together will appear here.</string>
     <string name="groups_people_solo">Portraits (1 face)</string>

@@ -1,6 +1,6 @@
 # Arquitetura do Monorepo KrillionApps
 
-Mapa técnico centralizado da suíte com 20 aplicativos Android independentes, compartilhando `:core:common` e `:core:designsystem` sobre AGP 9.1.0 (Kotlin embutido) e Jetpack Compose.
+Mapa técnico centralizado da suíte com 24 aplicativos Android independentes, compartilhando `:core:common` e `:core:designsystem` sobre AGP 9.1.0 (Kotlin embutido) e Jetpack Compose.
 
 ## 1. Estrutura de Alto Nível
 
@@ -8,7 +8,7 @@ Mapa técnico centralizado da suíte com 20 aplicativos Android independentes, c
 KrillionApps/
 ├── .agents/skills/            # Regras de UI, acessibilidade, performance e DRY
 ├── .github/workflows/         # ci.yml (testes) e release-apks.yml (publicação)
-├── apps/                      # 20 módulos Android independentes (:apps:<nome>)
+├── apps/                      # 24 módulos Android independentes (:apps:<nome>)
 ├── assets/                    # Logo principal e ícones SVG em assets/icons/
 ├── core/
 │   ├── common/                # Infraestrutura Android/Kotlin pura compartilhada
@@ -16,7 +16,7 @@ KrillionApps/
 ├── docs/
 │   ├── ARCHITECTURE.md        # Este documento
 │   ├── APP_TEMPLATE.md        # Guia para novos módulos
-│   ├── ROADMAP.md             # Evolução dos 20 apps
+│   ├── ROADMAP.md             # Evolução dos 24 apps
 │   └── plans/                 # Histórico dos planos executados
 ├── gradle/                    # Version catalog (libs.versions.toml) e wrapper
 ├── tools/
@@ -48,6 +48,9 @@ Pacote base: `com.krillion.core.common`.
 | `ThemePreferencesRepository.kt` | Preferências de tema (escuro AMOLED, claro, cor dinâmica, idioma) |
 | `LauncherIconSwitcher.kt` | Alternância entre aliases `.LauncherDark` e `.LauncherLight` |
 | `AppLanguage.kt` / `ThemeMode.kt` | Enums base de idioma e tema |
+| `backup/KrillionSuiteBackupContract.kt` | Contrato IPC local para backup universal entre Manager e apps |
+| `backup/KrillionSuiteBackupArchive.kt` | Codec ZIP e criptografia opcional `KRB1` AES-256-GCM (PBKDF2) |
+| `backup/KrillionSuiteBackupProvider.kt` | ContentProvider local verificado por assinatura digital |
 
 ## 3. Catálogo de `:core:designsystem`
 
@@ -69,7 +72,7 @@ Pacote base: `com.krillion.core.designsystem`.
 | `components/KrillionMotionMath.kt` | `rememberReducedMotion` e matemática pura das animações |
 | `components/KrillionSearchOverlay.kt` | Busca expansível (`KrillionExpandableSearchFab`, `KrillionSearchDialog`) |
 | `components/KrillionEditableFilters.kt` | Barra de filtros editáveis |
-| `components/KrillionStandardComponents.kt` | Badges, inputs numéricos, cards de permissão e estado vazio |
+| `components/KrillionStandardComponents.kt` | Badges, inputs numéricos, cards de permissão, `KrillionBackToHomeHandler` e `krillionCanvasSemantics` |
 | `components/KrillionComponents.kt` | Tokens, `KrillionGridSortDialog` e helpers visuais |
 | `components/KrillionAppIcon.kt` / `KrillionLoadingSpinner.kt` / `KrillionQrCode.kt` / `KrillionDropdownSelector.kt` | Ícones de app, spinner camarão, renderizador QR e dropdown |
 

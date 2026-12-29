@@ -220,6 +220,11 @@ fun EmailApp(
     }
 
     BackHandler(enabled = showSettingsScreen) { onToggleSettings(false) }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen,
+    )
 
     val navItems = EmailTab.entries.map { tab ->
         val label = appString(tab.labelRes)

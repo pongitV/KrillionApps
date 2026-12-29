@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import com.krillion.core.designsystem.components.krillionCanvasSemantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,7 +80,7 @@ internal fun VpnProtectionButton(
         contentAlignment = Alignment.Center,
         modifier = modifier.size(196.dp),
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        Canvas(modifier = Modifier.fillMaxSize().krillionCanvasSemantics("VPN shield status", state.name)) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val baseRadius = size.minDimension * 0.34f
             if (state == VpnConnectionState.CONNECTED || state == VpnConnectionState.CONNECTING) {
@@ -153,7 +154,8 @@ internal fun VpnThroughputSparkline(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp),
+            .height(54.dp)
+            .krillionCanvasSemantics("VPN throughput graph"),
     ) {
         val gridColor = lineColor.copy(alpha = 0.14f)
         drawLine(

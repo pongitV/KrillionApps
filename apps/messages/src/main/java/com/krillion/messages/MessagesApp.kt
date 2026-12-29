@@ -316,6 +316,11 @@ fun MessagesApp(
     }
 
     BackHandler(enabled = showSettingsScreen) { onToggleSettings(false) }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen,
+    )
 
     val navItems = MessagesTab.entries.map { tab ->
         val label = appString(tab.labelRes)

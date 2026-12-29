@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import com.krillion.core.designsystem.components.krillionCanvasSemantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -216,6 +217,11 @@ fun WeatherApp(
     )
 
     BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen,
+    )
 
     val navItems = WeatherTab.entries.map { tab ->
         val label = appString(tab.labelRes)
@@ -635,7 +641,8 @@ private fun HourlyChartCard(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(84.dp),
+                .height(84.dp)
+                .krillionCanvasSemantics("Hourly temperature chart", "${minT.toInt()}..${maxT.toInt()}"),
         ) {
             val w = size.width
             val h = size.height

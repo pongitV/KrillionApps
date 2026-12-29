@@ -1,0 +1,1004 @@
+package com.krillion.cleaner.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
+import android.widget.VideoView
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import com.krillion.cleaner.R
+import com.krillion.cleaner.data.CleanerScanner
+import com.krillion.cleaner.data.MediaSwipeRepository
+import com.krillion.cleaner.model.CleanerRulesEngine
+import com.krillion.cleaner.model.MediaSwipeProgressEngine
+import com.krillion.cleaner.model.SwipeMediaItem
+import com.krillion.cleaner.model.SwipeMonthGroup
+import com.krillion.core.common.KrillionFormatters
+import com.krillion.core.designsystem.R as DesignR
+import com.krillion.core.designsystem.components.KrillionEmptyState
+import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
+import com.krillion.core.designsystem.components.KrillionLoadingSpinner
+import com.krillion.core.designsystem.components.KrillionPermissionCard
+import com.krillion.core.designsystem.components.krillionListPaddingWithDock
+import com.krillion.core.designsystem.locale.LocalAppResources
+import com.krillion.core.designsystem.locale.appString
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private enum class MonthFilterMode {
+    ALL,
+    PENDING,
+    COMPLETED,
+}
+
+private data class SwipeDecision(
+    val item: SwipeMediaItem,
+    val markedForDelete: Boolean,
+)
+
+@Composable
+fun MediaSwipeScreen(
+    refreshNonce: Int,
+    onShowMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val appResources = LocalAppResources.current
+    val scope = rememberCoroutineScope()
+
+    fun checkMediaPermission(): Boolean {
+        if (CleanerScanner.hasAllFilesAccess()) return true
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED
+        } else {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
+    var hasMediaPerm by remember { mutableStateOf(checkMediaPermission()) }
+    val permLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        hasMediaPerm = checkMediaPermission()
+    }
+
+    var allMedia by remember { mutableStateOf<List<SwipeMediaItem>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(false) }
+    var reviewedUris by remember { mutableStateOf(MediaSwipeRepository.loadReviewedUris(context)) }
+    var pendingTrashUris by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var filterMode by remember { mutableStateOf(MonthFilterMode.ALL) }
+    var openedMonth by remember { mutableStateOf<YearMonth?>(null) }
+    var showTrashConfirm by remember { mutableStateOf(false) }
+
+    fun reloadMedia() {
+        if (!hasMediaPerm) return
+        scope.launch {
+            isLoading = true
+            allMedia = MediaSwipeRepository.queryAllMedia(context)
+            // Keep progress consistent when files are removed externally
+            val alive = allMedia.mapTo(HashSet()) { it.uriString }
+            pendingTrashUris = pendingTrashUris.intersect(alive)
+            isLoading = false
+        }
+    }
+
+    LaunchedEffect(hasMediaPerm, refreshNonce) {
+        reloadMedia()
+    }
+
+    val monthGroups = remember(allMedia, reviewedUris, pendingTrashUris) {
+        MediaSwipeProgressEngine.groupByMonth(allMedia, reviewedUris, pendingTrashUris)
+    }
+    val overview = remember(allMedia, reviewedUris, pendingTrashUris) {
+        MediaSwipeProgressEngine.computeOverview(allMedia, reviewedUris, pendingTrashUris)
+    }
+    val visibleGroups = remember(monthGroups, filterMode) {
+        when (filterMode) {
+            MonthFilterMode.ALL -> monthGroups
+            MonthFilterMode.PENDING -> monthGroups.filter { !it.isCompleted }
+            MonthFilterMode.COMPLETED -> monthGroups.filter { it.isCompleted }
+        }
+    }
+
+    fun executeEmptyTrash() {
+        val toDelete = allMedia.filter { it.uriString in pendingTrashUris }
+        if (toDelete.isEmpty()) {
+            showTrashConfirm = false
+            return
+        }
+        scope.launch {
+            val (count, freed) = MediaSwipeRepository.deleteMediaItems(context, toDelete)
+            val deletedSet = toDelete.mapTo(HashSet()) { it.uriString }
+            reviewedUris = reviewedUris - deletedSet
+            MediaSwipeRepository.saveReviewedUris(context, reviewedUris)
+            pendingTrashUris = emptySet()
+            showTrashConfirm = false
+            onShowMessage(
+                appResources.getString(R.string.msg_cleaned_fmt, CleanerRulesEngine.formatBytes(freed), count),
+            )
+            reloadMedia()
+        }
+    }
+
+    val activeMonthYm = openedMonth
+    if (activeMonthYm != null) {
+        val group = monthGroups.firstOrNull { it.yearMonth == activeMonthYm }
+        if (group == null) {
+            openedMonth = null
+        } else {
+            MonthSwipeSessionScreen(
+                group = group,
+                reviewedUris = reviewedUris,
+                pendingTrashUris = pendingTrashUris,
+                onBack = { openedMonth = null },
+                onMarkKeep = { item ->
+                    val next = reviewedUris + item.uriString
+                    reviewedUris = next
+                    pendingTrashUris = pendingTrashUris - item.uriString
+                    MediaSwipeRepository.saveReviewedUris(context, next)
+                },
+                onMarkDelete = { item ->
+                    pendingTrashUris = pendingTrashUris + item.uriString
+                    reviewedUris = reviewedUris - item.uriString
+                    MediaSwipeRepository.saveReviewedUris(context, reviewedUris)
+                },
+                onUndo = { decision ->
+                    if (decision.markedForDelete) {
+                        pendingTrashUris = pendingTrashUris - decision.item.uriString
+                    } else {
+                        val next = reviewedUris - decision.item.uriString
+                        reviewedUris = next
+                        MediaSwipeRepository.saveReviewedUris(context, next)
+                    }
+                },
+                onOpenTrashConfirm = { showTrashConfirm = true },
+                modifier = modifier,
+            )
+        }
+    } else {
+        Column(modifier = modifier.fillMaxSize()) {
+            if (!hasMediaPerm) {
+                KrillionPermissionCard(
+                    title = appString(R.string.media_perm_title),
+                    subtitle = appString(R.string.media_perm_sub),
+                    buttonLabel = appString(R.string.media_btn_grant_perm),
+                    onRequestPermission = {
+                        val perms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+                        } else {
+                            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+                        }
+                        permLauncher.launch(perms)
+                    },
+                )
+            }
+
+            if (isLoading && allMedia.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        KrillionLoadingSpinner(size = 40.dp)
+                        Text(appString(R.string.media_loading), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            } else if (monthGroups.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    KrillionEmptyState(
+                        icon = Icons.Outlined.Image,
+                        title = appString(R.string.media_empty_title),
+                        subtitle = appString(R.string.media_empty_sub),
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    item(key = "overview_card") {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = appString(R.string.media_progress_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Text(
+                                        text = "${(overview.progressFraction * 100f).roundToInt()}%",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { overview.progressFraction },
+                                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                                )
+                                Text(
+                                    text = appResources.getString(
+                                        R.string.media_progress_summary_fmt,
+                                        overview.reviewedItems + overview.queuedTrashItems,
+                                        overview.totalItems,
+                                        overview.remainingItems,
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (overview.queuedTrashItems > 0) {
+                                    Button(
+                                        onClick = { showTrashConfirm = true },
+                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Icon(Icons.Outlined.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            appResources.getString(
+                                                R.string.media_empty_trash_btn,
+                                                overview.queuedTrashItems,
+                                                CleanerRulesEngine.formatBytes(overview.queuedTrashBytes),
+                                            ),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    item(key = "filter_chips") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FilterChip(
+                                selected = filterMode == MonthFilterMode.ALL,
+                                onClick = { filterMode = MonthFilterMode.ALL },
+                                label = { Text(appString(R.string.media_filter_all)) },
+                            )
+                            FilterChip(
+                                selected = filterMode == MonthFilterMode.PENDING,
+                                onClick = { filterMode = MonthFilterMode.PENDING },
+                                label = { Text(appString(R.string.media_filter_pending)) },
+                            )
+                            FilterChip(
+                                selected = filterMode == MonthFilterMode.COMPLETED,
+                                onClick = { filterMode = MonthFilterMode.COMPLETED },
+                                label = { Text(appString(R.string.media_filter_completed)) },
+                            )
+                        }
+                    }
+
+                    items(items = visibleGroups, key = { it.yearMonth.toString() }) { group ->
+                        MonthGroupCard(
+                            group = group,
+                            onOpen = { openedMonth = group.yearMonth },
+                            onResetMonth = {
+                                val uris = group.items.mapTo(HashSet()) { it.uriString }
+                                val next = reviewedUris - uris
+                                reviewedUris = next
+                                pendingTrashUris = pendingTrashUris - uris
+                                MediaSwipeRepository.saveReviewedUris(context, next)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showTrashConfirm && pendingTrashUris.isNotEmpty()) {
+        val trashItems = allMedia.filter { it.uriString in pendingTrashUris }
+        val totalBytes = trashItems.sumOf { it.sizeBytes }
+        AlertDialog(
+            onDismissRequest = { showTrashConfirm = false },
+            title = { Text(appString(R.string.confirm_clean_title)) },
+            text = {
+                Text(
+                    appResources.getString(
+                        R.string.confirm_clean_msg,
+                        trashItems.size,
+                        CleanerRulesEngine.formatBytes(totalBytes),
+                    ),
+                )
+            },
+            confirmButton = {
+                KrillionHoldToConfirmButton(
+                    label = appString(R.string.swiper_delete),
+                    onConfirmed = ::executeEmptyTrash,
+                    icon = Icons.Outlined.DeleteOutline,
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { showTrashConfirm = false }) {
+                    Text(appString(DesignR.string.krillion_btn_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun MonthGroupCard(
+    group: SwipeMonthGroup,
+    onOpen: () -> Unit,
+    onResetMonth: () -> Unit,
+) {
+    val context = LocalContext.current
+    val appResources = LocalAppResources.current
+    val monthFmt = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()) }
+    val monthTitle = group.yearMonth.format(monthFmt).replaceFirstChar { it.titlecase(Locale.getDefault()) }
+    val cover = group.items.firstOrNull()
+    var thumb by remember(cover?.uriString) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(cover?.uriString) {
+        if (cover != null) {
+            thumb = if (cover.isVideo) {
+                MediaSwipeRepository.loadVideoThumbnail(context, cover.uriString)
+            } else {
+                MediaSwipeRepository.loadPhotoPreview(context, cover.uriString, maxDim = 240)
+            }
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (group.isCompleted) Color(0xFF10B981).copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+            ) {
+                val bmp = thumb
+                if (bmp != null) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = monthTitle,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(
+                        imageVector = if (cover?.isVideo == true) Icons.Outlined.Videocam else Icons.Outlined.Image,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = monthTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (group.isCompleted) {
+                        Icon(
+                            imageVector = Icons.Outlined.CheckCircle,
+                            contentDescription = null,
+                            tint = Color(0xFF10B981),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = "${group.photoCount} foto(s) • ${group.videoCount} vídeo(s) • ${CleanerRulesEngine.formatBytes(group.totalSizeBytes)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LinearProgressIndicator(
+                    progress = { group.progressFraction },
+                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
+                )
+                Text(
+                    text = appResources.getString(
+                        R.string.media_month_progress_fmt,
+                        group.verifiedOrQueuedCount,
+                        group.totalCount,
+                        group.remainingCount,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (group.isCompleted) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            if (group.verifiedOrQueuedCount > 0) {
+                IconButton(onClick = onResetMonth) {
+                    Icon(
+                        imageVector = Icons.Outlined.Refresh,
+                        contentDescription = appString(R.string.media_reset_month),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthSwipeSessionScreen(
+    group: SwipeMonthGroup,
+    reviewedUris: Set<String>,
+    pendingTrashUris: Set<String>,
+    onBack: () -> Unit,
+    onMarkKeep: (SwipeMediaItem) -> Unit,
+    onMarkDelete: (SwipeMediaItem) -> Unit,
+    onUndo: (SwipeDecision) -> Unit,
+    onOpenTrashConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val appResources = LocalAppResources.current
+    val scope = rememberCoroutineScope()
+
+    var onlyRemaining by remember(group.yearMonth) { mutableStateOf(true) }
+    val sessionQueue = remember(group.yearMonth, onlyRemaining, group.items.size) {
+        MediaSwipeProgressEngine.nextSessionItems(group.items, reviewedUris, pendingTrashUris, onlyRemaining)
+    }
+    val history = remember(group.yearMonth) { mutableStateListOf<SwipeDecision>() }
+    val current = sessionQueue.firstOrNull { item ->
+        item.uriString !in pendingTrashUris && (!onlyRemaining || item.uriString !in reviewedUris)
+    }
+
+    val offsetX = remember { Animatable(0f) }
+    val monthFmt = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()) }
+    val dateFmt = remember { DateTimeFormatter.ofPattern("dd MMM yyyy • HH:mm", Locale.getDefault()) }
+    val monthTitle = group.yearMonth.format(monthFmt).replaceFirstChar { it.titlecase(Locale.getDefault()) }
+
+    BackHandler { onBack() }
+
+    LaunchedEffect(current?.uriString) {
+        offsetX.snapTo(0f)
+    }
+
+    fun triggerDecision(item: SwipeMediaItem, delete: Boolean) {
+        scope.launch {
+            val targetX = if (delete) -1100f else 1100f
+            offsetX.animateTo(targetX, animationSpec = tween(durationMillis = 180))
+            history.add(SwipeDecision(item, delete))
+            if (delete) onMarkDelete(item) else onMarkKeep(item)
+            offsetX.snapTo(0f)
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // Header with back, progress and trash button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = appString(DesignR.string.krillion_cd_back))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(monthTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(
+                    appResources.getString(
+                        R.string.media_month_progress_fmt,
+                        group.verifiedOrQueuedCount,
+                        group.totalCount,
+                        group.remainingCount,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (pendingTrashUris.isNotEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    modifier = Modifier.clickable(onClick = onOpenTrashConfirm),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            Icons.Outlined.DeleteOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            "${pendingTrashUris.size}",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
+                }
+            }
+        }
+
+        LinearProgressIndicator(
+            progress = { group.progressFraction },
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = onlyRemaining,
+                onClick = { onlyRemaining = true },
+                label = { Text(appString(R.string.media_only_remaining)) },
+            )
+            FilterChip(
+                selected = !onlyRemaining,
+                onClick = { onlyRemaining = false },
+                label = { Text(appString(R.string.media_all_in_month)) },
+            )
+        }
+
+        if (current == null) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(
+                        Icons.Outlined.CheckCircle,
+                        contentDescription = null,
+                        tint = Color(0xFF10B981),
+                        modifier = Modifier.size(56.dp),
+                    )
+                    Text(appString(R.string.media_month_done_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        appString(R.string.media_month_done_sub),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (pendingTrashUris.isNotEmpty()) {
+                        Button(
+                            onClick = onOpenTrashConfirm,
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        ) {
+                            Text(appString(R.string.swiper_delete) + " (${pendingTrashUris.size})")
+                        }
+                    }
+                    OutlinedButton(onClick = onBack) {
+                        Text(appString(DesignR.string.krillion_cd_back))
+                    }
+                }
+            }
+        } else {
+            // Draggable media card (one-by-one photo/video viewer)
+            val swipeThreshold = 190f
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                        .graphicsLayer {
+                            rotationZ = (offsetX.value / 42f).coerceIn(-14f, 14f)
+                        }
+                        .pointerInput(current.uriString) {
+                            detectHorizontalDragGestures(
+                                onDragEnd = {
+                                    when {
+                                        offsetX.value <= -swipeThreshold -> triggerDecision(current, delete = true)
+                                        offsetX.value >= swipeThreshold -> triggerDecision(current, delete = false)
+                                        else -> scope.launch { offsetX.animateTo(0f, tween(160)) }
+                                    }
+                                },
+                                onDragCancel = {
+                                    scope.launch { offsetX.animateTo(0f, tween(160)) }
+                                },
+                                onHorizontalDrag = { change, dragAmount ->
+                                    change.consume()
+                                    scope.launch { offsetX.snapTo(offsetX.value + dragAmount) }
+                                },
+                            )
+                        },
+                ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .background(Color.Black),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (current.isVideo) {
+                                InlineVideoSwipePreview(
+                                    uriString = current.uriString,
+                                    durationMs = current.durationMs,
+                                )
+                            } else {
+                                var bitmap by remember(current.uriString) { mutableStateOf<Bitmap?>(null) }
+                                LaunchedEffect(current.uriString) {
+                                    bitmap = MediaSwipeRepository.loadPhotoPreview(context, current.uriString, maxDim = 1080)
+                                }
+                                val bmp = bitmap
+                                if (bmp != null) {
+                                    Image(
+                                        bitmap = bmp.asImageBitmap(),
+                                        contentDescription = current.displayName,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    KrillionLoadingSpinner(size = 36.dp)
+                                }
+                            }
+
+                            // Swipe left / right visual feedback overlays
+                            val alpha = (abs(offsetX.value) / 220f).coerceIn(0f, 1f)
+                            if (offsetX.value > 25f) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color(0xFF10B981).copy(alpha = 0.9f),
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(16.dp)
+                                        .alpha(alpha),
+                                ) {
+                                    Text(
+                                        text = appString(R.string.swiper_keep).uppercase(Locale.getDefault()),
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    )
+                                }
+                            } else if (offsetX.value < -25f) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color(0xFFEF4444).copy(alpha = 0.9f),
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(16.dp)
+                                        .alpha(alpha),
+                                ) {
+                                    Text(
+                                        text = appString(R.string.swiper_delete).uppercase(Locale.getDefault()),
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        // Metadata footer
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = current.displayName,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            val dateStr = remember(current.dateTakenMs) {
+                                Instant.ofEpochMilli(current.dateTakenMs)
+                                    .atZone(ZoneId.systemDefault())
+                                    .format(dateFmt)
+                            }
+                            val resPart = if (current.width > 0 && current.height > 0) " • ${current.width}x${current.height}" else ""
+                            val durPart = if (current.isVideo && current.durationMs > 0L) {
+                                " • ${KrillionFormatters.formatDurationMs(current.durationMs, includeHours = false)}"
+                            } else {
+                                ""
+                            }
+                            Text(
+                                text = "$dateStr • ${CleanerRulesEngine.formatBytes(current.sizeBytes)}$resPart$durPart",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Bottom Swipe Action Buttons: Delete | Undo | Keep
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFFEF4444).copy(alpha = 0.16f),
+                    border = BorderStroke(1.5.dp, Color(0xFFEF4444)),
+                    modifier = Modifier
+                        .size(62.dp)
+                        .clickable { triggerDecision(current, delete = true) },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Outlined.DeleteOutline,
+                            contentDescription = appString(R.string.swiper_delete),
+                            tint = Color(0xFFEF4444),
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clickable(enabled = history.isNotEmpty()) {
+                            val last = history.removeAt(history.lastIndex)
+                            onUndo(last)
+                        },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.Undo,
+                            contentDescription = appString(R.string.media_undo),
+                            tint = if (history.isNotEmpty()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFF10B981).copy(alpha = 0.16f),
+                    border = BorderStroke(1.5.dp, Color(0xFF10B981)),
+                    modifier = Modifier
+                        .size(62.dp)
+                        .clickable { triggerDecision(current, delete = false) },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Outlined.Check,
+                            contentDescription = appString(R.string.swiper_keep),
+                            tint = Color(0xFF10B981),
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InlineVideoSwipePreview(
+    uriString: String,
+    durationMs: Long,
+) {
+    val context = LocalContext.current
+    var playing by remember(uriString) { mutableStateOf(false) }
+    var muted by remember(uriString) { mutableStateOf(false) }
+    var thumb by remember(uriString) { mutableStateOf<Bitmap?>(null) }
+    var videoRef by remember(uriString) { mutableStateOf<VideoView?>(null) }
+
+    LaunchedEffect(uriString) {
+        thumb = MediaSwipeRepository.loadVideoThumbnail(context, uriString)
+    }
+
+    DisposableEffect(uriString) {
+        onDispose {
+            runCatching { videoRef?.stopPlayback() }
+            videoRef = null
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable {
+                val vv = videoRef
+                if (!playing) {
+                    playing = true
+                } else if (vv != null) {
+                    runCatching {
+                        if (vv.isPlaying) {
+                            vv.pause()
+                            playing = false
+                        } else {
+                            vv.start()
+                        }
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (playing) {
+            AndroidView(
+                factory = { ctx ->
+                    VideoView(ctx).apply {
+                        setVideoURI(Uri.parse(uriString))
+                        setOnPreparedListener { mp ->
+                            mp.isLooping = true
+                            val vol = if (muted) 0f else 1f
+                            mp.setVolume(vol, vol)
+                            start()
+                        }
+                        videoRef = this
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+            IconButton(
+                onClick = { muted = !muted },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(12.dp)
+                    .background(Color.Black.copy(alpha = 0.55f), CircleShape),
+            ) {
+                Icon(
+                    imageVector = if (muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
+                    contentDescription = null,
+                    tint = Color.White,
+                )
+            }
+        } else {
+            val bmp = thumb
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.62f),
+                modifier = Modifier.size(64.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(36.dp),
+                    )
+                }
+            }
+            if (durationMs > 0L) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = Color.Black.copy(alpha = 0.68f),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(12.dp),
+                ) {
+                    Text(
+                        text = KrillionFormatters.formatDurationMs(durationMs, includeHours = false),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}

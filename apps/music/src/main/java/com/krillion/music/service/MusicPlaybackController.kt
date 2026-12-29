@@ -184,7 +184,7 @@ object MusicPlaybackController {
         _isPlaying.value = false
         _positionMs.value = 0L
         abandonAudioFocus()
-        player.release()
+        player.stop()
         _currentTrack.value = null
         appContext?.let { ctx ->
             runCatching {

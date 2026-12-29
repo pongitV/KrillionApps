@@ -240,9 +240,12 @@ fun VpnApp(
         showMessage(appResources.getString(if (ok) R.string.msg_backup_imported else R.string.msg_backup_failed))
     }
 
-    BackHandler(enabled = showSettingsScreen) {
-        onShowSettingsScreen(false)
-    }
+    BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen,
+    )
 
     val navItems = VpnTab.entries.map { tab ->
         val label = appString(tab.labelRes)
@@ -889,7 +892,7 @@ private fun ShieldTab(
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(domain, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
                                 IconButton(onClick = { onRemoveBlocked(domain) }, modifier = Modifier.size(32.dp)) {
-                                    Icon(Icons.Outlined.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Outlined.Close, contentDescription = domain, modifier = Modifier.size(16.dp))
                                 }
                             }
                         }
@@ -900,7 +903,7 @@ private fun ShieldTab(
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(domain, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
                                 IconButton(onClick = { onRemoveAllowed(domain) }, modifier = Modifier.size(32.dp)) {
-                                    Icon(Icons.Outlined.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Outlined.Close, contentDescription = domain, modifier = Modifier.size(16.dp))
                                 }
                             }
                         }

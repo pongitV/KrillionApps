@@ -282,6 +282,11 @@ fun GalleryApp(
     }
 
     BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
+    com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
+        currentTab = selectedTab,
+        onNavigateToTab = onSelectTab,
+        enabled = !showSettingsScreen,
+    )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -897,30 +902,87 @@ private fun SmartGroupsScreen(
     val appResources = LocalAppResources.current
     var scanNonce by remember { mutableStateOf(0) }
     var isScanning by remember { mutableStateOf(false) }
+    var scanDone by remember { mutableStateOf(0) }
+    var scanTotal by remember { mutableStateOf(0) }
     var result by remember { mutableStateOf(SmartGroupingResult()) }
     var openedGroup by remember { mutableStateOf<SmartPhotoGroup?>(null) }
+    var renamingGroup by remember { mutableStateOf<SmartPhotoGroup?>(null) }
 
     LaunchedEffect(mediaItems, scanNonce) {
         if (mediaItems.isEmpty()) {
             result = SmartGroupingResult()
             isScanning = false
+            scanDone = 0
+            scanTotal = 0
             return@LaunchedEffect
         }
         isScanning = true
+        scanDone = 0
+        scanTotal = 0
         result = GallerySmartGroupingEngine.buildGroups(
             context = context,
             allItems = mediaItems,
             locationFallbackLabel = appResources.getString(R.string.groups_location_fallback),
-            soloLabel = appResources.getString(R.string.groups_people_solo),
-            groupPeopleLabel = appResources.getString(R.string.groups_people_multi),
+            personFallbackFormatter = { idx -> appResources.getString(R.string.groups_person_fallback, idx) },
             eventFallbackLabel = appResources.getString(R.string.groups_event_fallback),
+            tripPrefixLabel = appResources.getString(R.string.groups_trip_label),
             itemCountFormatter = { count -> appResources.getString(R.string.album_count, count) },
             morningLabel = appResources.getString(R.string.groups_part_morning),
             afternoonLabel = appResources.getString(R.string.groups_part_afternoon),
             eveningLabel = appResources.getString(R.string.groups_part_evening),
             nightLabel = appResources.getString(R.string.groups_part_night),
+            onProgress = { done, total ->
+                scanDone = done
+                scanTotal = total
+            },
         )
         isScanning = false
+    }
+
+    val targetRename = renamingGroup
+    if (targetRename != null) {
+        var nameInput by remember(targetRename.id) { mutableStateOf(targetRename.title) }
+        AlertDialog(
+            onDismissRequest = { renamingGroup = null },
+            title = { Text(appString(R.string.groups_rename_person)) },
+            text = {
+                OutlinedTextField(
+                    value = nameInput,
+                    onValueChange = { nameInput = it },
+                    label = { Text(appString(R.string.groups_person_name_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val cleaned = nameInput.trim()
+                        GallerySmartGroupingEngine.renamePerson(context, targetRename.id, cleaned)
+                        if (cleaned.isNotEmpty()) {
+                            result = result.copy(
+                                people = result.people.map { grp ->
+                                    if (grp.id == targetRename.id) grp.copy(title = cleaned) else grp
+                                },
+                            )
+                            if (openedGroup?.id == targetRename.id) {
+                                openedGroup = openedGroup?.copy(title = cleaned)
+                            }
+                        } else {
+                            scanNonce++
+                        }
+                        renamingGroup = null
+                    },
+                ) {
+                    Text(appString(DesignR.string.krillion_btn_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { renamingGroup = null }) {
+                    Text(appString(DesignR.string.krillion_btn_cancel))
+                }
+            },
+        )
     }
 
     val activeGroup = openedGroup
@@ -953,6 +1015,14 @@ private fun SmartGroupsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                if (activeGroup.kind == SmartGroupKind.PEOPLE) {
+                    IconButton(onClick = { renamingGroup = activeGroup }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = appString(R.string.groups_rename_person),
+                        )
+                    }
                 }
             }
             LazyVerticalGrid(
@@ -1027,10 +1097,15 @@ private fun SmartGroupsScreen(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(horizontal = 32.dp),
                 ) {
                     CircularProgressIndicator()
                     Text(
-                        text = appString(R.string.groups_scanning),
+                        text = if (scanTotal > 0) {
+                            appResources.getString(R.string.groups_scanning_progress, scanDone, scanTotal)
+                        } else {
+                            appString(R.string.groups_scanning)
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1092,15 +1167,46 @@ private fun SmartGroupsScreen(
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                AlbumCoverMosaic(
-                                    items = group.items,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)),
-                                )
-                                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = if (group.kind == SmartGroupKind.PEOPLE) Alignment.CenterHorizontally else Alignment.Start,
+                            ) {
+                                if (group.kind == SmartGroupKind.PEOPLE && !group.avatarPath.isNullOrBlank()) {
+                                    val avatarBmp = remember(group.avatarPath) {
+                                        runCatching { android.graphics.BitmapFactory.decodeFile(group.avatarPath) }.getOrNull()
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 12.dp, bottom = 4.dp)
+                                            .size(96.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (avatarBmp != null) {
+                                            Image(
+                                                bitmap = avatarBmp.asImageBitmap(),
+                                                contentDescription = group.title,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        } else {
+                                            Icon(Icons.Outlined.People, contentDescription = null)
+                                        }
+                                    }
+                                } else {
+                                    AlbumCoverMosaic(
+                                        items = group.items,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .aspectRatio(1f)
+                                            .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)),
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalAlignment = if (group.kind == SmartGroupKind.PEOPLE) Alignment.CenterHorizontally else Alignment.Start,
+                                ) {
                                     Text(
                                         text = group.title,
                                         style = MaterialTheme.typography.titleSmall,
@@ -1397,7 +1503,11 @@ private fun FullscreenMediaDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         (1..5).forEach { star ->
                             IconButton(onClick = { rating = if (rating == star) 0 else star }) {
-                                Icon(if (star <= rating) Icons.Outlined.Star else Icons.Outlined.StarBorder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Icon(
+                                    if (star <= rating) Icons.Outlined.Star else Icons.Outlined.StarBorder,
+                                    contentDescription = "$star / 5",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
                             }
                         }
                     }

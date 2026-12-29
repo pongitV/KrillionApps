@@ -18,12 +18,18 @@ object AtomicFileStore {
      * Grava [content] em [file] de forma atômica usando arquivo temporário irmão.
      */
     fun writeTextAtomic(file: File, content: String) {
+        writeBytesAtomic(file, content.toByteArray(Charsets.UTF_8))
+    }
+
+    /**
+     * Grava [bytes] em [file] de forma atômica usando arquivo temporário irmão.
+     */
+    fun writeBytesAtomic(file: File, bytes: ByteArray) {
         file.parentFile?.mkdirs()
         val tempFile = File(file.parentFile, "${file.name}.tmp")
-        tempFile.writeText(content, Charsets.UTF_8)
+        tempFile.writeBytes(bytes)
         if (!tempFile.renameTo(file)) {
-            // Fallback quando o sistema de arquivos não permite renomear sobre arquivo existente
-            file.writeText(content, Charsets.UTF_8)
+            file.writeBytes(bytes)
             tempFile.delete()
         }
     }

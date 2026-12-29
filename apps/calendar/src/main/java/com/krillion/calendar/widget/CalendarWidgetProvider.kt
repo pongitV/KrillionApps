@@ -1,22 +1,18 @@
 package com.krillion.calendar.widget
 
-import android.Manifest
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
-import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
-import androidx.core.content.ContextCompat
+import android.widget.RemoteViews
 import com.krillion.calendar.MainActivity
 import com.krillion.calendar.R
-import com.krillion.calendar.model.CalendarDatabase
-import com.krillion.calendar.model.CalendarJsonCodec
-import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionWidgetConfig
 import com.krillion.core.common.KrillionWidgetConfigStore
 import com.krillion.core.designsystem.widget.KrillionWidgetRemoteHelper
-import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -44,80 +40,19 @@ class CalendarWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        private const val DB_FILE_NAME = "krillion_calendar_db.json"
-
         fun loadRows(context: Context, mode: String): Pair<Int, List<Pair<String, String>>> {
-            val dbFile = File(context.filesDir, DB_FILE_NAME)
-            val db = AtomicFileStore.readTextOrNull(dbFile)?.let { raw ->
-                runCatching { CalendarJsonCodec.decode(raw) }.getOrNull()
-            } ?: CalendarDatabase()
-
-            val today = LocalDate.now().toEpochDay()
-            val maxDay = if (mode == "today") today else today + 7
+            val today = LocalDate.now()
+            val end = CalendarWidgetDataLoader.endDateForMode(today, mode)
+            val events = CalendarWidgetDataLoader.loadEventsInRange(context, today, end, limit = 100)
             val fmt = DateTimeFormatter.ofPattern("EEE dd MMM", Locale.getDefault())
-
-            val localUpcoming = db.events.filter { it.dateEpochDay in today..maxDay }
-                .toMutableList()
-
-            val hasRead = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.READ_CALENDAR,
-            ) == PackageManager.PERMISSION_GRANTED
-            if (hasRead) {
-                runCatching {
-                    val startMs = LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-                    val endMs = LocalDate.ofEpochDay(maxDay + 1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-                    val builder = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon()
-                    android.content.ContentUris.appendId(builder, startMs)
-                    android.content.ContentUris.appendId(builder, endMs)
-                    val proj = arrayOf(
-                        android.provider.CalendarContract.Instances.TITLE,
-                        android.provider.CalendarContract.Instances.BEGIN,
-                        android.provider.CalendarContract.Instances.ALL_DAY,
-                    )
-                    context.contentResolver.query(
-                        builder.build(),
-                        proj,
-                        null,
-                        null,
-                        "${android.provider.CalendarContract.Instances.BEGIN} ASC",
-                    )?.use { c ->
-                        var count = 0
-                        val zone = java.time.ZoneId.systemDefault()
-                        while (c.moveToNext() && count < 12) {
-                            val title = c.getString(0).orEmpty().ifBlank { "Event" }
-                            val begin = c.getLong(1)
-                            val allDay = c.getInt(2) == 1
-                            val zdt = java.time.Instant.ofEpochMilli(begin).atZone(if (allDay) java.time.ZoneOffset.UTC else zone)
-                            localUpcoming += com.krillion.calendar.model.CalendarEvent(
-                                id = "sys_${count}_$begin",
-                                title = title,
-                                dateEpochDay = zdt.toLocalDate().toEpochDay(),
-                                startMinute = zdt.hour * 60 + zdt.minute,
-                                endMinute = zdt.hour * 60 + zdt.minute,
-                                allDay = allDay,
-                            )
-                            count++
-                        }
-                    }
-                }
+            val allDay = context.getString(R.string.all_day_label)
+            val rows = events.map { ev ->
+                ev.title to "${ev.date.format(fmt)} • ${CalendarWidgetDataLoader.formatTimeRange(ev, allDay)}"
             }
-
-            val sorted = localUpcoming
-                .distinctBy { "${it.title}|${it.dateEpochDay}|${it.startMinute}" }
-                .sortedWith(compareBy({ it.dateEpochDay }, { it.startMinute }))
-            val rows = sorted.map { ev ->
-                val dateLabel = LocalDate.ofEpochDay(ev.dateEpochDay).format(fmt)
-                val timeLabel = if (ev.allDay) {
-                    "All day"
-                } else {
-                    String.format(Locale.US, "%02d:%02d", ev.startMinute / 60, ev.startMinute % 60)
-                }
-                ev.title to "$dateLabel • $timeLabel"
-            }
-            return sorted.size to rows
+            return events.size to rows
         }
 
+        @Suppress("DEPRECATION")
         fun renderWidget(
             context: Context,
             manager: AppWidgetManager,
@@ -125,29 +60,56 @@ class CalendarWidgetProvider : AppWidgetProvider() {
             config: KrillionWidgetConfig,
             optionsOverride: Bundle? = null,
         ) {
-            val (count, rows) = loadRows(context, config.mode)
-            val rootClick = KrillionWidgetRemoteHelper.launchActivityPendingIntent(context, MainActivity::class.java)
-            KrillionWidgetRemoteHelper.renderListWidget(
-                context = context,
-                manager = manager,
-                appWidgetId = appWidgetId,
-                config = config,
-                defaultTitle = context.getString(R.string.app_name),
-                badgeText = count.toString(),
-                emptyText = context.getString(R.string.widget_calendar_empty),
-                items = rows,
-                rootClick = rootClick,
-                optionsOverride = optionsOverride,
+            val (wDp, hDp) = KrillionWidgetRemoteHelper.extractWidgetSizeDp(manager, appWidgetId, optionsOverride)
+            val metrics = KrillionWidgetConfigStore.computeWidgetMetrics(wDp, hDp, config.maxItems)
+            val palette = KrillionWidgetRemoteHelper.resolvePalette(config)
+            val views = RemoteViews(context.packageName, R.layout.widget_calendar_events_list)
+            KrillionWidgetRemoteHelper.applyChrome(context, views, config, metrics, palette)
+
+            val today = LocalDate.now()
+            val end = CalendarWidgetDataLoader.endDateForMode(today, config.mode)
+            val count = CalendarWidgetDataLoader.loadEventsInRange(context, today, end, limit = 100).size
+
+            views.setTextViewText(R.id.cal_events_title, config.titleOverride.ifBlank { context.getString(R.string.widget_calendar_label) })
+            views.setTextColor(R.id.cal_events_title, palette.primaryText)
+            views.setTextViewText(R.id.cal_events_badge, count.toString())
+            views.setTextColor(R.id.cal_events_badge, palette.accentText)
+            views.setTextColor(R.id.cal_events_add, palette.accentText)
+            views.setTextColor(R.id.cal_events_empty, palette.secondaryText)
+
+            val rootIntent = KrillionWidgetRemoteHelper.launchActivityPendingIntent(context, MainActivity::class.java, appWidgetId * 29 + 1)
+            views.setOnClickPendingIntent(R.id.cal_events_header, rootIntent)
+
+            val addIntent = KrillionWidgetRemoteHelper.launchActivityPendingIntent(context, MainActivity::class.java, appWidgetId * 29 + 2) {
+                putExtra(MainActivity.EXTRA_CREATE_EVENT, true)
+                putExtra(MainActivity.EXTRA_OPEN_DATE_EPOCH_DAY, today.toEpochDay())
+            }
+            views.setOnClickPendingIntent(R.id.cal_events_add, addIntent)
+
+            val serviceIntent = Intent(context, CalendarEventsWidgetService::class.java).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+            }
+            views.setRemoteAdapter(R.id.cal_events_list_view, serviceIntent)
+            views.setEmptyView(R.id.cal_events_list_view, R.id.cal_events_empty)
+
+            val clickTemplate = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pendingTemplate = PendingIntent.getActivity(
+                context,
+                appWidgetId * 29 + 3,
+                clickTemplate,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
             )
+            views.setPendingIntentTemplate(R.id.cal_events_list_view, pendingTemplate)
+
+            manager.updateAppWidget(appWidgetId, views)
+            manager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.cal_events_list_view)
         }
 
         fun requestUpdate(context: Context) {
-            val manager = AppWidgetManager.getInstance(context) ?: return
-            val ids = manager.getAppWidgetIds(ComponentName(context, CalendarWidgetProvider::class.java))
-            ids.forEach { id ->
-                val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "week")
-                renderWidget(context, manager, id, cfg)
-            }
+            CalendarWidgetUpdater.updateAll(context)
         }
     }
 }

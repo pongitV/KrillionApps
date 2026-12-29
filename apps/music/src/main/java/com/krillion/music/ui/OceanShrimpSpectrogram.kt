@@ -1,6 +1,7 @@
 package com.krillion.music.ui
 
 import androidx.compose.foundation.Canvas
+import com.krillion.core.designsystem.components.krillionCanvasSemantics
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +46,7 @@ fun OceanShrimpSpectrogram(
         modifier = modifier
             .fillMaxWidth()
             .height(92.dp)
+            .krillionCanvasSemantics("Playback spectrogram", "${(progress * 100).toInt()}%")
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val frac = (offset.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)

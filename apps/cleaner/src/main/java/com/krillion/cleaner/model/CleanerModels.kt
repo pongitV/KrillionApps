@@ -6,7 +6,7 @@ import java.util.Locale
 
 enum class CleanerTab {
     OVERVIEW,
-    JUNK,
+    MEDIA_SWIPE,
     DUPLICATES,
     STORAGE,
 }

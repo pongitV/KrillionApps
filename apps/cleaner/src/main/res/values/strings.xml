@@ -68,4 +68,24 @@
     <string name="storage_empty_sub">Grant storage access and tap Scan to view the WizTree storage map.</string>
     <string name="storage_categories_title">By Category</string>
     <string name="storage_largest_title">Largest Files</string>
+    <string name="tab_media_swipe">Media</string>
+    <string name="media_perm_title">Photo &amp; video access needed</string>
+    <string name="media_perm_sub">Allow media access to review photos and videos month by month with swipe gestures.</string>
+    <string name="media_btn_grant_perm">Allow Media</string>
+    <string name="media_loading">Loading photos and videos...</string>
+    <string name="media_empty_title">No photos or videos found</string>
+    <string name="media_empty_sub">Grant media access to start swiping through your library by month.</string>
+    <string name="media_progress_title">Review Progress</string>
+    <string name="media_progress_summary_fmt">%1$d / %2$d verified • %3$d remaining</string>
+    <string name="media_month_progress_fmt">%1$d/%2$d verified • %3$d left</string>
+    <string name="media_empty_trash_btn">Delete %1$d queued (%2$s)</string>
+    <string name="media_filter_all">All</string>
+    <string name="media_filter_pending">Pending</string>
+    <string name="media_filter_completed">Completed</string>
+    <string name="media_only_remaining">Remaining only</string>
+    <string name="media_all_in_month">All in month</string>
+    <string name="media_month_done_title">Month reviewed</string>
+    <string name="media_month_done_sub">All photos and videos in this month have been verified.</string>
+    <string name="media_reset_month">Reset month progress</string>
+    <string name="media_undo">Undo</string>
 </resources>

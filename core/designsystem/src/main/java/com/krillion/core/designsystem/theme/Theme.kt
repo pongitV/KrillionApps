@@ -60,13 +60,28 @@ fun KrillionTheme(
         else -> KrillionLightColorScheme
     }
 
-    val colorScheme = when {
+    val baseColorScheme = when {
         !dynamicColor -> baseScheme.applySuitePalette(
             palette = suiteAppearance.paletteFor(isDarkTheme),
             isDark = isDarkTheme,
         )
         isDarkTheme -> baseScheme.toAmoledColorScheme()
         else -> baseScheme.toPureWhiteColorScheme()
+    }
+    val colorScheme = if (suiteAppearance.highContrast) {
+        if (isDarkTheme) {
+            baseColorScheme.copy(
+                outline = androidx.compose.ui.graphics.Color(0xFFB8C0CC),
+                outlineVariant = androidx.compose.ui.graphics.Color(0xFF7C8594),
+            )
+        } else {
+            baseColorScheme.copy(
+                outline = androidx.compose.ui.graphics.Color(0xFF1F2937),
+                outlineVariant = androidx.compose.ui.graphics.Color(0xFF4B5563),
+            )
+        }
+    } else {
+        baseColorScheme
     }
 
     val view = LocalView.current

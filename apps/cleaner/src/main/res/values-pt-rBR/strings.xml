@@ -68,4 +68,24 @@
     <string name="storage_empty_sub">Conceda acesso ao armazenamento e toque em Escanear para ver o mapa estilo WizTree.</string>
     <string name="storage_categories_title">Por Categoria</string>
     <string name="storage_largest_title">Maiores Arquivos</string>
+    <string name="tab_media_swipe">Mídia</string>
+    <string name="media_perm_title">Acesso a fotos e vídeos necessário</string>
+    <string name="media_perm_sub">Permita acesso à mídia para revisar fotos e vídeos mês a mês deslizando para esquerda ou direita.</string>
+    <string name="media_btn_grant_perm">Permitir Mídia</string>
+    <string name="media_loading">Carregando fotos e vídeos...</string>
+    <string name="media_empty_title">Nenhuma foto ou vídeo encontrado</string>
+    <string name="media_empty_sub">Conceda acesso à mídia para revisar sua biblioteca por mês e ano.</string>
+    <string name="media_progress_title">Progresso da Revisão</string>
+    <string name="media_progress_summary_fmt">%1$d / %2$d verificados • %3$d restantes</string>
+    <string name="media_month_progress_fmt">%1$d/%2$d verificados • %3$d faltam</string>
+    <string name="media_empty_trash_btn">Excluir %1$d marcados (%2$s)</string>
+    <string name="media_filter_all">Todos</string>
+    <string name="media_filter_pending">Pendentes</string>
+    <string name="media_filter_completed">Concluídos</string>
+    <string name="media_only_remaining">Só faltando</string>
+    <string name="media_all_in_month">Todos do mês</string>
+    <string name="media_month_done_title">Mês revisado</string>
+    <string name="media_month_done_sub">Todas as fotos e vídeos deste mês já foram verificados.</string>
+    <string name="media_reset_month">Resetar progresso do mês</string>
+    <string name="media_undo">Desfazer</string>
 </resources>

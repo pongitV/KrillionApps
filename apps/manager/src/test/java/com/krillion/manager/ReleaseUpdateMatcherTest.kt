@@ -48,6 +48,13 @@ class ReleaseUpdateMatcherTest {
         assertTrue(ReleaseUpdateMatcher.compareSemver("0.2.1", "0.2.1-beta1") > 0)
         assertTrue(ReleaseUpdateMatcher.compareSemver("0.2.1", "0.2.1-alpha2") > 0)
         assertTrue(ReleaseUpdateMatcher.compareSemver("0.2.1-rc2", "0.2.1-rc1") > 0)
+        // New individual app patch naming convention x.x.x-NOMEAPP-<n>
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.2.14-MUSIC-1", "0.2.14") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.2.14-MUSIC-2", "0.2.14-MUSIC-1") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.2.14-MUSIC-10", "0.2.14-MUSIC-9") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("0.2.15", "v0.2.14-MUSIC-99") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("v0.2.14-MANAGER-2", "0.2.14-MANAGER1") > 0)
+        assertTrue(ReleaseUpdateMatcher.compareSemver("0.2.14", "0.2.14-beta-1") > 0)
     }
 
     @Test
@@ -173,9 +180,12 @@ class ReleaseUpdateMatcherTest {
     @Test
     fun catalogHasTwentyOneAppsAndMatchesEveryDebugApkWithoutCollisions() {
         val apps = KrillionAppCatalog.allApps
-        assertEquals(21, apps.size)
+        assertEquals(24, apps.size)
         assertTrue(apps.any { it.id == "cleaner" && it.packageName == "com.krillion.cleaner" })
         assertTrue(apps.any { it.id == "vpn" && it.packageName == "com.krillion.vpn" })
+        assertTrue(apps.any { it.id == "recorder" && it.packageName == "com.krillion.recorder" })
+        assertTrue(apps.any { it.id == "reader" && it.packageName == "com.krillion.reader" })
+        assertTrue(apps.any { it.id == "keyboard" && it.packageName == "com.krillion.keyboard" })
         assertFalse(apps.any { it.id == "contacts" })
 
         for (app in apps) {
@@ -281,7 +291,7 @@ class ReleaseUpdateMatcherTest {
             installedMap = emptyMap(),
             releases = hotfixes + suiteRelease,
         )
-        assertEquals(21, matched.size)
+        assertEquals(24, matched.size)
         assertEquals("v0.1.1.L", matched["gallery"]?.releaseTag)
         assertEquals("v0.1.1.K", matched["video"]?.releaseTag)
         assertEquals("v0.1.1", matched["notes"]?.releaseTag)

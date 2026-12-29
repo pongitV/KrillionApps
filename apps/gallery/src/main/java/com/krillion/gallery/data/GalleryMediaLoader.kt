@@ -47,6 +47,7 @@ object GalleryMediaLoader {
             add(MediaStore.MediaColumns.WIDTH)
             add(MediaStore.MediaColumns.HEIGHT)
             add(MediaStore.MediaColumns.DATE_MODIFIED)
+            add(MediaStore.MediaColumns.DATE_TAKEN)
             if (isVideo) add(MediaStore.Video.VideoColumns.DURATION)
         }.toTypedArray()
 
@@ -65,12 +66,16 @@ object GalleryMediaLoader {
             val wCol = cursor.getColumnIndex(MediaStore.MediaColumns.WIDTH)
             val hCol = cursor.getColumnIndex(MediaStore.MediaColumns.HEIGHT)
             val modCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
+            val takenCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_TAKEN)
             val durCol = if (isVideo) cursor.getColumnIndex(MediaStore.Video.VideoColumns.DURATION) else -1
 
             var count = 0
             while (cursor.moveToNext() && count < 5000) {
                 val id = cursor.getLong(idCol)
                 val uri = ContentUris.withAppendedId(collectionUri, id)
+                val modSec = if (modCol >= 0) cursor.getLong(modCol) else 0L
+                val takenMs = if (takenCol >= 0) cursor.getLong(takenCol) else 0L
+                val takenSec = if (takenMs > 0L) takenMs / 1000L else modSec
                 items += GalleryMediaItem(
                     uriString = uri.toString(),
                     displayName = cursor.getString(nameCol).orEmpty().ifBlank { "Media" },
@@ -80,8 +85,9 @@ object GalleryMediaLoader {
                     width = if (wCol >= 0) cursor.getInt(wCol) else 0,
                     height = if (hCol >= 0) cursor.getInt(hCol) else 0,
                     durationMs = if (durCol >= 0) cursor.getLong(durCol) else 0L,
-                    dateModifiedSec = if (modCol >= 0) cursor.getLong(modCol) else 0L,
+                    dateModifiedSec = modSec,
                     isVideo = isVideo,
+                    dateTakenSec = takenSec,
                 )
                 count++
             }

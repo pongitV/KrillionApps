@@ -2,6 +2,7 @@ package com.krillion.calculator.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import com.krillion.core.designsystem.components.krillionCanvasSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -297,6 +298,7 @@ private fun FunctionPlotCanvas(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(16.dp))
+            .krillionCanvasSemantics("Graph plot")
             .pointerInput(halfSpanX) {
                 detectDragGestures { change, dragAmount ->
                     change.consume()

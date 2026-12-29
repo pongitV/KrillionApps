@@ -27,6 +27,7 @@ import com.krillion.music.data.MusicRepository
 import com.krillion.music.dsp.DspConfig
 import com.krillion.music.model.AbRepeatEngine
 import com.krillion.music.model.AudioTrackItem
+import com.krillion.music.model.MusicFolderFilter
 import com.krillion.music.model.PlaybackOrderEngine
 import com.krillion.music.model.RepeatMode
 import com.krillion.music.model.ReplayGainMode
@@ -104,8 +105,11 @@ class MainActivity : KrillionActivity() {
         var sleepDeadlineMs by rememberSaveable { mutableStateOf<Long?>(null) }
         var activePlaybackUris by remember { mutableStateOf<List<String>>(emptyList()) }
 
-        val tracks = remember(rawTracks, db.tagOverrides) {
+        val allDiscoveredTracks = remember(rawTracks, db.tagOverrides) {
             rawTracks.map { TrackMetadataResolver.applyOverride(it, db.tagOverrides[it.uriString]) }
+        }
+        val tracks = remember(allDiscoveredTracks, db.includedFolderPaths, db.folderFilterCustomized) {
+            MusicFolderFilter.filterTracksByFolders(allDiscoveredTracks, db)
         }
 
         // Sempre navega pela lista ativa ou por toda a biblioteca (sem travar em uma queue antiga)
@@ -329,6 +333,7 @@ class MainActivity : KrillionActivity() {
                 appState = appState,
                 database = db,
                 tracks = tracks,
+                allDiscoveredTracks = allDiscoveredTracks,
                 hasAudioPermission = hasPermission,
                 onPermissionResult = { granted ->
                     hasPermission = granted

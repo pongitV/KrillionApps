@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -28,6 +30,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,14 +40,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.krillion.core.common.backup.AppBackupSnapshot
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.manager.InstallPermissionBanner
@@ -60,7 +66,10 @@ internal fun BackupsScreen(
     backups: List<ApkBackupEntry>,
     cacheSizeBytes: Long,
     canInstallPackages: Boolean,
+    isUniversalBusy: Boolean = false,
     onAllowInstall: () -> Unit,
+    onExportUniversalBackup: () -> Unit = {},
+    onRestoreUniversalBackup: () -> Unit = {},
     onBackupAllInstalled: () -> Unit,
     onPickLocalApk: () -> Unit,
     onClearCache: () -> Unit,
@@ -80,6 +89,64 @@ internal fun BackupsScreen(
         if (!canInstallPackages) {
             item(key = "perm_banner") {
                 InstallPermissionBanner(onAllowClick = onAllowInstall)
+            }
+        }
+
+        item(key = "universal_backup_card") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = appString(R.string.universal_backup_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = appString(R.string.universal_backup_sub),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Button(
+                            onClick = onExportUniversalBackup,
+                            enabled = !isUniversalBusy,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = appString(R.string.btn_universal_export),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onRestoreUniversalBackup,
+                            enabled = !isUniversalBusy,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = appString(R.string.btn_universal_restore),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -221,6 +288,115 @@ internal fun BackupsScreen(
             }
         }
     }
+}
+
+@Composable
+internal fun PassphraseDialog(
+    title: String,
+    subtitle: String,
+    confirmLabel: String,
+    allowEmpty: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String?) -> Unit,
+) {
+    var pass by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = pass,
+                    onValueChange = { pass = it },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    label = { Text(appString(R.string.universal_backup_pass_label)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = allowEmpty || pass.isNotBlank(),
+                onClick = { onConfirm(pass.takeIf { it.isNotBlank() }) },
+            ) {
+                Text(confirmLabel)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(appString(R.string.btn_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+internal fun UniversalRestoreSelectDialog(
+    snapshots: List<AppBackupSnapshot>,
+    onDismiss: () -> Unit,
+    onConfirmRestore: (List<AppBackupSnapshot>) -> Unit,
+) {
+    val selected = remember(snapshots) {
+        mutableStateMapOf<String, Boolean>().apply {
+            snapshots.forEach { put(it.packageName, true) }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(appString(R.string.universal_restore_pick_title)) },
+        text = {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().height(260.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                items(items = snapshots, key = { it.packageName }) { snap ->
+                    val checked = selected[snap.packageName] == true
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            checked = checked,
+                            onCheckedChange = { selected[snap.packageName] = it },
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = snap.appId.replaceFirstChar { it.uppercase() } +
+                                    if (snap.versionName.isNotBlank()) " v${snap.versionName}" else "",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "${snap.files.size} file(s) • ${ReleaseUpdateMatcher.formatSize(snap.totalBytes)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val chosen = snapshots.filter { selected[it.packageName] == true }
+            Button(
+                enabled = chosen.isNotEmpty(),
+                onClick = { onConfirmRestore(chosen) },
+            ) {
+                Text(appString(R.string.btn_universal_restore_count, chosen.size))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(appString(R.string.btn_cancel))
+            }
+        },
+    )
 }
 
 @Composable

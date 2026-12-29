@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Krillion Reader</string>
+    <string name="privacy_summary">Todos os documentos são lidos localmente neste dispositivo. Sem permissão de internet, sem nuvem e sem telemetria.</string>
+
+    <string name="tab_library">Biblioteca</string>
+    <string name="tab_favorites">Favoritos</string>
+
+    <string name="btn_open_file">Abrir arquivo</string>
+    <string name="btn_add_bookmark">Marcar</string>
+    <string name="btn_search">Buscar</string>
+    <string name="btn_theme">Tema</string>
+    <string name="btn_remove">Remover</string>
+    <string name="btn_favorite">Favoritar</string>
+    <string name="btn_prev">Anterior</string>
+    <string name="btn_next">Próxima</string>
+    <string name="btn_close">Fechar</string>
+
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="theme_sepia">Sépia</string>
+    <string name="theme_paper">Papel</string>
+
+    <string name="font_serif">Serifada</string>
+    <string name="font_sans">Sem serifa</string>
+    <string name="font_mono">Mono</string>
+
+    <string name="label_settings_reading">Preferências de leitura</string>
+    <string name="label_font_size">Tamanho da fonte (%1$d sp)</string>
+    <string name="label_line_height">Espaçamento entre linhas</string>
+    <string name="label_margins">Margem lateral (%1$d dp)</string>
+    <string name="label_font_family">Família da fonte</string>
+    <string name="label_page_of">Página %1$d / %2$d</string>
+    <string name="label_chapter_of">Capítulo %1$d / %2$d</string>
+    <string name="label_bookmarks">Marcadores (%1$d)</string>
+    <string name="label_search_hint">Buscar texto no livro</string>
+    <string name="label_search_results">%1$d ocorrência(s)</string>
+    <string name="label_toc">Capítulos</string>
+    <string name="label_progress_pct">%1$d%%</string>
+
+    <string name="empty_library_title">Sua estante está vazia</string>
+    <string name="empty_library_sub">Abra um arquivo local PDF, EPUB, TXT, Markdown ou CBZ para começar a ler.</string>
+    <string name="empty_favorites_title">Sem favoritos ainda</string>
+    <string name="empty_favorites_sub">Marque documentos na biblioteca para mantê-los fixados aqui.</string>
+
+    <string name="msg_imported">Adicionado à biblioteca</string>
+    <string name="msg_import_error">Não foi possível abrir este documento</string>
+    <string name="msg_bookmark_added">Marcador salvo</string>
+    <string name="msg_backup_ok">Backup da biblioteca atualizado</string>
+    <string name="msg_backup_error">Não foi possível processar o arquivo de backup</string>
+    <string name="msg_load_error">Não foi possível renderizar este arquivo</string>
+
+    <string name="widget_reader_label">Krillion Reader</string>
+    <string name="widget_reader_desc">Progresso da estante e acesso rápido</string>
+    <string name="widget_reader_badge">DOCS</string>
+    <string name="widget_reader_books">Livros</string>
+    <string name="widget_reader_favorites">Favoritos</string>
+    <string name="widget_reader_act_open">Ler</string>
+</resources>

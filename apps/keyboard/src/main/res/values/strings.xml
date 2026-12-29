@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Krillion Keyboard</string>
+    <string name="privacy_summary">Every keystroke stays strictly on this device. No internet permission, no cloud learning, and no telemetry.</string>
+
+    <string name="subtype_pt_br">Portuguese (Brazil)</string>
+    <string name="subtype_en_us">English (US)</string>
+
+    <string name="tab_setup">Setup</string>
+    <string name="tab_theme">Theme</string>
+    <string name="tab_typing">Typing</string>
+    <string name="tab_data">Data</string>
+
+    <string name="btn_enable_ime">1. Enable in system settings</string>
+    <string name="btn_select_ime">2. Select as active keyboard</string>
+    <string name="btn_add_word">Add word</string>
+    <string name="btn_clear_clipboard">Clear clipboard</string>
+    <string name="btn_reset_theme">Reset theme</string>
+
+    <string name="label_test_field">Try typing here</string>
+    <string name="label_ime_enabled">Keyboard enabled</string>
+    <string name="label_ime_disabled">Not enabled yet</string>
+    <string name="label_ime_active">Active default keyboard</string>
+    <string name="label_ime_inactive">Not selected as active</string>
+    <string name="label_preview">Live preview</string>
+
+    <string name="label_theme_preset">Preset</string>
+    <string name="label_custom_colors">Custom hex colors</string>
+    <string name="label_bg_hex">Background hex</string>
+    <string name="label_key_hex">Key hex</string>
+    <string name="label_accent_hex">Accent hex</string>
+    <string name="label_text_hex">Text hex</string>
+    <string name="label_key_height">Key height (%1$d dp)</string>
+    <string name="label_corner_radius">Corner radius (%1$d dp)</string>
+    <string name="label_key_gap">Key gap (%1$d dp)</string>
+    <string name="label_bottom_padding">Bottom padding (%1$d dp)</string>
+    <string name="label_key_opacity">Key opacity (%1$d%%)</string>
+    <string name="label_show_borders">Show key borders</string>
+    <string name="label_one_handed">One-handed mode</string>
+    <string name="one_handed_off">Off</string>
+    <string name="one_handed_left">Left</string>
+    <string name="one_handed_right">Right</string>
+
+    <string name="label_layout_lang">Default layout</string>
+    <string name="label_number_row">Show number row</string>
+    <string name="label_haptic_ms">Haptic duration (%1$d ms)</string>
+    <string name="label_sound">Key press sound</string>
+    <string name="label_popup">Key preview popup</string>
+    <string name="label_auto_cap">Auto-capitalization</string>
+    <string name="label_double_space">Double-space inserts period</string>
+    <string name="label_suggestions">Show suggestion bar</string>
+    <string name="label_clipboard">Keep local clipboard history</string>
+
+    <string name="label_personal_dict">Personal dictionary (%1$d)</string>
+    <string name="label_new_word_hint">New word</string>
+    <string name="label_clipboard_history">Clipboard history (%1$d)</string>
+    <string name="label_clipboard_empty">No saved snippets yet.</string>
+    <string name="label_space_pt">Portuguese (BR)</string>
+    <string name="label_space_en">English (US)</string>
+
+    <string name="msg_backup_ok">Keyboard backup updated</string>
+    <string name="msg_backup_error">Could not process backup file</string>
+
+    <string name="widget_keyboard_label">Krillion Keyboard</string>
+    <string name="widget_keyboard_desc">Keyboard status, theme and quick studio shortcut</string>
+    <string name="widget_keyboard_badge">IME</string>
+    <string name="widget_keyboard_theme">Theme</string>
+    <string name="widget_keyboard_words">Words</string>
+    <string name="widget_keyboard_act_open">Customize</string>
+</resources>

@@ -54,7 +54,8 @@ object MusicLibraryLoader {
                     val id = cursor.getLong(idCol)
                     val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
                     val relPath = if (pathCol >= 0) cursor.getString(pathCol).orEmpty() else ""
-                    val folder = relPath.trimEnd('/').substringAfterLast('/').ifBlank { "Music" }
+                    val cleanRel = relPath.trimEnd('/').ifBlank { "Music" }
+                    val folder = cleanRel.substringAfterLast('/').ifBlank { "Music" }
                     result += AudioTrackItem(
                         uriString = uri.toString(),
                         title = (if (titleCol >= 0) cursor.getString(titleCol) else null).orEmpty().ifBlank { "Track" },
@@ -67,6 +68,7 @@ object MusicLibraryLoader {
                         year = if (yearCol >= 0) cursor.getInt(yearCol) else 0,
                         trackNumber = if (trackCol >= 0) cursor.getInt(trackCol) else 0,
                         albumId = if (albumIdCol >= 0) cursor.getLong(albumIdCol) else 0L,
+                        relativePath = cleanRel,
                     )
                 }
             }

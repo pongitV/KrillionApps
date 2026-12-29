@@ -20,6 +20,7 @@ data class GalleryMediaItem(
     val durationMs: Long,
     val dateModifiedSec: Long,
     val isVideo: Boolean,
+    val dateTakenSec: Long = 0L,
 ) {
     val kind: MediaKind get() = if (isVideo) MediaKind.VIDEO else MediaKind.IMAGE
 }

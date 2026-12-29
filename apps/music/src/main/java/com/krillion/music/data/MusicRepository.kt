@@ -73,6 +73,27 @@ class MusicRepository(context: Context) {
         update { it.copy(autoFetchLyricsOnline = enabled) }
     }
 
+    fun setFolderSelection(includedPaths: List<String>, customized: Boolean = true) {
+        update { it.copy(includedFolderPaths = includedPaths.distinct().sorted(), folderFilterCustomized = customized) }
+    }
+
+    fun toggleIncludedFolder(path: String, allDiscoveredPaths: List<String>) {
+        update { db ->
+            val current = com.krillion.music.model.MusicFolderFilter
+                .effectiveIncludedFolders(allDiscoveredPaths, db)
+                .toMutableSet()
+            if (path in current) current.remove(path) else current.add(path)
+            db.copy(
+                includedFolderPaths = current.toList().sorted(),
+                folderFilterCustomized = true,
+            )
+        }
+    }
+
+    fun resetFolderFilterToDefault() {
+        update { it.copy(includedFolderPaths = emptyList(), folderFilterCustomized = false) }
+    }
+
     fun createQueue(name: String) {
         val q = MusicQueue(id = UUID.randomUUID().toString(), name = name.trim().ifBlank { "Queue" })
         update { db -> db.copy(queues = db.queues + q, activeQueueId = q.id) }

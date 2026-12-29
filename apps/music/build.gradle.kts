@@ -9,8 +9,8 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.music"
-        versionCode = 21
-        versionName = "0.2.14"
+        versionCode = 23
+        versionName = "0.3.0"
 
         externalNativeBuild {
             cmake {

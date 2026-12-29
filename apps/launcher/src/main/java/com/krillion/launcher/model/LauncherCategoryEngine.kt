@@ -19,21 +19,21 @@ object LauncherCategoryEngine {
         val l = app.label.lowercase(Locale.US)
 
         return when {
-            p in setOf("com.krillion.phone", "com.krillion.messages", "com.krillion.contacts", "com.krillion.email") ||
+            p in setOf("com.krillion.phone", "com.krillion.messages", "com.krillion.email") ||
                 containsAny(p, "whatsapp", "telegram", "signal", "discord", "mail", "dialer", "mms", "sms", "messenger", "chat") ||
                 containsAny(l, "phone", "messages", "email", "contacts", "telefone", "mensagens", "contatos") -> "communication"
 
-            p in setOf("com.krillion.music", "com.krillion.video", "com.krillion.gallery", "com.krillion.camera") ||
-                containsAny(p, "spotify", "youtube", "vlc", "mpv", "music", "video", "gallery", "camera", "photo", "netflix", "podcast") ||
-                containsAny(l, "music", "video", "gallery", "camera", "galeria", "câmera", "música", "vídeo") -> "media"
+            p in setOf("com.krillion.music", "com.krillion.video", "com.krillion.gallery", "com.krillion.camera", "com.krillion.recorder") ||
+                containsAny(p, "spotify", "youtube", "vlc", "mpv", "music", "video", "gallery", "camera", "photo", "netflix", "podcast", "recorder") ||
+                containsAny(l, "music", "video", "gallery", "camera", "recorder", "galeria", "câmera", "música", "vídeo", "gravador") -> "media"
 
-            p in setOf("com.krillion.notes", "com.krillion.tasks", "com.krillion.calendar", "com.krillion.calculator", "com.krillion.clock") ||
-                containsAny(p, "notes", "obsidian", "tasks", "todo", "calendar", "docs", "sheets", "office", "calc", "clock", "alarm") ||
-                containsAny(l, "notes", "notas", "tasks", "tarefas", "calendar", "calendário", "calculator", "clock", "relógio") -> "productivity"
+            p in setOf("com.krillion.notes", "com.krillion.tasks", "com.krillion.calendar", "com.krillion.calculator", "com.krillion.clock", "com.krillion.reader") ||
+                containsAny(p, "notes", "obsidian", "tasks", "todo", "calendar", "docs", "sheets", "office", "calc", "clock", "alarm", "reader", "epub", "pdf") ||
+                containsAny(l, "notes", "notas", "tasks", "tarefas", "calendar", "calendário", "calculator", "clock", "relógio", "reader", "leitor") -> "productivity"
 
-            p in setOf("com.krillion.manager", "com.krillion.files", "com.krillion.freezer", "com.krillion.appmanager", "com.krillion.sysinfo") ||
-                containsAny(p, "settings", "system", "android.vending", "packageinstaller", "manager", "files", "freezer", "sysinfo") ||
-                containsAny(l, "settings", "configurações", "files", "arquivos", "manager", "system info") -> "system"
+            p in setOf("com.krillion.manager", "com.krillion.files", "com.krillion.freezer", "com.krillion.appmanager", "com.krillion.sysinfo", "com.krillion.cleaner", "com.krillion.vpn", "com.krillion.keyboard") ||
+                containsAny(p, "settings", "system", "android.vending", "packageinstaller", "manager", "files", "freezer", "sysinfo", "cleaner", "keyboard", "vpn") ||
+                containsAny(l, "settings", "configurações", "files", "arquivos", "manager", "system info", "cleaner", "limpador", "keyboard", "teclado", "vpn") -> "system"
 
             containsAny(p, "game", "unity", "minecraft", "roblox", "epic", "steam", "supercell", "mojang") ||
                 containsAny(l, "game", "jogo", "play games") -> "games"
