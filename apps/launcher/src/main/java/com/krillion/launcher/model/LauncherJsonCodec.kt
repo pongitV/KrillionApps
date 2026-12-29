@@ -146,7 +146,7 @@ object LauncherJsonCodec {
                 val o = entry as? Map<*, *> ?: return@mapNotNull null
                 val id = (o["id"] as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 val kind = enumOrDefault(o["kind"], HomeItemKind.APP)
-                val maxY = if (kind == HomeItemKind.WIDGET) 5.0f else 0.94f
+                val maxY = if (kind == HomeItemKind.WIDGET) 200.0f else 0.94f
                 val maxH = if (kind == HomeItemKind.WIDGET) 1.5f else 0.9f
                 LauncherHomePlacement(
                     id = id,

@@ -49,8 +49,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -110,16 +112,20 @@ internal fun LauncherWidgetFeedPage(
     val startPad = contentPadding.calculateStartPadding(layoutDirection)
     val endPad = contentPadding.calculateEndPadding(layoutDirection)
     val scrollState = rememberScrollState()
-    val scrollFraction = if (scrollState.maxValue > 0) {
-        (scrollState.value.toFloat() / scrollState.maxValue.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    val canvasMultiplier = config.canvasHeightMultiplier.coerceIn(1.5f, 5.0f)
+    val baseMultiplier = config.canvasHeightMultiplier.coerceIn(1.5f, 5.0f)
     val widgets = remember(database.freeformPlacements, page) {
         database.freeformPlacements
             .filter { it.page == page && it.kind == HomeItemKind.WIDGET }
             .sortedWith(compareBy<LauncherHomePlacement> { it.zLayer }.thenBy { it.id })
+    }
+    val lowestWidgetBottom = remember(widgets) {
+        widgets.maxOfOrNull { it.yFraction + it.heightFraction } ?: 0f
+    }
+    var extraDepthScreens by remember(page) { mutableFloatStateOf(0f) }
+    val canvasMultiplier = if (config.bgMode == WidgetFeedBgMode.SHRIMP_SEA) {
+        maxOf(baseMultiplier, lowestWidgetBottom + 1.2f) + extraDepthScreens
+    } else {
+        maxOf(baseMultiplier, lowestWidgetBottom + 0.5f)
     }
     var liveWidgetBounds by remember { mutableStateOf<Map<String, WidgetBounds>>(emptyMap()) }
     var activeResizingGesture by remember { mutableStateOf(false) }
@@ -139,6 +145,15 @@ internal fun LauncherWidgetFeedPage(
         val parentWidthPx = with(density) { safeViewportWidth.toPx().coerceAtLeast(1f) }
         val viewportHeightPx = with(density) { safeViewportHeight.toPx().coerceAtLeast(1f) }
 
+        LaunchedEffect(scrollState.value, scrollState.maxValue, config.bgMode, viewportHeightPx) {
+            if (config.bgMode == WidgetFeedBgMode.SHRIMP_SEA && scrollState.maxValue > 0) {
+                val expandThreshold = (viewportHeightPx * 0.85f).roundToInt()
+                if (scrollState.value >= scrollState.maxValue - expandThreshold) {
+                    extraDepthScreens += 2.5f
+                }
+            }
+        }
+
         // 1. Fundo fixo edge-to-edge atrás da barra de status e navegação
         when (config.bgMode) {
             WidgetFeedBgMode.TRANSPARENT -> Unit
@@ -151,7 +166,7 @@ internal fun LauncherWidgetFeedPage(
             }
             WidgetFeedBgMode.SHRIMP_SEA -> {
                 LauncherShrimpSeaCanvas(
-                    scrollFraction = scrollFraction,
+                    scrollOffsetPx = scrollState.value.toFloat(),
                     modifier = Modifier.fillMaxSize(),
                 )
             }

@@ -141,7 +141,7 @@ object LauncherCategoryEngine {
                 w.heightFraction.coerceIn(0.08f, 0.95f)
             }
             val maxY = if (feedCfg != null) {
-                (feedCfg.canvasHeightMultiplier.coerceIn(1.5f, 5.0f) - clampedH).coerceAtLeast(0f)
+                200.0f
             } else {
                 (1f - clampedH).coerceAtLeast(0f)
             }

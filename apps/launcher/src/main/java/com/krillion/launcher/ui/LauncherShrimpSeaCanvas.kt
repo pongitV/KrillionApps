@@ -3,10 +3,8 @@ package com.krillion.launcher.ui
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -15,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -24,6 +23,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.krillion.core.designsystem.components.krillionCanvasSemantics
 import com.krillion.core.designsystem.components.rememberReducedMotion
@@ -32,27 +32,70 @@ import com.krillion.core.designsystem.theme.LocalKrillionIsDark
 import com.krillion.launcher.R
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.sin
 
 /**
- * Matemática pura do nível de água reativo ao scroll no fundo do Feed de Widgets.
+ * Acessórios divertidos que aparecem aleatoriamente (de forma determinística) em alguns camarões.
  */
-object ShrimpSeaMath {
-    fun computeWaterSurfaceFraction(scrollFraction: Float): Float {
-        val clamped = scrollFraction.coerceIn(0f, 1f)
-        return (0.68f - 0.54f * clamped).coerceIn(0.14f, 0.68f)
-    }
+enum class ShrimpAccessory {
+    NONE,
+    TOP_HAT,
+    SUN_HAT,
+    LOLLIPOP,
+    HAT_AND_LOLLIPOP,
 }
 
-private data class ShrimpSpec(
-    val depthRatio: Float,
-    val speed: Float,
-    val phaseOffset: Float,
-    val scale: Float,
-    val facingRight: Boolean,
-    val bobAmp: Float,
-    val layer: Int,
-)
+/**
+ * Matemática pura do mergulho infinito no fundo do mar no Feed de Widgets.
+ */
+object ShrimpSeaMath {
+    const val SURFACE_VIEWPORT_RATIO = 0.64f
+
+    fun computeSurfaceScreenY(viewportHeightPx: Float, scrollOffsetPx: Float): Float =
+        viewportHeightPx * SURFACE_VIEWPORT_RATIO - scrollOffsetPx.coerceAtLeast(0f)
+
+    fun computeDepthTintFactor(scrollOffsetPx: Float, viewportHeightPx: Float): Float {
+        val safeViewport = viewportHeightPx.coerceAtLeast(1f)
+        val screens = scrollOffsetPx.coerceAtLeast(0f) / safeViewport
+        return (screens / (screens + 2.6f)).coerceIn(0f, 0.92f)
+    }
+
+    fun computeVisibleBandRange(
+        cameraY: Float,
+        viewportHeightPx: Float,
+        surfaceWorldY: Float,
+        bandHeightPx: Float,
+    ): IntRange {
+        if (bandHeightPx <= 0f || viewportHeightPx <= 0f) return IntRange.EMPTY
+        val oceanStartY = surfaceWorldY + 32f
+        val viewTopWorld = cameraY - bandHeightPx * 0.5f
+        val viewBottomWorld = cameraY + viewportHeightPx + bandHeightPx * 0.5f
+        if (viewBottomWorld < oceanStartY) return IntRange.EMPTY
+        val first = floor((viewTopWorld - oceanStartY) / bandHeightPx).toInt().coerceAtLeast(0)
+        val last = floor((viewBottomWorld - oceanStartY) / bandHeightPx).toInt().coerceAtLeast(first)
+        return first..last
+    }
+
+    fun hash01(seedA: Int, seedB: Int, salt: Int): Float {
+        var h = seedA * 374761393 + seedB * 668265263 + salt * 1442695041
+        h = (h xor (h ushr 13)) * 1274126177
+        h = h xor (h ushr 16)
+        return (h and 0x7FFFFFFF).toFloat() / 0x80000000.toFloat()
+    }
+
+    fun accessoryFor(bandIndex: Int, slotIndex: Int): ShrimpAccessory {
+        if (bandIndex <= 0) return ShrimpAccessory.NONE
+        val r = hash01(bandIndex, slotIndex, 919)
+        return when {
+            r < 0.64f -> ShrimpAccessory.NONE
+            r < 0.76f -> ShrimpAccessory.TOP_HAT
+            r < 0.85f -> ShrimpAccessory.SUN_HAT
+            r < 0.96f -> ShrimpAccessory.LOLLIPOP
+            else -> ShrimpAccessory.HAT_AND_LOLLIPOP
+        }
+    }
+}
 
 private data class BubbleSpec(
     val xRatio: Float,
@@ -84,25 +127,29 @@ private data class ShrimpPalette(
     val antenna: Color,
 )
 
+private val LOLLIPOP_COLORS = listOf(
+    Color(0xFFFF5C8A),
+    Color(0xFF4FD1C5),
+    Color(0xFFFFD166),
+    Color(0xFFA78BFA),
+    Color(0xFFFF8C42),
+)
+
 /**
- * Fundo animado de mar com camarõezinhos detalhados que seguem o tema claro/escuro
- * e nível da água reativo ao scroll vertical do Feed de Widgets.
+ * Fundo animado de mar com camarõezinhos detalhados que seguem o tema claro/escuro.
+ * O scroll funciona como um mergulho contínuo para o fundo do mar (sem limite), revelando
+ * infinitos camarões com variações divertidas (chapéu, pirulito).
  */
 @Composable
 internal fun LauncherShrimpSeaCanvas(
-    scrollFraction: Float,
+    scrollOffsetPx: Float,
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalKrillionIsDark.current
     val reducedMotion = rememberReducedMotion()
     val a11yDesc = appString(R.string.cd_shrimp_sea_bg)
 
-    val targetWaterSurface = ShrimpSeaMath.computeWaterSurfaceFraction(scrollFraction)
-    val waterSurfaceFraction by animateFloatAsState(
-        targetValue = targetWaterSurface,
-        animationSpec = spring(dampingRatio = 0.80f, stiffness = 220f),
-        label = "shrimp_sea_water_level",
-    )
+    val cameraY = scrollOffsetPx.coerceAtLeast(0f)
 
     val transition = rememberInfiniteTransition(label = "shrimp_sea_anim")
     val slowPhaseRaw by transition.animateFloat(
@@ -126,19 +173,6 @@ internal fun LauncherShrimpSeaCanvas(
     val slowPhase = if (reducedMotion) 0f else slowPhaseRaw
     val swimPhase = if (reducedMotion) 0f else swimPhaseRaw
 
-    val shrimps = remember {
-        listOf(
-            ShrimpSpec(depthRatio = 0.18f, speed = 0.10f, phaseOffset = 0.08f, scale = 0.62f, facingRight = true, bobAmp = 6f, layer = 0),
-            ShrimpSpec(depthRatio = 0.42f, speed = 0.08f, phaseOffset = 0.62f, scale = 0.56f, facingRight = false, bobAmp = 5f, layer = 0),
-            ShrimpSpec(depthRatio = 0.72f, speed = 0.07f, phaseOffset = 0.34f, scale = 0.54f, facingRight = true, bobAmp = 4f, layer = 0),
-            ShrimpSpec(depthRatio = 0.26f, speed = 0.14f, phaseOffset = 0.48f, scale = 0.86f, facingRight = false, bobAmp = 8f, layer = 1),
-            ShrimpSpec(depthRatio = 0.55f, speed = 0.12f, phaseOffset = 0.15f, scale = 0.90f, facingRight = true, bobAmp = 7f, layer = 1),
-            ShrimpSpec(depthRatio = 0.84f, speed = 0.11f, phaseOffset = 0.80f, scale = 0.80f, facingRight = false, bobAmp = 6f, layer = 1),
-            ShrimpSpec(depthRatio = 0.34f, speed = 0.18f, phaseOffset = 0.78f, scale = 1.12f, facingRight = true, bobAmp = 10f, layer = 2),
-            ShrimpSpec(depthRatio = 0.64f, speed = 0.16f, phaseOffset = 0.24f, scale = 1.06f, facingRight = false, bobAmp = 9f, layer = 2),
-            ShrimpSpec(depthRatio = 0.90f, speed = 0.15f, phaseOffset = 0.54f, scale = 0.96f, facingRight = true, bobAmp = 8f, layer = 2),
-        )
-    }
     val bubbles = remember {
         listOf(
             BubbleSpec(0.08f, 0.22f, 0.10f, 3.0f, 8f),
@@ -191,6 +225,7 @@ internal fun LauncherShrimpSeaCanvas(
     val tailPath = remember { Path() }
     val antennaPath = remember { Path() }
     val moonPath = remember { Path() }
+    val hatPath = remember { Path() }
 
     val basePalette = if (isDark) {
         ShrimpPalette(
@@ -216,185 +251,210 @@ internal fun LauncherShrimpSeaCanvas(
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
-        val surfaceY = h * waterSurfaceFraction
-        val waterDepth = (h - surfaceY).coerceAtLeast(1f)
+        val worldSurfaceY = h * ShrimpSeaMath.SURFACE_VIEWPORT_RATIO
+        val surfaceY = ShrimpSeaMath.computeSurfaceScreenY(h, cameraY)
+        val depthTint = ShrimpSeaMath.computeDepthTintFactor(cameraY, h)
         val normSlow = (slowPhase / (2.0 * PI)).toFloat()
+        val skyOffsetY = -cameraY * 0.75f
 
-        // 1. Céu conforme tema
-        if (isDark) {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFF030814), Color(0xFF09162D), Color(0xFF112548)),
-                    startY = 0f,
-                    endY = surfaceY + 40f,
-                ),
-                size = size,
-            )
-            // Estrelas cintilantes
-            stars.forEach { st ->
-                val sy = st.yRatio * h
-                if (sy < surfaceY - 12f) {
-                    val twinkle = 0.45f + 0.55f * ((sin(slowPhase * 2f + st.twinkleOffset) + 1f) * 0.5f)
+        val topWaterColor = if (isDark) {
+            lerp(Color(0xFF0B2C54), Color(0xFF041329), depthTint)
+        } else {
+            lerp(Color(0xFF6EC6FF), Color(0xFF267CC4), depthTint)
+        }
+        val midWaterColor = if (isDark) {
+            lerp(Color(0xFF061A38), Color(0xFF020A18), depthTint)
+        } else {
+            lerp(Color(0xFF3EA0E8), Color(0xFF145694), depthTint)
+        }
+        val deepWaterColor = if (isDark) {
+            lerp(Color(0xFF020B1A), Color(0xFF01050D), depthTint)
+        } else {
+            lerp(Color(0xFF1B6FB8), Color(0xFF0B3969), depthTint)
+        }
+        val oceanBrush = Brush.verticalGradient(
+            colors = listOf(topWaterColor, midWaterColor, deepWaterColor),
+            startY = maxOf(0f, surfaceY),
+            endY = h,
+        )
+
+        // 1. Céu conforme tema (desaparece naturalmente ao mergulhar)
+        if (surfaceY > -60.dp.toPx()) {
+            if (isDark) {
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color(0xFF030814), Color(0xFF09162D), Color(0xFF112548)),
+                        startY = 0f,
+                        endY = (surfaceY + 40f).coerceAtLeast(40f),
+                    ),
+                    size = size,
+                )
+                // Estrelas cintilantes
+                stars.forEach { st ->
+                    val sy = st.yRatio * h + skyOffsetY
+                    if (sy > -12f && sy < surfaceY - 12f) {
+                        val twinkle = 0.45f + 0.55f * ((sin(slowPhase * 2f + st.twinkleOffset) + 1f) * 0.5f)
+                        drawCircle(
+                            color = Color(0xFFE6F1FF).copy(alpha = twinkle * 0.9f),
+                            radius = st.radiusDp.dp.toPx(),
+                            center = Offset(st.xRatio * w, sy),
+                        )
+                    }
+                }
+                // Lua crescente + halo
+                val moonCenter = Offset(w * 0.78f, h * 0.14f + skyOffsetY)
+                val moonR = 26.dp.toPx()
+                if (moonCenter.y > -moonR * 3f && moonCenter.y < surfaceY + moonR) {
                     drawCircle(
-                        color = Color(0xFFE6F1FF).copy(alpha = twinkle * 0.9f),
-                        radius = st.radiusDp.dp.toPx(),
-                        center = Offset(st.xRatio * w, sy),
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFF9AC5FF).copy(alpha = 0.28f), Color.Transparent),
+                            center = moonCenter,
+                            radius = moonR * 3.1f,
+                        ),
+                        radius = moonR * 3.1f,
+                        center = moonCenter,
+                    )
+                    drawCircle(
+                        color = Color(0xFFF2F6FF),
+                        radius = moonR,
+                        center = moonCenter,
+                    )
+                    moonPath.reset()
+                    moonPath.addOval(
+                        Rect(
+                            left = moonCenter.x - moonR * 0.55f,
+                            top = moonCenter.y - moonR * 1.15f,
+                            right = moonCenter.x + moonR * 1.25f,
+                            bottom = moonCenter.y + moonR * 0.75f,
+                        ),
+                    )
+                    drawPath(path = moonPath, color = Color(0xFF0A1933))
+                }
+            } else {
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color(0xFF8FD3FF), Color(0xFFCDEEFF), Color(0xFFF6FCFF)),
+                        startY = 0f,
+                        endY = (surfaceY + 40f).coerceAtLeast(40f),
+                    ),
+                    size = size,
+                )
+                // Sol + halo quente
+                val sunCenter = Offset(w * 0.76f, h * 0.13f + skyOffsetY)
+                val sunR = 28.dp.toPx()
+                if (sunCenter.y > -sunR * 3f && sunCenter.y < surfaceY + sunR) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFFFFF3B0).copy(alpha = 0.65f), Color.Transparent),
+                            center = sunCenter,
+                            radius = sunR * 3.2f,
+                        ),
+                        radius = sunR * 3.2f,
+                        center = sunCenter,
+                    )
+                    drawCircle(
+                        color = Color(0xFFFFE066),
+                        radius = sunR,
+                        center = sunCenter,
                     )
                 }
-            }
-            // Lua crescente + halo
-            val moonCenter = Offset(w * 0.78f, h * 0.14f)
-            val moonR = 26.dp.toPx()
-            if (moonCenter.y < surfaceY + moonR) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFF9AC5FF).copy(alpha = 0.28f), Color.Transparent),
-                        center = moonCenter,
-                        radius = moonR * 3.1f,
-                    ),
-                    radius = moonR * 3.1f,
-                    center = moonCenter,
-                )
-                drawCircle(
-                    color = Color(0xFFF2F6FF),
-                    radius = moonR,
-                    center = moonCenter,
-                )
-                moonPath.reset()
-                moonPath.addOval(
-                    androidx.compose.ui.geometry.Rect(
-                        left = moonCenter.x - moonR * 0.55f,
-                        top = moonCenter.y - moonR * 1.15f,
-                        right = moonCenter.x + moonR * 1.25f,
-                        bottom = moonCenter.y + moonR * 0.75f,
-                    ),
-                )
-                drawPath(path = moonPath, color = Color(0xFF0A1933))
-            }
-        } else {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFF8FD3FF), Color(0xFFCDEEFF), Color(0xFFF6FCFF)),
-                    startY = 0f,
-                    endY = surfaceY + 40f,
-                ),
-                size = size,
-            )
-            // Sol + halo quente
-            val sunCenter = Offset(w * 0.76f, h * 0.13f)
-            val sunR = 28.dp.toPx()
-            if (sunCenter.y < surfaceY + sunR) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFFFFF3B0).copy(alpha = 0.65f), Color.Transparent),
-                        center = sunCenter,
-                        radius = sunR * 3.2f,
-                    ),
-                    radius = sunR * 3.2f,
-                    center = sunCenter,
-                )
-                drawCircle(
-                    color = Color(0xFFFFE066),
-                    radius = sunR,
-                    center = sunCenter,
-                )
-            }
-            // Nuvens deslizando suavemente
-            clouds.forEach { cl ->
-                val cy = cl.yRatio * h
-                if (cy < surfaceY - 10f) {
-                    val cx = (((cl.xOffset + normSlow * cl.speed) % 1.4f) - 0.2f) * w
-                    val cw = cl.widthRatio * w
-                    val ch = cw * 0.30f
-                    val cloudColor = Color.White.copy(alpha = 0.72f)
-                    drawRoundRect(
-                        color = cloudColor,
-                        topLeft = Offset(cx - cw * 0.5f, cy),
-                        size = Size(cw, ch),
-                        cornerRadius = CornerRadius(ch * 0.5f, ch * 0.5f),
-                    )
-                    drawCircle(color = cloudColor, radius = ch * 0.68f, center = Offset(cx - cw * 0.18f, cy))
-                    drawCircle(color = cloudColor, radius = ch * 0.85f, center = Offset(cx + cw * 0.08f, cy - ch * 0.15f))
+                // Nuvens deslizando suavemente
+                clouds.forEach { cl ->
+                    val cy = cl.yRatio * h + skyOffsetY
+                    if (cy > -80f && cy < surfaceY - 10f) {
+                        val cx = (((cl.xOffset + normSlow * cl.speed) % 1.4f) - 0.2f) * w
+                        val cw = cl.widthRatio * w
+                        val ch = cw * 0.30f
+                        val cloudColor = Color.White.copy(alpha = 0.72f)
+                        drawRoundRect(
+                            color = cloudColor,
+                            topLeft = Offset(cx - cw * 0.5f, cy),
+                            size = Size(cw, ch),
+                            cornerRadius = CornerRadius(ch * 0.5f, ch * 0.5f),
+                        )
+                        drawCircle(color = cloudColor, radius = ch * 0.68f, center = Offset(cx - cw * 0.18f, cy))
+                        drawCircle(color = cloudColor, radius = ch * 0.85f, center = Offset(cx + cw * 0.08f, cy - ch * 0.15f))
+                    }
                 }
             }
         }
 
-        // 2. Camada de onda traseira
-        drawOceanWave(
-            path = wavePath,
-            width = w,
-            height = h,
-            baseY = surfaceY - 10.dp.toPx(),
-            amplitude = 10.dp.toPx(),
-            frequency = 1.6f,
-            phase = slowPhase * 1.4f + 0.9f,
-            fillColor = if (isDark) Color(0xFF0A2A52).copy(alpha = 0.72f) else Color(0xFF6BC4FF).copy(alpha = 0.68f),
-            foamColor = Color.Transparent,
-            foamWidthPx = 0f,
-        )
+        // 2. Onda traseira e corpo principal do mar
+        if (surfaceY > -28.dp.toPx()) {
+            drawOceanWave(
+                path = wavePath,
+                width = w,
+                height = h,
+                baseY = surfaceY - 10.dp.toPx(),
+                amplitude = 10.dp.toPx(),
+                frequency = 1.6f,
+                phase = slowPhase * 1.4f + 0.9f,
+                fillColor = if (isDark) Color(0xFF0A2A52).copy(alpha = 0.72f) else Color(0xFF6BC4FF).copy(alpha = 0.68f),
+                foamColor = Color.Transparent,
+                foamWidthPx = 0f,
+            )
+            drawOceanWaveGradient(
+                path = wavePath,
+                width = w,
+                height = h,
+                baseY = surfaceY,
+                amplitude = 12.dp.toPx(),
+                frequency = 2.0f,
+                phase = slowPhase * 2.0f,
+                brush = oceanBrush,
+                foamColor = if (isDark) Color(0xFF56A8E8).copy(alpha = 0.65f) else Color.White.copy(alpha = 0.82f),
+                foamWidthPx = 2.5.dp.toPx(),
+            )
+        } else {
+            drawRect(brush = oceanBrush, size = size)
+        }
 
-        // 3. Corpo principal do mar com gradiente de profundidade
-        drawOceanWaveGradient(
-            path = wavePath,
-            width = w,
-            height = h,
-            baseY = surfaceY,
-            amplitude = 12.dp.toPx(),
-            frequency = 2.0f,
-            phase = slowPhase * 2.0f,
-            brush = if (isDark) {
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFF0B2C54), Color(0xFF061A38), Color(0xFF020B1A)),
-                    startY = surfaceY,
-                    endY = h,
-                )
-            } else {
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFF6EC6FF), Color(0xFF3EA0E8), Color(0xFF1B6FB8)),
-                    startY = surfaceY,
-                    endY = h,
-                )
-            },
-            foamColor = if (isDark) Color(0xFF56A8E8).copy(alpha = 0.65f) else Color.White.copy(alpha = 0.82f),
-            foamWidthPx = 2.5.dp.toPx(),
-        )
-
-        // 4. Reflexo lunar / solar e raios subaquáticos (cáusticas)
-        val rayColor = if (isDark) Color(0xFF66B2FF).copy(alpha = 0.06f) else Color.White.copy(alpha = 0.14f)
+        // 3. Raios subaquáticos (cáusticas) e reflexo da superfície que somem suavemente no fundo
+        val rayAlphaScale = (1f - depthTint * 0.82f).coerceIn(0.10f, 1f)
+        val rayColor = (if (isDark) Color(0xFF66B2FF) else Color.White)
+            .copy(alpha = (if (isDark) 0.06f else 0.14f) * rayAlphaScale)
+        val rayStartY = maxOf(0f, surfaceY + 8f)
         for (i in 0..3) {
             val topX = w * (0.18f + i * 0.22f) + sin(slowPhase + i) * 24f
             val rayW = 34.dp.toPx() + i * 8f
             wavePath.reset()
-            wavePath.moveTo(topX, surfaceY + 8f)
-            wavePath.lineTo(topX + rayW, surfaceY + 8f)
+            wavePath.moveTo(topX, rayStartY)
+            wavePath.lineTo(topX + rayW, rayStartY)
             wavePath.lineTo(topX + rayW * 1.9f + 48f, h)
             wavePath.lineTo(topX - rayW * 0.4f + 36f, h)
             wavePath.close()
             drawPath(path = wavePath, color = rayColor)
         }
 
-        // Reflexo cintilante próximo à superfície
-        val shimmerX = w * 0.76f
-        val shimmerColor = if (isDark) Color(0xFFAAD2FF) else Color(0xFFFFF6C2)
-        for (i in 0..4) {
-            val ry = surfaceY + (12 + i * 11).dp.toPx()
-            val rw = (58 - i * 8).dp.toPx()
-            val offsetX = sin(swimPhase + i * 1.3f) * 8.dp.toPx()
-            drawRoundRect(
-                color = shimmerColor.copy(alpha = (0.30f - i * 0.045f).coerceAtLeast(0.05f)),
-                topLeft = Offset(shimmerX - rw * 0.5f + offsetX, ry),
-                size = Size(rw, 3.dp.toPx()),
-                cornerRadius = CornerRadius(4f, 4f),
-            )
+        if (surfaceY > -80.dp.toPx()) {
+            val shimmerX = w * 0.76f
+            val shimmerColor = if (isDark) Color(0xFFAAD2FF) else Color(0xFFFFF6C2)
+            for (i in 0..4) {
+                val ry = surfaceY + (12 + i * 11).dp.toPx()
+                if (ry > -10f && ry < h) {
+                    val rw = (58 - i * 8).dp.toPx()
+                    val offsetX = sin(swimPhase + i * 1.3f) * 8.dp.toPx()
+                    drawRoundRect(
+                        color = shimmerColor.copy(alpha = (0.30f - i * 0.045f).coerceAtLeast(0.05f)),
+                        topLeft = Offset(shimmerX - rw * 0.5f + offsetX, ry),
+                        size = Size(rw, 3.dp.toPx()),
+                        cornerRadius = CornerRadius(4f, 4f),
+                    )
+                }
+            }
         }
 
-        // 5. Camarõezinhos por camadas de profundidade + bolhas
+        // 4. Camarõezinhos procedurais infinitos com paralaxe de profundidade + bolhas contínuas
         val unitPx = 24.dp.toPx()
+        val bandHeightPx = 240.dp.toPx()
+        val oceanStartY = worldSurfaceY + 32.dp.toPx()
+        val bubbleSpan = h + 80.dp.toPx()
+
         for (layer in 0..2) {
-            val alphaMult = when (layer) {
-                0 -> 0.62f
-                1 -> 0.85f
-                else -> 1.0f
+            val (alphaMult, layerParallax, baseScale) = when (layer) {
+                0 -> Triple(0.62f, 0.82f, 0.56f)
+                1 -> Triple(0.85f, 0.92f, 0.85f)
+                else -> Triple(1.0f, 1.00f, 1.06f)
             }
             val layerPalette = basePalette.copy(
                 shell = basePalette.shell.copy(alpha = alphaMult),
@@ -403,37 +463,68 @@ internal fun LauncherShrimpSeaCanvas(
                 eye = basePalette.eye.copy(alpha = alphaMult),
                 antenna = basePalette.antenna.copy(alpha = alphaMult * 0.85f),
             )
-            shrimps.forEach { sp ->
-                if (sp.layer != layer) return@forEach
-                val progress = (sp.phaseOffset + normSlow * (sp.speed * 10f)) % 1.3f
-                val rawX = (progress - 0.15f) * w
-                val x = if (sp.facingRight) rawX else w - rawX
-                val bob = sin(swimPhase * 1.15f + sp.phaseOffset * 9f) * sp.bobAmp.dp.toPx()
-                val y = (surfaceY + 26.dp.toPx() + sp.depthRatio * (waterDepth - 48.dp.toPx()).coerceAtLeast(24f) + bob)
-                    .coerceIn(surfaceY + 20.dp.toPx(), h - 18.dp.toPx())
-                val tiltDeg = cos(swimPhase * 1.15f + sp.phaseOffset * 9f) * 6f * (if (sp.facingRight) 1f else -1f)
-                val flap = sin(swimPhase * 3.0f + sp.phaseOffset * 12f)
-                drawDetailedShrimp(
-                    center = Offset(x, y),
-                    unitPx = unitPx * sp.scale,
-                    facingRight = sp.facingRight,
-                    tiltDeg = tiltDeg,
-                    swimFlap = flap,
-                    palette = layerPalette,
-                    bodyPath = bodyPath,
-                    tailPath = tailPath,
-                    antennaPath = antennaPath,
-                )
+            val layerCameraY = cameraY * layerParallax
+            val visibleBands = ShrimpSeaMath.computeVisibleBandRange(
+                cameraY = layerCameraY,
+                viewportHeightPx = h,
+                surfaceWorldY = worldSurfaceY,
+                bandHeightPx = bandHeightPx,
+            )
+
+            for (band in visibleBands) {
+                for (sub in 0..1) {
+                    val slotId = layer * 10 + sub
+                    val yFrac = 0.14f + ShrimpSeaMath.hash01(band, slotId, 11) * 0.72f
+                    val speed = 0.08f + layer * 0.03f + ShrimpSeaMath.hash01(band, slotId, 23) * 0.07f
+                    val phaseOffset = ShrimpSeaMath.hash01(band, slotId, 37)
+                    val facingRight = ShrimpSeaMath.hash01(band, slotId, 53) >= 0.5f
+                    val scaleJitter = 0.88f + ShrimpSeaMath.hash01(band, slotId, 71) * 0.24f
+                    val bobAmp = 5f + layer * 2f + ShrimpSeaMath.hash01(band, slotId, 89) * 3f
+                    val accessory = ShrimpSeaMath.accessoryFor(band, slotId)
+                    val candyColor = LOLLIPOP_COLORS[
+                        (ShrimpSeaMath.hash01(band, slotId, 107) * LOLLIPOP_COLORS.size)
+                            .toInt()
+                            .coerceIn(0, LOLLIPOP_COLORS.lastIndex),
+                    ]
+
+                    val worldY = oceanStartY + band * bandHeightPx + yFrac * bandHeightPx
+                    val progress = (phaseOffset + normSlow * (speed * 10f)) % 1.3f
+                    val rawX = (progress - 0.15f) * w
+                    val x = if (facingRight) rawX else w - rawX
+                    val bob = sin(swimPhase * 1.15f + phaseOffset * 9f) * bobAmp.dp.toPx()
+                    val screenY = worldY - layerCameraY + bob
+
+                    if (screenY < -60.dp.toPx() || screenY > h + 60.dp.toPx()) continue
+                    if (screenY < surfaceY + 18.dp.toPx()) continue
+
+                    val tiltDeg = cos(swimPhase * 1.15f + phaseOffset * 9f) * 6f * (if (facingRight) 1f else -1f)
+                    val flap = sin(swimPhase * 3.0f + phaseOffset * 12f)
+                    drawDetailedShrimp(
+                        center = Offset(x, screenY),
+                        unitPx = unitPx * baseScale * scaleJitter,
+                        facingRight = facingRight,
+                        tiltDeg = tiltDeg,
+                        swimFlap = flap,
+                        palette = layerPalette,
+                        accessory = accessory,
+                        candyColor = candyColor.copy(alpha = alphaMult),
+                        bodyPath = bodyPath,
+                        tailPath = tailPath,
+                        antennaPath = antennaPath,
+                        hatPath = hatPath,
+                    )
+                }
             }
 
             if (layer == 1) {
-                // Bolhas subindo no meio da água
+                // Bolhas contínuas subindo em qualquer profundidade
                 val bubbleStroke = (if (isDark) Color(0xFFB5DCFF) else Color.White).copy(alpha = 0.55f)
                 val bubbleFill = (if (isDark) Color(0xFF8CC8FF) else Color.White).copy(alpha = 0.16f)
                 bubbles.forEach { b ->
                     val rise = (b.phaseOffset + normSlow * (b.speed * 6f)) % 1f
-                    val by = h - rise * (waterDepth - 6f).coerceAtLeast(10f)
-                    if (by > surfaceY + 8f) {
+                    val rawY = (1f - rise) * bubbleSpan - cameraY * 0.90f
+                    val by = ((rawY % bubbleSpan) + bubbleSpan) % bubbleSpan - 40.dp.toPx()
+                    if (by > surfaceY + 8f && by < h + 20.dp.toPx()) {
                         val bx = b.xRatio * w + sin(slowPhase * 3f + b.phaseOffset * 14f) * b.driftAmp.dp.toPx()
                         val br = b.radiusDp.dp.toPx()
                         drawCircle(color = bubbleFill, radius = br, center = Offset(bx, by))
@@ -448,19 +539,21 @@ internal fun LauncherShrimpSeaCanvas(
             }
         }
 
-        // 6. Crista de onda translúcida em primeiro plano
-        drawOceanWave(
-            path = wavePath,
-            width = w,
-            height = h,
-            baseY = surfaceY + 14.dp.toPx(),
-            amplitude = 8.dp.toPx(),
-            frequency = 2.6f,
-            phase = -slowPhase * 2.4f + 1.5f,
-            fillColor = if (isDark) Color(0xFF144278).copy(alpha = 0.16f) else Color.White.copy(alpha = 0.16f),
-            foamColor = if (isDark) Color(0xFF77C1FA).copy(alpha = 0.28f) else Color.White.copy(alpha = 0.48f),
-            foamWidthPx = 1.5.dp.toPx(),
-        )
+        // 5. Crista de onda translúcida em primeiro plano (próximo à superfície)
+        if (surfaceY > -36.dp.toPx()) {
+            drawOceanWave(
+                path = wavePath,
+                width = w,
+                height = h,
+                baseY = surfaceY + 14.dp.toPx(),
+                amplitude = 8.dp.toPx(),
+                frequency = 2.6f,
+                phase = -slowPhase * 2.4f + 1.5f,
+                fillColor = if (isDark) Color(0xFF144278).copy(alpha = 0.16f) else Color.White.copy(alpha = 0.16f),
+                foamColor = if (isDark) Color(0xFF77C1FA).copy(alpha = 0.28f) else Color.White.copy(alpha = 0.48f),
+                foamWidthPx = 1.5.dp.toPx(),
+            )
+        }
     }
 }
 
@@ -541,9 +634,12 @@ private fun DrawScope.drawDetailedShrimp(
     tiltDeg: Float,
     swimFlap: Float,
     palette: ShrimpPalette,
+    accessory: ShrimpAccessory,
+    candyColor: Color,
     bodyPath: Path,
     tailPath: Path,
     antennaPath: Path,
+    hatPath: Path,
 ) {
     withTransform({
         translate(left = center.x, top = center.y)
@@ -671,5 +767,134 @@ private fun DrawScope.drawDetailedShrimp(
             radius = u * 0.036f,
             center = Offset(eyeCenter.x + u * 0.025f, eyeCenter.y - u * 0.03f),
         )
+
+        // Acessórios divertidos (chapéu e/ou pirulito)
+        val alpha = palette.shell.alpha
+        when (accessory) {
+            ShrimpAccessory.TOP_HAT -> drawTopHat(u, alpha)
+            ShrimpAccessory.SUN_HAT -> drawSunHat(u, alpha, hatPath)
+            ShrimpAccessory.LOLLIPOP -> drawLollipop(u, candyColor, alpha, swimFlap)
+            ShrimpAccessory.HAT_AND_LOLLIPOP -> {
+                drawTopHat(u, alpha)
+                drawLollipop(u, candyColor, alpha, swimFlap)
+            }
+            ShrimpAccessory.NONE -> Unit
+        }
     }
+}
+
+private fun DrawScope.drawTopHat(u: Float, alpha: Float) {
+    withTransform({
+        translate(left = u * 0.24f, top = -u * 0.30f)
+        rotate(degrees = -12f, pivot = Offset.Zero)
+    }) {
+        val hatDark = Color(0xFF1F232A).copy(alpha = alpha)
+        val bandColor = Color(0xFFE84855).copy(alpha = alpha)
+        // Aba
+        drawOval(
+            color = hatDark,
+            topLeft = Offset(-u * 0.34f, -u * 0.06f),
+            size = Size(u * 0.68f, u * 0.15f),
+        )
+        // Copa
+        drawRoundRect(
+            color = hatDark,
+            topLeft = Offset(-u * 0.20f, -u * 0.44f),
+            size = Size(u * 0.40f, u * 0.42f),
+            cornerRadius = CornerRadius(u * 0.05f, u * 0.05f),
+        )
+        // Fita
+        drawRect(
+            color = bandColor,
+            topLeft = Offset(-u * 0.20f, -u * 0.14f),
+            size = Size(u * 0.40f, u * 0.09f),
+        )
+    }
+}
+
+private fun DrawScope.drawSunHat(u: Float, alpha: Float, hatPath: Path) {
+    withTransform({
+        translate(left = u * 0.24f, top = -u * 0.30f)
+        rotate(degrees = -10f, pivot = Offset.Zero)
+    }) {
+        val straw = Color(0xFFF2C97D).copy(alpha = alpha)
+        val strawShade = Color(0xFFD1A252).copy(alpha = alpha)
+        val ribbon = Color(0xFF3A86FF).copy(alpha = alpha)
+        // Aba larga de palha
+        drawOval(
+            color = strawShade,
+            topLeft = Offset(-u * 0.44f, -u * 0.06f),
+            size = Size(u * 0.88f, u * 0.18f),
+        )
+        drawOval(
+            color = straw,
+            topLeft = Offset(-u * 0.44f, -u * 0.09f),
+            size = Size(u * 0.88f, u * 0.15f),
+        )
+        // Cúpula arredondada
+        hatPath.reset()
+        hatPath.moveTo(-u * 0.22f, -u * 0.02f)
+        hatPath.quadraticTo(-u * 0.22f, -u * 0.34f, 0f, -u * 0.34f)
+        hatPath.quadraticTo(u * 0.22f, -u * 0.34f, u * 0.22f, -u * 0.02f)
+        hatPath.close()
+        drawPath(path = hatPath, color = straw)
+        // Fita colorida
+        drawRect(
+            color = ribbon,
+            topLeft = Offset(-u * 0.22f, -u * 0.11f),
+            size = Size(u * 0.44f, u * 0.07f),
+        )
+    }
+}
+
+private fun DrawScope.drawLollipop(
+    u: Float,
+    candyColor: Color,
+    alpha: Float,
+    swimFlap: Float,
+) {
+    val sway = swimFlap * u * 0.04f
+    val hand = Offset(u * 0.48f, u * 0.22f)
+    val candyCenter = Offset(u * 1.12f, u * 0.02f + sway)
+    val r = u * 0.23f
+    // Palito branco
+    drawLine(
+        color = Color.White.copy(alpha = alpha),
+        start = hand,
+        end = candyCenter,
+        strokeWidth = (u * 0.065f).coerceAtLeast(1.2f),
+        cap = StrokeCap.Round,
+    )
+    // Disco colorido do pirulito
+    drawCircle(
+        color = candyColor,
+        radius = r,
+        center = candyCenter,
+    )
+    // Espiral branca decorativa
+    val swirlStroke = Stroke(width = (u * 0.045f).coerceAtLeast(1f), cap = StrokeCap.Round)
+    drawArc(
+        color = Color.White.copy(alpha = alpha * 0.90f),
+        startAngle = 0f,
+        sweepAngle = 210f,
+        useCenter = false,
+        topLeft = Offset(candyCenter.x - r * 0.68f, candyCenter.y - r * 0.68f),
+        size = Size(r * 1.36f, r * 1.36f),
+        style = swirlStroke,
+    )
+    drawArc(
+        color = Color.White.copy(alpha = alpha * 0.90f),
+        startAngle = 180f,
+        sweepAngle = 200f,
+        useCenter = false,
+        topLeft = Offset(candyCenter.x - r * 0.34f, candyCenter.y - r * 0.34f),
+        size = Size(r * 0.68f, r * 0.68f),
+        style = swirlStroke,
+    )
+    // Brilho
+    drawCircle(
+        color = Color.White.copy(alpha = alpha * 0.85f),
+        radius = r * 0.16f,
+        center = Offset(candyCenter.x - r * 0.26f, candyCenter.y - r * 0.28f),
+    )
 }

@@ -7,6 +7,7 @@ import com.krillion.launcher.model.LauncherHomePlacement
 import com.krillion.launcher.model.LauncherJsonCodec
 import com.krillion.launcher.model.LauncherWidgetFeedPageConfig
 import com.krillion.launcher.model.WidgetFeedBgMode
+import com.krillion.launcher.ui.ShrimpAccessory
 import com.krillion.launcher.ui.ShrimpSeaMath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -87,11 +88,46 @@ class WidgetFeedEngineTest {
     }
 
     @Test
-    fun shrimpSeaWaterLevelTracksScrollAndClamps() {
-        assertEquals(0.68f, ShrimpSeaMath.computeWaterSurfaceFraction(0f), 0.001f)
-        assertEquals(0.41f, ShrimpSeaMath.computeWaterSurfaceFraction(0.5f), 0.001f)
-        assertEquals(0.14f, ShrimpSeaMath.computeWaterSurfaceFraction(1f), 0.001f)
-        assertEquals(0.68f, ShrimpSeaMath.computeWaterSurfaceFraction(-0.5f), 0.001f)
-        assertEquals(0.14f, ShrimpSeaMath.computeWaterSurfaceFraction(1.5f), 0.001f)
+    fun shrimpSeaDiveMathHandlesEndlessDepthAndAccessories() {
+        assertEquals(640f, ShrimpSeaMath.computeSurfaceScreenY(1000f, 0f), 0.01f)
+        assertEquals(140f, ShrimpSeaMath.computeSurfaceScreenY(1000f, 500f), 0.01f)
+        assertEquals(-1360f, ShrimpSeaMath.computeSurfaceScreenY(1000f, 2000f), 0.01f)
+
+        val tint0 = ShrimpSeaMath.computeDepthTintFactor(0f, 1000f)
+        val tintMid = ShrimpSeaMath.computeDepthTintFactor(2500f, 1000f)
+        val tintDeep = ShrimpSeaMath.computeDepthTintFactor(20000f, 1000f)
+        assertEquals(0f, tint0, 0.001f)
+        assertTrue(tintMid > tint0 && tintDeep > tintMid && tintDeep < 1f)
+
+        val shallowBands = ShrimpSeaMath.computeVisibleBandRange(
+            cameraY = 0f,
+            viewportHeightPx = 1000f,
+            surfaceWorldY = 640f,
+            bandHeightPx = 240f,
+        )
+        assertTrue(!shallowBands.isEmpty() && shallowBands.first == 0)
+
+        val deepBands = ShrimpSeaMath.computeVisibleBandRange(
+            cameraY = 50000f,
+            viewportHeightPx = 1000f,
+            surfaceWorldY = 640f,
+            bandHeightPx = 240f,
+        )
+        assertTrue(!deepBands.isEmpty() && deepBands.count() <= 10 && deepBands.first > 100)
+
+        // Determinístico e inclui todas as variações divertidas ao longo das bandas
+        val found = mutableSetOf<ShrimpAccessory>()
+        for (band in 0..80) {
+            for (slot in 0..21) {
+                val acc = ShrimpSeaMath.accessoryFor(band, slot)
+                assertEquals(acc, ShrimpSeaMath.accessoryFor(band, slot))
+                found.add(acc)
+            }
+        }
+        assertTrue(ShrimpAccessory.NONE in found)
+        assertTrue(ShrimpAccessory.TOP_HAT in found)
+        assertTrue(ShrimpAccessory.SUN_HAT in found)
+        assertTrue(ShrimpAccessory.LOLLIPOP in found)
+        assertTrue(ShrimpAccessory.HAT_AND_LOLLIPOP in found)
     }
 }

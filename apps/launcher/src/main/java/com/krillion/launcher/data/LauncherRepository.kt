@@ -365,7 +365,7 @@ class LauncherRepository(context: Context) {
                         heightFraction.coerceIn(0.08f, 0.95f)
                     }
                     val maxY = if (feedCfg != null) {
-                        (feedCfg.canvasHeightMultiplier.coerceIn(1.5f, 5.0f) - h).coerceAtLeast(0f)
+                        maxOf(feedCfg.canvasHeightMultiplier.coerceIn(1.5f, 5.0f) - h, yFraction).coerceIn(0f, 200.0f)
                     } else {
                         (1f - h).coerceAtLeast(0f)
                     }
