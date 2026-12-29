@@ -1,5 +1,6 @@
 package com.krillion.core.designsystem.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
@@ -46,12 +47,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -113,6 +117,23 @@ fun KrillionExpandableSearchFab(
 ) {
     val reducedMotion = rememberReducedMotion()
     val dockBottomPadding = LocalKrillionDockBottomPadding.current
+    val density = LocalDensity.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
+    var imeWasVisible by remember(expanded) { mutableStateOf(false) }
+
+    LaunchedEffect(expanded, imeVisible) {
+        if (expanded && imeVisible) {
+            imeWasVisible = true
+        } else if (expanded && imeWasVisible && !imeVisible) {
+            onExpandedChange(false)
+        }
+    }
+
+    BackHandler(enabled = expanded) {
+        keyboardController?.hide()
+        onExpandedChange(false)
+    }
     val cornerTop by animateDpAsState(
         targetValue = if (expanded) 20.dp else 28.dp,
         animationSpec = tween(200),
@@ -157,17 +178,12 @@ fun KrillionExpandableSearchFab(
         ),
         modifier = modifier
             .then(
-                if (!expanded && dockBottomPadding > 0.dp) {
-                    Modifier.padding(bottom = dockBottomPadding)
-                } else {
-                    Modifier
-                },
-            )
-            .then(
-                if (expanded) {
-                    Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
-                } else {
-                    Modifier
+                when {
+                    expanded && imeVisible -> Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                    expanded && dockBottomPadding > 0.dp -> Modifier.padding(bottom = dockBottomPadding)
+                    expanded -> Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                    dockBottomPadding > 0.dp -> Modifier.padding(bottom = dockBottomPadding)
+                    else -> Modifier
                 },
             )
             .animateContentSize(
@@ -202,7 +218,6 @@ fun KrillionExpandableSearchFab(
         ) { isOpen ->
             if (isOpen) {
                 val focusRequester = remember { FocusRequester() }
-                val keyboardController = LocalSoftwareKeyboardController.current
                 LaunchedEffect(Unit) {
                     delay(40)
                     runCatching { focusRequester.requestFocus() }

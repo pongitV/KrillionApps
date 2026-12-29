@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.launcher"
-        versionCode = 32
-        versionName = "0.3.0"
+        versionCode = 33
+        versionName = "0.3.1"
     }
 }

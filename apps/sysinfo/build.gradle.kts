@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.sysinfo"
-        versionCode = 18
-        versionName = "0.3.0"
+        versionCode = 19
+        versionName = "0.3.1"
     }
 }

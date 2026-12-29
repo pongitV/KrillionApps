@@ -583,7 +583,10 @@ fun KrillionManagerApp(
                     downloadProgress = downloadProgress,
                     batchUpdating = batchUpdating,
                     onBatchUpdateAll = ::triggerBatchUpdate,
-                    onCheckUpdates = onRefreshAll,
+                    onCheckUpdates = {
+                        onRefreshAll()
+                        showMessage(appResources.getString(R.string.msg_apps_refreshed))
+                    },
                     gridSort = gridSort,
                     filters = catalogFilters,
                     selectedFilterId = selectedFilterId,
@@ -892,6 +895,7 @@ private fun AppsCatalogScreen(
                             onClick = onCheckUpdates,
                             enabled = !batchUpdating,
                             shape = RoundedCornerShape(999.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Icon(Icons.Outlined.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
