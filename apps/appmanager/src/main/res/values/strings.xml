@@ -69,4 +69,24 @@
     <string name="widget_appmgr_sys">System</string>
     <string name="shizuku_appmgr_benefit">Run AppOps toggles and Canta debloat commands directly with one tap via Shizuku.</string>
     <string name="btn_run_debloat_privileged">Run via Shizuku / Root (%1$d)</string>
+    <string name="inspector_appops">AppOps</string>
+    <string name="shizuku_banner_active">Shizuku / Root active: direct toggles enabled inside the app.</string>
+    <string name="shizuku_banner_authorize">Authorize Shizuku to manage permissions and AppOps inside the app.</string>
+    <string name="shizuku_banner_open">Open or start Shizuku to toggle permissions directly inside the app.</string>
+    <string name="btn_authorize_shizuku">Authorize</string>
+    <string name="btn_open_shizuku">Open Shizuku</string>
+    <string name="hint_filter_permissions">Filter permissions</string>
+    <string name="hint_filter_appops">Filter AppOps</string>
+    <string name="label_perm_granted_fmt">%1$d of %2$d granted</string>
+    <string name="label_appops_loading">Loading AppOps via Shizuku...</string>
+    <string name="label_appops_empty">No AppOps entries returned for this app.</string>
+    <string name="label_appop_allow">Allow</string>
+    <string name="label_appop_ignore">Ignore</string>
+    <string name="label_appop_deny">Deny</string>
+    <string name="label_appop_default">Default</string>
+    <string name="msg_perm_updated">Permission updated</string>
+    <string name="msg_perm_update_fail">Failed: %1$s</string>
+    <string name="msg_appop_updated">AppOp updated: %1$s = %2$s</string>
+    <string name="msg_component_updated">Component updated</string>
+    <string name="label_apps_request_perm">%1$d apps request this permission</string>
 </resources>

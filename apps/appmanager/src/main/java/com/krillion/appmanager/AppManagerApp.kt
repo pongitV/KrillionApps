@@ -152,6 +152,7 @@ fun AppManagerApp(
     appState: KrillionAppState,
     packages: List<ManagedAppEntry>?,
     rootAvailable: Boolean,
+    shizukuState: com.krillion.core.common.shizuku.ShizukuState = com.krillion.core.common.shizuku.ShizukuState(),
     filters: List<KrillionFilterItem>,
     selectedFilterId: String?,
     onSelectFilter: (String?) -> Unit,
@@ -176,6 +177,10 @@ fun AppManagerApp(
     onShowSettingsScreen: (Boolean) -> Unit,
     onRefresh: () -> Unit,
     onRunRootScript: (List<String>, String, (Boolean, String?) -> Unit) -> Unit,
+    onTogglePermission: (String, String, Boolean, (Boolean, String?) -> Unit) -> Unit = { _, _, _, cb -> cb(false, null) },
+    onLoadAppOps: (String, (List<com.krillion.appmanager.model.AppOpEntry>, String?) -> Unit) -> Unit = { _, cb -> cb(emptyList(), null) },
+    onSetAppOp: (String, String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, _, cb -> cb(false, null) },
+    onToggleComponent: (String, String, Boolean, (Boolean, String?) -> Unit) -> Unit = { _, _, _, cb -> cb(false, null) },
 ) {
     val context = LocalContext.current
     val appResources = LocalAppResources.current
@@ -393,10 +398,14 @@ fun AppManagerApp(
                 AppManagerTab.SCRIPTS -> AppOpsExplorerScreen(
                     packages = packages,
                     rootAvailable = rootAvailable,
+                    shizukuState = shizukuState,
                     onInspectPackage = { onInspectPackage(it.packageName) },
-                    onRunRootCmd = { cmd ->
-                        onRunRootScript(emptyList(), cmd) { ok, err ->
-                            showMessage(if (ok) appResources.getString(R.string.msg_root_ok) else appResources.getString(R.string.msg_root_fail, err.orEmpty()))
+                    onTogglePermission = { pkg, perm, allow ->
+                        onTogglePermission(pkg, perm, allow) { ok, err ->
+                            showMessage(
+                                if (ok) appResources.getString(R.string.msg_perm_updated)
+                                else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
+                            )
                         }
                     },
                     modifier = contentModifier,
@@ -436,14 +445,36 @@ fun AppManagerApp(
         PackageInspectorSheet(
             entry = inspectedEntry,
             rootAvailable = rootAvailable,
+            shizukuState = shizukuState,
             inQueue = inspectedEntry.packageName in selectedPackages,
             onDismiss = { onInspectPackage(null) },
             onToggleQueue = { onTogglePackageSelection(inspectedEntry.packageName) },
             onOpenApp = { PackageInspector.openApp(context, inspectedEntry.packageName) },
             onOpenAndroidInfo = { PackageInspector.openSystemSettings(context, inspectedEntry.packageName) },
-            onRunRootCmd = { cmd ->
-                onRunRootScript(emptyList(), cmd) { ok, err ->
-                    showMessage(if (ok) appResources.getString(R.string.msg_root_ok) else appResources.getString(R.string.msg_root_fail, err.orEmpty()))
+            onTogglePermission = { perm, allow ->
+                onTogglePermission(inspectedEntry.packageName, perm, allow) { ok, err ->
+                    showMessage(
+                        if (ok) appResources.getString(R.string.msg_perm_updated)
+                        else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
+                    )
+                }
+            },
+            onLoadAppOps = { cb -> onLoadAppOps(inspectedEntry.packageName, cb) },
+            onSetAppOp = { opName, mode, cb ->
+                onSetAppOp(inspectedEntry.packageName, opName, mode) { ok, err ->
+                    showMessage(
+                        if (ok) appResources.getString(R.string.msg_appop_updated, opName, mode)
+                        else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
+                    )
+                    cb(ok)
+                }
+            },
+            onToggleComponent = { compName, enable ->
+                onToggleComponent(inspectedEntry.packageName, compName, enable) { ok, err ->
+                    showMessage(
+                        if (ok) appResources.getString(R.string.msg_component_updated)
+                        else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
+                    )
                 }
             },
             onExportApk = {
@@ -820,11 +851,64 @@ private fun DebloatScreen(
 }
 
 @Composable
+private fun ShizukuInlineBanner(
+    rootAvailable: Boolean,
+    shizukuState: com.krillion.core.common.shizuku.ShizukuState,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    if (rootAvailable) {
+        Text(
+            text = appString(R.string.shizuku_banner_active),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = modifier.padding(bottom = 4.dp),
+        )
+        return
+    }
+    val needAuth = shizukuState.status == com.krillion.core.common.shizuku.ShizukuStatus.PERMISSION_REQUIRED
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = appString(if (needAuth) R.string.shizuku_banner_authorize else R.string.shizuku_banner_open),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                onClick = {
+                    if (needAuth) {
+                        com.krillion.core.common.shizuku.KrillionShizukuBridge.requestPermission()
+                    } else {
+                        com.krillion.core.common.shizuku.KrillionShizukuBridge.openShizukuApp(context)
+                    }
+                },
+                shape = RoundedCornerShape(999.dp),
+            ) {
+                Text(
+                    text = appString(if (needAuth) R.string.btn_authorize_shizuku else R.string.btn_open_shizuku),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun AppOpsExplorerScreen(
     packages: List<ManagedAppEntry>,
     rootAvailable: Boolean,
+    shizukuState: com.krillion.core.common.shizuku.ShizukuState,
     onInspectPackage: (ManagedAppEntry) -> Unit,
-    onRunRootCmd: (String) -> Unit,
+    onTogglePermission: (String, String, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -864,6 +948,9 @@ private fun AppOpsExplorerScreen(
                 KrillionBadge("${users.size} apps", highlighted = true)
             }
             LazyColumn(contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    ShizukuInlineBanner(rootAvailable = rootAvailable, shizukuState = shizukuState)
+                }
                 items(users, key = { it.packageName }) { app ->
                     val granted = fullPerm in app.grantedPermissions
                     Surface(
@@ -883,8 +970,7 @@ private fun AppOpsExplorerScreen(
                                 checked = granted,
                                 onCheckedChange = { allow ->
                                     if (rootAvailable && fullPerm.isNotBlank()) {
-                                        val action = if (allow) "grant" else "revoke"
-                                        onRunRootCmd("pm $action ${app.packageName} $fullPerm")
+                                        onTogglePermission(app.packageName, fullPerm, allow)
                                     } else {
                                         PackageInspector.openSystemSettings(context, app.packageName)
                                     }
@@ -898,12 +984,7 @@ private fun AppOpsExplorerScreen(
     } else {
         LazyColumn(modifier = modifier, contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                Text(
-                    text = if (rootAvailable) "AppOps Mode: Root active (direct toggles enabled)" else "AppOps Mode: Tap any toggle to open system permission settings",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
+                ShizukuInlineBanner(rootAvailable = rootAvailable, shizukuState = shizukuState)
             }
             items(permGroups, key = { it.fullPermission }) { group ->
                 Surface(
@@ -924,7 +1005,11 @@ private fun AppOpsExplorerScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            Text("${group.apps.size} apps request this permission", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                text = appString(R.string.label_apps_request_perm, group.apps.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         KrillionBadge("${group.apps.size}", highlighted = true)
                     }
@@ -934,25 +1019,46 @@ private fun AppOpsExplorerScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun PackageInspectorSheet(
     entry: ManagedAppEntry,
     rootAvailable: Boolean,
+    shizukuState: com.krillion.core.common.shizuku.ShizukuState,
     inQueue: Boolean,
     onDismiss: () -> Unit,
     onToggleQueue: () -> Unit,
     onOpenApp: () -> Unit,
     onOpenAndroidInfo: () -> Unit,
-    onRunRootCmd: (String) -> Unit,
+    onTogglePermission: (String, Boolean) -> Unit,
+    onLoadAppOps: ((List<com.krillion.appmanager.model.AppOpEntry>, String?) -> Unit) -> Unit,
+    onSetAppOp: (String, String, (Boolean) -> Unit) -> Unit,
+    onToggleComponent: (String, Boolean) -> Unit,
     onExportApk: () -> Unit,
     onCopyText: (String, String) -> Unit,
     onShareAudit: (String?) -> Unit,
 ) {
     var innerTab by remember { mutableIntStateOf(0) }
     var sha256 by remember(entry.sourceDir) { mutableStateOf<String?>(null) }
+    var permQuery by remember(entry.packageName) { mutableStateOf("") }
+    var appOpQuery by remember(entry.packageName) { mutableStateOf("") }
+    var appOpsList by remember(entry.packageName) { mutableStateOf<List<com.krillion.appmanager.model.AppOpEntry>>(emptyList()) }
+    var appOpsLoading by remember(entry.packageName) { mutableStateOf(false) }
+    var appOpsError by remember(entry.packageName) { mutableStateOf<String?>(null) }
+
     LaunchedEffect(entry.sourceDir) {
         sha256 = if (entry.sourceDir.isNotBlank()) PackageInspector.computeApkSha256(entry.sourceDir) else null
+    }
+    LaunchedEffect(innerTab, rootAvailable, entry.packageName) {
+        if (innerTab == 2 && rootAvailable) {
+            appOpsLoading = true
+            appOpsError = null
+            onLoadAppOps { list, err ->
+                appOpsList = list
+                appOpsError = err
+                appOpsLoading = false
+            }
+        }
     }
 
     BackHandler(onBack = onDismiss)
@@ -979,8 +1085,9 @@ private fun PackageInspectorSheet(
                 PrimaryScrollableTabRow(selectedTabIndex = innerTab, edgePadding = 0.dp) {
                     Tab(selected = innerTab == 0, onClick = { innerTab = 0 }, text = { Text(appString(R.string.inspector_overview), maxLines = 1, softWrap = false) })
                     Tab(selected = innerTab == 1, onClick = { innerTab = 1 }, text = { Text(appString(R.string.inspector_permissions, entry.requestedPermissions.size), maxLines = 1, softWrap = false) })
-                    Tab(selected = innerTab == 2, onClick = { innerTab = 2 }, text = { Text(appString(R.string.inspector_components, entry.components.size), maxLines = 1, softWrap = false) })
-                    Tab(selected = innerTab == 3, onClick = { innerTab = 3 }, text = { Text(appString(R.string.inspector_trackers, entry.trackers.size), maxLines = 1, softWrap = false) })
+                    Tab(selected = innerTab == 2, onClick = { innerTab = 2 }, text = { Text(appString(R.string.inspector_appops), maxLines = 1, softWrap = false) })
+                    Tab(selected = innerTab == 3, onClick = { innerTab = 3 }, text = { Text(appString(R.string.inspector_components, entry.components.size), maxLines = 1, softWrap = false) })
+                    Tab(selected = innerTab == 4, onClick = { innerTab = 4 }, text = { Text(appString(R.string.inspector_trackers, entry.trackers.size), maxLines = 1, softWrap = false) })
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -1020,56 +1127,205 @@ private fun PackageInspectorSheet(
                         }
                     }
 
-                    1 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(items = entry.requestedPermissions) { perm ->
-                            val granted = perm in entry.grantedPermissions
+                    1 -> {
+                        val filteredPerms = remember(entry.requestedPermissions, permQuery) {
+                            val q = permQuery.trim().lowercase()
+                            if (q.isEmpty()) entry.requestedPermissions
+                            else entry.requestedPermissions.filter { it.lowercase().contains(q) }
+                        }
+                        val grantedCount = entry.grantedPermissions.size
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            item {
+                                ShizukuInlineBanner(rootAvailable = rootAvailable, shizukuState = shizukuState)
+                            }
+                            item {
+                                OutlinedTextField(
+                                    value = permQuery,
+                                    onValueChange = { permQuery = it },
+                                    label = { Text(appString(R.string.hint_filter_permissions)) },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            item {
+                                Text(
+                                    text = appString(R.string.label_perm_granted_fmt, grantedCount, entry.requestedPermissions.size),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            items(items = filteredPerms, key = { it }) { perm ->
+                                val granted = perm in entry.grantedPermissions
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = perm.substringAfterLast('.'),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.Medium,
+                                                color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Text(
+                                                text = perm,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        KrillionSwitch(
+                                            checked = granted,
+                                            onCheckedChange = { allow ->
+                                                if (rootAvailable) {
+                                                    onTogglePermission(perm, allow)
+                                                } else {
+                                                    onOpenAndroidInfo()
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    2 -> {
+                        val filteredOps = remember(appOpsList, appOpQuery) {
+                            val q = appOpQuery.trim().lowercase()
+                            if (q.isEmpty()) appOpsList else appOpsList.filter { it.opName.lowercase().contains(q) }
+                        }
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item {
+                                ShizukuInlineBanner(rootAvailable = rootAvailable, shizukuState = shizukuState)
+                            }
+                            if (rootAvailable) {
+                                item {
+                                    OutlinedTextField(
+                                        value = appOpQuery,
+                                        onValueChange = { appOpQuery = it },
+                                        label = { Text(appString(R.string.hint_filter_appops)) },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                                if (appOpsLoading) {
+                                    item {
+                                        Text(
+                                            text = appString(R.string.label_appops_loading),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                } else if (!appOpsError.isNullOrBlank()) {
+                                    item {
+                                        Text(
+                                            text = appString(R.string.msg_perm_update_fail, appOpsError.orEmpty()),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    }
+                                } else if (filteredOps.isEmpty()) {
+                                    item {
+                                        Text(
+                                            text = appString(R.string.label_appops_empty),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                } else {
+                                    items(filteredOps, key = { it.opName }) { op ->
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
+                                                Text(
+                                                    text = op.opName,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                                if (op.detail.isNotBlank()) {
+                                                    Text(
+                                                        text = op.detail,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    listOf(
+                                                        "allow" to R.string.label_appop_allow,
+                                                        "ignore" to R.string.label_appop_ignore,
+                                                        "deny" to R.string.label_appop_deny,
+                                                        "default" to R.string.label_appop_default,
+                                                    ).forEach { (mode, labelRes) ->
+                                                        FilterChip(
+                                                            selected = op.mode == mode,
+                                                            onClick = {
+                                                                onSetAppOp(op.opName, mode) { ok ->
+                                                                    if (ok) {
+                                                                        appOpsList = appOpsList.map {
+                                                                            if (it.opName == op.opName) it.copy(mode = mode) else it
+                                                                        }
+                                                                    }
+                                                                }
+                                                            },
+                                                            label = { Text(appString(labelRes)) },
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    3 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (!rootAvailable) {
+                            item {
+                                ShizukuInlineBanner(rootAvailable = false, shizukuState = shizukuState)
+                            }
+                        }
+                        items(items = entry.components.take(250)) { comp ->
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = perm.substringAfterLast('.'),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Medium,
-                                            color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Text(
-                                            text = perm,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
+                                    Text(
+                                        text = "[${comp.kind.name.take(3)}] ${comp.name}${if (comp.exported) " (EXP)" else ""}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (rootAvailable) {
+                                        KrillionSwitch(
+                                            checked = comp.enabled,
+                                            onCheckedChange = { enable -> onToggleComponent(comp.name, enable) },
                                         )
                                     }
-                                    KrillionSwitch(
-                                        checked = granted,
-                                        onCheckedChange = { allow ->
-                                            if (rootAvailable) {
-                                                val action = if (allow) "grant" else "revoke"
-                                                onRunRootCmd("pm $action ${entry.packageName} $perm")
-                                            } else {
-                                                onOpenAndroidInfo()
-                                            }
-                                        },
-                                    )
                                 }
                             }
-                        }
-                    }
-
-                    2 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        items(items = entry.components.take(250)) { comp ->
-                            Text(
-                                text = "[${comp.kind.name.take(3)}] ${comp.name}${if (comp.exported) " (EXP)" else ""}",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                            )
                         }
                     }
 

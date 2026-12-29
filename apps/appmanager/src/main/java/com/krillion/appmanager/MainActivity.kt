@@ -2,6 +2,8 @@ package com.krillion.appmanager
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -12,6 +14,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.krillion.appmanager.data.AppManagerPrefsRepository
 import com.krillion.appmanager.data.PackageInspector
+import com.krillion.appmanager.model.AppOpEntry
+import com.krillion.appmanager.model.AppOpsShizukuEngine
 import com.krillion.appmanager.model.ManagedAppEntry
 import com.krillion.appmanager.model.PackageSortMode
 import com.krillion.core.common.shizuku.KrillionShizukuBridge
@@ -45,6 +49,9 @@ class MainActivity : KrillionActivity() {
         var refreshNonce by remember { mutableIntStateOf(0) }
         val shizukuState by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { KrillionShizukuBridge.init(applicationContext) }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            KrillionShizukuBridge.refresh(applicationContext)
+        }
         val rootAvailable = shizukuState.isReady || remember { PackageInspector.isRootAvailable() }
 
         LaunchedEffect(refreshNonce) {
@@ -56,6 +63,7 @@ class MainActivity : KrillionActivity() {
                 appState = appState,
                 packages = packages,
                 rootAvailable = rootAvailable,
+                shizukuState = shizukuState,
                 filters = filters,
                 selectedFilterId = selectedFilterId,
                 onSelectFilter = { selectedFilterId = it },
@@ -97,6 +105,70 @@ class MainActivity : KrillionActivity() {
                         if (res.isSuccess) {
                             sessionHistory = (sessionHistory + pkgs).distinct()
                             refreshNonce++
+                            onDone(true, null)
+                        } else {
+                            onDone(false, res.exceptionOrNull()?.localizedMessage)
+                        }
+                    }
+                },
+                onTogglePermission = { pkg, perm, allow, onDone ->
+                    val cmd = AppOpsShizukuEngine.buildPermissionToggleCommand(pkg, perm, allow)
+                    if (cmd == null) {
+                        onDone(false, "Invalid identifier")
+                        return@AppManagerApp
+                    }
+                    scope.launch {
+                        val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, cmd)
+                        if (res.isSuccess) {
+                            val updated = PackageInspector.inspectSingle(applicationContext, pkg)
+                            if (updated != null) {
+                                packages = packages?.map { if (it.packageName == pkg) updated else it }
+                            }
+                            onDone(true, null)
+                        } else {
+                            onDone(false, res.exceptionOrNull()?.localizedMessage)
+                        }
+                    }
+                },
+                onLoadAppOps = { pkg, onLoaded ->
+                    if (!AppOpsShizukuEngine.isSafeIdentifier(pkg)) {
+                        onLoaded(emptyList(), "Invalid package")
+                        return@AppManagerApp
+                    }
+                    scope.launch {
+                        val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, "cmd appops get $pkg")
+                        if (res.isSuccess) {
+                            val entries = AppOpsShizukuEngine.parseAppOpsGetOutput(res.getOrNull().orEmpty())
+                            onLoaded(entries, null)
+                        } else {
+                            onLoaded(emptyList(), res.exceptionOrNull()?.localizedMessage)
+                        }
+                    }
+                },
+                onSetAppOp = { pkg, opName, mode, onDone ->
+                    val cmd = AppOpsShizukuEngine.buildAppOpSetCommand(pkg, opName, mode)
+                    if (cmd == null) {
+                        onDone(false, "Invalid operation")
+                        return@AppManagerApp
+                    }
+                    scope.launch {
+                        val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, cmd)
+                        onDone(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+                    }
+                },
+                onToggleComponent = { pkg, compName, enable, onDone ->
+                    val cmd = AppOpsShizukuEngine.buildComponentToggleCommand(pkg, compName, enable)
+                    if (cmd == null) {
+                        onDone(false, "Invalid component")
+                        return@AppManagerApp
+                    }
+                    scope.launch {
+                        val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, cmd)
+                        if (res.isSuccess) {
+                            val updated = PackageInspector.inspectSingle(applicationContext, pkg)
+                            if (updated != null) {
+                                packages = packages?.map { if (it.packageName == pkg) updated else it }
+                            }
                             onDone(true, null)
                         } else {
                             onDone(false, res.exceptionOrNull()?.localizedMessage)

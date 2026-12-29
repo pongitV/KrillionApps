@@ -69,4 +69,24 @@
     <string name="widget_appmgr_sys">Sistema</string>
     <string name="shizuku_appmgr_benefit">Execute alterações de AppOps e debloat do Canta diretamente com um toque via Shizuku.</string>
     <string name="btn_run_debloat_privileged">Executar via Shizuku / Root (%1$d)</string>
+    <string name="inspector_appops">AppOps</string>
+    <string name="shizuku_banner_active">Shizuku / Root ativo: controles diretos liberados no app.</string>
+    <string name="shizuku_banner_authorize">Autorize o Shizuku para gerenciar permissões e AppOps por aqui.</string>
+    <string name="shizuku_banner_open">Abra ou inicie o Shizuku para alternar permissões diretamente no app.</string>
+    <string name="btn_authorize_shizuku">Autorizar</string>
+    <string name="btn_open_shizuku">Abrir Shizuku</string>
+    <string name="hint_filter_permissions">Filtrar permissões</string>
+    <string name="hint_filter_appops">Filtrar AppOps</string>
+    <string name="label_perm_granted_fmt">%1$d de %2$d concedidas</string>
+    <string name="label_appops_loading">Carregando AppOps via Shizuku...</string>
+    <string name="label_appops_empty">Nenhum AppOp retornado para este app.</string>
+    <string name="label_appop_allow">Permitir</string>
+    <string name="label_appop_ignore">Ignorar</string>
+    <string name="label_appop_deny">Negar</string>
+    <string name="label_appop_default">Padrão</string>
+    <string name="msg_perm_updated">Permissão atualizada</string>
+    <string name="msg_perm_update_fail">Falha: %1$s</string>
+    <string name="msg_appop_updated">AppOp atualizado: %1$s = %2$s</string>
+    <string name="msg_component_updated">Componente atualizado</string>
+    <string name="label_apps_request_perm">%1$d apps pedem esta permissão</string>
 </resources>

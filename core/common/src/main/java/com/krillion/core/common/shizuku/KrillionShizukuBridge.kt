@@ -7,6 +7,7 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.IBinder
+import android.os.ParcelFileDescriptor
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -189,7 +190,7 @@ object KrillionShizukuBridge {
                     .daemon(false)
                     .processNameSuffix("krillion_shizuku")
                     .debuggable(false)
-                    .version(1)
+                    .version(2)
 
                 val connected = CompletableDeferred<IKrillionShizukuService>()
                 val connection = object : ServiceConnection {
@@ -217,6 +218,75 @@ object KrillionShizukuBridge {
                     }
                     parseExecShellResult(raw).getOrThrow()
                 } finally {
+                    runCatching { Shizuku.unbindUserService(args, connection, true) }
+                }
+            }
+        }
+    }
+
+    suspend fun installApkSilently(
+        context: Context,
+        apkFile: File,
+        allowDowngrade: Boolean = false,
+        selfUpdate: Boolean = false,
+        timeoutMs: Long = 90_000L,
+    ): Result<String> = withContext(Dispatchers.IO) {
+        val appCtx = context.applicationContext
+        if (!isReady()) {
+            refresh(appCtx)
+            return@withContext Result.failure(IllegalStateException("Shizuku is not ready or permission not granted"))
+        }
+        if (!apkFile.isFile || apkFile.length() <= 0L) {
+            return@withContext Result.failure(IllegalArgumentException("Invalid APK file"))
+        }
+        serviceMutex.withLock {
+            runCatching {
+                val pfd = ParcelFileDescriptor.open(apkFile, ParcelFileDescriptor.MODE_READ_ONLY)
+                val args = Shizuku.UserServiceArgs(
+                    ComponentName(appCtx.packageName, KrillionShizukuUserService::class.java.name),
+                )
+                    .daemon(false)
+                    .processNameSuffix("krillion_shizuku")
+                    .debuggable(false)
+                    .version(2)
+
+                val connected = CompletableDeferred<IKrillionShizukuService>()
+                val connection = object : ServiceConnection {
+                    override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+                        val iface = IKrillionShizukuService.Stub.asInterface(service)
+                        if (iface != null) {
+                            connected.complete(iface)
+                        } else {
+                            connected.completeExceptionally(IllegalStateException("Null Shizuku service binder"))
+                        }
+                    }
+
+                    override fun onServiceDisconnected(name: ComponentName?) {
+                        if (!connected.isCompleted) {
+                            connected.completeExceptionally(IllegalStateException("Shizuku service disconnected"))
+                        }
+                    }
+                }
+
+                Shizuku.bindUserService(args, connection)
+                try {
+                    val raw = withTimeout(timeoutMs) {
+                        val service = connected.await()
+                        service.installApkFd(
+                            pfd,
+                            apkFile.length(),
+                            allowDowngrade,
+                            selfUpdate,
+                            appCtx.packageName,
+                        )
+                    }
+                    val body = parseExecShellResult(raw).getOrThrow()
+                    if (!body.contains("Success", ignoreCase = true)) {
+                        error(body.ifBlank { "Install failed" })
+                    }
+                    body
+                } finally {
+                    runCatching { pfd.close() }
                     runCatching { Shizuku.unbindUserService(args, connection, true) }
                 }
             }

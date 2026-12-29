@@ -271,7 +271,11 @@
     <string name="btn_update_all">Update All</string>
     <string name="btn_updating_all">Updating...</string>
     <string name="btn_update_all_fmt">Update All (%1$d)</string>
+    <string name="btn_batch_progress_fmt">Updating %1$d/%2$d: %3$s</string>
     <string name="msg_batch_update_done">Batch update finished: %1$d of %2$d</string>
+    <string name="msg_silent_install_ok">Installed silently via Shizuku (SHA-256 %1$s)</string>
+    <string name="msg_self_update_scheduled">Manager self-update scheduled via Shizuku. Relaunching shortly...</string>
+    <string name="msg_signature_mismatch">Signature mismatch: old app was signed with a different keystore. Uninstall once, then Manager updates silently.</string>
     <string name="appearance_section_global_a11y">Global Language &amp; Accessibility</string>
     <string name="appearance_lang_per_app">Keep each app default</string>
     <string name="appearance_high_contrast_title">High Contrast Borders</string>

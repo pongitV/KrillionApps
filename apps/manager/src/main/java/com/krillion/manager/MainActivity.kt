@@ -19,6 +19,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.manager.data.InternalApkInstaller
@@ -70,6 +71,10 @@ class MainActivity : KrillionActivity() {
             }
         }
 
+        LaunchedEffect(Unit) {
+            KrillionShizukuBridge.init(applicationContext)
+        }
+
         LaunchedEffect(githubRepo) {
             vm.triggerUpdateCheck(githubRepo)
         }
@@ -106,6 +111,7 @@ class MainActivity : KrillionActivity() {
         }
 
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            KrillionShizukuBridge.refresh(applicationContext)
             refreshState()
         }
 
@@ -159,7 +165,8 @@ class MainActivity : KrillionActivity() {
                 },
                 onSaveGithubRepo = vm::saveGithubRepo,
                 onDownloadAndInstall = { url, fileName, onFeedback ->
-                    if (!InternalApkInstaller.canRequestPackageInstalls(applicationContext)) {
+                    val shizukuReady = KrillionShizukuBridge.isReady()
+                    if (!shizukuReady && !InternalApkInstaller.canRequestPackageInstalls(applicationContext)) {
                         vm.pendingDownload = url to fileName
                         Toast.makeText(
                             applicationContext,
@@ -174,7 +181,18 @@ class MainActivity : KrillionActivity() {
                 onBackupApp = vm::backupApp,
                 onBackupAllInstalled = vm::backupAllInstalled,
                 onInstallLocalApkFile = { file, onLaunched ->
-                    if (!InternalApkInstaller.canRequestPackageInstalls(applicationContext)) {
+                    if (KrillionShizukuBridge.isReady()) {
+                        vm.installLocalApk(file) { outcome ->
+                            if (!outcome.ok && outcome.errorDetail == "INSTALL_FAILED_UPDATE_INCOMPATIBLE") {
+                                Toast.makeText(
+                                    applicationContext,
+                                    getString(R.string.msg_signature_mismatch),
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                            onLaunched(outcome.ok)
+                        }
+                    } else if (!InternalApkInstaller.canRequestPackageInstalls(applicationContext)) {
                         InternalApkInstaller.openInstallPermissionSettings(applicationContext)
                         onLaunched(false)
                     } else {

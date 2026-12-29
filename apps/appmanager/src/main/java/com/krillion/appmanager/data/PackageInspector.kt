@@ -42,8 +42,33 @@ object PackageInspector {
             }
         }.getOrDefault(emptyList())
 
-        packages.mapNotNull { pkg ->
-            val appInfo = pkg.applicationInfo ?: return@mapNotNull null
+        packages.mapNotNull { pkg -> buildEntry(pm, pkg) }
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    suspend fun inspectSingle(context: Context, packageName: String): ManagedAppEntry? = withContext(Dispatchers.IO) {
+        val pm = context.packageManager
+        val flags = (
+            PackageManager.GET_PERMISSIONS or
+                PackageManager.GET_ACTIVITIES or
+                PackageManager.GET_SERVICES or
+                PackageManager.GET_RECEIVERS or
+                PackageManager.GET_PROVIDERS
+            )
+        val pkg = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(flags.toLong()))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(packageName, flags)
+            }
+        }.getOrNull() ?: return@withContext null
+        buildEntry(pm, pkg)
+    }
+
+    private fun buildEntry(pm: PackageManager, pkg: PackageInfo): ManagedAppEntry? {
+            val appInfo = pkg.applicationInfo ?: return null
             val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
             val isUpdatedSystem = (appInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
             val sourcePath = appInfo.publicSourceDir ?: appInfo.sourceDir.orEmpty()
@@ -98,7 +123,7 @@ object PackageInspector {
             val debloat = DebloatDatabase.lookup(pkg.packageName)
             val trackers = TrackerScannerEngine.scanComponents(components)
 
-            ManagedAppEntry(
+            return ManagedAppEntry(
                 packageName = pkg.packageName,
                 label = label,
                 versionName = pkg.versionName ?: "?",
@@ -120,7 +145,6 @@ object PackageInspector {
                 debloatNote = debloat?.description.orEmpty(),
                 trackers = trackers,
             )
-        }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
     }
 
     suspend fun computeApkSha256(sourcePath: String): String? = withContext(Dispatchers.IO) {

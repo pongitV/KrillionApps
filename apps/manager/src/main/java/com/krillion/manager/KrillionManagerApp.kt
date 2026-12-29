@@ -243,6 +243,7 @@ fun KrillionManagerApp(
     var pendingEncryptedRestoreBytes by remember { mutableStateOf<ByteArray?>(null) }
     var pendingRestoreSnapshots by remember { mutableStateOf<List<AppBackupSnapshot>?>(null) }
     var batchUpdating by remember { mutableStateOf(false) }
+    var batchProgressLabel by remember { mutableStateOf<String?>(null) }
     val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "manager") }
     val initialPrefs = remember { viewPrefsRepo.load() }
     var gridSort by remember {
@@ -361,27 +362,54 @@ fun KrillionManagerApp(
 
     fun triggerBatchUpdate() {
         if (batchUpdating) return
-        val targets = matchedUpdates.values.filter { it.status == AppUpdateStatus.UPDATE_AVAILABLE }
+        val targets = matchedUpdates.values
+            .filter { it.status == AppUpdateStatus.UPDATE_AVAILABLE }
+            .sortedBy { if (it.appId == "manager") 1 else 0 }
         if (targets.isEmpty()) return
         batchUpdating = true
+        batchProgressLabel = null
         coroutineScope.launch {
-            val useShizuku = KrillionShizukuBridge.state.value.isReady
             var okCount = 0
-            for (rel in targets) {
+            var signatureMismatchCount = 0
+            var selfUpdateScheduled = false
+            targets.forEachIndexed { idx, rel ->
+                val spec = KrillionAppCatalog.allApps.find { it.id == rel.appId }
+                val appLabel = spec?.let { appResources.getString(it.nameRes) } ?: rel.appId
+                batchProgressLabel = appResources.getString(
+                    R.string.btn_batch_progress_fmt,
+                    idx + 1,
+                    targets.size,
+                    appLabel,
+                )
                 val dl = InternalApkInstaller.downloadApk(context, rel.asset.downloadUrl, rel.asset.name) { }
-                val file = dl.getOrNull()?.file ?: continue
-                if (useShizuku) {
-                    val installRes = KrillionShizukuBridge.runShizukuCommand(
-                        context,
-                        "pm install -r -d \"${file.absolutePath}\"",
-                    )
-                    if (installRes.isSuccess) okCount++
-                } else {
-                    if (InternalApkInstaller.launchInstaller(context, file)) okCount++
+                val file = dl.getOrNull()?.file ?: return@forEachIndexed
+                val isSelf = rel.appId == "manager"
+                val outcome = InternalApkInstaller.installApk(
+                    context = context,
+                    apkFile = file,
+                    isSelfUpdate = isSelf,
+                )
+                if (outcome.ok) {
+                    okCount++
+                    if (outcome.selfUpdateScheduled) {
+                        selfUpdateScheduled = true
+                    } else if (outcome.silentShizuku && autoDeleteApkAfterInstall) {
+                        InternalApkInstaller.deleteCachedFile(context, file)
+                    }
+                } else if (outcome.errorDetail == "INSTALL_FAILED_UPDATE_INCOMPATIBLE") {
+                    signatureMismatchCount++
+                }
+                if (outcome.ok && outcome.silentShizuku && !isSelf) {
+                    onRefreshAll()
                 }
             }
             batchUpdating = false
-            showMessage(appResources.getString(R.string.msg_batch_update_done, okCount, targets.size))
+            batchProgressLabel = null
+            when {
+                selfUpdateScheduled -> showMessage(appResources.getString(R.string.msg_self_update_scheduled))
+                signatureMismatchCount > 0 -> showMessage(appResources.getString(R.string.msg_signature_mismatch))
+                else -> showMessage(appResources.getString(R.string.msg_batch_update_done, okCount, targets.size))
+            }
             onRefreshAll()
         }
     }
@@ -389,7 +417,14 @@ fun KrillionManagerApp(
     fun triggerReleaseInstall(url: String, fileName: String) {
         onDownloadAndInstall(url, fileName) { launched, sha256, error ->
             when {
+                error == "INSTALL_FAILED_UPDATE_INCOMPATIBLE" -> showMessage(appResources.getString(R.string.msg_signature_mismatch))
                 error != null -> showMessage(appResources.getString(R.string.msg_download_failed, error))
+                launched && sha256?.startsWith("SELF_UPDATE:") == true -> showMessage(
+                    appResources.getString(R.string.msg_self_update_scheduled),
+                )
+                launched && sha256?.startsWith("SILENT_OK:") == true -> showMessage(
+                    appResources.getString(R.string.msg_silent_install_ok, sha256.removePrefix("SILENT_OK:").take(12)),
+                )
                 launched && sha256 != null -> showMessage(
                     appResources.getString(R.string.msg_sha256_verified, sha256.take(12)),
                 )
@@ -582,6 +617,7 @@ fun KrillionManagerApp(
                     downloadingUrl = downloadingUrl,
                     downloadProgress = downloadProgress,
                     batchUpdating = batchUpdating,
+                    batchProgressLabel = batchProgressLabel,
                     onBatchUpdateAll = ::triggerBatchUpdate,
                     onCheckUpdates = {
                         onRefreshAll()
@@ -816,6 +852,7 @@ private fun AppsCatalogScreen(
     downloadingUrl: String?,
     downloadProgress: Float,
     batchUpdating: Boolean = false,
+    batchProgressLabel: String? = null,
     onBatchUpdateAll: () -> Unit = {},
     onCheckUpdates: () -> Unit = {},
     gridSort: KrillionGridSortConfig,
@@ -883,11 +920,13 @@ private fun AppsCatalogScreen(
                             Icon(Icons.Outlined.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = if (batchUpdating) {
-                                    appString(R.string.btn_updating_all)
-                                } else {
-                                    appString(R.string.btn_update_all_fmt, updatesCount)
+                                text = when {
+                                    batchUpdating && !batchProgressLabel.isNullOrBlank() -> batchProgressLabel
+                                    batchUpdating -> appString(R.string.btn_updating_all)
+                                    else -> appString(R.string.btn_update_all_fmt, updatesCount)
                                 },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     } else {

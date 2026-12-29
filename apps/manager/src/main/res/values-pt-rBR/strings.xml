@@ -271,7 +271,11 @@
     <string name="btn_update_all">Atualizar Todos</string>
     <string name="btn_updating_all">Atualizando...</string>
     <string name="btn_update_all_fmt">Atualizar Todos (%1$d)</string>
+    <string name="btn_batch_progress_fmt">Atualizando %1$d/%2$d: %3$s</string>
     <string name="msg_batch_update_done">Atualização em lote concluída: %1$d de %2$d</string>
+    <string name="msg_silent_install_ok">Instalado em silêncio via Shizuku (SHA-256 %1$s)</string>
+    <string name="msg_self_update_scheduled">Auto-atualização do Manager agendada via Shizuku. Reabrindo em instantes...</string>
+    <string name="msg_signature_mismatch">Assinatura incompatível: a versão antiga foi assinada com outro keystore. Desinstale uma vez para atualizar em silêncio.</string>
     <string name="appearance_section_global_a11y">Idioma Global e Acessibilidade</string>
     <string name="appearance_lang_per_app">Manter padrão de cada app</string>
     <string name="appearance_high_contrast_title">Bordas de Alto Contraste</string>

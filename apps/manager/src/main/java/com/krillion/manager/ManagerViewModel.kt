@@ -150,6 +150,11 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         if (_downloadingUrl.value != null) return
         _downloadingUrl.value = url
         _downloadProgress.value = 0f
+        val targetApp = com.krillion.manager.data.ReleaseUpdateMatcher.matchAssetToApp(
+            fileName,
+            KrillionAppCatalog.allApps,
+        )
+        val isSelfUpdate = targetApp?.packageName == appContext.packageName
         viewModelScope.launch {
             val result = InternalApkInstaller.downloadApk(
                 context = appContext,
@@ -160,11 +165,57 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             _downloadingUrl.value = null
             _cacheSizeBytes.value = InternalApkInstaller.getDownloadCacheSizeBytes(appContext)
             result.onSuccess { downloaded ->
-                val launched = InternalApkInstaller.installViaShizukuOrFallback(appContext, downloaded.file)
-                onFeedback(launched, downloaded.sha256, null)
+                val outcome = InternalApkInstaller.installApk(
+                    context = appContext,
+                    apkFile = downloaded.file,
+                    isSelfUpdate = isSelfUpdate,
+                )
+                if (outcome.ok && outcome.silentShizuku) {
+                    if (autoDeleteApkAfterInstall.value && !isSelfUpdate) {
+                        InternalApkInstaller.deleteCachedFile(appContext, downloaded.file)
+                    }
+                    _installedMap.value = InstalledAppsInspector.inspectAll(appContext, KrillionAppCatalog.allApps)
+                    _cacheSizeBytes.value = InternalApkInstaller.getDownloadCacheSizeBytes(appContext)
+                }
+                if (outcome.ok) {
+                    val statusTag = when {
+                        outcome.selfUpdateScheduled -> "SELF_UPDATE:${downloaded.sha256}"
+                        outcome.silentShizuku -> "SILENT_OK:${downloaded.sha256}"
+                        else -> downloaded.sha256
+                    }
+                    onFeedback(true, statusTag, null)
+                } else {
+                    onFeedback(false, downloaded.sha256, outcome.errorDetail)
+                }
             }.onFailure { err ->
                 onFeedback(false, null, err.localizedMessage ?: "error")
             }
+        }
+    }
+
+    fun installLocalApk(
+        file: File,
+        onDone: (com.krillion.manager.data.ApkInstallOutcome) -> Unit,
+    ) {
+        val targetApp = com.krillion.manager.data.ReleaseUpdateMatcher.matchAssetToApp(
+            file.name,
+            KrillionAppCatalog.allApps,
+        )
+        val isSelfUpdate = targetApp?.packageName == appContext.packageName
+        viewModelScope.launch {
+            val outcome = InternalApkInstaller.installApk(
+                context = appContext,
+                apkFile = file,
+                isSelfUpdate = isSelfUpdate,
+            )
+            if (outcome.ok && outcome.silentShizuku) {
+                if (autoDeleteApkAfterInstall.value && !isSelfUpdate && InternalApkInstaller.isInsideDownloadCache(appContext, file)) {
+                    InternalApkInstaller.deleteCachedFile(appContext, file)
+                }
+                _installedMap.value = InstalledAppsInspector.inspectAll(appContext, KrillionAppCatalog.allApps)
+                _cacheSizeBytes.value = InternalApkInstaller.getDownloadCacheSizeBytes(appContext)
+            }
+            onDone(outcome)
         }
     }
 

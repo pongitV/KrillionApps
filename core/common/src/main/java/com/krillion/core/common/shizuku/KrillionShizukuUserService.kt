@@ -1,7 +1,10 @@
 package com.krillion.core.common.shizuku
 
 import android.content.Context
+import android.os.ParcelFileDescriptor
 import android.os.Process
+import java.io.File
+import java.io.FileOutputStream
 import kotlin.system.exitProcess
 
 /**
@@ -29,6 +32,74 @@ class KrillionShizukuUserService : IKrillionShizukuService.Stub {
             "EXIT:$code\n$output"
         }.getOrElse { err ->
             "EXIT:1\n${err.message ?: "Command execution failed"}"
+        }
+    }
+
+    override fun installApkFd(
+        pfd: ParcelFileDescriptor?,
+        sizeBytes: Long,
+        allowDowngrade: Boolean,
+        selfUpdate: Boolean,
+        relaunchPackage: String?,
+    ): String {
+        if (pfd == null || sizeBytes <= 0L) {
+            return "EXIT:1\nInvalid APK file descriptor or size"
+        }
+        return runCatching {
+            if (!selfUpdate) {
+                val cmd = buildList {
+                    add("pm")
+                    add("install")
+                    add("-r")
+                    if (allowDowngrade) add("-d")
+                    add("-S")
+                    add(sizeBytes.toString())
+                }
+                val proc = ProcessBuilder(cmd)
+                    .redirectErrorStream(true)
+                    .start()
+                ParcelFileDescriptor.AutoCloseInputStream(pfd).use { input ->
+                    proc.outputStream.use { out ->
+                        input.copyTo(out, bufferSize = 32 * 1024)
+                        out.flush()
+                    }
+                }
+                val output = proc.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val code = proc.waitFor()
+                "EXIT:$code\n$output"
+            } else {
+                val tmpApk = File("/data/local/tmp/krillion_self_update.apk")
+                ParcelFileDescriptor.AutoCloseInputStream(pfd).use { input ->
+                    FileOutputStream(tmpApk).use { out ->
+                        input.copyTo(out, bufferSize = 32 * 1024)
+                        out.flush()
+                    }
+                }
+                val downgradeFlag = if (allowDowngrade) "-d " else ""
+                val safePkg = relaunchPackage?.trim()
+                    ?.takeIf { Regex("^[A-Za-z0-9._]+$").matches(it) }
+                    .orEmpty()
+                val relaunchCmd = if (safePkg.isNotEmpty()) {
+                    "; monkey -p $safePkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1"
+                } else {
+                    ""
+                }
+                val script =
+                    "nohup sh -c 'sleep 1; pm install -r ${downgradeFlag}/data/local/tmp/krillion_self_update.apk >/dev/null 2>&1; " +
+                        "rm -f /data/local/tmp/krillion_self_update.apk${relaunchCmd}' >/dev/null 2>&1 &"
+                val proc = ProcessBuilder("sh", "-c", script)
+                    .redirectErrorStream(true)
+                    .start()
+                val code = proc.waitFor()
+                if (code == 0) {
+                    "EXIT:0\nSuccess (self-update scheduled)"
+                } else {
+                    "EXIT:$code\nFailed to schedule self-update"
+                }
+            }
+        }.getOrElse { err ->
+            runCatching { pfd.close() }
+            "EXIT:1\n${err.message ?: "APK installation failed"}"
         }
     }
 }

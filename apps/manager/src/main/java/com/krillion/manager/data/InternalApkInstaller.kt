@@ -27,6 +27,16 @@ data class DownloadedApk(
 )
 
 /**
+ * Resultado da tentativa de instalação de um APK (via Shizuku silencioso ou instalador nativo).
+ */
+data class ApkInstallOutcome(
+    val ok: Boolean,
+    val silentShizuku: Boolean = false,
+    val selfUpdateScheduled: Boolean = false,
+    val errorDetail: String? = null,
+)
+
+/**
  * Instalador interno do Krillion Manager: baixa APKs via HTTPS com redirecionamentos manuais
  * entre domínios (GitHub Releases -> S3/CDN), tentativas automáticas, validação de cabeçalho APK
  * e instalação nativa via [FileProvider] seguro (zero root / zero telemetria).
@@ -190,23 +200,49 @@ object InternalApkInstaller {
     }
 
     /**
-     * Instala silenciosamente via Shizuku se disponível, com fallback automático para o instalador padrão.
+     * Instala silenciosamente via Shizuku (Binder ParcelFileDescriptor) se disponível,
+     * suportando auto-atualização do próprio Manager, com fallback para o instalador padrão.
      */
-    suspend fun installViaShizukuOrFallback(context: Context, apkFile: File): Boolean = withContext(Dispatchers.IO) {
-        if (apkFile.exists() && isValidApkHeader(apkFile) && com.krillion.core.common.shizuku.KrillionShizukuBridge.isReady()) {
-            val escaped = apkFile.absolutePath.replace("'", "'\\''")
-            val size = apkFile.length()
-            val res = com.krillion.core.common.shizuku.KrillionShizukuBridge.runShizukuCommand(
+    suspend fun installApk(
+        context: Context,
+        apkFile: File,
+        isSelfUpdate: Boolean = false,
+    ): ApkInstallOutcome = withContext(Dispatchers.IO) {
+        if (!apkFile.exists() || !isValidApkHeader(apkFile)) {
+            return@withContext ApkInstallOutcome(ok = false, errorDetail = "Invalid APK")
+        }
+        if (com.krillion.core.common.shizuku.KrillionShizukuBridge.isReady()) {
+            val res = com.krillion.core.common.shizuku.KrillionShizukuBridge.installApkSilently(
                 context = context,
-                command = "cat '$escaped' | pm install -r -S $size",
-                timeoutMs = 45_000L,
+                apkFile = apkFile,
+                allowDowngrade = false,
+                selfUpdate = isSelfUpdate,
             )
-            if (res.isSuccess && res.getOrNull().orEmpty().contains("Success", ignoreCase = true)) {
-                return@withContext true
+            if (res.isSuccess) {
+                return@withContext ApkInstallOutcome(
+                    ok = true,
+                    silentShizuku = true,
+                    selfUpdateScheduled = isSelfUpdate,
+                )
+            }
+            val msg = res.exceptionOrNull()?.message.orEmpty()
+            if (msg.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE", ignoreCase = true)) {
+                return@withContext ApkInstallOutcome(
+                    ok = false,
+                    silentShizuku = true,
+                    errorDetail = "INSTALL_FAILED_UPDATE_INCOMPATIBLE",
+                )
             }
         }
-        withContext(Dispatchers.Main) { launchInstaller(context, apkFile) }
+        val launched = withContext(Dispatchers.Main) { launchInstaller(context, apkFile) }
+        ApkInstallOutcome(ok = launched, silentShizuku = false)
     }
+
+    /**
+     * Instala silenciosamente via Shizuku se disponível, com fallback automático para o instalador padrão.
+     */
+    suspend fun installViaShizukuOrFallback(context: Context, apkFile: File): Boolean =
+        installApk(context, apkFile, isSelfUpdate = false).ok
 
     /**
      * Abre a tela nativa de confirmação do instalador de pacotes do Android para [apkFile].
