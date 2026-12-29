@@ -3,8 +3,11 @@ package com.krillion.manager
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.manager.data.ApkBackupEntry
 import com.krillion.manager.data.AppBackupManager
+import com.krillion.manager.data.AppInstallStage
+import com.krillion.manager.data.AppInstallUiState
 import com.krillion.manager.data.DEFAULT_GITHUB_REPO
 import com.krillion.manager.data.GitHubUpdateChecker
 import com.krillion.manager.data.InstalledAppInfo
@@ -65,8 +68,18 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     private val _downloadProgress = MutableStateFlow(0f)
     val downloadProgress: StateFlow<Float> = _downloadProgress.asStateFlow()
 
+    private val _installState = MutableStateFlow<AppInstallUiState?>(null)
+    val installState: StateFlow<AppInstallUiState?> = _installState.asStateFlow()
+
     var pendingDownload: Pair<String, String>? = null
     var pendingLocalCachedApk: File? = null
+
+    fun clearInstallStateIfNotBusy(appId: String? = null) {
+        val current = _installState.value ?: return
+        if (!current.isBusy && (appId == null || current.appId == appId)) {
+            _installState.value = null
+        }
+    }
 
     init {
         refreshBackups()
@@ -147,48 +160,101 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         fileName: String,
         onFeedback: (launched: Boolean, sha256: String?, error: String?) -> Unit,
     ) {
-        if (_downloadingUrl.value != null) return
-        _downloadingUrl.value = url
-        _downloadProgress.value = 0f
+        if (_downloadingUrl.value != null || _installState.value?.isBusy == true) return
         val targetApp = com.krillion.manager.data.ReleaseUpdateMatcher.matchAssetToApp(
             fileName,
             KrillionAppCatalog.allApps,
         )
+        val targetAppId = targetApp?.id ?: fileName
         val isSelfUpdate = targetApp?.packageName == appContext.packageName
+        _downloadingUrl.value = url
+        _downloadProgress.value = 0f
+        _installState.value = AppInstallUiState(
+            appId = targetAppId,
+            downloadUrl = url,
+            stage = AppInstallStage.DOWNLOADING,
+            progress = 0f,
+        )
         viewModelScope.launch {
-            val result = InternalApkInstaller.downloadApk(
-                context = appContext,
-                downloadUrl = url,
-                fileName = fileName,
-                onProgress = { progress -> _downloadProgress.value = progress },
-            )
-            _downloadingUrl.value = null
-            _cacheSizeBytes.value = InternalApkInstaller.getDownloadCacheSizeBytes(appContext)
-            result.onSuccess { downloaded ->
-                val outcome = InternalApkInstaller.installApk(
+            try {
+                val result = InternalApkInstaller.downloadApk(
                     context = appContext,
-                    apkFile = downloaded.file,
-                    isSelfUpdate = isSelfUpdate,
+                    downloadUrl = url,
+                    fileName = fileName,
+                    onProgress = { progress ->
+                        _downloadProgress.value = progress
+                        _installState.value = _installState.value?.copy(
+                            stage = AppInstallStage.DOWNLOADING,
+                            progress = progress,
+                        )
+                    },
+                    onBytesProgress = { downloadedBytes, totalBytes ->
+                        _installState.value = _installState.value?.copy(
+                            stage = AppInstallStage.DOWNLOADING,
+                            downloadedBytes = downloadedBytes,
+                            totalBytes = totalBytes,
+                        )
+                    },
                 )
-                if (outcome.ok && outcome.silentShizuku) {
-                    if (autoDeleteApkAfterInstall.value && !isSelfUpdate) {
-                        InternalApkInstaller.deleteCachedFile(appContext, downloaded.file)
+                _cacheSizeBytes.value = InternalApkInstaller.getDownloadCacheSizeBytes(appContext)
+                result.onSuccess { downloaded ->
+                    KrillionShizukuBridge.refresh(appContext)
+                    val shizukuReady = KrillionShizukuBridge.isReady()
+                    _installState.value = AppInstallUiState(
+                        appId = targetAppId,
+                        downloadUrl = url,
+                        stage = if (shizukuReady) {
+                            AppInstallStage.INSTALLING_SHIZUKU
+                        } else {
+                            AppInstallStage.INSTALLING_NATIVE
+                        },
+                        progress = 1f,
+                        downloadedBytes = downloaded.sizeBytes,
+                        totalBytes = downloaded.sizeBytes,
+                        sha256 = downloaded.sha256,
+                    )
+                    val outcome = InternalApkInstaller.installApk(
+                        context = appContext,
+                        apkFile = downloaded.file,
+                        isSelfUpdate = isSelfUpdate,
+                    )
+                    if (outcome.ok && outcome.silentShizuku) {
+                        if (autoDeleteApkAfterInstall.value && !isSelfUpdate) {
+                            InternalApkInstaller.deleteCachedFile(appContext, downloaded.file)
+                        }
+                        _installedMap.value = InstalledAppsInspector.inspectAll(appContext, KrillionAppCatalog.allApps)
+                        _cacheSizeBytes.value = InternalApkInstaller.getDownloadCacheSizeBytes(appContext)
                     }
-                    _installedMap.value = InstalledAppsInspector.inspectAll(appContext, KrillionAppCatalog.allApps)
-                    _cacheSizeBytes.value = InternalApkInstaller.getDownloadCacheSizeBytes(appContext)
-                }
-                if (outcome.ok) {
-                    val statusTag = when {
-                        outcome.selfUpdateScheduled -> "SELF_UPDATE:${downloaded.sha256}"
-                        outcome.silentShizuku -> "SILENT_OK:${downloaded.sha256}"
-                        else -> downloaded.sha256
+                    if (outcome.ok) {
+                        val finalStage = when {
+                            outcome.selfUpdateScheduled -> AppInstallStage.SELF_UPDATE_SCHEDULED
+                            outcome.silentShizuku -> AppInstallStage.INSTALLED_SILENT
+                            else -> AppInstallStage.LAUNCHED_NATIVE
+                        }
+                        _installState.value = _installState.value?.copy(stage = finalStage)
+                        val statusTag = when {
+                            outcome.selfUpdateScheduled -> "SELF_UPDATE:${downloaded.sha256}"
+                            outcome.silentShizuku -> "SILENT_OK:${downloaded.sha256}"
+                            else -> downloaded.sha256
+                        }
+                        onFeedback(true, statusTag, null)
+                    } else {
+                        _installState.value = _installState.value?.copy(
+                            stage = AppInstallStage.FAILED,
+                            errorDetail = outcome.errorDetail,
+                        )
+                        onFeedback(false, downloaded.sha256, outcome.errorDetail)
                     }
-                    onFeedback(true, statusTag, null)
-                } else {
-                    onFeedback(false, downloaded.sha256, outcome.errorDetail)
+                }.onFailure { err ->
+                    val detail = err.localizedMessage ?: "error"
+                    _installState.value = _installState.value?.copy(
+                        stage = AppInstallStage.FAILED,
+                        errorDetail = detail,
+                    )
+                    onFeedback(false, null, detail)
                 }
-            }.onFailure { err ->
-                onFeedback(false, null, err.localizedMessage ?: "error")
+            } finally {
+                _downloadingUrl.value = null
             }
         }
     }

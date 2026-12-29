@@ -146,6 +146,8 @@ import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
 import com.krillion.core.designsystem.theme.LocalKrillionSuiteAppearance
 import com.krillion.manager.data.ApkBackupEntry
 import com.krillion.manager.data.AppBackupManager
+import com.krillion.manager.data.AppInstallStage
+import com.krillion.manager.data.AppInstallUiState
 import com.krillion.manager.data.AppUpdateStatus
 import com.krillion.manager.model.BackupRetentionEngine
 import com.krillion.core.common.KrillionSuiteAppearance
@@ -229,6 +231,8 @@ fun KrillionManagerApp(
     canInstallPackages: Boolean,
     downloadingUrl: String?,
     downloadProgress: Float,
+    installState: AppInstallUiState? = null,
+    onClearInstallState: (String?) -> Unit = {},
     onRefreshAll: () -> Unit,
     onSaveGithubRepo: (String) -> Unit,
     onDownloadAndInstall: (url: String, fileName: String, onFeedback: (launched: Boolean, sha256: String?, error: String?) -> Unit) -> Unit,
@@ -402,7 +406,7 @@ fun KrillionManagerApp(
                     ordered.size,
                     appLabel,
                 )
-                val dl = InternalApkInstaller.downloadApk(context, rel.asset.downloadUrl, rel.asset.name) { }
+                val dl = InternalApkInstaller.downloadApk(context, rel.asset.downloadUrl, rel.asset.name, onProgress = { })
                 val file = dl.getOrNull()?.file ?: return@forEachIndexed
                 val isSelf = rel.appId == "manager"
                 val outcome = InternalApkInstaller.installApk(
@@ -696,6 +700,7 @@ fun KrillionManagerApp(
                     matchedUpdates = matchedUpdates,
                     downloadingUrl = downloadingUrl,
                     downloadProgress = downloadProgress,
+                    installState = installState,
                     batchUpdating = batchUpdating,
                     batchProgressLabel = batchProgressLabel,
                     onBatchUpdateAll = ::triggerBatchUpdate,
@@ -808,6 +813,10 @@ fun KrillionManagerApp(
     if (selectedApp != null) {
         val info = installedMap[selectedApp.packageName] ?: InstalledAppInfo(installed = false)
         val matched = matchedUpdates[selectedApp.id]
+        val appInstallState = installState?.takeIf {
+            it.appId == selectedApp.id || (matched != null && it.downloadUrl == matched.asset.downloadUrl)
+        }
+        val isAnyInstallBusy = downloadingUrl != null || installState?.isBusy == true
         AppDetailsSheet(
             app = selectedApp,
             info = info,
@@ -815,7 +824,12 @@ fun KrillionManagerApp(
             isCheckingUpdates = updateResult is UpdateCheckResult.Loading,
             isDownloading = matched != null && downloadingUrl == matched.asset.downloadUrl,
             downloadProgress = downloadProgress,
-            onDismiss = { onSelectAppId(null) },
+            installState = appInstallState,
+            isAnyInstallBusy = isAnyInstallBusy,
+            onDismiss = {
+                onClearInstallState(selectedApp.id)
+                onSelectAppId(null)
+            },
             onOpenApp = {
                 if (!InstalledAppsInspector.openApp(context, selectedApp.packageName)) {
                     showMessage(appResources.getString(R.string.msg_cannot_open_app))
@@ -1108,6 +1122,7 @@ private fun AppsCatalogScreen(
     matchedUpdates: Map<String, MatchedAppRelease>,
     downloadingUrl: String?,
     downloadProgress: Float,
+    installState: AppInstallUiState? = null,
     batchUpdating: Boolean = false,
     batchProgressLabel: String? = null,
     onBatchUpdateAll: () -> Unit = {},
@@ -1313,12 +1328,15 @@ private fun AppsCatalogScreen(
                 val info = installedMap[app.packageName] ?: InstalledAppInfo(installed = false)
                 val matched = matchedUpdates[app.id]
                 val isSelected = app.id in selectedAppIds
+                val cardInstallState = installState?.takeIf {
+                    it.isBusy && (it.appId == app.id || (matched != null && it.downloadUrl == matched.asset.downloadUrl))
+                }
                 AppCatalogCard(
                     app = app,
                     info = info,
                     matchedRelease = matched,
-                    isDownloading = matched != null && downloadingUrl == matched.asset.downloadUrl,
-                    downloadProgress = downloadProgress,
+                    isDownloading = (matched != null && downloadingUrl == matched.asset.downloadUrl) || cardInstallState != null,
+                    downloadProgress = if (cardInstallState != null && cardInstallState.stage != AppInstallStage.DOWNLOADING) -1f else downloadProgress,
                     isSelected = isSelected,
                     selectionMode = selectionMode,
                     onClick = {
@@ -1604,6 +1622,8 @@ private fun AppDetailsSheet(
     isCheckingUpdates: Boolean,
     isDownloading: Boolean,
     downloadProgress: Float,
+    installState: AppInstallUiState? = null,
+    isAnyInstallBusy: Boolean = isDownloading,
     onDismiss: () -> Unit,
     onOpenApp: () -> Unit,
     onOpenSystemSettings: () -> Unit,
@@ -1717,23 +1737,39 @@ private fun AppDetailsSheet(
                 }
             }
 
-            if (isDownloading) {
+            val effectiveInstallState = installState ?: if (isDownloading && matchedRelease != null) {
+                AppInstallUiState(
+                    appId = app.id,
+                    downloadUrl = matchedRelease.asset.downloadUrl,
+                    stage = AppInstallStage.DOWNLOADING,
+                    progress = downloadProgress,
+                )
+            } else {
+                null
+            }
+            if (effectiveInstallState != null) {
                 Spacer(modifier = Modifier.height(14.dp))
-                DownloadProgressRow(progress = downloadProgress)
+                AppInstallStatusCard(state = effectiveInstallState)
             }
 
             Spacer(modifier = Modifier.height(18.dp))
+            val thisAppBusy = effectiveInstallState?.isBusy == true
+            val busyButtonText = when (effectiveInstallState?.stage) {
+                AppInstallStage.DOWNLOADING -> appString(R.string.btn_downloading_apk)
+                AppInstallStage.INSTALLING_SHIZUKU, AppInstallStage.INSTALLING_NATIVE -> appString(R.string.btn_installing_apk)
+                else -> null
+            }
             if (matchedRelease != null && (!info.installed || matchedRelease.status == AppUpdateStatus.UPDATE_AVAILABLE)) {
                 val sizeLabel = ReleaseUpdateMatcher.formatSize(matchedRelease.asset.sizeBytes)
                 Button(
                     onClick = { onInstallMatched(matchedRelease) },
-                    enabled = !isDownloading,
+                    enabled = !isAnyInstallBusy,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        if (matchedRelease.status == AppUpdateStatus.UPDATE_AVAILABLE) {
+                        busyButtonText ?: if (matchedRelease.status == AppUpdateStatus.UPDATE_AVAILABLE) {
                             "${appString(R.string.btn_update_apk, matchedRelease.releaseTag)} ($sizeLabel)"
                         } else {
                             "${appString(R.string.btn_install_apk)} (${matchedRelease.releaseTag} • $sizeLabel)"
@@ -1744,12 +1780,12 @@ private fun AppDetailsSheet(
             } else if (matchedRelease != null && info.installed && matchedRelease.status == AppUpdateStatus.UP_TO_DATE) {
                 OutlinedButton(
                     onClick = { onInstallMatched(matchedRelease) },
-                    enabled = !isDownloading,
+                    enabled = !isAnyInstallBusy,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(appString(R.string.btn_reinstall_apk, matchedRelease.releaseTag))
+                    Text(busyButtonText ?: appString(R.string.btn_reinstall_apk, matchedRelease.releaseTag))
                 }
                 Spacer(modifier = Modifier.height(10.dp))
             }
@@ -1810,6 +1846,155 @@ private fun AppDetailsSheet(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppInstallStatusCard(state: AppInstallUiState) {
+    val sem = LocalKrillionSemanticColors.current
+    val accent = when (state.stage) {
+        AppInstallStage.INSTALLED_SILENT -> sem.success
+        AppInstallStage.FAILED -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val downloadedLabel = ReleaseUpdateMatcher.formatSize(state.downloadedBytes)
+    val totalLabel = if (state.totalBytes > 0L) ReleaseUpdateMatcher.formatSize(state.totalBytes) else null
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = accent.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            when (state.stage) {
+                AppInstallStage.DOWNLOADING -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = appString(R.string.install_stage_downloading),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = accent,
+                        )
+                        val bytesText = if (totalLabel != null) "$downloadedLabel / $totalLabel" else downloadedLabel
+                        if (state.downloadedBytes > 0L || totalLabel != null) {
+                            Text(
+                                text = bytesText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    DownloadProgressRow(progress = state.progress)
+                }
+
+                AppInstallStage.INSTALLING_SHIZUKU -> {
+                    Text(
+                        text = appString(R.string.install_stage_downloaded_fmt, downloadedLabel),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = appString(R.string.install_stage_installing_shizuku),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent,
+                    )
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+
+                AppInstallStage.INSTALLING_NATIVE -> {
+                    Text(
+                        text = appString(R.string.install_stage_downloaded_fmt, downloadedLabel),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = appString(R.string.install_stage_installing_native),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent,
+                    )
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+
+                AppInstallStage.LAUNCHED_NATIVE -> {
+                    Text(
+                        text = appString(R.string.install_stage_downloaded_fmt, downloadedLabel),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = appString(R.string.install_stage_launched_native),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent,
+                    )
+                }
+
+                AppInstallStage.INSTALLED_SILENT -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = appString(R.string.install_stage_installed_silent),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = accent,
+                            )
+                            state.sha256?.let { digest ->
+                                Text(
+                                    text = appString(R.string.install_stage_sha_fmt, digest.take(12)),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                AppInstallStage.SELF_UPDATE_SCHEDULED -> {
+                    Text(
+                        text = appString(R.string.msg_self_update_scheduled),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent,
+                    )
+                }
+
+                AppInstallStage.FAILED -> {
+                    val msg = if (state.errorDetail == "INSTALL_FAILED_UPDATE_INCOMPATIBLE") {
+                        appString(R.string.msg_signature_mismatch)
+                    } else {
+                        appString(R.string.msg_download_failed, state.errorDetail.orEmpty())
+                    }
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = accent,
+                    )
+                }
             }
         }
     }

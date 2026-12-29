@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,6 +62,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -98,8 +101,14 @@ internal fun LauncherWidgetFeedPage(
     onAddWidget: () -> Unit,
     onOpenFeedSettings: () -> Unit,
     onOpenHomeMenu: () -> Unit,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val topPad = contentPadding.calculateTopPadding()
+    val bottomPad = contentPadding.calculateBottomPadding()
+    val startPad = contentPadding.calculateStartPadding(layoutDirection)
+    val endPad = contentPadding.calculateEndPadding(layoutDirection)
     val scrollState = rememberScrollState()
     val scrollFraction = if (scrollState.maxValue > 0) {
         (scrollState.value.toFloat() / scrollState.maxValue.toFloat()).coerceIn(0f, 1f)
@@ -124,13 +133,13 @@ internal fun LauncherWidgetFeedPage(
             .fillMaxSize()
             .clipToBounds(),
     ) {
-        val viewportWidth = maxWidth
-        val viewportHeight = maxHeight
-        val canvasHeight = viewportHeight * canvasMultiplier
-        val parentWidthPx = with(density) { viewportWidth.toPx().coerceAtLeast(1f) }
-        val viewportHeightPx = with(density) { viewportHeight.toPx().coerceAtLeast(1f) }
+        val safeViewportWidth = (maxWidth - startPad - endPad).coerceAtLeast(1.dp)
+        val safeViewportHeight = (maxHeight - topPad - bottomPad).coerceAtLeast(1.dp)
+        val canvasHeight = safeViewportHeight * canvasMultiplier
+        val parentWidthPx = with(density) { safeViewportWidth.toPx().coerceAtLeast(1f) }
+        val viewportHeightPx = with(density) { safeViewportHeight.toPx().coerceAtLeast(1f) }
 
-        // 1. Fundo fixo reativo ao scroll
+        // 1. Fundo fixo edge-to-edge atrás da barra de status e navegação
         when (config.bgMode) {
             WidgetFeedBgMode.TRANSPARENT -> Unit
             WidgetFeedBgMode.CUSTOM_COLOR -> {
@@ -148,7 +157,7 @@ internal fun LauncherWidgetFeedPage(
             }
         }
 
-        // 2. Área rolável com posicionamento totalmente livre de widgets
+        // 2. Área rolável com posicionamento totalmente livre de widgets dentro da área segura
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -160,6 +169,7 @@ internal fun LauncherWidgetFeedPage(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(start = startPad, top = topPad, end = endPad, bottom = bottomPad)
                     .height(canvasHeight)
                     .pointerInput(page, resizingWidgetId) {
                         detectTapGestures(
@@ -185,8 +195,8 @@ internal fun LauncherWidgetFeedPage(
                             label = "feed_widget_drag_scale",
                         )
 
-                        val widgetW = viewportWidth * live.w
-                        val widgetH = viewportHeight * live.h
+                        val widgetW = safeViewportWidth * live.w
+                        val widgetH = safeViewportHeight * live.h
                         val xPx = (live.x * parentWidthPx).roundToInt()
                         val yPx = (live.y * viewportHeightPx).roundToInt()
 
@@ -417,8 +427,8 @@ internal fun LauncherWidgetFeedPage(
                                         (live.y * viewportHeightPx).roundToInt(),
                                     )
                                 }
-                                .width(viewportWidth * live.w)
-                                .height(viewportHeight * live.h)
+                                .width(safeViewportWidth * live.w)
+                                .height(safeViewportHeight * live.h)
                                 .border(2.dp, accentColor, RoundedCornerShape(14.dp)),
                         ) {
                             Box(knobModifier.align(Alignment.CenterStart).offset(x = -knobSize / 2))
@@ -443,6 +453,7 @@ internal fun LauncherWidgetFeedPage(
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
                 modifier = Modifier
                     .align(Alignment.Center)
+                    .padding(contentPadding)
                     .padding(horizontal = 28.dp),
             ) {
                 Column(
@@ -507,7 +518,7 @@ internal fun LauncherWidgetFeedPage(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .zIndex(1200f)
-                    .padding(top = 12.dp, start = 12.dp, end = 12.dp),
+                    .padding(top = topPad + 12.dp, start = startPad + 12.dp, end = endPad + 12.dp),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -540,7 +551,7 @@ internal fun LauncherWidgetFeedPage(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .zIndex(900f)
-                    .padding(top = 10.dp, end = 12.dp),
+                    .padding(top = topPad + 10.dp, end = endPad + 12.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

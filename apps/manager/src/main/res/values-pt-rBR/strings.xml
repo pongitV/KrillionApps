@@ -305,4 +305,13 @@
     <string name="msg_batch_uninstall_done">Desinstalação em lote concluída: %1$d de %2$d</string>
     <string name="msg_batch_uninstall_native_hint">Diálogos de desinstalação abertos. Ative o Shizuku para desinstalar em lote silenciosamente.</string>
     <string name="batch_hint_long_press">Segure em um app para selecionar vários</string>
+    <string name="install_stage_downloading">Baixando APK...</string>
+    <string name="install_stage_downloaded_fmt">APK baixado (%1$s)</string>
+    <string name="install_stage_installing_shizuku">Instalando silenciosamente via Shizuku...</string>
+    <string name="install_stage_installing_native">Abrindo instalador do Android...</string>
+    <string name="install_stage_launched_native">Instalador do Android aberto</string>
+    <string name="install_stage_installed_silent">Instalado silenciosamente via Shizuku</string>
+    <string name="install_stage_sha_fmt">SHA-256: %1$s</string>
+    <string name="btn_downloading_apk">Baixando...</string>
+    <string name="btn_installing_apk">Instalando...</string>
 </resources>

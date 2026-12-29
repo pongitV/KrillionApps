@@ -128,6 +128,7 @@ object InternalApkInstaller {
         downloadUrl: String,
         fileName: String,
         onProgress: (Float) -> Unit,
+        onBytesProgress: ((downloadedBytes: Long, totalBytes: Long) -> Unit)? = null,
     ): Result<DownloadedApk> = withContext(Dispatchers.IO) {
         val safeName = sanitizeApkFileName(fileName)
         val targetDir = File(context.cacheDir, APK_CACHE_DIR).apply { mkdirs() }
@@ -144,9 +145,15 @@ object InternalApkInstaller {
                     var downloaded = 0L
                     var lastReportedBytes = 0L
                     if (totalLength <= 0L) {
-                        withContext(Dispatchers.Main) { onProgress(-1f) }
+                        withContext(Dispatchers.Main) {
+                            onProgress(-1f)
+                            onBytesProgress?.invoke(0L, totalLength)
+                        }
                     } else {
-                        withContext(Dispatchers.Main) { onProgress(0f) }
+                        withContext(Dispatchers.Main) {
+                            onProgress(0f)
+                            onBytesProgress?.invoke(0L, totalLength)
+                        }
                     }
 
                     connection.inputStream.use { input ->
@@ -158,10 +165,18 @@ object InternalApkInstaller {
                                 output.write(buffer, 0, read)
                                 digest.update(buffer, 0, read)
                                 downloaded += read
-                                if (totalLength > 0L && (downloaded - lastReportedBytes >= 64 * 1024L || downloaded == totalLength)) {
+                                if (downloaded - lastReportedBytes >= 64 * 1024L || (totalLength > 0L && downloaded == totalLength)) {
                                     lastReportedBytes = downloaded
-                                    val progress = (downloaded.toFloat() / totalLength.toFloat()).coerceIn(0f, 1f)
-                                    withContext(Dispatchers.Main) { onProgress(progress) }
+                                    val progress = if (totalLength > 0L) {
+                                        (downloaded.toFloat() / totalLength.toFloat()).coerceIn(0f, 1f)
+                                    } else {
+                                        -1f
+                                    }
+                                    val snapDownloaded = downloaded
+                                    withContext(Dispatchers.Main) {
+                                        onProgress(progress)
+                                        onBytesProgress?.invoke(snapDownloaded, totalLength)
+                                    }
                                 }
                             }
                         }
@@ -177,7 +192,11 @@ object InternalApkInstaller {
                         tempFile.copyTo(finalFile, overwrite = true)
                         tempFile.delete()
                     }
-                    withContext(Dispatchers.Main) { onProgress(1f) }
+                    val finalLen = finalFile.length()
+                    withContext(Dispatchers.Main) {
+                        onProgress(1f)
+                        onBytesProgress?.invoke(finalLen, finalLen)
+                    }
 
                     val shaHex = digest.digest().joinToString("") { "%02x".format(it) }
                     DownloadedApk(

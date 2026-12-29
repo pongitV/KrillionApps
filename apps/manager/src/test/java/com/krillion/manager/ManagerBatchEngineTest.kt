@@ -1,5 +1,7 @@
 package com.krillion.manager
 
+import com.krillion.manager.data.AppInstallStage
+import com.krillion.manager.data.AppInstallUiState
 import com.krillion.manager.data.AppUpdateStatus
 import com.krillion.manager.data.GitHubReleaseAsset
 import com.krillion.manager.data.InstalledAppInfo
@@ -77,5 +79,22 @@ class ManagerBatchEngineTest {
         assertNotNull(ManagerBatchEngine.sanitizePackageName("com.example.app_2"))
         assertNull(ManagerBatchEngine.sanitizePackageName("com.evil; rm -rf /"))
         assertNull(ManagerBatchEngine.sanitizePackageName(""))
+    }
+
+    @Test
+    fun installUiStateIsBusyOnlyDuringActiveStages() {
+        val busyStages = setOf(
+            AppInstallStage.DOWNLOADING,
+            AppInstallStage.INSTALLING_SHIZUKU,
+            AppInstallStage.INSTALLING_NATIVE,
+        )
+        AppInstallStage.entries.forEach { stage ->
+            val state = AppInstallUiState(
+                appId = "launcher",
+                downloadUrl = "https://example.invalid/launcher.apk",
+                stage = stage,
+            )
+            assertEquals(stage in busyStages, state.isBusy)
+        }
     }
 }

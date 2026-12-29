@@ -47,6 +47,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -100,6 +102,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -117,8 +120,10 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -213,8 +218,17 @@ internal fun HomeSurface(
     onTriggerGesture: (GestureAction) -> Unit,
     selectedHomePage: Int,
     onPageChanged: (Int) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier,
 ) {
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val topInset = contentPadding.calculateTopPadding()
+    val bottomSystemInset = contentPadding.calculateBottomPadding()
+    val startInset = contentPadding.calculateStartPadding(layoutDirection)
+    val endInset = contentPadding.calculateEndPadding(layoutDirection)
+    var bottomOverlayHeightPx by remember { mutableIntStateOf(0) }
+    val bottomReserveDp = with(density) { bottomOverlayHeightPx.toDp() }.coerceAtLeast(bottomSystemInset)
     val pageCount = database.pageCount.coerceIn(1, 8)
     val pagerState = rememberPagerState(initialPage = selectedHomePage.coerceIn(0, pageCount - 1), pageCount = { pageCount })
     val isCurrentPageWidgetFeed = database.widgetFeedPages[pagerState.currentPage]?.enabled == true
@@ -248,9 +262,8 @@ internal fun HomeSurface(
         database.dockPackages.mapNotNull { appMap[it] }.filterNot { it.packageName in hiddenSet }.take(maxDockApps)
     }
 
-    Box(modifier = modifier) {
-    Column(
-        modifier = Modifier
+    Box(
+        modifier = modifier
             .fillMaxSize()
             .pointerInput(database.gestures, pagerState.currentPage, resizingWidgetId) {
                 detectTapGestures(
@@ -281,7 +294,7 @@ internal fun HomeSurface(
         HorizontalPager(
             state = pagerState,
             userScrollEnabled = activeDragId == null && resizingWidgetId == null,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
         ) { page ->
             val feedConfig = database.widgetFeedPages[page]
             if (feedConfig?.enabled == true) {
@@ -301,139 +314,166 @@ internal fun HomeSurface(
                     onAddWidget = { onAddWidgetForPage(page) },
                     onOpenFeedSettings = { onOpenWidgetFeedSettings(page) },
                     onOpenHomeMenu = { onOpenHomeMenu(page) },
-                )
-            } else if (database.homeLayout == HomeLayoutMode.FREEFORM_MILLIMETRIC || database.homeLayout == HomeLayoutMode.GRID) {
-                FreeformHomePage(
-                    page = page,
-                    pageCount = pageCount,
-                    database = database,
-                    appMap = appMap,
-                    hiddenSet = hiddenSet,
-                    iconShape = iconShape,
-                    appWidgetHost = appWidgetHost,
-                    appWidgetManager = appWidgetManager,
-                    activeDragId = activeDragId,
-                    resizingWidgetId = resizingWidgetId,
-                    onActiveDragChange = { activeDragId = it },
-                    onExitResizeWidget = onExitResizeWidget,
-                    onLaunchApp = onLaunchApp,
-                    onOpenFolder = onOpenFolder,
-                    onMovePlacement = onMovePlacement,
-                    onUpdatePlacementBounds = onUpdatePlacementBounds,
-                    onFlipPageWhileDragging = { placementId, targetPage ->
-                        if (targetPage in 0 until pageCount) {
-                            onMovePlacementToPage(placementId, targetPage)
-                            pagerScope.launch { pagerState.animateScrollToPage(targetPage) }
-                        }
-                    },
-                    onLongPressPlacement = onLongPressPlacement,
-                    onTogglePlacementFreePosition = onTogglePlacementFreePosition,
-                    onSetPlacementZLayer = onSetPlacementZLayer,
-                    onOpenHomeMenu = { onOpenHomeMenu(page) },
+                    contentPadding = PaddingValues(
+                        start = startInset,
+                        top = topInset,
+                        end = endInset,
+                        bottom = bottomReserveDp,
+                    ),
                 )
             } else {
-                StructuredHomePage(
-                    page = page,
-                    database = database,
-                    homeApps = homeApps,
-                    iconShape = iconShape,
-                    onLaunchApp = onLaunchApp,
-                    onLongPressApp = onLongPressApp,
-                    onOpenFolder = onOpenFolder,
-                )
-            }
-        }
-
-        // Indicador de páginas
-        if (pageCount > 1) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                repeat(pageCount) { idx ->
-                    val active = idx == pagerState.currentPage
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 3.dp)
-                            .size(if (active) 7.dp else 5.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (active) pageIndicatorColor else pageIndicatorColor.copy(alpha = 0.42f),
-                            ),
-                    )
-                }
-            }
-        }
-
-        // Dock personalizável sobre o wallpaper (sem ícone de gaveta; toque longo abre editor do Dock)
-        if (database.showDock && database.dockSlots > 0) {
-            val dockContainer = if (database.showDockBackground) dockBgColor else Color.Transparent
-            val dockShape = RoundedCornerShape(appearance.dockCornerRadiusDp.coerceIn(0, 36).dp)
-            Surface(
-                shape = dockShape,
-                color = dockContainer,
-                contentColor = dockContentColor,
-                border = if (database.showDockBackground) BorderStroke(1.dp, dockContentColor.copy(alpha = 0.16f)) else null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                    .pointerInput(Unit) {
-                        detectTapGestures(onLongPress = { onOpenDockEditor() })
-                    },
-            ) {
-                val rowsOfDock = remember(dockApps, dockCols) {
-                    if (dockApps.isEmpty()) listOf(emptyList()) else dockApps.chunked(dockCols)
-                }
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            start = startInset,
+                            top = topInset,
+                            end = endInset,
+                            bottom = bottomReserveDp,
+                        ),
                 ) {
-                    if (dockApps.isEmpty()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Surface(
-                                shape = iconShape,
-                                color = dockBaseBg.copy(alpha = 0.85f),
-                                contentColor = dockContentColor,
-                                modifier = Modifier
-                                    .size(appearance.dockIconSizeDp.dp)
-                                    .clip(iconShape)
-                                    .clickable { onOpenDockEditor() },
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Outlined.Add,
-                                        contentDescription = appString(R.string.btn_customize_dock),
-                                        tint = effectiveAccent,
-                                    )
+                    if (database.homeLayout == HomeLayoutMode.FREEFORM_MILLIMETRIC || database.homeLayout == HomeLayoutMode.GRID) {
+                        FreeformHomePage(
+                            page = page,
+                            pageCount = pageCount,
+                            database = database,
+                            appMap = appMap,
+                            hiddenSet = hiddenSet,
+                            iconShape = iconShape,
+                            appWidgetHost = appWidgetHost,
+                            appWidgetManager = appWidgetManager,
+                            activeDragId = activeDragId,
+                            resizingWidgetId = resizingWidgetId,
+                            onActiveDragChange = { activeDragId = it },
+                            onExitResizeWidget = onExitResizeWidget,
+                            onLaunchApp = onLaunchApp,
+                            onOpenFolder = onOpenFolder,
+                            onMovePlacement = onMovePlacement,
+                            onUpdatePlacementBounds = onUpdatePlacementBounds,
+                            onFlipPageWhileDragging = { placementId, targetPage ->
+                                if (targetPage in 0 until pageCount) {
+                                    onMovePlacementToPage(placementId, targetPage)
+                                    pagerScope.launch { pagerState.animateScrollToPage(targetPage) }
                                 }
-                            }
-                        }
+                            },
+                            onLongPressPlacement = onLongPressPlacement,
+                            onTogglePlacementFreePosition = onTogglePlacementFreePosition,
+                            onSetPlacementZLayer = onSetPlacementZLayer,
+                            onOpenHomeMenu = { onOpenHomeMenu(page) },
+                        )
                     } else {
-                        rowsOfDock.forEach { rowApps ->
+                        StructuredHomePage(
+                            page = page,
+                            database = database,
+                            homeApps = homeApps,
+                            iconShape = iconShape,
+                            onLaunchApp = onLaunchApp,
+                            onLongPressApp = onLongPressApp,
+                            onOpenFolder = onOpenFolder,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Indicador de páginas + Dock flutuando sobre o fundo edge-to-edge e acima da barra de navegação
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .onSizeChanged { bottomOverlayHeightPx = it.height }
+                .padding(start = startInset, end = endInset, bottom = bottomSystemInset),
+        ) {
+            if (pageCount > 1) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    repeat(pageCount) { idx ->
+                        val active = idx == pagerState.currentPage
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 3.dp)
+                                .size(if (active) 7.dp else 5.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (active) pageIndicatorColor else pageIndicatorColor.copy(alpha = 0.42f),
+                                ),
+                        )
+                    }
+                }
+            }
+
+            // Dock personalizável sobre o wallpaper (sem ícone de gaveta; toque longo abre editor do Dock)
+            if (database.showDock && database.dockSlots > 0) {
+                val dockContainer = if (database.showDockBackground) dockBgColor else Color.Transparent
+                val dockShape = RoundedCornerShape(appearance.dockCornerRadiusDp.coerceIn(0, 36).dp)
+                Surface(
+                    shape = dockShape,
+                    color = dockContainer,
+                    contentColor = dockContentColor,
+                    border = if (database.showDockBackground) BorderStroke(1.dp, dockContentColor.copy(alpha = 0.16f)) else null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .pointerInput(Unit) {
+                            detectTapGestures(onLongPress = { onOpenDockEditor() })
+                        },
+                ) {
+                    val rowsOfDock = remember(dockApps, dockCols) {
+                        if (dockApps.isEmpty()) listOf(emptyList()) else dockApps.chunked(dockCols)
+                    }
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (dockApps.isEmpty()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                rowApps.forEach { app ->
-                                    LauncherIconTile(
-                                        packageName = app.packageName,
-                                        customIconSpec = database.customIcons[app.packageName],
-                                        label = database.customLabels[app.packageName] ?: app.label,
-                                        iconSizeDp = appearance.dockIconSizeDp,
-                                        shape = iconShape,
-                                        showLabel = appearance.showDockLabels,
-                                        textColor = homeLabelColor,
-                                        labelSizeSp = appearance.homeLabelSizeSp,
-                                        iconPaddingDp = appearance.iconPaddingDp,
-                                        onClick = { onLaunchApp(app) },
-                                        onLongClick = { onLongPressApp(app) },
-                                    )
+                                Surface(
+                                    shape = iconShape,
+                                    color = dockBaseBg.copy(alpha = 0.85f),
+                                    contentColor = dockContentColor,
+                                    modifier = Modifier
+                                        .size(appearance.dockIconSizeDp.dp)
+                                        .clip(iconShape)
+                                        .clickable { onOpenDockEditor() },
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            Icons.Outlined.Add,
+                                            contentDescription = appString(R.string.btn_customize_dock),
+                                            tint = effectiveAccent,
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            rowsOfDock.forEach { rowApps ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    rowApps.forEach { app ->
+                                        LauncherIconTile(
+                                            packageName = app.packageName,
+                                            customIconSpec = database.customIcons[app.packageName],
+                                            label = database.customLabels[app.packageName] ?: app.label,
+                                            iconSizeDp = appearance.dockIconSizeDp,
+                                            shape = iconShape,
+                                            showLabel = appearance.showDockLabels,
+                                            textColor = homeLabelColor,
+                                            labelSizeSp = appearance.homeLabelSizeSp,
+                                            iconPaddingDp = appearance.iconPaddingDp,
+                                            onClick = { onLaunchApp(app) },
+                                            onLongClick = { onLongPressApp(app) },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -441,18 +481,18 @@ internal fun HomeSurface(
                 }
             }
         }
-    }
 
-    // Banner flutuante sobreposto: nunca comprime nem diminui ícones/widgets da tela inicial
-    DefaultLauncherShrimpBanner(
-        visible = showDefaultPrompt,
-        accentColor = effectiveAccent,
-        onRequestDefaultHome = onRequestDefaultHome,
-        onDismiss = onDismissDefaultPrompt,
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .zIndex(50f),
-    )
+        // Banner flutuante sobreposto: nunca comprime nem diminui ícones/widgets da tela inicial
+        DefaultLauncherShrimpBanner(
+            visible = showDefaultPrompt,
+            accentColor = effectiveAccent,
+            onRequestDefaultHome = onRequestDefaultHome,
+            onDismiss = onDismissDefaultPrompt,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = topInset)
+                .zIndex(50f),
+        )
     }
 }
 

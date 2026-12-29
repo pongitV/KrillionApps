@@ -562,9 +562,9 @@ fun LauncherApp(
                     onTriggerGesture = ::triggerGesture,
                     selectedHomePage = currentHomePage,
                     onPageChanged = { currentHomePage = it },
+                    contentPadding = innerPadding,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
                         .graphicsLayer {
                             scaleX = homeScale
                             scaleY = homeScale

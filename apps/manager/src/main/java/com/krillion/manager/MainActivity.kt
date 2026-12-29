@@ -47,6 +47,7 @@ class MainActivity : KrillionActivity() {
         val canInstallPackages by vm.canInstallPackages.collectAsStateWithLifecycle()
         val downloadingUrl by vm.downloadingUrl.collectAsStateWithLifecycle()
         val downloadProgress by vm.downloadProgress.collectAsStateWithLifecycle()
+        val installState by vm.installState.collectAsStateWithLifecycle()
 
         val latestAutoDelete by rememberUpdatedState(autoDeleteApkAfterInstall)
         val latestDownloadingUrl by rememberUpdatedState(downloadingUrl)
@@ -159,6 +160,8 @@ class MainActivity : KrillionActivity() {
                 canInstallPackages = canInstallPackages,
                 downloadingUrl = downloadingUrl,
                 downloadProgress = downloadProgress,
+                installState = installState,
+                onClearInstallState = vm::clearInstallStateIfNotBusy,
                 onRefreshAll = {
                     refreshState()
                     if (githubRepo.isNotBlank()) vm.triggerUpdateCheck(githubRepo)

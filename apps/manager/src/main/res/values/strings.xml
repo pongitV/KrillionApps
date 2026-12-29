@@ -305,4 +305,13 @@
     <string name="msg_batch_uninstall_done">Batch uninstall finished: %1$d of %2$d</string>
     <string name="msg_batch_uninstall_native_hint">Opened system uninstall prompts. Enable Shizuku for silent batch uninstall.</string>
     <string name="batch_hint_long_press">Long-press apps to select multiple</string>
+    <string name="install_stage_downloading">Downloading APK...</string>
+    <string name="install_stage_downloaded_fmt">APK downloaded (%1$s)</string>
+    <string name="install_stage_installing_shizuku">Installing silently via Shizuku...</string>
+    <string name="install_stage_installing_native">Opening Android installer...</string>
+    <string name="install_stage_launched_native">Android installer opened</string>
+    <string name="install_stage_installed_silent">Installed silently via Shizuku</string>
+    <string name="install_stage_sha_fmt">SHA-256: %1$s</string>
+    <string name="btn_downloading_apk">Downloading...</string>
+    <string name="btn_installing_apk">Installing...</string>
 </resources>
