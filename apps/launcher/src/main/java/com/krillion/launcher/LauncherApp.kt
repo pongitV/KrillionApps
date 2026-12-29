@@ -247,6 +247,7 @@ fun LauncherApp(
     var resizingWidgetId by remember { mutableStateOf<String?>(null) }
     var dismissDefaultBanner by remember { mutableStateOf(false) }
     var currentHomePage by remember { mutableStateOf(0) }
+    var widgetFeedSettingsPage by remember { mutableStateOf<Int?>(null) }
     var drawerReorderMode by remember { mutableStateOf(false) }
     var selectedReorderPkg by remember { mutableStateOf<String?>(null) }
 
@@ -547,6 +548,17 @@ fun LauncherApp(
                             repository.setPlacementZLayer(id, z)
                         }
                     },
+                    onAddWidgetForPage = { page ->
+                        if (database.lockDesktop) {
+                            showMessage(appResources.getString(R.string.msg_layout_locked))
+                        } else {
+                            currentHomePage = page
+                            onPickWidget(page)
+                        }
+                    },
+                    onOpenWidgetFeedSettings = { page ->
+                        widgetFeedSettingsPage = page
+                    },
                     onTriggerGesture = ::triggerGesture,
                     selectedHomePage = currentHomePage,
                     onPageChanged = { currentHomePage = it },
@@ -648,6 +660,22 @@ fun LauncherApp(
                         },
                         onOpenDockEditor = {
                             showDockEditorDialog = true
+                        },
+                        onToggleWidgetFeed = { page ->
+                            if (database.lockDesktop) {
+                                showMessage(appResources.getString(R.string.msg_layout_locked))
+                            } else {
+                                val wasEnabled = database.widgetFeedPages[page]?.enabled == true
+                                repository.toggleWidgetFeedPage(page)
+                                showMessage(
+                                    appResources.getString(
+                                        if (wasEnabled) R.string.msg_widget_feed_disabled else R.string.msg_widget_feed_enabled,
+                                    ),
+                                )
+                            }
+                        },
+                        onOpenWidgetFeedSettings = { page ->
+                            widgetFeedSettingsPage = page
                         },
                         onDismiss = { showHomeOverview = false },
                         contentPadding = innerPadding,
@@ -1455,6 +1483,20 @@ fun LauncherApp(
                 },
             )
         }
+    }
+
+    widgetFeedSettingsPage?.let { targetPage ->
+        val currentCfg = database.widgetFeedPages[targetPage]
+            ?: com.krillion.launcher.model.LauncherWidgetFeedPageConfig(enabled = true)
+        WidgetFeedSettingsDialog(
+            pageIndex = targetPage,
+            config = currentCfg,
+            onSave = { updated ->
+                repository.setWidgetFeedPageConfig(targetPage, updated)
+                widgetFeedSettingsPage = null
+            },
+            onDismiss = { widgetFeedSettingsPage = null },
+        )
     }
 }
 

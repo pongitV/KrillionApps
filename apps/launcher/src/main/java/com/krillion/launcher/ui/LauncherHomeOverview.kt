@@ -42,9 +42,11 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -89,6 +91,7 @@ import com.krillion.launcher.model.LauncherAppItem
 import com.krillion.launcher.model.LauncherDatabase
 import com.krillion.launcher.model.LauncherFolder
 import com.krillion.launcher.model.LauncherHomePlacement
+import com.krillion.launcher.model.WidgetFeedBgMode
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -115,6 +118,8 @@ internal fun LauncherHomeOverview(
     onOpenLayoutSettings: () -> Unit,
     onOpenWidgets: (Int) -> Unit,
     onOpenDockEditor: () -> Unit,
+    onToggleWidgetFeed: (Int) -> Unit = {},
+    onOpenWidgetFeedSettings: (Int) -> Unit = {},
     onDismiss: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier,
@@ -325,6 +330,36 @@ internal fun LauncherHomeOverview(
                                         .padding(start = 4.dp)
                                         .size(16.dp),
                                 )
+                                val cardFeedCfg = database.widgetFeedPages[cardIndex]
+                                val isCardFeed = cardFeedCfg?.enabled == true
+                                IconButton(
+                                    onClick = { onToggleWidgetFeed(cardIndex) },
+                                    modifier = Modifier.size(34.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Widgets,
+                                        contentDescription = appString(R.string.overview_toggle_widget_feed),
+                                        tint = if (isCardFeed) effectiveAccent else Color.White.copy(alpha = 0.7f),
+                                        modifier = Modifier.size(17.dp),
+                                    )
+                                }
+                                if (isCardFeed) {
+                                    IconButton(
+                                        onClick = { onOpenWidgetFeedSettings(cardIndex) },
+                                        modifier = Modifier.size(34.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = if (cardFeedCfg.bgMode == WidgetFeedBgMode.SHRIMP_SEA) {
+                                                Icons.Outlined.Waves
+                                            } else {
+                                                Icons.Outlined.Palette
+                                            },
+                                            contentDescription = appString(R.string.widget_feed_btn_bg),
+                                            tint = effectiveAccent,
+                                            modifier = Modifier.size(17.dp),
+                                        )
+                                    }
+                                }
                                 Spacer(modifier = Modifier.weight(1f))
                                 IconButton(
                                     onClick = {
@@ -607,12 +642,92 @@ private fun OverviewPageMiniPreview(
         database.homePackages.mapNotNull { appMap[it] }.filterNot { it.packageName in hiddenSet }
     }
 
-    BoxWithConstraints(modifier = modifier) {
+    val pageFeedCfg = database.widgetFeedPages[pageIndex]
+    val isWidgetFeed = pageFeedCfg?.enabled == true
+    val feedBackdropModifier = when {
+        !isWidgetFeed -> Modifier
+        pageFeedCfg.bgMode == WidgetFeedBgMode.SHRIMP_SEA -> Modifier.background(
+            Brush.verticalGradient(
+                colors = listOf(Color(0xFF0A1933), Color(0xFF0B2C54), Color(0xFF030E22)),
+            ),
+        )
+        pageFeedCfg.bgMode == WidgetFeedBgMode.CUSTOM_COLOR -> Modifier.background(
+            resolveHexColor(pageFeedCfg.customBgColorHex, Color(0xFF0B1018)),
+        )
+        else -> Modifier
+    }
+
+    BoxWithConstraints(modifier = modifier.clip(RoundedCornerShape(14.dp)).then(feedBackdropModifier)) {
         val wDp = maxWidth
         val hDp = maxHeight
         val density = LocalDensity.current
         val wPx = with(density) { wDp.toPx().coerceAtLeast(1f) }
         val hPx = with(density) { hDp.toPx().coerceAtLeast(1f) }
+
+        if (isWidgetFeed) {
+            val feedWidgets = pagePlacements.filter { it.kind == HomeItemKind.WIDGET }
+            val mult = pageFeedCfg.canvasHeightMultiplier.coerceIn(1.5f, 5.0f)
+            if (feedWidgets.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = appString(R.string.overview_widget_feed_badge),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
+                }
+            } else {
+                feedWidgets.forEach { placement ->
+                    key(placement.id) {
+                        val widgetLabel = remember(placement.appWidgetId) {
+                            runCatching {
+                                appWidgetManager.getAppWidgetInfo(placement.appWidgetId)?.loadLabel(ctx.packageManager)
+                            }.getOrNull().orEmpty().ifBlank { "Widget" }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color.Black.copy(alpha = 0.48f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+                            modifier = Modifier
+                                .offset {
+                                    IntOffset(
+                                        (placement.xFraction * wPx).roundToInt(),
+                                        ((placement.yFraction / mult) * hPx).roundToInt(),
+                                    )
+                                }
+                                .width(wDp * placement.widthFraction.coerceIn(0.14f, 1f))
+                                .height(hDp * (placement.heightFraction / mult).coerceIn(0.06f, 0.9f)),
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(4.dp)) {
+                                Text(
+                                    text = widgetLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 8.sp,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = Color.Black.copy(alpha = 0.55f),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 6.dp),
+            ) {
+                Text(
+                    text = appString(R.string.overview_widget_feed_badge),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 9.sp,
+                    color = accentColor,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
+            return@BoxWithConstraints
+        }
 
         if (showGridGuides) {
             Column(modifier = Modifier.fillMaxSize()) {

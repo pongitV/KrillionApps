@@ -176,6 +176,20 @@ object LauncherColorUtils {
     }
 }
 
+enum class WidgetFeedBgMode {
+    TRANSPARENT,
+    CUSTOM_COLOR,
+    SHRIMP_SEA,
+}
+
+@Immutable
+data class LauncherWidgetFeedPageConfig(
+    val enabled: Boolean = false,
+    val bgMode: WidgetFeedBgMode = WidgetFeedBgMode.SHRIMP_SEA,
+    val customBgColorHex: String = "#0B1018",
+    val canvasHeightMultiplier: Float = 2.4f,
+)
+
 @Immutable
 data class LauncherSearchConfig(
     val searchWeb: Boolean = true,
@@ -233,6 +247,7 @@ data class LauncherDatabase(
     val gesturesMigratedV2: Boolean = true,
     val appearance: LauncherAppearanceConfig = LauncherAppearanceConfig(),
     val searchConfig: LauncherSearchConfig = LauncherSearchConfig(),
+    val widgetFeedPages: Map<Int, LauncherWidgetFeedPageConfig> = emptyMap(),
 )
 
 const val LAUNCHER_HIDDEN_FILTER_ID = "__hidden__"

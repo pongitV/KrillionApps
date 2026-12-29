@@ -252,4 +252,23 @@
     <string name="search_chip_calendar">Calendar</string>
     <string name="search_chip_settings">Settings</string>
     <string name="universal_no_results_web_off">No matching results in enabled search sources.</string>
+    <string name="overview_toggle_widget_feed">Toggle Widget Feed</string>
+    <string name="overview_widget_feed_badge">Widget Feed</string>
+    <string name="msg_widget_feed_enabled">Screen converted to Widget Feed</string>
+    <string name="msg_widget_feed_disabled">Screen reverted to regular home page</string>
+    <string name="widget_feed_empty_title">Your Widget Feed</string>
+    <string name="widget_feed_empty_sub">Add Android widgets and drag or resize them freely on a scrollable canvas.</string>
+    <string name="widget_feed_btn_add">Add widget</string>
+    <string name="widget_feed_btn_bg">Background</string>
+    <string name="widget_feed_settings_title">Widget Feed (Screen %1$d)</string>
+    <string name="widget_feed_toggle_enable">Enable Widget Feed</string>
+    <string name="widget_feed_toggle_sub">Scrollable canvas for freeform widgets</string>
+    <string name="widget_feed_bg_section">Background</string>
+    <string name="widget_feed_bg_transparent">Transparent</string>
+    <string name="widget_feed_bg_color">Custom color</string>
+    <string name="widget_feed_bg_shrimp">Shrimp Sea</string>
+    <string name="widget_feed_bg_color_picker">Feed background color</string>
+    <string name="widget_feed_bg_shrimp_desc">Orange shrimp swim in a dark night sea in dark mode, grey shrimp swim in a bright blue day sea in light mode, and the water level tracks your scroll.</string>
+    <string name="widget_feed_height_section">Scrollable height</string>
+    <string name="cd_shrimp_sea_bg">Animated ocean background with swimming shrimp that responds to scroll</string>
 </resources>

@@ -208,6 +208,8 @@ internal fun HomeSurface(
     onLongPressPlacement: (LauncherHomePlacement) -> Unit,
     onTogglePlacementFreePosition: (String, Boolean) -> Unit,
     onSetPlacementZLayer: (String, Int) -> Unit,
+    onAddWidgetForPage: (Int) -> Unit = {},
+    onOpenWidgetFeedSettings: (Int) -> Unit = {},
     onTriggerGesture: (GestureAction) -> Unit,
     selectedHomePage: Int,
     onPageChanged: (Int) -> Unit,
@@ -215,6 +217,7 @@ internal fun HomeSurface(
 ) {
     val pageCount = database.pageCount.coerceIn(1, 8)
     val pagerState = rememberPagerState(initialPage = selectedHomePage.coerceIn(0, pageCount - 1), pageCount = { pageCount })
+    val isCurrentPageWidgetFeed = database.widgetFeedPages[pagerState.currentPage]?.enabled == true
     val pagerScope = rememberCoroutineScope()
     var activeDragId by remember { mutableStateOf<String?>(null) }
     val appearance = database.appearance
@@ -256,7 +259,8 @@ internal fun HomeSurface(
                     onLongPress = { onOpenHomeMenu(pagerState.currentPage) },
                 )
             }
-            .pointerInput(database.gestures, resizingWidgetId) {
+            .pointerInput(database.gestures, resizingWidgetId, isCurrentPageWidgetFeed) {
+                if (isCurrentPageWidgetFeed) return@pointerInput
                 detectVerticalDragGestures(
                     onDragStart = { dragAccum = 0f },
                     onVerticalDrag = { _, dragAmount ->
@@ -279,7 +283,26 @@ internal fun HomeSurface(
             userScrollEnabled = activeDragId == null && resizingWidgetId == null,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) { page ->
-            if (database.homeLayout == HomeLayoutMode.FREEFORM_MILLIMETRIC || database.homeLayout == HomeLayoutMode.GRID) {
+            val feedConfig = database.widgetFeedPages[page]
+            if (feedConfig?.enabled == true) {
+                LauncherWidgetFeedPage(
+                    page = page,
+                    config = feedConfig,
+                    database = database,
+                    appWidgetHost = appWidgetHost,
+                    appWidgetManager = appWidgetManager,
+                    activeDragId = activeDragId,
+                    resizingWidgetId = resizingWidgetId,
+                    onActiveDragChange = { activeDragId = it },
+                    onExitResizeWidget = onExitResizeWidget,
+                    onUpdatePlacementBounds = onUpdatePlacementBounds,
+                    onLongPressPlacement = onLongPressPlacement,
+                    onSetPlacementZLayer = onSetPlacementZLayer,
+                    onAddWidget = { onAddWidgetForPage(page) },
+                    onOpenFeedSettings = { onOpenWidgetFeedSettings(page) },
+                    onOpenHomeMenu = { onOpenHomeMenu(page) },
+                )
+            } else if (database.homeLayout == HomeLayoutMode.FREEFORM_MILLIMETRIC || database.homeLayout == HomeLayoutMode.GRID) {
                 FreeformHomePage(
                     page = page,
                     pageCount = pageCount,

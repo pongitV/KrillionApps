@@ -123,6 +123,7 @@ object LauncherCategoryEngine {
         newCols: Int,
         newRows: Int,
         maxPages: Int = 8,
+        widgetFeedPages: Map<Int, LauncherWidgetFeedPageConfig> = emptyMap(),
     ): GridReflowResult {
         val cols = newCols.coerceIn(2, 10)
         val rows = newRows.coerceIn(3, 12)
@@ -131,12 +132,23 @@ object LauncherCategoryEngine {
 
         val cleaned = placements.filterNot { it.kind == HomeItemKind.CLOCK }
         val widgets = cleaned.filter { it.kind == HomeItemKind.WIDGET }.map { w ->
+            val clampedPage = w.page.coerceIn(0, effectivePageCount - 1)
+            val feedCfg = widgetFeedPages[clampedPage]?.takeIf { it.enabled }
             val clampedW = w.widthFraction.coerceIn(0.14f, 1f)
-            val clampedH = w.heightFraction.coerceIn(0.08f, 0.95f)
+            val clampedH = if (feedCfg != null) {
+                w.heightFraction.coerceIn(0.08f, 1.5f)
+            } else {
+                w.heightFraction.coerceIn(0.08f, 0.95f)
+            }
+            val maxY = if (feedCfg != null) {
+                (feedCfg.canvasHeightMultiplier.coerceIn(1.5f, 5.0f) - clampedH).coerceAtLeast(0f)
+            } else {
+                (1f - clampedH).coerceAtLeast(0f)
+            }
             w.copy(
-                page = w.page.coerceIn(0, effectivePageCount - 1),
+                page = clampedPage,
                 xFraction = w.xFraction.coerceIn(0f, (1f - clampedW).coerceAtLeast(0f)),
-                yFraction = w.yFraction.coerceIn(0f, (1f - clampedH).coerceAtLeast(0f)),
+                yFraction = w.yFraction.coerceIn(0f, maxY),
                 widthFraction = clampedW,
                 heightFraction = clampedH,
             )
@@ -249,6 +261,52 @@ object LauncherCategoryEngine {
                 pageA -> p.copy(page = pageB)
                 pageB -> p.copy(page = pageA)
                 else -> p
+            }
+        }
+    }
+
+    /**
+     * Troca as configurações de feed de widgets ao inverter duas páginas.
+     */
+    fun swapWidgetFeedPages(
+        configs: Map<Int, LauncherWidgetFeedPageConfig>,
+        pageA: Int,
+        pageB: Int,
+        pageCount: Int,
+    ): Map<Int, LauncherWidgetFeedPageConfig> {
+        if (pageA == pageB || pageA !in 0 until pageCount || pageB !in 0 until pageCount) {
+            return configs
+        }
+        return buildMap {
+            configs.forEach { (idx, cfg) ->
+                val target = when (idx) {
+                    pageA -> pageB
+                    pageB -> pageA
+                    else -> idx
+                }
+                put(target, cfg)
+            }
+        }
+    }
+
+    /**
+     * Remove a configuração de feed da página excluída e desloca índices posteriores.
+     */
+    fun removeWidgetFeedPage(
+        configs: Map<Int, LauncherWidgetFeedPageConfig>,
+        pageToRemove: Int,
+        pageCount: Int,
+    ): Map<Int, LauncherWidgetFeedPageConfig> {
+        if (pageCount <= 1 || pageToRemove !in 0 until pageCount) {
+            return configs
+        }
+        return buildMap {
+            configs.forEach { (idx, cfg) ->
+                when {
+                    idx == pageToRemove -> Unit
+                    idx > pageToRemove -> put(idx - 1, cfg)
+                    else -> put(idx, cfg)
+                }
             }
         }
     }

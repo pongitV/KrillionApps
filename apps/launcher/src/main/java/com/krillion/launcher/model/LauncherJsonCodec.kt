@@ -110,6 +110,16 @@ object LauncherJsonCodec {
         append(",\"searchMedia\":").append(sc.searchMedia)
         append(",\"searchCalendar\":").append(sc.searchCalendar)
         append(",\"searchSettings\":").append(sc.searchSettings)
+        append("},\"widgetFeedPages\":{")
+        db.widgetFeedPages.entries.forEachIndexed { idx, (pageIdx, cfg) ->
+            if (idx > 0) append(',')
+            KrillionJson.appendQuoted(this, pageIdx.toString())
+            append(":{\"enabled\":").append(cfg.enabled)
+            append(",\"bgMode\":"); KrillionJson.appendQuoted(this, cfg.bgMode.name)
+            append(",\"customBgColorHex\":"); KrillionJson.appendQuoted(this, cfg.customBgColorHex)
+            append(",\"canvasHeightMultiplier\":").append(cfg.canvasHeightMultiplier)
+            append('}')
+        }
         append("}}")
     }
 
@@ -135,17 +145,20 @@ object LauncherJsonCodec {
             val placements = (root["freeformPlacements"] as? List<*>)?.mapNotNull { entry ->
                 val o = entry as? Map<*, *> ?: return@mapNotNull null
                 val id = (o["id"] as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val kind = enumOrDefault(o["kind"], HomeItemKind.APP)
+                val maxY = if (kind == HomeItemKind.WIDGET) 5.0f else 0.94f
+                val maxH = if (kind == HomeItemKind.WIDGET) 1.5f else 0.9f
                 LauncherHomePlacement(
                     id = id,
-                    kind = enumOrDefault(o["kind"], HomeItemKind.APP),
+                    kind = kind,
                     page = ((o["page"] as? Number)?.toInt() ?: 0).coerceAtLeast(0),
                     packageName = (o["packageName"] as? String).orEmpty(),
                     folderId = (o["folderId"] as? String).orEmpty(),
                     appWidgetId = (o["appWidgetId"] as? Number)?.toInt() ?: -1,
                     xFraction = ((o["xFraction"] as? Number)?.toFloat() ?: 0.08f).coerceIn(0f, 0.94f),
-                    yFraction = ((o["yFraction"] as? Number)?.toFloat() ?: 0.12f).coerceIn(0f, 0.94f),
+                    yFraction = ((o["yFraction"] as? Number)?.toFloat() ?: 0.12f).coerceIn(0f, maxY),
                     widthFraction = ((o["widthFraction"] as? Number)?.toFloat() ?: 0.22f).coerceIn(0.10f, 1f),
-                    heightFraction = ((o["heightFraction"] as? Number)?.toFloat() ?: 0.12f).coerceIn(0.06f, 0.9f),
+                    heightFraction = ((o["heightFraction"] as? Number)?.toFloat() ?: 0.12f).coerceIn(0.06f, maxH),
                     freePosition = o["freePosition"] as? Boolean,
                     zLayer = ((o["zLayer"] as? Number)?.toInt() ?: 0).coerceIn(-20, 20),
                     customIconSizeDp = (o["customIconSizeDp"] as? Number)?.toInt()?.coerceIn(24, 128),
@@ -232,6 +245,24 @@ object LauncherJsonCodec {
                         searchCalendar = (sObj?.get("searchCalendar") as? Boolean) ?: true,
                         searchSettings = (sObj?.get("searchSettings") as? Boolean) ?: true,
                     )
+                },
+                widgetFeedPages = buildMap {
+                    val wfObj = root["widgetFeedPages"] as? Map<*, *> ?: return@buildMap
+                    wfObj.forEach { (k, v) ->
+                        val pageIdx = (k as? String)?.toIntOrNull() ?: return@forEach
+                        if (pageIdx < 0) return@forEach
+                        val o = v as? Map<*, *> ?: return@forEach
+                        put(
+                            pageIdx,
+                            LauncherWidgetFeedPageConfig(
+                                enabled = (o["enabled"] as? Boolean) ?: false,
+                                bgMode = enumOrDefault(o["bgMode"], WidgetFeedBgMode.SHRIMP_SEA),
+                                customBgColorHex = parseHexOrDefault(o["customBgColorHex"], "#0B1018"),
+                                canvasHeightMultiplier = ((o["canvasHeightMultiplier"] as? Number)?.toFloat() ?: 2.4f)
+                                    .coerceIn(1.5f, 5.0f),
+                            ),
+                        )
+                    }
                 },
             )
         }.getOrNull()

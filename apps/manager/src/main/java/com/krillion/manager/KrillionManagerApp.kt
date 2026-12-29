@@ -11,8 +11,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +41,8 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DeleteSweep
@@ -50,10 +54,12 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -137,6 +143,7 @@ import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.core.designsystem.theme.LocalKrillionIsDark
 import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
+import com.krillion.core.designsystem.theme.LocalKrillionSuiteAppearance
 import com.krillion.manager.data.ApkBackupEntry
 import com.krillion.manager.data.AppBackupManager
 import com.krillion.manager.data.AppUpdateStatus
@@ -157,8 +164,10 @@ import com.krillion.manager.data.UniversalSuiteBackupClient
 import com.krillion.manager.data.UpdateScheduler
 import com.krillion.manager.data.UpdateCheckResult
 import com.krillion.manager.data.UpdateError
+import com.krillion.manager.model.BatchOperation
 import com.krillion.manager.model.KrillionAppCatalog
 import com.krillion.manager.model.KrillionAppSpec
+import com.krillion.manager.model.ManagerBatchEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -244,6 +253,16 @@ fun KrillionManagerApp(
     var pendingRestoreSnapshots by remember { mutableStateOf<List<AppBackupSnapshot>?>(null) }
     var batchUpdating by remember { mutableStateOf(false) }
     var batchProgressLabel by remember { mutableStateOf<String?>(null) }
+    var selectedAppIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showBatchActionDialog by remember { mutableStateOf(false) }
+    var pendingBatchConfirm by remember { mutableStateOf<BatchOperation?>(null) }
+    LaunchedEffect(selectedTab, showSettingsScreen) {
+        if (selectedTab != ManagerTab.APPS || showSettingsScreen) {
+            selectedAppIds = emptySet()
+            showBatchActionDialog = false
+            pendingBatchConfirm = null
+        }
+    }
     val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "manager") }
     val initialPrefs = remember { viewPrefsRepo.load() }
     var gridSort by remember {
@@ -360,25 +379,27 @@ fun KrillionManagerApp(
         }
     }
 
-    fun triggerBatchUpdate() {
-        if (batchUpdating) return
-        val targets = matchedUpdates.values
-            .filter { it.status == AppUpdateStatus.UPDATE_AVAILABLE }
-            .sortedBy { if (it.appId == "manager") 1 else 0 }
-        if (targets.isEmpty()) return
+    fun executeBatchInstallOrUpdate(targets: List<MatchedAppRelease>) {
+        if (batchUpdating || targets.isEmpty()) return
+        val ordered = targets.sortedBy { if (it.appId == "manager") 1 else 0 }
         batchUpdating = true
         batchProgressLabel = null
+        selectedAppIds = emptySet()
         coroutineScope.launch {
             var okCount = 0
             var signatureMismatchCount = 0
             var selfUpdateScheduled = false
-            targets.forEachIndexed { idx, rel ->
+            ordered.forEachIndexed { idx, rel ->
                 val spec = KrillionAppCatalog.allApps.find { it.id == rel.appId }
                 val appLabel = spec?.let { appResources.getString(it.nameRes) } ?: rel.appId
                 batchProgressLabel = appResources.getString(
-                    R.string.btn_batch_progress_fmt,
+                    if (rel.status == AppUpdateStatus.NOT_INSTALLED_AVAILABLE) {
+                        R.string.batch_progress_install_fmt
+                    } else {
+                        R.string.btn_batch_progress_fmt
+                    },
                     idx + 1,
-                    targets.size,
+                    ordered.size,
                     appLabel,
                 )
                 val dl = InternalApkInstaller.downloadApk(context, rel.asset.downloadUrl, rel.asset.name) { }
@@ -408,10 +429,66 @@ fun KrillionManagerApp(
             when {
                 selfUpdateScheduled -> showMessage(appResources.getString(R.string.msg_self_update_scheduled))
                 signatureMismatchCount > 0 -> showMessage(appResources.getString(R.string.msg_signature_mismatch))
-                else -> showMessage(appResources.getString(R.string.msg_batch_update_done, okCount, targets.size))
+                else -> showMessage(appResources.getString(R.string.msg_batch_install_done, okCount, ordered.size))
             }
             onRefreshAll()
         }
+    }
+
+    fun executeBatchUninstall(targets: List<KrillionAppSpec>) {
+        if (batchUpdating || targets.isEmpty()) return
+        batchUpdating = true
+        batchProgressLabel = null
+        selectedAppIds = emptySet()
+        coroutineScope.launch {
+            val shizukuReady = withContext(Dispatchers.IO) {
+                KrillionShizukuBridge.refresh(context)
+                KrillionShizukuBridge.isReady()
+            }
+            if (shizukuReady) {
+                var okCount = 0
+                targets.forEachIndexed { idx, spec ->
+                    val safePkg = ManagerBatchEngine.sanitizePackageName(spec.packageName) ?: return@forEachIndexed
+                    val appLabel = appResources.getString(spec.nameRes)
+                    batchProgressLabel = appResources.getString(
+                        R.string.batch_progress_uninstall_fmt,
+                        idx + 1,
+                        targets.size,
+                        appLabel,
+                    )
+                    val res = withContext(Dispatchers.IO) {
+                        KrillionShizukuBridge.runShizukuCommand(context, "pm uninstall --user current $safePkg")
+                    }
+                    if (res.isSuccess && res.getOrNull().orEmpty().contains("Success", ignoreCase = true)) {
+                        okCount++
+                    }
+                }
+                batchUpdating = false
+                batchProgressLabel = null
+                onRefreshAll()
+                showMessage(appResources.getString(R.string.msg_batch_uninstall_done, okCount, targets.size))
+            } else {
+                targets.forEach { spec ->
+                    val safePkg = ManagerBatchEngine.sanitizePackageName(spec.packageName) ?: return@forEach
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_DELETE, Uri.parse("package:$safePkg"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }
+                batchUpdating = false
+                batchProgressLabel = null
+                onRefreshAll()
+                showMessage(appResources.getString(R.string.msg_batch_uninstall_native_hint))
+            }
+        }
+    }
+
+    fun triggerBatchUpdate() {
+        val targets = matchedUpdates.values
+            .filter { it.status == AppUpdateStatus.UPDATE_AVAILABLE }
+        executeBatchInstallOrUpdate(targets)
     }
 
     fun triggerReleaseInstall(url: String, fileName: String) {
@@ -441,8 +518,11 @@ fun KrillionManagerApp(
     com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
         currentTab = selectedTab,
         onNavigateToTab = onSelectTab,
-        enabled = !showSettingsScreen,
+        enabled = !showSettingsScreen && selectedAppIds.isEmpty(),
     )
+    BackHandler(enabled = selectedAppIds.isNotEmpty() && !showSettingsScreen && selectedTab == ManagerTab.APPS) {
+        selectedAppIds = emptySet()
+    }
 
     val navItems = ManagerTab.entries.map { tab ->
         val tabLabel = appString(tab.labelRes)
@@ -633,6 +713,23 @@ fun KrillionManagerApp(
                     onMoveFilter = onMoveFilter,
                     onResetFilters = onResetFilters,
                     onAppClick = { onSelectAppId(it.id) },
+                    selectedAppIds = selectedAppIds,
+                    onToggleAppSelection = { appId ->
+                        selectedAppIds = if (appId in selectedAppIds) {
+                            selectedAppIds - appId
+                        } else {
+                            selectedAppIds + appId
+                        }
+                    },
+                    onSelectAllFiltered = { ids ->
+                        selectedAppIds = if (ids.isNotEmpty() && ids.all { it in selectedAppIds }) {
+                            emptySet()
+                        } else {
+                            ids.toSet()
+                        }
+                    },
+                    onClearSelection = { selectedAppIds = emptySet() },
+                    onOpenBatchDialog = { showBatchActionDialog = true },
                     modifier = Modifier
                         .padding(innerPadding.withoutBottom()),
                 )
@@ -826,6 +923,166 @@ fun KrillionManagerApp(
         )
     }
 
+    if (showBatchActionDialog && selectedAppIds.isNotEmpty()) {
+        val plan = remember(selectedAppIds, installedMap, matchedUpdates) {
+            ManagerBatchEngine.buildBatchPlan(
+                selectedIds = selectedAppIds,
+                catalog = KrillionAppCatalog.allApps,
+                installedMap = installedMap,
+                matchedUpdates = matchedUpdates,
+            )
+        }
+        val shizukuReady = remember(showBatchActionDialog) {
+            KrillionShizukuBridge.refresh(context)
+            KrillionShizukuBridge.isReady()
+        }
+        val bothCount = plan.installTargets.size + plan.updateTargets.size
+        AlertDialog(
+            onDismissRequest = { showBatchActionDialog = false },
+            title = { Text(appString(R.string.batch_dialog_title, selectedAppIds.size)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = appString(
+                            if (shizukuReady) R.string.batch_dialog_sub_shizuku else R.string.batch_dialog_sub_native,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(
+                        onClick = {
+                            showBatchActionDialog = false
+                            pendingBatchConfirm = BatchOperation.INSTALL
+                        },
+                        enabled = plan.installTargets.isNotEmpty(),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(appString(R.string.batch_action_install_fmt, plan.installTargets.size))
+                    }
+                    Button(
+                        onClick = {
+                            showBatchActionDialog = false
+                            pendingBatchConfirm = BatchOperation.UPDATE
+                        },
+                        enabled = plan.updateTargets.isNotEmpty(),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Outlined.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(appString(R.string.batch_action_update_fmt, plan.updateTargets.size))
+                    }
+                    if (plan.installTargets.isNotEmpty() && plan.updateTargets.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = {
+                                showBatchActionDialog = false
+                                pendingBatchConfirm = BatchOperation.INSTALL_AND_UPDATE
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Outlined.InstallMobile, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(appString(R.string.batch_action_install_update_fmt, bothCount))
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showBatchActionDialog = false
+                            pendingBatchConfirm = BatchOperation.UNINSTALL
+                        },
+                        enabled = plan.uninstallTargets.isNotEmpty(),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(appString(R.string.batch_action_uninstall_fmt, plan.uninstallTargets.size))
+                    }
+                    if (plan.installTargets.isEmpty() && plan.updateTargets.isEmpty() && matchedUpdates.isEmpty()) {
+                        Text(
+                            text = appString(R.string.batch_hint_no_releases),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(
+                            onClick = {
+                                onRefreshAll()
+                                showMessage(appResources.getString(R.string.msg_apps_refreshed))
+                            },
+                        ) {
+                            Text(appString(R.string.batch_action_check_updates))
+                        }
+                    }
+                    if (plan.skippedSelfUninstall) {
+                        Text(
+                            text = appString(R.string.batch_hint_self_uninstall_skipped),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showBatchActionDialog = false }) {
+                    Text(appString(com.krillion.core.designsystem.R.string.krillion_btn_cancel))
+                }
+            },
+        )
+    }
+
+    pendingBatchConfirm?.let { op ->
+        val plan = remember(selectedAppIds, installedMap, matchedUpdates) {
+            ManagerBatchEngine.buildBatchPlan(
+                selectedIds = selectedAppIds,
+                catalog = KrillionAppCatalog.allApps,
+                installedMap = installedMap,
+                matchedUpdates = matchedUpdates,
+            )
+        }
+        val names: List<String> = when (op) {
+            BatchOperation.INSTALL -> plan.installTargets.map { rel ->
+                KrillionAppCatalog.allApps.find { it.id == rel.appId }?.let { appResources.getString(it.nameRes) } ?: rel.appId
+            }
+            BatchOperation.UPDATE -> plan.updateTargets.map { rel ->
+                KrillionAppCatalog.allApps.find { it.id == rel.appId }?.let { appResources.getString(it.nameRes) } ?: rel.appId
+            }
+            BatchOperation.INSTALL_AND_UPDATE -> (plan.installTargets + plan.updateTargets).map { rel ->
+                KrillionAppCatalog.allApps.find { it.id == rel.appId }?.let { appResources.getString(it.nameRes) } ?: rel.appId
+            }
+            BatchOperation.UNINSTALL -> plan.uninstallTargets.map { spec ->
+                appResources.getString(spec.nameRes)
+            }
+        }
+        val previewNames = buildString {
+            append(names.take(6).joinToString(", "))
+            if (names.size > 6) append(" +${names.size - 6}")
+        }
+        val titleRes = when (op) {
+            BatchOperation.INSTALL -> R.string.batch_confirm_install_title
+            BatchOperation.UPDATE -> R.string.batch_confirm_update_title
+            BatchOperation.INSTALL_AND_UPDATE -> R.string.batch_confirm_install_update_title
+            BatchOperation.UNINSTALL -> R.string.batch_confirm_uninstall_title
+        }
+        KrillionConfirmDialog(
+            title = appString(titleRes),
+            message = appString(R.string.batch_confirm_msg_fmt, names.size, previewNames),
+            onConfirm = {
+                pendingBatchConfirm = null
+                when (op) {
+                    BatchOperation.INSTALL -> executeBatchInstallOrUpdate(plan.installTargets)
+                    BatchOperation.UPDATE -> executeBatchInstallOrUpdate(plan.updateTargets)
+                    BatchOperation.INSTALL_AND_UPDATE -> executeBatchInstallOrUpdate(plan.installTargets + plan.updateTargets)
+                    BatchOperation.UNINSTALL -> executeBatchUninstall(plan.uninstallTargets)
+                }
+            },
+            onDismiss = { pendingBatchConfirm = null },
+        )
+    }
+
     if (showRepoDialog) {
         GitHubRepoDialog(
             currentRepo = githubRepo,
@@ -865,9 +1122,15 @@ private fun AppsCatalogScreen(
     onMoveFilter: (String, Int) -> Unit,
     onResetFilters: () -> Unit,
     onAppClick: (KrillionAppSpec) -> Unit,
+    selectedAppIds: Set<String> = emptySet(),
+    onToggleAppSelection: (String) -> Unit = {},
+    onSelectAllFiltered: (List<String>) -> Unit = {},
+    onClearSelection: () -> Unit = {},
+    onOpenBatchDialog: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val appResources = LocalAppResources.current
+    val selectionMode = selectedAppIds.isNotEmpty()
     var searchQuery by remember { mutableStateOf("") }
     var showSearchDialog by remember { mutableStateOf(false) }
     val allApps = KrillionAppCatalog.allApps
@@ -946,6 +1209,14 @@ private fun AppsCatalogScreen(
                             )
                         }
                     }
+                    if (!selectionMode) {
+                        Text(
+                            text = appString(R.string.batch_hint_long_press),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                    }
                 }
             }
 
@@ -971,31 +1242,63 @@ private fun AppsCatalogScreen(
                         ) {
                             rowItems.forEach { app ->
                                 val info = installedMap[app.packageName] ?: InstalledAppInfo(installed = false)
+                                val isSelected = app.id in selectedAppIds
+                                @OptIn(ExperimentalFoundationApi::class)
                                 Surface(
-                                    modifier = Modifier.weight(1f).clickable { onAppClick(app) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .combinedClickable(
+                                            onClick = {
+                                                if (selectionMode) onToggleAppSelection(app.id) else onAppClick(app)
+                                            },
+                                            onLongClick = { onToggleAppSelection(app.id) },
+                                        ),
                                     shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerLow
+                                    },
+                                    border = BorderStroke(
+                                        if (isSelected) 1.5.dp else 1.dp,
+                                        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                    ),
                                 ) {
-                                    Column(
-                                        modifier = Modifier.padding(10.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        Icon(app.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                        Text(
-                                            text = appString(app.nameRes),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        if (info.installed) {
-                                            Text(
-                                                text = "v${info.versionName ?: ""}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary,
+                                    Box(modifier = Modifier.fillMaxWidth()) {
+                                        if (selectionMode) {
+                                            Icon(
+                                                imageVector = if (isSelected) Icons.Rounded.CheckCircle else Icons.Outlined.CheckCircle,
+                                                contentDescription = null,
+                                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                                modifier = Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .padding(6.dp)
+                                                    .size(18.dp),
                                             )
+                                        }
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(10.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Icon(app.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                            Text(
+                                                text = appString(app.nameRes),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            if (info.installed) {
+                                                Text(
+                                                    text = "v${info.versionName ?: ""}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1009,28 +1312,86 @@ private fun AppsCatalogScreen(
             items(items = filteredApps, key = { it.id }) { app ->
                 val info = installedMap[app.packageName] ?: InstalledAppInfo(installed = false)
                 val matched = matchedUpdates[app.id]
+                val isSelected = app.id in selectedAppIds
                 AppCatalogCard(
                     app = app,
                     info = info,
                     matchedRelease = matched,
                     isDownloading = matched != null && downloadingUrl == matched.asset.downloadUrl,
                     downloadProgress = downloadProgress,
-                    onClick = { onAppClick(app) },
+                    isSelected = isSelected,
+                    selectionMode = selectionMode,
+                    onClick = {
+                        if (selectionMode) onToggleAppSelection(app.id) else onAppClick(app)
+                    },
+                    onLongClick = { onToggleAppSelection(app.id) },
                 )
             }
         }
         }
-        KrillionExpandableSearchFab(
-            expanded = showSearchDialog,
-            query = searchQuery,
-            placeholder = appString(R.string.hint_search_apps),
-            onExpandedChange = { showSearchDialog = it },
-            onQueryChange = { searchQuery = it },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(
-                end = if (showSearchDialog) 0.dp else 16.dp,
-                bottom = if (showSearchDialog) 0.dp else 16.dp,
-            ),
-        )
+        if (selectionMode) {
+            val dockPad = LocalKrillionDockBottomPadding.current
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = dockPad + 12.dp)
+                    .fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    IconButton(onClick = onClearSelection) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = appString(R.string.batch_cd_clear),
+                        )
+                    }
+                    Text(
+                        text = appString(R.string.batch_selected_count_fmt, selectedAppIds.size),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = { onSelectAllFiltered(filteredApps.map { it.id }) }) {
+                        Icon(
+                            imageVector = Icons.Outlined.SelectAll,
+                            contentDescription = appString(R.string.batch_cd_select_all),
+                        )
+                    }
+                    Button(
+                        onClick = onOpenBatchDialog,
+                        enabled = !batchUpdating,
+                        shape = RoundedCornerShape(999.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        Text(appString(R.string.batch_btn_actions))
+                    }
+                }
+            }
+        } else {
+            KrillionExpandableSearchFab(
+                expanded = showSearchDialog,
+                query = searchQuery,
+                placeholder = appString(R.string.hint_search_apps),
+                onExpandedChange = { showSearchDialog = it },
+                onQueryChange = { searchQuery = it },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(
+                    end = if (showSearchDialog) 0.dp else 16.dp,
+                    bottom = if (showSearchDialog) 0.dp else 16.dp,
+                ),
+            )
+        }
     }
 }
 
@@ -1088,7 +1449,7 @@ private fun ManagerSummaryCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun AppCatalogCard(
     app: KrillionAppSpec,
@@ -1096,21 +1457,39 @@ private fun AppCatalogCard(
     matchedRelease: MatchedAppRelease?,
     isDownloading: Boolean,
     downloadProgress: Float,
+    isSelected: Boolean = false,
+    selectionMode: Boolean = false,
     onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
 ) {
     val sem = LocalKrillionSemanticColors.current
+    val cardShape = RoundedCornerShape(LocalKrillionSuiteAppearance.current.cardCornerRadiusDp.dp)
     val hasUpdate = matchedRelease?.status == AppUpdateStatus.UPDATE_AVAILABLE
     val isAvailableToInstall = matchedRelease?.status == AppUpdateStatus.NOT_INSTALLED_AVAILABLE
     val stripeColor = when {
+        isSelected -> MaterialTheme.colorScheme.primary
         hasUpdate -> sem.warning
         info.installed -> MaterialTheme.colorScheme.primary
         else -> null
     }
 
     KrillionBundledCard(
-        onClick = onClick,
+        onClick = null,
+        selected = isSelected,
         accentStripeColor = stripeColor,
+        containerColor = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        shape = cardShape,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+        modifier = Modifier
+            .clip(cardShape)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1170,6 +1549,15 @@ private fun AppCatalogCard(
                         )
                     }
                 }
+            }
+            if (selectionMode) {
+                Spacer(modifier = Modifier.width(10.dp))
+                Icon(
+                    imageVector = if (isSelected) Icons.Rounded.CheckCircle else Icons.Outlined.CheckCircle,
+                    contentDescription = null,
+                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.size(22.dp),
+                )
             }
         }
         if (isDownloading) {

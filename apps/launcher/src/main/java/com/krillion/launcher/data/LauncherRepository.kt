@@ -16,6 +16,8 @@ import com.krillion.launcher.model.LauncherFolder
 import com.krillion.launcher.model.LauncherHomePlacement
 import com.krillion.launcher.model.LauncherJsonCodec
 import com.krillion.launcher.model.LauncherSearchConfig
+import com.krillion.launcher.model.LauncherWidgetFeedPageConfig
+import com.krillion.launcher.model.WidgetFeedBgMode
 import com.krillion.launcher.model.defaultLauncherCategories
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,7 +57,8 @@ class LauncherRepository(context: Context) {
             return false
         }
         val swapped = LauncherCategoryEngine.swapHomePages(db.freeformPlacements, pageA, pageB, db.pageCount)
-        update { it.copy(freeformPlacements = swapped) }
+        val swappedFeeds = LauncherCategoryEngine.swapWidgetFeedPages(db.widgetFeedPages, pageA, pageB, db.pageCount)
+        update { it.copy(freeformPlacements = swapped, widgetFeedPages = swappedFeeds) }
         return true
     }
 
@@ -69,8 +72,29 @@ class LauncherRepository(context: Context) {
             cols = db.homeGridColumns,
             rows = db.homeGridRows,
         )
-        update { it.copy(pageCount = result.pageCount, freeformPlacements = result.placements) }
+        val remappedFeeds = LauncherCategoryEngine.removeWidgetFeedPage(db.widgetFeedPages, pageIndex, db.pageCount)
+        update { it.copy(pageCount = result.pageCount, freeformPlacements = result.placements, widgetFeedPages = remappedFeeds) }
         return true
+    }
+
+    fun setWidgetFeedPageConfig(page: Int, config: LauncherWidgetFeedPageConfig) = update { db ->
+        if (page !in 0 until db.pageCount) return@update db
+        val sanitized = config.copy(
+            customBgColorHex = LauncherColorUtils.normalizeHex(config.customBgColorHex) ?: "#0B1018",
+            canvasHeightMultiplier = config.canvasHeightMultiplier.coerceIn(1.5f, 5.0f),
+        )
+        db.copy(widgetFeedPages = db.widgetFeedPages + (page to sanitized))
+    }
+
+    fun toggleWidgetFeedPage(page: Int) = update { db ->
+        if (db.lockDesktop || page !in 0 until db.pageCount) return@update db
+        val current = db.widgetFeedPages[page]
+        val next = if (current?.enabled == true) {
+            current.copy(enabled = false)
+        } else {
+            (current ?: LauncherWidgetFeedPageConfig(bgMode = WidgetFeedBgMode.SHRIMP_SEA)).copy(enabled = true)
+        }
+        db.copy(widgetFeedPages = db.widgetFeedPages + (page to next))
     }
 
     fun resizeHomeGridWithAutoReflow(newCols: Int, newRows: Int, ignoreLock: Boolean = false): Boolean {
@@ -84,6 +108,7 @@ class LauncherRepository(context: Context) {
             newCols = cols,
             newRows = rows,
             maxPages = 8,
+            widgetFeedPages = db.widgetFeedPages,
         )
         update {
             it.copy(
@@ -328,11 +353,25 @@ class LauncherRepository(context: Context) {
         db.copy(
             freeformPlacements = db.freeformPlacements.map { p ->
                 if (p.id == id) {
+                    val feedCfg = if (p.kind == HomeItemKind.WIDGET) {
+                        db.widgetFeedPages[p.page]?.takeIf { it.enabled }
+                    } else {
+                        null
+                    }
                     val w = widthFraction.coerceIn(0.14f, 1.0f)
-                    val h = heightFraction.coerceIn(0.08f, 0.95f)
+                    val h = if (feedCfg != null) {
+                        heightFraction.coerceIn(0.08f, 1.5f)
+                    } else {
+                        heightFraction.coerceIn(0.08f, 0.95f)
+                    }
+                    val maxY = if (feedCfg != null) {
+                        (feedCfg.canvasHeightMultiplier.coerceIn(1.5f, 5.0f) - h).coerceAtLeast(0f)
+                    } else {
+                        (1f - h).coerceAtLeast(0f)
+                    }
                     p.copy(
                         xFraction = xFraction.coerceIn(0f, (1f - w).coerceAtLeast(0f)),
-                        yFraction = yFraction.coerceIn(0f, (1f - h).coerceAtLeast(0f)),
+                        yFraction = yFraction.coerceIn(0f, maxY),
                         widthFraction = w,
                         heightFraction = h,
                     )
@@ -372,17 +411,45 @@ class LauncherRepository(context: Context) {
         if (db.lockDesktop) return@update db
         val widgetPlacementId = "widget_$appWidgetId"
         if (db.freeformPlacements.any { it.id == widgetPlacementId }) return@update db
-        val placement = LauncherHomePlacement(
-            id = widgetPlacementId,
-            kind = HomeItemKind.WIDGET,
-            page = page.coerceIn(0, (db.pageCount - 1).coerceAtLeast(0)),
-            appWidgetId = appWidgetId,
-            xFraction = 0.06f,
-            yFraction = 0.24f,
-            widthFraction = 0.88f,
-            heightFraction = 0.24f,
-        )
-        db.copy(freeformPlacements = db.freeformPlacements + placement)
+        val safePage = page.coerceIn(0, (db.pageCount - 1).coerceAtLeast(0))
+        val feedCfg = db.widgetFeedPages[safePage]?.takeIf { it.enabled }
+        if (feedCfg != null) {
+            val maxBottom = db.freeformPlacements
+                .filter { it.page == safePage && it.kind == HomeItemKind.WIDGET }
+                .maxOfOrNull { it.yFraction + it.heightFraction }
+            val nextY = if (maxBottom == null) 0.08f else maxBottom + 0.03f
+            val defaultH = 0.24f
+            val requiredMult = (nextY + defaultH + 0.06f).coerceIn(feedCfg.canvasHeightMultiplier, 5.0f)
+            val updatedFeeds = if (requiredMult > feedCfg.canvasHeightMultiplier) {
+                db.widgetFeedPages + (safePage to feedCfg.copy(canvasHeightMultiplier = requiredMult))
+            } else {
+                db.widgetFeedPages
+            }
+            val placement = LauncherHomePlacement(
+                id = widgetPlacementId,
+                kind = HomeItemKind.WIDGET,
+                page = safePage,
+                appWidgetId = appWidgetId,
+                xFraction = 0.05f,
+                yFraction = nextY.coerceIn(0f, (requiredMult - defaultH).coerceAtLeast(0f)),
+                widthFraction = 0.90f,
+                heightFraction = defaultH,
+                freePosition = true,
+            )
+            db.copy(freeformPlacements = db.freeformPlacements + placement, widgetFeedPages = updatedFeeds)
+        } else {
+            val placement = LauncherHomePlacement(
+                id = widgetPlacementId,
+                kind = HomeItemKind.WIDGET,
+                page = safePage,
+                appWidgetId = appWidgetId,
+                xFraction = 0.06f,
+                yFraction = 0.24f,
+                widthFraction = 0.88f,
+                heightFraction = 0.24f,
+            )
+            db.copy(freeformPlacements = db.freeformPlacements + placement)
+        }
     }
 
     fun reorderDockPackage(packageName: String, delta: Int) = update { db ->

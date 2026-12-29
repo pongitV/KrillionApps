@@ -252,4 +252,23 @@
     <string name="search_chip_calendar">Agenda</string>
     <string name="search_chip_settings">Ajustes</string>
     <string name="universal_no_results_web_off">Nenhum resultado encontrado nas fontes de busca ativas.</string>
+    <string name="overview_toggle_widget_feed">Alternar Feed de Widgets</string>
+    <string name="overview_widget_feed_badge">Feed de Widgets</string>
+    <string name="msg_widget_feed_enabled">Tela transformada em Feed de Widgets</string>
+    <string name="msg_widget_feed_disabled">Tela voltou ao modo inicial normal</string>
+    <string name="widget_feed_empty_title">Seu Feed de Widgets</string>
+    <string name="widget_feed_empty_sub">Adicione widgets do Android e posicione ou redimensione livremente em uma tela rolável.</string>
+    <string name="widget_feed_btn_add">Adicionar widget</string>
+    <string name="widget_feed_btn_bg">Fundo</string>
+    <string name="widget_feed_settings_title">Feed de Widgets (Tela %1$d)</string>
+    <string name="widget_feed_toggle_enable">Ativar Feed de Widgets</string>
+    <string name="widget_feed_toggle_sub">Tela rolável com widgets em posição livre</string>
+    <string name="widget_feed_bg_section">Plano de fundo</string>
+    <string name="widget_feed_bg_transparent">Transparente</string>
+    <string name="widget_feed_bg_color">Cor personalizada</string>
+    <string name="widget_feed_bg_shrimp">Mar de Camarões</string>
+    <string name="widget_feed_bg_color_picker">Cor de fundo do feed</string>
+    <string name="widget_feed_bg_shrimp_desc">No tema escuro camarões laranjas nadam em mar noturno azul escuro; no claro, camarões cinzas nadam em água azul clara, com o nível do mar seguindo seu scroll.</string>
+    <string name="widget_feed_height_section">Altura rolável</string>
+    <string name="cd_shrimp_sea_bg">Fundo animado de mar com camarões nadando que reage ao scroll</string>
 </resources>
