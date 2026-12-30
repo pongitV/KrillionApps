@@ -99,4 +99,7 @@
     <string name="btn_link_google">Link Google Account</string>
     <string name="btn_sync_google_now">Sync Now</string>
     <string name="msg_google_sync_requested">Google Calendar sync requested.</string>
+    <string name="section_holidays">Holidays</string>
+    <string name="label_holiday_country">Country</string>
+    <string name="label_holiday_state">State (UF)</string>
 </resources>

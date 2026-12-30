@@ -74,6 +74,11 @@
     <string name="sort_chapters">Chapters</string>
 
     <string name="section_komikku_backup">Komikku / Mihon Backup</string>
+    <string name="section_settings_repos">Extension Repositories &amp; OPDS</string>
+    <string name="section_settings_manga">Manga &amp; Comics</string>
+    <string name="section_settings_books">Books &amp; Typography</string>
+    <string name="section_settings_display">Library Display</string>
+    <string name="pref_volume_keys">Volume-key page turning</string>
     <string name="label_settings_reading">Reading preferences</string>
     <string name="label_reading_mode">Reading mode</string>
     <string name="label_display_settings">Display &amp; Sort</string>

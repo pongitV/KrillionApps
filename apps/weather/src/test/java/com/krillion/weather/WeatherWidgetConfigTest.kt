@@ -55,9 +55,9 @@ class WeatherWidgetConfigTest {
     fun lightColorDetectionAndViewDataFormattingWork() {
         assertTrue(WeatherWidgetConfigStore.isLightColorHex("#FFFFFF"))
         assertFalse(WeatherWidgetConfigStore.isLightColorHex("#121418"))
-        assertEquals("☀", WeatherWidgetConfigStore.weatherEmojiForCode(0, isDay = true))
-        assertEquals("🌙", WeatherWidgetConfigStore.weatherEmojiForCode(0, isDay = false))
-        assertEquals("⛈", WeatherWidgetConfigStore.weatherEmojiForCode(95, isDay = true))
+        assertEquals("SUN", WeatherWidgetConfigStore.weatherEmojiForCode(0, isDay = true))
+        assertEquals("CLR", WeatherWidgetConfigStore.weatherEmojiForCode(0, isDay = false))
+        assertEquals("STM", WeatherWidgetConfigStore.weatherEmojiForCode(95, isDay = true))
 
         val forecast = WeatherForecastSnapshot(
             fetchedAtMillis = 1000L,

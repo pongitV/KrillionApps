@@ -142,6 +142,7 @@ import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionPermissionCard
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsGroup
 import com.krillion.core.designsystem.components.KrillionSettingsScreen
 import com.krillion.core.designsystem.components.KrillionSortOption
 import com.krillion.core.designsystem.components.KrillionTokens
@@ -525,12 +526,7 @@ fun MusicApp(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         // Grupo 0: Pastas da Biblioteca
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
+                        KrillionSettingsGroup(title = appString(R.string.section_settings_folders)) {
                             val discoveredFolders = remember(allDiscoveredTracks) {
                                 MusicFolderFilter.discoveredFoldersWithCounts(allDiscoveredTracks)
                             }
@@ -541,15 +537,8 @@ fun MusicApp(
                                 MusicFolderFilter.effectiveIncludedFolders(allFolderPaths, database)
                             }
                             Column(
-                                modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Text(
-                                    text = appString(R.string.section_settings_folders),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
                                 Text(
                                     text = appString(R.string.pref_folders_sub),
                                     style = MaterialTheme.typography.bodySmall,
@@ -629,22 +618,10 @@ fun MusicApp(
                         }
 
                         // Grupo 1: Reprodução e Letras
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
+                        KrillionSettingsGroup(title = appString(R.string.section_settings_playback)) {
                             Column(
-                                modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Text(
-                                    text = appString(R.string.section_settings_playback),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
                                 SwitchSettingRow(
                                     title = appString(R.string.pref_auto_lyrics_title),
                                     subtitle = appString(R.string.pref_auto_lyrics_sub),
@@ -663,22 +640,10 @@ fun MusicApp(
                         }
 
                         // Grupo 2: Playlists e Perfis DSP
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
+                        KrillionSettingsGroup(title = appString(R.string.section_settings_profiles)) {
                             Column(
-                                modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Text(
-                                    text = appString(R.string.section_settings_profiles),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
                                 OutlinedButton(
                                     onClick = { importM3u8.launch(arrayOf("audio/x-mpegurl", "text/*", "*/*")) },
                                     modifier = Modifier.fillMaxWidth(),
@@ -748,22 +713,10 @@ fun MusicApp(
                         }
 
                         // Grupo 3: Subsonic / Navidrome (LAN)
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
+                        KrillionSettingsGroup(title = appString(R.string.section_subsonic)) {
                             Column(
-                                modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Text(
-                                    text = appString(R.string.section_subsonic),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
                                 var sUrl by remember(database.subsonicUrl) { mutableStateOf(database.subsonicUrl) }
                                 var sUser by remember(database.subsonicUser) { mutableStateOf(database.subsonicUser) }
                                 var sPass by remember(database.subsonicPass) { mutableStateOf(database.subsonicPass) }

@@ -174,7 +174,7 @@ fun CalculatorKeypad(
             buttonHeight = buttonHeight,
             buttons = listOf(
                 CalcButtonSpec("C", CalcButtonKind.ACTION, onClick = onClear),
-                CalcButtonSpec("⌫", CalcButtonKind.BACKSPACE, onClick = onBackspace),
+                CalcButtonSpec("DEL", CalcButtonKind.BACKSPACE, onClick = onBackspace),
                 CalcButtonSpec(thirdTopLabel, CalcButtonKind.OPERATOR, onClick = onThirdTopClick),
                 CalcButtonSpec("÷", CalcButtonKind.OPERATOR) { onAppend("÷") },
             ),

@@ -67,4 +67,10 @@
     <string name="widget_keyboard_theme">Theme</string>
     <string name="widget_keyboard_words">Words</string>
     <string name="widget_keyboard_act_open">Customize</string>
+    <string name="section_kb_presets">Presets &amp; Colors</string>
+    <string name="section_kb_geometry">Key Geometry &amp; Spacing</string>
+    <string name="section_kb_borders_mode">Borders &amp; One-Handed Mode</string>
+    <string name="section_kb_lang_layout">Language &amp; Layout</string>
+    <string name="section_kb_feedback">Feedback &amp; Popups</string>
+    <string name="section_kb_smart">Smart Typing &amp; Clipboard</string>
 </resources>

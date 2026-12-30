@@ -75,7 +75,7 @@ object NotePdfExporter {
                 if (note.checklist.isNotEmpty()) {
                     if (isNotEmpty()) appendLine()
                     note.checklist.forEach { item ->
-                        appendLine("${if (item.checked) "☑" else "☐"}  ${item.text}")
+                        appendLine("${if (item.checked) "[x]" else "[ ]"}  ${item.text}")
                     }
                 }
             }.trimEnd()

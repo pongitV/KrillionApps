@@ -20,7 +20,7 @@ class MusicWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
             badgeText = badge,
             heroValue = title,
             heroSubtitle = artist,
-            actions = listOf("⏮", "▶ / ❚❚", "⏭"),
+            actions = listOf("|<", "> / ||", ">|"),
         )
     }
 

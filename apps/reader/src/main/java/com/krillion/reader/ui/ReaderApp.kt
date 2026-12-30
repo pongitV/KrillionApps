@@ -24,20 +24,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.CollectionsBookmark
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
@@ -93,6 +98,7 @@ import com.krillion.reader.data.ReaderRepository
 import com.krillion.reader.extensions.OpdsFeedConfig
 import com.krillion.reader.model.DocumentFormat
 import com.krillion.reader.model.KomikkuImportSummary
+import com.krillion.reader.model.LibraryDisplayMode
 import com.krillion.reader.model.LibraryItemType
 import com.krillion.reader.model.MangaReadingMode
 import com.krillion.reader.model.ReaderChapter
@@ -159,6 +165,8 @@ fun ReaderApp(
     var browseSubTab by remember { mutableIntStateOf(0) }
 
     var showDisplayDialog by remember { mutableStateOf(false) }
+    var showAddRepoDialog by remember { mutableStateOf(false) }
+    var showAddOpdsDialog by remember { mutableStateOf(false) }
     var libraryFilter by remember { mutableStateOf(LibraryFilter.ALL) }
     var librarySearchQuery by remember { mutableStateOf("") }
     var librarySearchExpanded by remember { mutableStateOf(false) }
@@ -586,39 +594,25 @@ fun ReaderApp(
                     )
                 },
                 floatingActionButton = {
-                    if (!showSettingsScreen && (selectedTab == ReaderTab.LIBRARY || openShelfId != null)) {
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.padding(bottom = dockReserve),
-                        ) {
-                            if (selectedTab == ReaderTab.LIBRARY && openShelfId == null) {
-                                KrillionExpandableSearchFab(
-                                    expanded = librarySearchExpanded,
-                                    query = librarySearchQuery,
-                                    placeholder = appString(R.string.label_search_hint),
-                                    onExpandedChange = { librarySearchExpanded = it },
-                                    onQueryChange = { librarySearchQuery = it },
+                    if (!showSettingsScreen && !librarySearchExpanded && (selectedTab == ReaderTab.LIBRARY || openShelfId != null)) {
+                        KrillionPrimaryFab(
+                            icon = Icons.Outlined.Add,
+                            contentDescription = appString(R.string.btn_open_file),
+                            onClick = {
+                                pendingImportShelfId = openShelfId
+                                openDocLauncher.launch(
+                                    arrayOf(
+                                        "application/pdf",
+                                        "application/epub+zip",
+                                        "text/plain",
+                                        "text/markdown",
+                                        "application/vnd.comicbook+zip",
+                                        "application/octet-stream",
+                                    ),
                                 )
-                            }
-                            KrillionPrimaryFab(
-                                icon = Icons.Outlined.Add,
-                                contentDescription = appString(R.string.btn_open_file),
-                                onClick = {
-                                    pendingImportShelfId = openShelfId
-                                    openDocLauncher.launch(
-                                        arrayOf(
-                                            "application/pdf",
-                                            "application/epub+zip",
-                                            "text/plain",
-                                            "text/markdown",
-                                            "application/vnd.comicbook+zip",
-                                            "application/octet-stream",
-                                        ),
-                                    )
-                                },
-                            )
-                        }
+                            },
+                            modifier = Modifier.padding(bottom = dockReserve),
+                        )
                     }
                 },
                 snackbarHost = {
@@ -649,19 +643,86 @@ fun ReaderApp(
                         onLanguageChange = appState.onLanguageChange,
                         modifier = Modifier.fillMaxSize().padding(innerPadding),
                         extraSections = {
-                            KrillionSettingsGroup(title = appString(R.string.section_komikku_backup)) {
+                            KrillionSettingsGroup(title = appString(R.string.section_settings_repos)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { importKomikkuLauncher.launch(arrayOf("*/*")) }) {
-                                        Text(appString(R.string.btn_import_tachibk))
+                                    Button(onClick = { showAddRepoDialog = true }) {
+                                        Text(appString(R.string.btn_add_repo))
                                     }
-                                    FilterChip(
-                                        selected = false,
-                                        onClick = { exportKomikkuLauncher.launch("krillion-reader.tachibk") },
-                                        label = { Text(appString(R.string.btn_export_tachibk)) },
+                                    OutlinedButton(onClick = { showAddOpdsDialog = true }) {
+                                        Text(appString(R.string.btn_add_opds))
+                                    }
+                                }
+                                if (database.extensionRepos.isEmpty() && database.opdsFeeds.isEmpty()) {
+                                    Text(
+                                        text = appString(R.string.empty_extensions_sub),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                            }
-                            KrillionSettingsGroup(title = appString(R.string.label_settings_reading)) {
+                                database.extensionRepos.forEach { repo ->
+                                    val isSyncing = syncingRepoUrl == repo.baseUrl
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "${repo.name} (${repo.cachedExtensions.size})",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                text = repo.baseUrl,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        if (isSyncing) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.width(20.dp).height(20.dp),
+                                                strokeWidth = 2.dp,
+                                            )
+                                        } else {
+                                            IconButton(
+                                                onClick = {
+                                                    scope.launch {
+                                                        syncingRepoUrl = repo.baseUrl
+                                                        repository.addAndSyncExtensionRepo(repo.baseUrl).onSuccess { r ->
+                                                            showMessage(appResources.getString(R.string.msg_repo_synced, r.name, r.cachedExtensions.size))
+                                                        }.onFailure { err ->
+                                                            showMessage(err.message ?: appResources.getString(R.string.msg_load_error))
+                                                        }
+                                                        syncingRepoUrl = null
+                                                    }
+                                                },
+                                            ) {
+                                                Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.btn_sync_repo))
+                                            }
+                                        }
+                                        IconButton(onClick = { repository.removeExtensionRepo(repo.baseUrl) }) {
+                                            Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.btn_remove))
+                                        }
+                                    }
+                                }
+                                database.opdsFeeds.forEach { feed ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(feed.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                            Text(feed.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        IconButton(onClick = { repository.removeOpdsFeed(feed.id) }) {
+                                            Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.btn_remove))
+                                        }
+                                    }
+                                }
                                 KrillionSwitchRow(
                                     title = appString(R.string.pref_show_nsfw),
                                     checked = database.settings.showNsfwExtensions,
@@ -669,6 +730,8 @@ fun ReaderApp(
                                         repository.updateSettings { it.copy(showNsfwExtensions = checked) }
                                     },
                                 )
+                            }
+                            KrillionSettingsGroup(title = appString(R.string.section_settings_manga)) {
                                 Text(appString(R.string.label_reading_mode), style = MaterialTheme.typography.labelLarge)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     MangaReadingMode.entries.take(3).forEach { mode ->
@@ -690,6 +753,15 @@ fun ReaderApp(
                                         )
                                     }
                                 }
+                                KrillionSwitchRow(
+                                    title = appString(R.string.pref_volume_keys),
+                                    checked = database.settings.volumeKeyNavigation,
+                                    onCheckedChange = { checked ->
+                                        repository.updateSettings { it.copy(volumeKeyNavigation = checked) }
+                                    },
+                                )
+                            }
+                            KrillionSettingsGroup(title = appString(R.string.section_settings_books)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     ReaderThemeMode.entries.forEach { mode ->
                                         FilterChip(
@@ -743,6 +815,51 @@ fun ReaderApp(
                                     valueRange = 8f..48f,
                                 )
                             }
+                            KrillionSettingsGroup(title = appString(R.string.section_settings_display)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    LibraryDisplayMode.entries.take(2).forEach { mode ->
+                                        FilterChip(
+                                            selected = database.settings.displayMode == mode,
+                                            onClick = { repository.updateSettings { it.copy(displayMode = mode) } },
+                                            label = {
+                                                Text(appString(if (mode == LibraryDisplayMode.COMPACT_GRID) R.string.display_compact else R.string.display_comfortable))
+                                            },
+                                        )
+                                    }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    LibraryDisplayMode.entries.drop(2).forEach { mode ->
+                                        FilterChip(
+                                            selected = database.settings.displayMode == mode,
+                                            onClick = { repository.updateSettings { it.copy(displayMode = mode) } },
+                                            label = {
+                                                Text(appString(if (mode == LibraryDisplayMode.COVER_ONLY_GRID) R.string.display_cover_only else R.string.display_list))
+                                            },
+                                        )
+                                    }
+                                }
+                                if (database.settings.displayMode != LibraryDisplayMode.LIST) {
+                                    Text(appString(R.string.label_grid_columns, database.settings.gridColumns))
+                                    Slider(
+                                        value = database.settings.gridColumns.toFloat(),
+                                        onValueChange = { v -> repository.updateSettings { it.copy(gridColumns = v.toInt().coerceIn(2, 5)) } },
+                                        valueRange = 2f..5f,
+                                        steps = 2,
+                                    )
+                                }
+                            }
+                            KrillionSettingsGroup(title = appString(R.string.section_komikku_backup)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = { importKomikkuLauncher.launch(arrayOf("*/*")) }) {
+                                        Text(appString(R.string.btn_import_tachibk))
+                                    }
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = { exportKomikkuLauncher.launch("krillion-reader.tachibk") },
+                                        label = { Text(appString(R.string.btn_export_tachibk)) },
+                                    )
+                                }
+                            }
                             KrillionBackupSection(
                                 onExportClick = { jsonBackupLaunchers.launchExport("krillion-reader-backup.json") },
                                 onImportClick = { jsonBackupLaunchers.launchImport() },
@@ -752,55 +869,70 @@ fun ReaderApp(
                 } else {
                     val contentMod = Modifier.fillMaxSize().padding(innerPadding.withoutBottom())
                     when (selectedTab) {
-                        ReaderTab.LIBRARY -> Column(modifier = contentMod) {
-                            KrillionActiveSearchChip(
-                                query = librarySearchQuery,
-                                onOpenSearch = { librarySearchExpanded = true },
-                                onClear = { librarySearchQuery = "" },
-                            )
-                            LazyRow(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                items(LibraryFilter.entries) { f ->
-                                    FilterChip(
-                                        selected = libraryFilter == f,
-                                        onClick = { libraryFilter = f },
-                                        label = { Text(appString(f.labelRes)) },
-                                    )
-                                }
-                            }
-                            if (filteredLibrary.isEmpty()) {
-                                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                                    KrillionEmptyState(
-                                        icon = Icons.Outlined.Book,
-                                        title = appString(R.string.empty_library_title),
-                                        subtitle = appString(R.string.empty_library_sub),
-                                        actionLabel = appString(R.string.btn_open_file),
-                                        onAction = {
-                                            openDocLauncher.launch(
-                                                arrayOf(
-                                                    "application/pdf",
-                                                    "application/epub+zip",
-                                                    "text/plain",
-                                                    "text/markdown",
-                                                    "application/vnd.comicbook+zip",
-                                                    "application/octet-stream",
-                                                ),
-                                            )
-                                        },
-                                    )
-                                }
-                            } else {
-                                WorkCollectionView(
-                                    works = filteredLibrary,
-                                    displayMode = database.settings.displayMode,
-                                    columns = database.settings.gridColumns,
-                                    sourceProvider = sourceProvider,
-                                    onOpenWork = { work -> openWorkId = work.id },
-                                    modifier = Modifier.weight(1f),
+                        ReaderTab.LIBRARY -> Box(modifier = contentMod) {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                KrillionActiveSearchChip(
+                                    query = librarySearchQuery,
+                                    onOpenSearch = { librarySearchExpanded = true },
+                                    onClear = { librarySearchQuery = "" },
                                 )
+                                LazyRow(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    items(LibraryFilter.entries) { f ->
+                                        FilterChip(
+                                            selected = libraryFilter == f,
+                                            onClick = { libraryFilter = f },
+                                            label = { Text(appString(f.labelRes)) },
+                                        )
+                                    }
+                                }
+                                if (filteredLibrary.isEmpty()) {
+                                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                        KrillionEmptyState(
+                                            icon = Icons.Outlined.Book,
+                                            title = appString(R.string.empty_library_title),
+                                            subtitle = appString(R.string.empty_library_sub),
+                                            actionLabel = appString(R.string.btn_open_file),
+                                            onAction = {
+                                                openDocLauncher.launch(
+                                                    arrayOf(
+                                                        "application/pdf",
+                                                        "application/epub+zip",
+                                                        "text/plain",
+                                                        "text/markdown",
+                                                        "application/vnd.comicbook+zip",
+                                                        "application/octet-stream",
+                                                    ),
+                                                )
+                                            },
+                                        )
+                                    }
+                                } else {
+                                    WorkCollectionView(
+                                        works = filteredLibrary,
+                                        displayMode = database.settings.displayMode,
+                                        columns = database.settings.gridColumns,
+                                        sourceProvider = sourceProvider,
+                                        onOpenWork = { work -> openWorkId = work.id },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
                             }
+                            KrillionExpandableSearchFab(
+                                expanded = librarySearchExpanded,
+                                query = librarySearchQuery,
+                                placeholder = appString(R.string.label_search_hint),
+                                onExpandedChange = { librarySearchExpanded = it },
+                                onQueryChange = { librarySearchQuery = it },
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(
+                                        end = if (librarySearchExpanded) 0.dp else 16.dp,
+                                        bottom = if (librarySearchExpanded) 0.dp else 84.dp,
+                                    ),
+                            )
                         }
 
                         ReaderTab.SHELVES -> {
@@ -962,6 +1094,83 @@ fun ReaderApp(
                 }
             }
         }
+    }
+
+    if (showAddRepoDialog) {
+        var url by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showAddRepoDialog = false },
+            title = { Text(appString(R.string.btn_add_repo)) },
+            text = {
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = { Text(appString(R.string.label_repo_url_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = url.startsWith("http"),
+                    onClick = {
+                        val trimmed = url.trim()
+                        showAddRepoDialog = false
+                        scope.launch {
+                            syncingRepoUrl = trimmed
+                            repository.addAndSyncExtensionRepo(trimmed).onSuccess { r ->
+                                showMessage(appResources.getString(R.string.msg_repo_synced, r.name, r.cachedExtensions.size))
+                            }.onFailure { err ->
+                                showMessage(err.message ?: appResources.getString(R.string.msg_load_error))
+                            }
+                            syncingRepoUrl = null
+                        }
+                    },
+                ) { Text(appString(R.string.btn_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddRepoDialog = false }) { Text(appString(R.string.btn_close)) }
+            },
+        )
+    }
+
+    if (showAddOpdsDialog) {
+        var name by remember { mutableStateOf("") }
+        var url by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showAddOpdsDialog = false },
+            title = { Text(appString(R.string.btn_add_opds)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(appString(R.string.label_shelf_name)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = url,
+                        onValueChange = { url = it },
+                        label = { Text(appString(R.string.label_opds_url_hint)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = url.startsWith("http"),
+                    onClick = {
+                        repository.addOpdsFeed(name.trim(), url.trim())
+                        showAddOpdsDialog = false
+                    },
+                ) { Text(appString(R.string.btn_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddOpdsDialog = false }) { Text(appString(R.string.btn_close)) }
+            },
+        )
     }
 
     if (showDisplayDialog) {

@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -18,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -26,13 +28,18 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -43,8 +50,8 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * Holds state for the spam-proof 2-second rising-water theme transition.
- * Calls to [toggle] while [isTransitioning] is true are strictly ignored until completion.
+ * Holds state for the spam-proof rising-water theme transition using a frozen pixel snapshot
+ * of the live screen so the user's exact scroll position never flashes back to the top.
  */
 @Stable
 class ThemeWaterTransitionState internal constructor(
@@ -65,20 +72,23 @@ class ThemeWaterTransitionState internal constructor(
     var wavePhase by mutableFloatStateOf(0f)
         internal set
 
+    internal var captureRequestId by mutableIntStateOf(0)
+    internal var isCapturing by mutableStateOf(false)
+    internal var frozenSnapshot by mutableStateOf<ImageBitmap?>(null)
     internal var pendingCommittedDark: Boolean? = null
+    internal var onCommitCallback: ((Boolean) -> Unit)? = null
 
     fun toggle() {
-        if (isTransitioning) return
+        if (isTransitioning || isCapturing) return
         Snapshot.withMutableSnapshot {
             targetIsDark = !displayedIsDark
-            progress = 0f
-            wavePhase = 0f
-            isTransitioning = true
+            isCapturing = true
+            captureRequestId++
         }
     }
 
     internal fun syncExternalTheme(isDark: Boolean) {
-        if (isTransitioning) return
+        if (isTransitioning || isCapturing) return
         val pending = pendingCommittedDark
         if (pending != null) {
             if (isDark == pending) {
@@ -101,40 +111,10 @@ fun rememberThemeWaterTransitionState(
     val state = remember { ThemeWaterTransitionState(initialIsDark = isDarkTheme) }
     val latestOnThemeCommitted by rememberUpdatedState(onThemeCommitted)
 
+    state.onCommitCallback = latestOnThemeCommitted
+
     LaunchedEffect(isDarkTheme) {
         state.syncExternalTheme(isDarkTheme)
-    }
-
-    LaunchedEffect(state.isTransitioning) {
-        if (!state.isTransitioning) return@LaunchedEffect
-        val animatable = Animatable(0f)
-        try {
-            animatable.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(
-                    durationMillis = 2000,
-                    easing = FastOutSlowInEasing,
-                ),
-            ) {
-                state.progress = value
-                state.wavePhase = value * 3.5f * 2f * PI.toFloat()
-            }
-            val committedDark = state.targetIsDark
-            Snapshot.withMutableSnapshot {
-                state.pendingCommittedDark = committedDark
-                state.displayedIsDark = committedDark
-                state.progress = 1f
-            }
-            latestOnThemeCommitted(committedDark)
-            // Let Material 3 NavigationBarItem / icon color animations finish (~100ms)
-            // behind the 100%-opaque top layer before unmounting the overlay.
-            delay(120)
-            withFrameNanos {}
-        } finally {
-            Snapshot.withMutableSnapshot {
-                state.isTransitioning = false
-            }
-        }
     }
 
     return state
@@ -146,7 +126,7 @@ private fun buildWaveCrestPath(
     progress: Float,
     wavePhase: Float,
     maxAmplitudePx: Float,
-    closeToBottom: Boolean,
+    closeToTop: Boolean,
 ): Path {
     val path = Path()
     if (width <= 0f || height <= 0f) return path
@@ -170,15 +150,19 @@ private fun buildWaveCrestPath(
     }
     path.lineTo(width, waveY(width))
 
-    if (closeToBottom) {
-        path.lineTo(width, height)
-        path.lineTo(0f, height)
+    if (closeToTop) {
+        path.lineTo(width, 0f)
+        path.lineTo(0f, 0f)
         path.close()
     }
     return path
 }
 
-private class RisingWaterShape(
+/**
+ * Shape that keeps the OLD theme snapshot visible ABOVE the rising wave crest,
+ * smoothly receding upward to reveal the real live new-theme screen underneath.
+ */
+private class RecedingWaterShape(
     private val progress: Float,
     private val wavePhase: Float,
 ) : Shape {
@@ -188,13 +172,12 @@ private class RisingWaterShape(
         density: Density,
     ): Outline {
         if (progress <= 0f) {
-            return Outline.Generic(Path())
+            return Outline.Generic(
+                Path().apply { addRect(Rect(0f, 0f, size.width, size.height)) },
+            )
         }
         if (progress >= 1f) {
-            val fullPath = Path().apply {
-                addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
-            }
-            return Outline.Generic(fullPath)
+            return Outline.Generic(Path())
         }
         val maxAmp = with(density) { 20.dp.toPx() }.coerceAtMost(size.height * 0.04f)
         val path = buildWaveCrestPath(
@@ -203,15 +186,16 @@ private class RisingWaterShape(
             progress = progress,
             wavePhase = wavePhase,
             maxAmplitudePx = maxAmp,
-            closeToBottom = true,
+            closeToTop = true,
         )
         return Outline.Generic(path)
     }
 }
 
 /**
- * Wraps screen content and renders a rising liquid wave overlay from bottom to top
- * over 2 seconds whenever [ThemeWaterTransitionState.toggle] is triggered.
+ * Renders screen content ONCE inside a graphics layer, captures an exact pixel snapshot
+ * on toggle, switches the live theme immediately underneath, and animates a rising liquid
+ * wave that peels away the old snapshot upward from bottom to top.
  */
 @Composable
 fun KrillionWaterThemeHost(
@@ -220,35 +204,102 @@ fun KrillionWaterThemeHost(
     suiteAppearance: KrillionSuiteAppearance = KrillionSuiteAppearance.Default,
     content: @Composable () -> Unit,
 ) {
-    val switchBarsToTarget = state.isTransitioning && state.progress >= 0.88f
+    val graphicsLayer = rememberGraphicsLayer()
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        KrillionTheme(
-            isDarkTheme = state.displayedIsDark,
-            dynamicColor = dynamicColor,
-            applySystemBars = !switchBarsToTarget,
-            suiteAppearance = suiteAppearance,
-        ) {
-            content()
+    LaunchedEffect(state.captureRequestId) {
+        if (state.captureRequestId == 0) return@LaunchedEffect
+        val targetDark = state.targetIsDark
+        val snapshot = try {
+            withFrameNanos {}
+            runCatching { graphicsLayer.toImageBitmap() }.getOrNull()
+        } catch (_: Throwable) {
+            null
+        }
+        if (snapshot == null) {
+            Snapshot.withMutableSnapshot {
+                state.pendingCommittedDark = targetDark
+                state.displayedIsDark = targetDark
+                state.isCapturing = false
+                state.isTransitioning = false
+                state.frozenSnapshot = null
+            }
+            state.onCommitCallback?.invoke(targetDark)
+            return@LaunchedEffect
         }
 
-        if (state.isTransitioning) {
-            Box(
+        Snapshot.withMutableSnapshot {
+            state.frozenSnapshot = snapshot
+            state.progress = 0f
+            state.wavePhase = 0f
+            state.isTransitioning = true
+            state.isCapturing = false
+            state.pendingCommittedDark = targetDark
+            state.displayedIsDark = targetDark
+        }
+        state.onCommitCallback?.invoke(targetDark)
+
+        val animatable = Animatable(0f)
+        try {
+            // Allow one frame for the live new theme underneath to compose before peeling the snapshot
+            withFrameNanos {}
+            animatable.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = 1400,
+                    easing = FastOutSlowInEasing,
+                ),
+            ) {
+                state.progress = value
+                state.wavePhase = value * 3.0f * 2f * PI.toFloat()
+            }
+            delay(40)
+            withFrameNanos {}
+        } finally {
+            Snapshot.withMutableSnapshot {
+                state.frozenSnapshot = null
+                state.isTransitioning = false
+                state.isCapturing = false
+                state.progress = 0f
+            }
+        }
+    }
+
+    val switchBarsToTarget = !state.isTransitioning || state.progress >= 0.72f
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Live content rendered ONCE - preserves exact scroll/navigation/focus state!
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithContent {
+                    graphicsLayer.record {
+                        this@drawWithContent.drawContent()
+                    }
+                    drawLayer(graphicsLayer)
+                },
+        ) {
+            KrillionTheme(
+                isDarkTheme = state.displayedIsDark,
+                dynamicColor = dynamicColor,
+                applySystemBars = switchBarsToTarget,
+                suiteAppearance = suiteAppearance,
+            ) {
+                content()
+            }
+        }
+
+        val frozen = state.frozenSnapshot
+        if (state.isTransitioning && frozen != null) {
+            Image(
+                bitmap = frozen,
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RisingWaterShape(state.progress, state.wavePhase)),
-            ) {
-                KrillionTheme(
-                    isDarkTheme = state.targetIsDark,
-                    dynamicColor = dynamicColor,
-                    applySystemBars = switchBarsToTarget,
-                    suiteAppearance = suiteAppearance,
-                ) {
-                    content()
-                }
-            }
+                    .clip(RecedingWaterShape(state.progress, state.wavePhase)),
+            )
 
-            // Subtle liquid crest highlight along the rising wave edge
+            // Liquid crest highlight along the rising wave edge
             if (state.progress > 0f && state.progress < 1f) {
                 val targetPalette = suiteAppearance.paletteFor(state.targetIsDark)
                 val defaultAccent = if (state.targetIsDark) {
@@ -257,7 +308,7 @@ fun KrillionWaterThemeHost(
                     KrillionThemePalette.DefaultLight.accentHex
                 }
                 val crestColor = parseSuiteColorHex(targetPalette.accentHex, defaultAccent)
-                    .copy(alpha = if (state.targetIsDark) 0.65f else 0.45f)
+                    .copy(alpha = if (state.targetIsDark) 0.72f else 0.52f)
 
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val maxAmp = 20.dp.toPx().coerceAtMost(size.height * 0.04f)
@@ -267,7 +318,7 @@ fun KrillionWaterThemeHost(
                         progress = state.progress,
                         wavePhase = state.wavePhase,
                         maxAmplitudePx = maxAmp,
-                        closeToBottom = false,
+                        closeToTop = false,
                     )
                     drawPath(
                         path = crestPath,
@@ -281,7 +332,7 @@ fun KrillionWaterThemeHost(
 }
 
 /**
- * Moon / Sun theme toggle button locked against spam while the 2-second transition runs.
+ * Moon / Sun theme toggle button locked against spam while the rising-water transition runs.
  */
 @Composable
 fun ThemeToggleIconButton(

@@ -99,4 +99,7 @@
     <string name="btn_link_google">Vincular Conta Google</string>
     <string name="btn_sync_google_now">Sincronizar Agora</string>
     <string name="msg_google_sync_requested">Sincronização do Google Agenda solicitada.</string>
+    <string name="section_holidays">Feriados</string>
+    <string name="label_holiday_country">País</string>
+    <string name="label_holiday_state">Estado (UF)</string>
 </resources>

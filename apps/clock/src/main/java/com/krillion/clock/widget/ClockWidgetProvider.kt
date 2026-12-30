@@ -69,7 +69,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
 
             return if (mode == "world") {
                 Triple(
-                    if (nextAlarm != null) String.format(Locale.US, "⏰ %02d:%02d", nextAlarm.hour, nextAlarm.minute) else "",
+                    if (nextAlarm != null) String.format(Locale.US, "%02d:%02d", nextAlarm.hour, nextAlarm.minute) else "",
                     worldLines.firstOrNull() ?: alarmLabel,
                     worldLines.drop(1),
                 )

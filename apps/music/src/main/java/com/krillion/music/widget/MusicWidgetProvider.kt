@@ -85,7 +85,7 @@ class MusicWidgetProvider : AppWidgetProvider() {
             } else if (isPlaying) {
                 "▶"
             } else {
-                "❚❚"
+                "||"
             }
             return Triple(title, artist, badge)
         }
@@ -101,9 +101,9 @@ class MusicWidgetProvider : AppWidgetProvider() {
             val isPlaying = MusicPlaybackController.isPlaying.value
             val rootClick = KrillionWidgetRemoteHelper.launchActivityPendingIntent(context, MainActivity::class.java)
             val actions = listOf(
-                "⏮" to broadcastIntent(context, ACTION_PREV, 301),
-                (if (isPlaying) "❚❚" else "▶") to broadcastIntent(context, ACTION_TOGGLE, 302),
-                "⏭" to broadcastIntent(context, ACTION_NEXT, 303),
+                "|<" to broadcastIntent(context, ACTION_PREV, 301),
+                (if (isPlaying) "||" else ">") to broadcastIntent(context, ACTION_TOGGLE, 302),
+                ">|" to broadcastIntent(context, ACTION_NEXT, 303),
             )
             KrillionWidgetRemoteHelper.renderMetricWidget(
                 context = context,

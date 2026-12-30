@@ -74,6 +74,11 @@
     <string name="sort_chapters">Capítulos</string>
 
     <string name="section_komikku_backup">Backup Komikku / Mihon</string>
+    <string name="section_settings_repos">Repositórios de Extensões e OPDS</string>
+    <string name="section_settings_manga">Mangás e HQs</string>
+    <string name="section_settings_books">Livros e Tipografia</string>
+    <string name="section_settings_display">Exibição da Biblioteca</string>
+    <string name="pref_volume_keys">Virar páginas com teclas de volume</string>
     <string name="label_settings_reading">Preferências de leitura</string>
     <string name="label_reading_mode">Modo de leitura</string>
     <string name="label_display_settings">Exibição e ordem</string>

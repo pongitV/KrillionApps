@@ -17,9 +17,9 @@ object KeyboardLayoutEngine {
     )
 
     val emojiCategories: List<Pair<String, List<String>>> = listOf(
-        "😀" to listOf("😀", "😃", "😄", "😁", "😅", "😂", "🤣", "😊", "😇", "😉", "😍", "😘", "😎", "🤩", "🤔", "😴", "😢", "😭", "😡", "🤯", "🥳", "🤗", "🙏", "👍", "👎", "👏", "🔥", "❤️"),
-        "⚡" to listOf("⭐", "✨", "⚡", "💥", "🎉", "🎊", "🏆", "🚀", "💡", "🔒", "🔑", "📱", "💻", "🎧", "🎵", "📸", "🎬", "📝", "📅", "⏰", "☀️", "🌙", "☁️", "🌧️", "🌈", "🌿", "☕", "🍕"),
-        "➜" to listOf("✓", "✔", "✕", "✗", "→", "←", "↑", "↓", "↔", "•", "…", "§", "°", "€", "£", "¥", "R$", "±", "×", "÷", "≈", "≠", "≤", "≥", "∞", "©", "®", "™"),
+        "faces" to listOf("😀", "😃", "😄", "😁", "😅", "😂", "🤣", "😊", "😇", "😉", "😍", "😘", "😎", "🤩", "🤔", "😴", "😢", "😭", "😡", "🤯", "🥳", "🤗", "🙏", "👍", "👎", "👏", "🔥", "❤️"),
+        "objects" to listOf("⭐", "✨", "⚡", "💥", "🎉", "🎊", "🏆", "🚀", "💡", "🔒", "🔑", "📱", "💻", "🎧", "🎵", "📸", "🎬", "📝", "📅", "⏰", "☀️", "🌙", "☁️", "🌧️", "🌈", "🌿", "☕", "🍕"),
+        "symbols" to listOf("✓", "✔", "✕", "✗", "→", "←", "↑", "↓", "↔", "•", "…", "§", "°", "€", "£", "¥", "R$", "±", "×", "÷", "≈", "≠", "≤", "≥", "∞", "©", "®", "™"),
     )
 
     fun buildRows(
@@ -51,15 +51,15 @@ object KeyboardLayoutEngine {
                     KeySpec(shiftLabel, action = KeyAction.SHIFT, weight = 1.45f, isSpecial = true, isAccent = shiftState != ShiftState.OFF),
                 )
                 zRow += rowOfChars("zxcvbnm", upper)
-                zRow += KeySpec("⌫", action = KeyAction.BACKSPACE, weight = 1.45f, isSpecial = true)
+                zRow += KeySpec("DEL", action = KeyAction.BACKSPACE, weight = 1.45f, isSpecial = true)
                 rows += zRow
                 rows += listOf(
                     KeySpec("?123", action = KeyAction.TOGGLE_SYMBOLS_1, weight = 1.4f, isSpecial = true),
                     KeySpec(",", popupChars = listOf(";", ":")),
-                    KeySpec("☺", action = KeyAction.EMOJI, weight = 1.0f, isSpecial = true),
+                    KeySpec("EMO", action = KeyAction.EMOJI, weight = 1.0f, isSpecial = true),
                     KeySpec(spaceLabel, output = " ", action = KeyAction.SPACE, weight = 4.2f),
                     KeySpec(".", popupChars = listOf("?", "!", ",", ":", ";", "-", "'")),
-                    KeySpec("↵", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
+                    KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
                 )
                 rows
             }
@@ -69,7 +69,7 @@ object KeyboardLayoutEngine {
                 listOf(
                     KeySpec("=\\<", action = KeyAction.TOGGLE_SYMBOLS_2, weight = 1.5f, isSpecial = true),
                     KeySpec("*"), KeySpec("\""), KeySpec("'"), KeySpec(":"), KeySpec(";"), KeySpec("!"), KeySpec("?"),
-                    KeySpec("⌫", action = KeyAction.BACKSPACE, weight = 1.5f, isSpecial = true),
+                    KeySpec("DEL", action = KeyAction.BACKSPACE, weight = 1.5f, isSpecial = true),
                 ),
                 listOf(
                     KeySpec("ABC", action = KeyAction.TOGGLE_ALPHA, weight = 1.5f, isSpecial = true),
@@ -77,7 +77,7 @@ object KeyboardLayoutEngine {
                     KeySpec(language.label, action = KeyAction.SWITCH_LANG, weight = 1.2f, isSpecial = true),
                     KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = 3.8f),
                     KeySpec("."),
-                    KeySpec("↵", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
+                    KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
                 ),
             )
             KeyboardLayer.SYMBOLS_2 -> listOf(
@@ -85,26 +85,26 @@ object KeyboardLayoutEngine {
                 listOf("£", "¢", "€", "¥", "^", "°", "=", "{", "}", "\\").map { KeySpec(it) },
                 listOf(
                     KeySpec("?123", action = KeyAction.TOGGLE_SYMBOLS_1, weight = 1.5f, isSpecial = true),
-                    KeySpec("%"), KeySpec("©"), KeySpec("®"), KeySpec("™"), KeySpec("✓"), KeySpec("["), KeySpec("]"),
-                    KeySpec("⌫", action = KeyAction.BACKSPACE, weight = 1.5f, isSpecial = true),
+                    KeySpec("%"), KeySpec("©"), KeySpec("®"), KeySpec("™"), KeySpec("+"), KeySpec("["), KeySpec("]"),
+                    KeySpec("DEL", action = KeyAction.BACKSPACE, weight = 1.5f, isSpecial = true),
                 ),
                 listOf(
                     KeySpec("ABC", action = KeyAction.TOGGLE_ALPHA, weight = 1.5f, isSpecial = true),
                     KeySpec("<"), KeySpec(">"),
                     KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = 3.8f),
                     KeySpec("."),
-                    KeySpec("↵", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
+                    KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
                 ),
             )
             KeyboardLayer.NUMPAD -> listOf(
                 listOf(KeySpec("1"), KeySpec("2"), KeySpec("3"), KeySpec("-", isSpecial = true)),
                 listOf(KeySpec("4"), KeySpec("5"), KeySpec("6"), KeySpec("+", isSpecial = true)),
-                listOf(KeySpec("7"), KeySpec("8"), KeySpec("9"), KeySpec("⌫", action = KeyAction.BACKSPACE, isSpecial = true)),
+                listOf(KeySpec("7"), KeySpec("8"), KeySpec("9"), KeySpec("DEL", action = KeyAction.BACKSPACE, isSpecial = true)),
                 listOf(
                     KeySpec("ABC", action = KeyAction.TOGGLE_ALPHA, isSpecial = true),
                     KeySpec("0"),
                     KeySpec("."),
-                    KeySpec("↵", action = KeyAction.ENTER, isAccent = true),
+                    KeySpec("OK", action = KeyAction.ENTER, isAccent = true),
                 ),
             )
             KeyboardLayer.EMOJI, KeyboardLayer.CLIPBOARD -> emptyList()

@@ -216,15 +216,15 @@ object WeatherWidgetConfigStore {
     }
 
     fun weatherEmojiForCode(code: Int, isDay: Boolean = true): String = when (code) {
-        0 -> if (isDay) "☀" else "🌙"
-        1, 2 -> if (isDay) "⛅" else "☁"
-        3 -> "☁"
-        45, 48 -> "🌫"
-        51, 53, 55, 56, 57 -> "🌦"
-        61, 63, 65, 66, 67, 80, 81, 82 -> "🌧"
-        71, 73, 75, 77, 85, 86 -> "❄"
-        95, 96, 99 -> "⛈"
-        else -> if (isDay) "⛅" else "☁"
+        0 -> if (isDay) "SUN" else "CLR"
+        1, 2 -> if (isDay) "PCL" else "CLD"
+        3 -> "CLD"
+        45, 48 -> "FOG"
+        51, 53, 55, 56, 57 -> "DRZ"
+        61, 63, 65, 66, 67, 80, 81, 82 -> "RN"
+        71, 73, 75, 77, 85, 86 -> "SNW"
+        95, 96, 99 -> "STM"
+        else -> if (isDay) "PCL" else "CLD"
     }
 
     fun formatTemp(tempC: Float, units: WeatherUnits, includeUnit: Boolean = true): String {
@@ -266,7 +266,7 @@ object WeatherWidgetConfigStore {
             return WeatherWidgetViewData(
                 hasForecast = false,
                 cityName = city,
-                emoji = "☀",
+                emoji = "SUN",
                 conditionCode = 0,
                 isDay = true,
                 currentTemp = "--",

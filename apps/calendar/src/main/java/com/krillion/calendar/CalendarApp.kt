@@ -582,7 +582,7 @@ fun CalendarApp(
                             },
                         )
                     }
-                    KrillionSettingsGroup(title = "Holidays") {
+                    KrillionSettingsGroup(title = appString(R.string.section_holidays)) {
                         KrillionDropdownSelector(
                             items = WorldHolidayEngine.SUPPORTED_COUNTRIES,
                             selectedItem = WorldHolidayEngine.SUPPORTED_COUNTRIES.firstOrNull { it.first == holidayCountry }
@@ -592,7 +592,7 @@ fun CalendarApp(
                                 holidayCountry = it.first
                                 viewPrefsRepo.putString("holiday_country", it.first)
                             },
-                            prefixLabel = "Country",
+                            prefixLabel = appString(R.string.label_holiday_country),
                             fillWidth = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -606,7 +606,7 @@ fun CalendarApp(
                                     holidayBrState = it.first
                                     viewPrefsRepo.putString("holiday_br_state", it.first)
                                 },
-                                prefixLabel = "State (UF)",
+                                prefixLabel = appString(R.string.label_holiday_state),
                                 fillWidth = true,
                                 modifier = Modifier.fillMaxWidth(),
                             )

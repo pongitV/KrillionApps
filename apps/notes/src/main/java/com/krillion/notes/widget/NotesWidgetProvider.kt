@@ -54,7 +54,7 @@ class NotesWidgetProvider : AppWidgetProvider() {
             val rows = filtered.map { note ->
                 val title = note.title.ifBlank { context.getString(R.string.app_name) }
                 val snippet = note.content.replace('\n', ' ').trim().take(60)
-                (if (note.isPinned) "★ $title" else title) to snippet
+                (if (note.isPinned) "[*] $title" else title) to snippet
             }
             return filtered.size to rows
         }

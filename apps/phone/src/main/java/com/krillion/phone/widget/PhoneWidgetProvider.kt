@@ -88,7 +88,7 @@ class PhoneWidgetProvider : AppWidgetProvider() {
                             val type = when (c.getInt(2)) {
                                 CallLog.Calls.INCOMING_TYPE -> "↙"
                                 CallLog.Calls.OUTGOING_TYPE -> "↗"
-                                CallLog.Calls.MISSED_TYPE -> "✕"
+                                CallLog.Calls.MISSED_TYPE -> "X"
                                 else -> "•"
                             }
                             val title = name.ifBlank { num }

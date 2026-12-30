@@ -67,4 +67,10 @@
     <string name="widget_keyboard_theme">Tema</string>
     <string name="widget_keyboard_words">Palavras</string>
     <string name="widget_keyboard_act_open">Personalizar</string>
+    <string name="section_kb_presets">Temas e Cores</string>
+    <string name="section_kb_geometry">Geometria e Espaçamento</string>
+    <string name="section_kb_borders_mode">Bordas e Modo Uma Mão</string>
+    <string name="section_kb_lang_layout">Idioma e Layout</string>
+    <string name="section_kb_feedback">Resposta e Popups</string>
+    <string name="section_kb_smart">Digitação Inteligente e Área de Transferência</string>
 </resources>
