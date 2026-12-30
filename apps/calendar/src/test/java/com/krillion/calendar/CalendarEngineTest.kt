@@ -142,4 +142,51 @@ class CalendarEngineTest {
         val ics = IcsCodec.exportToIcs(listOf(ev))
         assertTrue(ics.contains("RRULE:FREQ=DAILY;INTERVAL=3"))
     }
+
+    @Test
+    fun filtersDisabledAccountsAndSubCalendars() {
+        val disabledAccounts = setOf("com.google|blocked@example.com")
+        val disabledCalendarIds = setOf(10L, 25L)
+
+        assertTrue(
+            com.krillion.calendar.data.DeviceCalendarReader.shouldIncludeCalendar(
+                accountKey = "com.google|main@example.com",
+                calendarId = 1L,
+                disabledAccountKeys = disabledAccounts,
+                disabledCalendarIds = disabledCalendarIds,
+            ),
+        )
+        assertFalse(
+            com.krillion.calendar.data.DeviceCalendarReader.shouldIncludeCalendar(
+                accountKey = "com.google|blocked@example.com",
+                calendarId = 1L,
+                disabledAccountKeys = disabledAccounts,
+                disabledCalendarIds = disabledCalendarIds,
+            ),
+        )
+        assertFalse(
+            com.krillion.calendar.data.DeviceCalendarReader.shouldIncludeCalendar(
+                accountKey = "com.google|main@example.com",
+                calendarId = 10L,
+                disabledAccountKeys = disabledAccounts,
+                disabledCalendarIds = disabledCalendarIds,
+            ),
+        )
+        assertTrue(
+            com.krillion.calendar.data.DeviceCalendarReader.shouldIncludeCalendar(
+                accountKey = "com.google|main@example.com",
+                calendarId = null,
+                disabledAccountKeys = disabledAccounts,
+                disabledCalendarIds = disabledCalendarIds,
+            ),
+        )
+        assertFalse(
+            com.krillion.calendar.data.DeviceCalendarReader.shouldIncludeCalendar(
+                accountKey = "com.google|blocked@example.com",
+                calendarId = null,
+                disabledAccountKeys = disabledAccounts,
+                disabledCalendarIds = disabledCalendarIds,
+            ),
+        )
+    }
 }

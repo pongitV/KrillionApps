@@ -18,10 +18,22 @@ data class GoogleCalendarAccountInfo(
     val calendarCount: Int,
 )
 
+data class DeviceCalendarInfo(
+    val id: Long,
+    val displayName: String,
+    val accountName: String,
+    val accountType: String,
+    val color: Int,
+    val isWritable: Boolean,
+) {
+    val accountKey: String get() = "$accountType|$accountName"
+}
+
 data class DeviceCalendarAccountInfo(
     val accountName: String,
     val accountType: String,
     val calendarCount: Int,
+    val calendars: List<DeviceCalendarInfo> = emptyList(),
 ) {
     val key: String get() = "$accountType|$accountName"
 }
@@ -33,6 +45,7 @@ data class DeviceCalendarAccountInfo(
 object DeviceCalendarReader {
     private const val PREFS_NAME = "krillion_calendar_prefs"
     private const val KEY_DISABLED_ACCOUNTS = "disabled_calendar_accounts"
+    private const val KEY_DISABLED_CALENDARS = "disabled_calendar_ids"
 
     fun readDisabledAccountKeys(context: Context): Set<String> {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -46,39 +59,89 @@ object DeviceCalendarReader {
         prefs.edit().putStringSet(KEY_DISABLED_ACCOUNTS, current).apply()
     }
 
-    suspend fun queryAllAccounts(context: Context): List<DeviceCalendarAccountInfo> = withContext(Dispatchers.IO) {
-        runCatching {
-            val counts = LinkedHashMap<Pair<String, String>, Int>()
-            context.contentResolver.query(
-                CalendarContract.Calendars.CONTENT_URI,
-                arrayOf(
-                    CalendarContract.Calendars.ACCOUNT_NAME,
-                    CalendarContract.Calendars.ACCOUNT_TYPE,
-                ),
-                null,
-                null,
-                null,
-            )?.use { c ->
-                while (c.moveToNext()) {
-                    val name = c.getString(0).orEmpty().trim()
-                    val type = c.getString(1).orEmpty().trim()
-                    if (name.isNotBlank() && type.isNotBlank()) {
-                        val k = type to name
-                        counts[k] = (counts[k] ?: 0) + 1
-                    }
+    fun readDisabledCalendarIds(context: Context): Set<Long> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getStringSet(KEY_DISABLED_CALENDARS, emptySet())
+            ?.mapNotNull { it.toLongOrNull() }
+            ?.toSet()
+            .orEmpty()
+    }
+
+    fun setCalendarEnabled(context: Context, calendarId: Long, enabled: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val current = prefs.getStringSet(KEY_DISABLED_CALENDARS, emptySet())?.toMutableSet() ?: mutableSetOf()
+        val key = calendarId.toString()
+        if (enabled) current.remove(key) else current.add(key)
+        prefs.edit().putStringSet(KEY_DISABLED_CALENDARS, current).apply()
+    }
+
+    fun shouldIncludeCalendar(
+        accountKey: String,
+        calendarId: Long?,
+        disabledAccountKeys: Set<String>,
+        disabledCalendarIds: Set<Long>,
+    ): Boolean {
+        if (accountKey.isNotEmpty() && accountKey in disabledAccountKeys) return false
+        if (calendarId != null && calendarId in disabledCalendarIds) return false
+        return true
+    }
+
+    fun readCalendarMetaMap(context: Context): Map<Long, DeviceCalendarInfo> = runCatching {
+        val map = LinkedHashMap<Long, DeviceCalendarInfo>()
+        context.contentResolver.query(
+            CalendarContract.Calendars.CONTENT_URI,
+            arrayOf(
+                CalendarContract.Calendars._ID,
+                CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+                CalendarContract.Calendars.ACCOUNT_NAME,
+                CalendarContract.Calendars.ACCOUNT_TYPE,
+                CalendarContract.Calendars.CALENDAR_COLOR,
+                CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
+            ),
+            null,
+            null,
+            null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val id = c.getLong(0)
+                val rawDisplayName = c.getString(1).orEmpty().trim()
+                val name = c.getString(2).orEmpty().trim()
+                val type = c.getString(3).orEmpty().trim()
+                val color = if (c.isNull(4)) 0 else c.getInt(4)
+                val accessLevel = if (c.isNull(5)) 0 else c.getInt(5)
+                if (name.isNotBlank() && type.isNotBlank()) {
+                    map[id] = DeviceCalendarInfo(
+                        id = id,
+                        displayName = rawDisplayName.ifBlank { name },
+                        accountName = name,
+                        accountType = type,
+                        color = color,
+                        isWritable = accessLevel >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR,
+                    )
                 }
             }
-            counts.map { (k, count) ->
-                DeviceCalendarAccountInfo(
-                    accountName = k.second,
-                    accountType = k.first,
-                    calendarCount = count,
-                )
-            }.sortedWith(
-                compareByDescending<DeviceCalendarAccountInfo> { it.accountType == "com.google" }
-                    .thenBy { it.accountName.lowercase() },
+        }
+        map
+    }.getOrDefault(emptyMap())
+
+    suspend fun queryAllAccounts(context: Context): List<DeviceCalendarAccountInfo> = withContext(Dispatchers.IO) {
+        val grouped = readCalendarMetaMap(context).values
+            .groupBy { it.accountType to it.accountName }
+        grouped.map { (k, cals) ->
+            val sorted = cals.sortedWith(
+                compareByDescending<DeviceCalendarInfo> { it.isWritable }
+                    .thenBy { it.displayName.lowercase() },
             )
-        }.getOrDefault(emptyList())
+            DeviceCalendarAccountInfo(
+                accountName = k.second,
+                accountType = k.first,
+                calendarCount = sorted.size,
+                calendars = sorted,
+            )
+        }.sortedWith(
+            compareByDescending<DeviceCalendarAccountInfo> { it.accountType == "com.google" }
+                .thenBy { it.accountName.lowercase() },
+        )
     }
 
     suspend fun queryGoogleAccounts(context: Context): List<GoogleCalendarAccountInfo> =
@@ -97,39 +160,18 @@ object DeviceCalendarReader {
         }
     }
 
-    fun readCalendarAccountMap(context: Context): Map<Long, String> = runCatching {
-        val map = HashMap<Long, String>()
-        context.contentResolver.query(
-            CalendarContract.Calendars.CONTENT_URI,
-            arrayOf(
-                CalendarContract.Calendars._ID,
-                CalendarContract.Calendars.ACCOUNT_NAME,
-                CalendarContract.Calendars.ACCOUNT_TYPE,
-            ),
-            null,
-            null,
-            null,
-        )?.use { c ->
-            while (c.moveToNext()) {
-                val id = c.getLong(0)
-                val name = c.getString(1).orEmpty().trim()
-                val type = c.getString(2).orEmpty().trim()
-                if (name.isNotBlank() && type.isNotBlank()) {
-                    map[id] = "$type|$name"
-                }
-            }
-        }
-        map
-    }.getOrDefault(emptyMap())
+    fun readCalendarAccountMap(context: Context): Map<Long, String> =
+        readCalendarMetaMap(context).mapValues { it.value.accountKey }
 
     suspend fun readInstances(
         context: Context,
         startMillis: Long,
         endMillis: Long,
         disabledAccountKeys: Set<String> = readDisabledAccountKeys(context),
+        disabledCalendarIds: Set<Long> = readDisabledCalendarIds(context),
     ): List<CalendarEvent> = withContext(Dispatchers.IO) {
         runCatching {
-            val calAccountMap = readCalendarAccountMap(context)
+            val calMetaMap = readCalendarMetaMap(context)
             val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
             ContentUris.appendId(builder, startMillis)
             ContentUris.appendId(builder, endMillis)
@@ -165,8 +207,9 @@ object DeviceCalendarReader {
                 var count = 0
                 while (c.moveToNext() && count < 400) {
                     val calId = if (calIdCol >= 0) c.getLong(calIdCol) else null
-                    val accKey = calId?.let { calAccountMap[it] }.orEmpty()
-                    if (accKey.isNotEmpty() && accKey in disabledAccountKeys) continue
+                    val meta = calId?.let { calMetaMap[it] }
+                    val accKey = meta?.accountKey.orEmpty()
+                    if (!shouldIncludeCalendar(accKey, calId, disabledAccountKeys, disabledCalendarIds)) continue
 
                     val eventId = if (idCol >= 0) c.getLong(idCol) else count.toLong()
                     val title = (if (titleCol >= 0) c.getString(titleCol) else null).orEmpty().ifBlank { "Event" }
@@ -195,6 +238,7 @@ object DeviceCalendarReader {
                         deviceEventId = eventId,
                         deviceCalendarId = calId,
                         sourceAccountKey = accKey,
+                        isReadOnly = meta?.let { !it.isWritable } ?: false,
                     )
                     count++
                 }

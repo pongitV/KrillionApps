@@ -39,6 +39,17 @@
     <string name="recurrence_custom_days">Dias personalizados</string>
     <string name="section_calendar_accounts">Contas do Calendário</string>
     <string name="calendar_accounts_sub">Escolha quais contas verificar para exibir eventos no app e nos widgets.</string>
+    <string name="calendar_account_sub_fmt">%1$d de %2$d agendas ativas (toque para configurar)</string>
+    <string name="calendar_account_sheet_sub">Escolha quais agendas desta conta aparecem no Calendário e nos widgets.</string>
+    <string name="pref_enable_account">Sincronizar esta conta</string>
+    <string name="label_calendar_readonly">Agenda somente leitura</string>
+    <string name="btn_done">Concluir</string>
+    <string name="pref_show_builtin_holidays">Mostrar feriados integrados</string>
+    <string name="pref_show_builtin_holidays_sub">Desative se você já usa os feriados do Google Agenda para evitar duplicatas.</string>
+    <string name="msg_event_deleted">Evento excluído.</string>
+    <string name="msg_event_delete_failed">Não foi possível excluir este evento.</string>
+    <string name="msg_event_readonly_calendar">Esta agenda é somente leitura. Você pode ocultá-la em Configurações > Contas do Calendário.</string>
+    <string name="msg_write_perm_needed_delete">É necessário permitir gravação no calendário para editar ou excluir eventos do Google.</string>
     <string name="label_task_badge">Tarefa</string>
     <string name="msg_task_event_hint">Gerencie esta tarefa no Krillion Tasks</string>
     <string name="all_day_label">Dia inteiro</string>

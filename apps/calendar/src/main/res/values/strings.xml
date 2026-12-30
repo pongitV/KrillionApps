@@ -39,6 +39,17 @@
     <string name="recurrence_custom_days">Custom days</string>
     <string name="section_calendar_accounts">Calendar Accounts</string>
     <string name="calendar_accounts_sub">Choose which accounts to check for events in Calendar and widgets.</string>
+    <string name="calendar_account_sub_fmt">%1$d of %2$d calendars active (tap to configure)</string>
+    <string name="calendar_account_sheet_sub">Choose which calendars from this account appear in Calendar and widgets.</string>
+    <string name="pref_enable_account">Sync this account</string>
+    <string name="label_calendar_readonly">Read-only calendar</string>
+    <string name="btn_done">Done</string>
+    <string name="pref_show_builtin_holidays">Show built-in holidays</string>
+    <string name="pref_show_builtin_holidays_sub">Turn off if you already use Google Calendar holidays to avoid duplicates.</string>
+    <string name="msg_event_deleted">Event deleted.</string>
+    <string name="msg_event_delete_failed">Could not delete this event.</string>
+    <string name="msg_event_readonly_calendar">This calendar is read-only. You can hide it in Settings > Calendar Accounts.</string>
+    <string name="msg_write_perm_needed_delete">Calendar write permission is required to modify or delete Google events.</string>
     <string name="label_task_badge">Task</string>
     <string name="msg_task_event_hint">Manage this task in Krillion Tasks</string>
     <string name="all_day_label">All day</string>

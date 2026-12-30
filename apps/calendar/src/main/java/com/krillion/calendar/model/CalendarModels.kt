@@ -37,6 +37,7 @@ data class CalendarEvent(
     val deviceCalendarId: Long? = null,
     val sourceAccountKey: String = "",
     val createdAt: Long = System.currentTimeMillis(),
+    val isReadOnly: Boolean = false,
 )
 
 /**

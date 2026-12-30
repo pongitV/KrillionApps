@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krillion.calendar.alarm.CalendarReminderScheduler
 import com.krillion.calendar.data.CalendarRepository
 import com.krillion.calendar.data.DeviceCalendarWriter
+import com.krillion.calendar.data.DeviceDeleteOutcome
 import com.krillion.calendar.model.CalendarEvent
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
@@ -146,53 +147,71 @@ class MainActivity : KrillionActivity() {
                 pendingPrefillEvent = pendingPrefillEvent,
                 onConsumePendingPrefillEvent = { pendingPrefillEvent = null },
                 onUpsertEvent = { event ->
-                    coroutineScope.launch {
-                        val prefs = getSharedPreferences("krillion_calendar_prefs", MODE_PRIVATE)
-                        val hasWrite = androidx.core.content.ContextCompat.checkSelfPermission(
-                            applicationContext,
-                            android.Manifest.permission.WRITE_CALENDAR,
-                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                        val writeEnabled = prefs.getBoolean("write_device_calendar", false)
+                    val prefs = getSharedPreferences("krillion_calendar_prefs", MODE_PRIVATE)
+                    val hasWrite = androidx.core.content.ContextCompat.checkSelfPermission(
+                        applicationContext,
+                        android.Manifest.permission.WRITE_CALENDAR,
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    val writeEnabled = prefs.getBoolean("write_device_calendar", false)
 
-                        if (event.id.startsWith("gcal_")) {
-                            if (hasWrite && event.deviceEventId != null) {
-                                DeviceCalendarWriter.updateEvent(applicationContext, event.deviceEventId, event)
-                            }
-                            com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(applicationContext)
-                        } else if (hasWrite && writeEnabled) {
-                            val updatedEvent = if (event.deviceEventId != null) {
-                                DeviceCalendarWriter.updateEvent(applicationContext, event.deviceEventId, event)
-                                event
-                            } else {
-                                val res = DeviceCalendarWriter.insertEvent(applicationContext, event)
-                                if (res != null) {
-                                    event.copy(
-                                        deviceEventId = res.eventId,
-                                        deviceCalendarId = res.calendarId,
-                                        sourceAccountKey = "${res.accountType}|${res.accountName}",
-                                    )
-                                } else event
-                            }
-                            repository.upsertEvent(updatedEvent)
+                    if (event.id.startsWith("gcal_")) {
+                        if (!hasWrite || event.deviceEventId == null) {
+                            false
                         } else {
-                            repository.upsertEvent(event)
+                            val ok = DeviceCalendarWriter.updateEvent(applicationContext, event.deviceEventId, event)
+                            com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(applicationContext)
+                            ok
                         }
+                    } else if (hasWrite && writeEnabled) {
+                        val updatedEvent = if (event.deviceEventId != null) {
+                            DeviceCalendarWriter.updateEvent(applicationContext, event.deviceEventId, event)
+                            event
+                        } else {
+                            val res = DeviceCalendarWriter.insertEvent(applicationContext, event)
+                            if (res != null) {
+                                event.copy(
+                                    deviceEventId = res.eventId,
+                                    deviceCalendarId = res.calendarId,
+                                    sourceAccountKey = "${res.accountType}|${res.accountName}",
+                                )
+                            } else event
+                        }
+                        repository.upsertEvent(updatedEvent)
+                        com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(applicationContext)
+                        true
+                    } else {
+                        repository.upsertEvent(event)
+                        com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(applicationContext)
+                        true
                     }
                 },
                 onDeleteEvent = { event ->
-                    coroutineScope.launch {
-                        val hasWrite = androidx.core.content.ContextCompat.checkSelfPermission(
-                            applicationContext,
-                            android.Manifest.permission.WRITE_CALENDAR,
-                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    val hasWrite = androidx.core.content.ContextCompat.checkSelfPermission(
+                        applicationContext,
+                        android.Manifest.permission.WRITE_CALENDAR,
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+                    if (event.id.startsWith("gcal_")) {
+                        when {
+                            event.isReadOnly -> CalendarDeleteResult.READ_ONLY
+                            !hasWrite -> CalendarDeleteResult.NEED_WRITE_PERMISSION
+                            event.deviceEventId == null -> CalendarDeleteResult.FAILED
+                            else -> when (DeviceCalendarWriter.deleteEvent(applicationContext, event.deviceEventId)) {
+                                DeviceDeleteOutcome.DELETED -> {
+                                    com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(applicationContext)
+                                    CalendarDeleteResult.DELETED
+                                }
+                                DeviceDeleteOutcome.READ_ONLY -> CalendarDeleteResult.READ_ONLY
+                                DeviceDeleteOutcome.FAILED -> CalendarDeleteResult.FAILED
+                            }
+                        }
+                    } else {
                         if (hasWrite && event.deviceEventId != null) {
                             DeviceCalendarWriter.deleteEvent(applicationContext, event.deviceEventId)
                         }
-                        if (!event.id.startsWith("gcal_")) {
-                            repository.deleteEvent(event.id)
-                        } else {
-                            com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(applicationContext)
-                        }
+                        repository.deleteEvent(event.id)
+                        com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(applicationContext)
+                        CalendarDeleteResult.DELETED
                     }
                 },
                 onCreateFilter = { label, rule -> coroutineScope.launch { repository.createFilter(label, rule) } },

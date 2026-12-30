@@ -137,6 +137,7 @@ object CalendarWidgetDataLoader {
             ContentUris.appendId(builder, startMs)
             ContentUris.appendId(builder, endMs)
             val disabledKeys = DeviceCalendarReader.readDisabledAccountKeys(context)
+            val disabledCalIds = DeviceCalendarReader.readDisabledCalendarIds(context)
             val calAccountMap = DeviceCalendarReader.readCalendarAccountMap(context)
             val projection = arrayOf(
                 CalendarContract.Instances.EVENT_ID,
@@ -159,7 +160,7 @@ object CalendarWidgetDataLoader {
                 while (c.moveToNext() && idx < limit) {
                     val calId = c.getLong(6)
                     val accKey = calAccountMap[calId].orEmpty()
-                    if (accKey.isNotEmpty() && accKey in disabledKeys) continue
+                    if (!DeviceCalendarReader.shouldIncludeCalendar(accKey, calId, disabledKeys, disabledCalIds)) continue
 
                     val eventId = c.getLong(0)
                     val title = c.getString(1).orEmpty().ifBlank { "Event" }
