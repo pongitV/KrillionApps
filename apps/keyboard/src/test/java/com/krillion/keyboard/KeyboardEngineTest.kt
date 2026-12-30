@@ -335,4 +335,50 @@ class KeyboardEngineTest {
         assertEquals("û", KeyboardLayoutEngine.accentMap["u"]?.first())
         assertEquals("ç", KeyboardLayoutEngine.accentMap["c"]?.first())
     }
+
+    @Test
+    fun planBackspaceHandlesCutLeadingBlankSelectionAndSurrogates() {
+        // Active selected text
+        val sel = KeyboardLayoutEngine.planBackspace("cut", 0, 3, "a", "b", false)
+        assertEquals(KeyboardLayoutEngine.BackspaceMode.DELETE_SELECTION, sel.mode)
+
+        // Null selectedText but selection range differs
+        val selRange = KeyboardLayoutEngine.planBackspace(null, 2, 5, "ab", "cd", false)
+        assertEquals(KeyboardLayoutEngine.BackspaceMode.DELETE_SELECTION, selRange.mode)
+
+        // Trailing space before cursor
+        val trail = KeyboardLayoutEngine.planBackspace(null, 4, 4, "abc ", "def", false)
+        assertEquals(KeyboardLayoutEngine.BackspaceMode.DELETE_BEFORE_CODE_UNITS, trail.mode)
+        assertEquals(1, trail.count)
+
+        // Surrogate pair emoji and CRLF before cursor
+        val emoji = KeyboardLayoutEngine.planBackspace(null, 2, 2, "\uD83D\uDE00", "", false)
+        assertEquals(KeyboardLayoutEngine.BackspaceMode.DELETE_BEFORE_CODE_UNITS, emoji.mode)
+        assertEquals(2, emoji.count)
+
+        val crlf = KeyboardLayoutEngine.planBackspace(null, 2, 2, "\r\n", "", false)
+        assertEquals(KeyboardLayoutEngine.BackspaceMode.DELETE_BEFORE_CODE_UNITS, crlf.mode)
+        assertEquals(2, crlf.count)
+
+        // Cut from start leaving leading space or newline
+        val leadSpace = KeyboardLayoutEngine.planBackspace(null, 0, 0, "", " mundo", false)
+        assertEquals(KeyboardLayoutEngine.BackspaceMode.DELETE_FORWARD_LEADING_WHITESPACE, leadSpace.mode)
+        assertEquals(1, leadSpace.count)
+
+        val leadNl = KeyboardLayoutEngine.planBackspace(null, 0, 0, "", "\nlinha", false)
+        assertEquals(KeyboardLayoutEngine.BackspaceMode.DELETE_FORWARD_LEADING_WHITESPACE, leadNl.mode)
+        assertEquals(1, leadNl.count)
+
+        val leadCrlf = KeyboardLayoutEngine.planBackspace(null, 0, 0, "", "\r\nlinha", false)
+        assertEquals(KeyboardLayoutEngine.BackspaceMode.DELETE_FORWARD_LEADING_WHITESPACE, leadCrlf.mode)
+        assertEquals(2, leadCrlf.count)
+
+        // Normal letter after cursor at start must NOT delete forward
+        val leadLetter = KeyboardLayoutEngine.planBackspace(null, 0, 0, "", "mundo", false)
+        assertEquals(KeyboardLayoutEngine.BackspaceMode.SEND_KEYCODE_DEL, leadLetter.mode)
+
+        // inputTypeIsNull uses hardware DEL
+        val rawField = KeyboardLayoutEngine.planBackspace(null, 0, 0, "abc", "", true)
+        assertEquals(KeyboardLayoutEngine.BackspaceMode.SEND_KEYCODE_DEL, rawField.mode)
+    }
 }

@@ -44,6 +44,8 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
     // Buffer local da palavra atual para evitar IPC getTextBeforeCursor() a cada tecla
     private val composingWord = StringBuilder(32)
     private var lastCommittedChar: Char? = null
+    private var selectionStart: Int = -1
+    private var selectionEnd: Int = -1
 
     private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
         val s = repository.database.value.settings
@@ -109,8 +111,26 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
             InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE -> KeyboardLayer.NUMPAD
             else -> KeyboardLayer.ALPHA
         }
+        selectionStart = info?.initialSelStart ?: -1
+        selectionEnd = info?.initialSelEnd ?: -1
         seedComposingBufferFromCursor()
         updateAutoCap()
+        syncView()
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int,
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        selectionStart = newSelStart
+        selectionEnd = newSelEnd
+        seedComposingBufferFromCursor()
+        updateAutoCap(forceFromConnection = true)
         syncView()
     }
 
@@ -230,23 +250,7 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
                 lastShiftTapMs = now
             }
             KeyAction.BACKSPACE -> {
-                val selected = ic.getSelectedText(0)
-                if (!selected.isNullOrEmpty()) {
-                    ic.commitText("", 1)
-                    composingWord.setLength(0)
-                    lastCommittedChar = null
-                    updateAutoCap(forceFromConnection = true)
-                } else {
-                    ic.deleteSurroundingText(1, 0)
-                    if (composingWord.isNotEmpty()) {
-                        composingWord.deleteCharAt(composingWord.length - 1)
-                        lastCommittedChar = composingWord.lastOrNull()
-                        if (shiftState != ShiftState.CAPS_LOCK) shiftState = ShiftState.OFF
-                    } else {
-                        lastCommittedChar = null
-                        updateAutoCap(forceFromConnection = true)
-                    }
-                }
+                handleBackspace(ic)
             }
             KeyAction.SPACE -> {
                 val now = System.currentTimeMillis()
@@ -363,14 +367,80 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
         lastCommittedChar = null
     }
 
+    private fun handleBackspace(ic: android.view.inputmethod.InputConnection) {
+        val selected = ic.getSelectedText(0)
+        val before = ic.getTextBeforeCursor(4, 0)
+        val after = ic.getTextAfterCursor(4, 0)
+        val inputTypeIsNull = (currentInputEditorInfo?.inputType ?: 0) == InputType.TYPE_NULL
+        val plan = KeyboardLayoutEngine.planBackspace(
+            selectedText = selected,
+            selectionStart = selectionStart,
+            selectionEnd = selectionEnd,
+            textBeforeCursor = before,
+            textAfterCursor = after,
+            inputTypeIsNull = inputTypeIsNull,
+        )
+        when (plan.mode) {
+            KeyboardLayoutEngine.BackspaceMode.DELETE_SELECTION -> {
+                ic.finishComposingText()
+                val ok = ic.commitText("", 1)
+                if (!ok || !ic.getSelectedText(0).isNullOrEmpty()) {
+                    sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                }
+            }
+            KeyboardLayoutEngine.BackspaceMode.DELETE_BEFORE_CODE_UNITS -> {
+                val snap = before?.toString().orEmpty()
+                val ok = ic.deleteSurroundingText(plan.count, 0)
+                val nowBefore = ic.getTextBeforeCursor(4, 0)?.toString().orEmpty()
+                if (!ok || nowBefore == snap) {
+                    ic.finishComposingText()
+                    sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                }
+            }
+            KeyboardLayoutEngine.BackspaceMode.DELETE_FORWARD_LEADING_WHITESPACE -> {
+                val snap = after?.toString().orEmpty()
+                val ok = ic.deleteSurroundingText(0, plan.count)
+                val nowAfter = ic.getTextAfterCursor(4, 0)?.toString().orEmpty()
+                if (!ok || nowAfter == snap) {
+                    ic.finishComposingText()
+                    sendDownUpKeyEvents(KeyEvent.KEYCODE_FORWARD_DEL)
+                }
+            }
+            KeyboardLayoutEngine.BackspaceMode.SEND_KEYCODE_DEL -> {
+                ic.finishComposingText()
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+            }
+        }
+        seedComposingBufferFromCursor()
+        updateAutoCap(forceFromConnection = true)
+    }
+
     override fun onDeletePreviousWord() {
         val ic = currentInputConnection ?: return
         val before = ic.getTextBeforeCursor(60, 0)?.toString().orEmpty()
-        if (before.isEmpty()) return
+        if (before.isEmpty()) {
+            val after = ic.getTextAfterCursor(12, 0)?.toString().orEmpty()
+            var fwd = 0
+            while (fwd < after.length && KeyboardLayoutEngine.isRemovableLeadingBlank(after[fwd])) fwd++
+            if (fwd > 0) {
+                ic.finishComposingText()
+                val ok = ic.deleteSurroundingText(0, fwd)
+                if (!ok || ic.getTextAfterCursor(12, 0)?.toString().orEmpty() == after) {
+                    sendDownUpKeyEvents(KeyEvent.KEYCODE_FORWARD_DEL)
+                }
+            }
+            seedComposingBufferFromCursor()
+            syncView()
+            return
+        }
         var idx = before.length
         while (idx > 0 && before[idx - 1].isWhitespace()) idx--
         while (idx > 0 && !before[idx - 1].isWhitespace()) idx--
-        ic.deleteSurroundingText(before.length - idx, 0)
+        ic.finishComposingText()
+        val ok = ic.deleteSurroundingText(before.length - idx, 0)
+        if (!ok || ic.getTextBeforeCursor(60, 0)?.toString().orEmpty() == before) {
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+        }
         seedComposingBufferFromCursor()
         syncView()
     }

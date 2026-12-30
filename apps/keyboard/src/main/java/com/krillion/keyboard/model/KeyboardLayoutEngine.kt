@@ -218,6 +218,53 @@ object KeyboardLayoutEngine {
         )
     }
 
+    enum class BackspaceMode {
+        DELETE_SELECTION,
+        DELETE_BEFORE_CODE_UNITS,
+        DELETE_FORWARD_LEADING_WHITESPACE,
+        SEND_KEYCODE_DEL,
+    }
+
+    data class BackspacePlan(
+        val mode: BackspaceMode,
+        val count: Int = 1,
+    )
+
+    fun isRemovableLeadingBlank(ch: Char): Boolean =
+        ch == ' ' || ch == '\u00A0' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\u200B' || ch == '\uFEFF'
+
+    fun planBackspace(
+        selectedText: CharSequence?,
+        selectionStart: Int,
+        selectionEnd: Int,
+        textBeforeCursor: CharSequence?,
+        textAfterCursor: CharSequence?,
+        inputTypeIsNull: Boolean,
+    ): BackspacePlan {
+        if (!selectedText.isNullOrEmpty() || (selectionStart >= 0 && selectionEnd >= 0 && selectionStart != selectionEnd)) {
+            return BackspacePlan(BackspaceMode.DELETE_SELECTION, 0)
+        }
+        if (inputTypeIsNull) {
+            return BackspacePlan(BackspaceMode.SEND_KEYCODE_DEL, 1)
+        }
+        if (!textBeforeCursor.isNullOrEmpty()) {
+            val len = textBeforeCursor.length
+            val count = when {
+                textBeforeCursor.endsWith("\r\n") -> 2
+                len >= 2 &&
+                    Character.isLowSurrogate(textBeforeCursor[len - 1]) &&
+                    Character.isHighSurrogate(textBeforeCursor[len - 2]) -> 2
+                else -> 1
+            }
+            return BackspacePlan(BackspaceMode.DELETE_BEFORE_CODE_UNITS, count)
+        }
+        if (!textAfterCursor.isNullOrEmpty() && isRemovableLeadingBlank(textAfterCursor[0])) {
+            val count = if (textAfterCursor.startsWith("\r\n")) 2 else 1
+            return BackspacePlan(BackspaceMode.DELETE_FORWARD_LEADING_WHITESPACE, count)
+        }
+        return BackspacePlan(BackspaceMode.SEND_KEYCODE_DEL, 1)
+    }
+
     fun parseHexColor(hex: String, fallback: Int): Int {
         val clean = hex.trim().removePrefix("#")
         return if (clean.length == 6) {
