@@ -108,4 +108,10 @@
     <string name="msg_path_copied">Caminho copiado</string>
     <string name="btn_selected">Selecionado</string>
     <string name="btn_select">Selecionar</string>
+    <string name="media_skip">Pular</string>
+    <string name="media_review_skipped_fmt">Revisar pulados (%1$d)</string>
+    <string name="media_skipped_pending_sub">%1$d item(ns) pulado(s) ainda aguardam revisão.</string>
+    <string name="btn_open_file">Abrir arquivo</string>
+    <string name="rail_open">Abrir</string>
+    <string name="msg_no_viewer">Nenhum app encontrado para abrir este arquivo</string>
 </resources>

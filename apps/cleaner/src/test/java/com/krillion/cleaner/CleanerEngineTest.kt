@@ -146,4 +146,17 @@ class CleanerEngineTest {
         )
         assertEquals(listOf("u2", "u1"), afterUndo.map { it.uriString })
     }
+
+    @Test
+    fun resolvesMimeTypesForCommonMediaAndDocumentFiles() {
+        assertEquals("image/jpeg", com.krillion.cleaner.data.CleanerFileOpener.resolveMimeType("photo.JPG"))
+        assertEquals("video/mp4", com.krillion.cleaner.data.CleanerFileOpener.resolveMimeType("clip.mp4"))
+        assertEquals("video/x-matroska", com.krillion.cleaner.data.CleanerFileOpener.resolveMimeType("movie.mkv"))
+        assertEquals("audio/flac", com.krillion.cleaner.data.CleanerFileOpener.resolveMimeType("track.flac"))
+        assertEquals("application/pdf", com.krillion.cleaner.data.CleanerFileOpener.resolveMimeType("doc.pdf"))
+        assertEquals("application/vnd.android.package-archive", com.krillion.cleaner.data.CleanerFileOpener.resolveMimeType("app.apk"))
+        assertEquals("application/zip", com.krillion.cleaner.data.CleanerFileOpener.resolveMimeType("archive.zip"))
+        assertEquals("text/plain", com.krillion.cleaner.data.CleanerFileOpener.resolveMimeType("notes.txt"))
+        assertEquals("*/*", com.krillion.cleaner.data.CleanerFileOpener.resolveMimeType("binary.unknownext123"))
+    }
 }

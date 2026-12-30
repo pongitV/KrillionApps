@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -232,6 +233,7 @@ fun CleanerFilePreviewDialog(
     item: CleanerFilePreviewItem,
     isSelected: Boolean,
     onDismiss: () -> Unit,
+    onOpenFile: () -> Unit,
     onToggleSelect: () -> Unit,
     onCopyPath: () -> Unit,
     onDelete: () -> Unit,
@@ -276,7 +278,8 @@ fun CleanerFilePreviewDialog(
                             .fillMaxWidth()
                             .height(210.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color.Black),
+                            .background(Color.Black)
+                            .clickable(enabled = !item.isDirectory, onClick = onOpenFile),
                         contentAlignment = Alignment.Center,
                     ) {
                         Image(
@@ -288,7 +291,9 @@ fun CleanerFilePreviewDialog(
                     }
                 } else {
                     Box(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !item.isDirectory, onClick = onOpenFile),
                         contentAlignment = Alignment.Center,
                     ) {
                         CleanerFileThumbnail(
@@ -362,6 +367,21 @@ fun CleanerFilePreviewDialog(
                             fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+
+                if (!item.isDirectory) {
+                    Button(
+                        onClick = onOpenFile,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(appString(R.string.btn_open_file), maxLines = 1)
                     }
                 }
 

@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -82,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.krillion.cleaner.data.CleanerFileOpener
 import com.krillion.cleaner.data.CleanerFileThumbnail
 import com.krillion.cleaner.data.CleanerScanner
 import com.krillion.cleaner.model.CleanerRulesEngine
@@ -200,6 +202,19 @@ fun CleanerApp(
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(appResources.getString(R.string.msg_path_copied))
+        }
+    }
+
+    fun openFileOrPreview(item: CleanerFilePreviewItem) {
+        if (!item.isDirectory && CleanerFileOpener.openFileWithViewer(context, item.path, item.name)) {
+            return
+        }
+        previewItem = item
+        if (!item.isDirectory) {
+            scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(appResources.getString(R.string.msg_no_viewer))
+            }
         }
     }
 
@@ -719,14 +734,16 @@ fun CleanerApp(
                                                         lastModifiedMs = cover.lastModifiedMs,
                                                         size = 56.dp,
                                                         modifier = Modifier.clickable {
-                                                            previewItem = CleanerFilePreviewItem(
-                                                                path = cover.path,
-                                                                name = cover.name,
-                                                                folder = cover.parentFolder,
-                                                                sizeBytes = cover.sizeBytes,
-                                                                lastModifiedMs = cover.lastModifiedMs,
-                                                                category = cover.mimeCategory,
-                                                                hashHex = grp.hashHex,
+                                                            openFileOrPreview(
+                                                                CleanerFilePreviewItem(
+                                                                    path = cover.path,
+                                                                    name = cover.name,
+                                                                    folder = cover.parentFolder,
+                                                                    sizeBytes = cover.sizeBytes,
+                                                                    lastModifiedMs = cover.lastModifiedMs,
+                                                                    category = cover.mimeCategory,
+                                                                    hashHex = grp.hashHex,
+                                                                ),
                                                             )
                                                         },
                                                     )
@@ -788,14 +805,16 @@ fun CleanerApp(
                                                                     if (selectedPaths.isNotEmpty()) {
                                                                         selectedPaths = if (checked) selectedPaths - file.path else selectedPaths + file.path
                                                                     } else {
-                                                                        previewItem = CleanerFilePreviewItem(
-                                                                            path = file.path,
-                                                                            name = file.name,
-                                                                            folder = file.parentFolder,
-                                                                            sizeBytes = file.sizeBytes,
-                                                                            lastModifiedMs = file.lastModifiedMs,
-                                                                            category = file.mimeCategory,
-                                                                            hashHex = grp.hashHex,
+                                                                        openFileOrPreview(
+                                                                            CleanerFilePreviewItem(
+                                                                                path = file.path,
+                                                                                name = file.name,
+                                                                                folder = file.parentFolder,
+                                                                                sizeBytes = file.sizeBytes,
+                                                                                lastModifiedMs = file.lastModifiedMs,
+                                                                                category = file.mimeCategory,
+                                                                                hashHex = grp.hashHex,
+                                                                            ),
                                                                         )
                                                                     }
                                                                 },
@@ -893,14 +912,16 @@ fun CleanerApp(
                                                 selectedPaths = if (path in selectedPaths) selectedPaths - path else selectedPaths + path
                                             },
                                             onInspectNode = { node ->
-                                                previewItem = CleanerFilePreviewItem(
-                                                    path = node.path,
-                                                    name = node.name,
-                                                    folder = node.path.substringBeforeLast('/', ""),
-                                                    sizeBytes = node.sizeBytes,
-                                                    lastModifiedMs = 0L,
-                                                    category = node.category,
-                                                    isDirectory = node.isDirectory,
+                                                openFileOrPreview(
+                                                    CleanerFilePreviewItem(
+                                                        path = node.path,
+                                                        name = node.name,
+                                                        folder = node.path.substringBeforeLast('/', ""),
+                                                        sizeBytes = node.sizeBytes,
+                                                        lastModifiedMs = 0L,
+                                                        category = node.category,
+                                                        isDirectory = node.isDirectory,
+                                                    ),
                                                 )
                                             },
                                         )
@@ -982,13 +1003,15 @@ fun CleanerApp(
                                                         if (selectedPaths.isNotEmpty()) {
                                                             selectedPaths = if (isSelected) selectedPaths - item.path else selectedPaths + item.path
                                                         } else {
-                                                            previewItem = CleanerFilePreviewItem(
-                                                                path = item.path,
-                                                                name = item.name,
-                                                                folder = item.folder,
-                                                                sizeBytes = item.sizeBytes,
-                                                                lastModifiedMs = item.lastModifiedMs,
-                                                                category = item.category,
+                                                            openFileOrPreview(
+                                                                CleanerFilePreviewItem(
+                                                                    path = item.path,
+                                                                    name = item.name,
+                                                                    folder = item.folder,
+                                                                    sizeBytes = item.sizeBytes,
+                                                                    lastModifiedMs = item.lastModifiedMs,
+                                                                    category = item.category,
+                                                                ),
                                                             )
                                                         }
                                                     },
@@ -1088,11 +1111,21 @@ fun CleanerApp(
                         }
                         if (selectedPaths.size == 1) {
                             val singlePath = selectedPaths.first()
+                            val singleItem = findPreviewItemByPath(singlePath)
+                            if (singleItem != null && !singleItem.isDirectory) {
+                                add(
+                                    CleanerRailAction(
+                                        icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                                        label = appString(R.string.rail_open),
+                                        onClick = { openFileOrPreview(singleItem) },
+                                    ),
+                                )
+                            }
                             add(
                                 CleanerRailAction(
                                     icon = Icons.Outlined.Info,
                                     label = appString(R.string.rail_info),
-                                    onClick = { previewItem = findPreviewItemByPath(singlePath) },
+                                    onClick = { previewItem = singleItem },
                                 ),
                             )
                         }
@@ -1220,11 +1253,44 @@ fun CleanerApp(
                                 ) {
                                     Checkbox(checked = checked, onCheckedChange = null)
                                     Spacer(Modifier.width(6.dp))
+                                    CleanerFileThumbnail(
+                                        path = item.path,
+                                        fileName = item.name,
+                                        category = CleanerRulesEngine.classifyCategory(item.name),
+                                        lastModifiedMs = item.lastModifiedMs,
+                                        isDirectory = item.isDirectory,
+                                        size = 38.dp,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     Text(CleanerRulesEngine.formatBytes(item.sizeBytes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    if (!item.isDirectory) {
+                                        IconButton(
+                                            onClick = {
+                                                openFileOrPreview(
+                                                    CleanerFilePreviewItem(
+                                                        path = item.path,
+                                                        name = item.name,
+                                                        folder = item.detail,
+                                                        sizeBytes = item.sizeBytes,
+                                                        lastModifiedMs = item.lastModifiedMs,
+                                                        category = CleanerRulesEngine.classifyCategory(item.name),
+                                                        isDirectory = false,
+                                                    ),
+                                                )
+                                            },
+                                            modifier = Modifier.size(34.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                                                contentDescription = appString(R.string.btn_open_file),
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1260,6 +1326,7 @@ fun CleanerApp(
             item = activePreview,
             isSelected = isSel,
             onDismiss = { previewItem = null },
+            onOpenFile = { openFileOrPreview(activePreview) },
             onToggleSelect = {
                 selectedPaths = if (isSel) selectedPaths - activePreview.path else selectedPaths + activePreview.path
             },

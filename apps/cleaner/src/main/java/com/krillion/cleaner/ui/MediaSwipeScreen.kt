@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
@@ -47,6 +48,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -88,6 +90,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.krillion.cleaner.R
+import com.krillion.cleaner.data.CleanerFileOpener
 import com.krillion.cleaner.data.CleanerScanner
 import com.krillion.cleaner.data.MediaSwipeRepository
 import com.krillion.cleaner.model.CleanerRulesEngine
@@ -119,9 +122,15 @@ private enum class MonthFilterMode {
     COMPLETED,
 }
 
+private enum class SwipeActionKind {
+    KEEP,
+    DELETE,
+    SKIP,
+}
+
 private data class SwipeDecision(
     val item: SwipeMediaItem,
-    val markedForDelete: Boolean,
+    val action: SwipeActionKind,
     val wasPreviouslyReviewed: Boolean,
 )
 
@@ -233,16 +242,19 @@ fun MediaSwipeScreen(
                     MediaSwipeRepository.saveReviewedUris(context, reviewedUris)
                 },
                 onUndo = { decision ->
-                    val nextReviewed = if (decision.wasPreviouslyReviewed) {
-                        reviewedUris + decision.item.uriString
-                    } else {
-                        reviewedUris - decision.item.uriString
+                    if (decision.action != SwipeActionKind.SKIP) {
+                        val nextReviewed = if (decision.wasPreviouslyReviewed) {
+                            reviewedUris + decision.item.uriString
+                        } else {
+                            reviewedUris - decision.item.uriString
+                        }
+                        reviewedUris = nextReviewed
+                        pendingTrashUris = pendingTrashUris - decision.item.uriString
+                        MediaSwipeRepository.saveReviewedUris(context, nextReviewed)
                     }
-                    reviewedUris = nextReviewed
-                    pendingTrashUris = pendingTrashUris - decision.item.uriString
-                    MediaSwipeRepository.saveReviewedUris(context, nextReviewed)
                 },
                 onOpenTrashConfirm = { showTrashConfirm = true },
+                onShowMessage = onShowMessage,
                 modifier = modifier,
             )
         }
@@ -541,6 +553,7 @@ private fun MonthSwipeSessionScreen(
     onMarkDelete: (SwipeMediaItem) -> Unit,
     onUndo: (SwipeDecision) -> Unit,
     onOpenTrashConfirm: () -> Unit,
+    onShowMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -551,9 +564,15 @@ private fun MonthSwipeSessionScreen(
     var onlyRemaining by remember(group.yearMonth) { mutableStateOf(true) }
     var allModeCursor by remember(group.yearMonth, onlyRemaining) { mutableStateOf(0) }
     val history = remember(group.yearMonth) { mutableStateListOf<SwipeDecision>() }
+    val skippedUris = remember(group.yearMonth) { mutableStateListOf<String>() }
 
-    val remainingItems = remember(group.items, reviewedUris, pendingTrashUris) {
-        group.items.filter { it.uriString !in pendingTrashUris && it.uriString !in reviewedUris }
+    val remainingItems = remember(group.items, reviewedUris, pendingTrashUris, skippedUris.size) {
+        val skippedSet = skippedUris.toSet()
+        group.items.filter {
+            it.uriString !in pendingTrashUris &&
+                it.uriString !in reviewedUris &&
+                it.uriString !in skippedSet
+        }
     }
     val allModeItems = remember(group.items, pendingTrashUris) {
         group.items.filter { it.uriString !in pendingTrashUris }
@@ -581,7 +600,7 @@ private fun MonthSwipeSessionScreen(
             val targetX = if (delete) -1100f else 1100f
             offsetX.animateTo(targetX, animationSpec = tween(durationMillis = 180))
             val wasReviewed = item.uriString in reviewedUris
-            history.add(SwipeDecision(item, delete, wasReviewed))
+            history.add(SwipeDecision(item, if (delete) SwipeActionKind.DELETE else SwipeActionKind.KEEP, wasReviewed))
             if (delete) onMarkDelete(item) else onMarkKeep(item)
             if (!onlyRemaining && !delete) {
                 allModeCursor = (allModeCursor + 1).coerceAtMost(allModeItems.size)
@@ -590,10 +609,26 @@ private fun MonthSwipeSessionScreen(
         }
     }
 
+    fun triggerSkip(item: SwipeMediaItem) {
+        val wasReviewed = item.uriString in reviewedUris
+        history.add(SwipeDecision(item, SwipeActionKind.SKIP, wasReviewed))
+        if (onlyRemaining) {
+            if (item.uriString !in skippedUris) {
+                skippedUris.add(item.uriString)
+            }
+        } else {
+            allModeCursor = (allModeCursor + 1).coerceAtMost(allModeItems.size)
+        }
+    }
+
     fun goPrevious() {
         if (history.isNotEmpty()) {
             val last = history.removeAt(history.lastIndex)
-            onUndo(last)
+            if (last.action == SwipeActionKind.SKIP) {
+                skippedUris.remove(last.item.uriString)
+            } else {
+                onUndo(last)
+            }
             if (!onlyRemaining) {
                 allModeCursor = (allModeCursor - 1).coerceAtLeast(0)
             }
@@ -712,10 +747,21 @@ private fun MonthSwipeSessionScreen(
                     )
                     Text(appString(R.string.media_month_done_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        appString(R.string.media_month_done_sub),
+                        text = if (onlyRemaining && skippedUris.isNotEmpty()) {
+                            appResources.getString(R.string.media_skipped_pending_sub, skippedUris.size)
+                        } else {
+                            appString(R.string.media_month_done_sub)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (onlyRemaining && skippedUris.isNotEmpty()) {
+                        Button(onClick = { skippedUris.clear() }) {
+                            Icon(Icons.Outlined.SkipNext, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(appResources.getString(R.string.media_review_skipped_fmt, skippedUris.size))
+                        }
+                    }
                     if (canGoBack) {
                         OutlinedButton(onClick = ::goPrevious) {
                             Icon(Icons.AutoMirrored.Outlined.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -842,44 +888,66 @@ private fun MonthSwipeSessionScreen(
                             }
                         }
 
-                        // Metadata footer
-                        Column(
+                        // Metadata footer with external viewer open button
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(
-                                text = current.displayName,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val dateStr = remember(current.dateTakenMs) {
-                                Instant.ofEpochMilli(current.dateTakenMs)
-                                    .atZone(ZoneId.systemDefault())
-                                    .format(dateFmt)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = current.displayName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                val dateStr = remember(current.dateTakenMs) {
+                                    Instant.ofEpochMilli(current.dateTakenMs)
+                                        .atZone(ZoneId.systemDefault())
+                                        .format(dateFmt)
+                                }
+                                val resPart = if (current.width > 0 && current.height > 0) " • ${current.width}x${current.height}" else ""
+                                val durPart = if (current.isVideo && current.durationMs > 0L) {
+                                    " • ${KrillionFormatters.formatDurationMs(current.durationMs, includeHours = false)}"
+                                } else {
+                                    ""
+                                }
+                                Text(
+                                    text = "$dateStr • ${CleanerRulesEngine.formatBytes(current.sizeBytes)}$resPart$durPart",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
-                            val resPart = if (current.width > 0 && current.height > 0) " • ${current.width}x${current.height}" else ""
-                            val durPart = if (current.isVideo && current.durationMs > 0L) {
-                                " • ${KrillionFormatters.formatDurationMs(current.durationMs, includeHours = false)}"
-                            } else {
-                                ""
+                            IconButton(
+                                onClick = {
+                                    val opened = (current.filePath.isNotBlank() &&
+                                        CleanerFileOpener.openFileWithViewer(context, current.filePath, current.displayName)) ||
+                                        CleanerFileOpener.openContentUriWithViewer(context, current.uriString, current.displayName)
+                                    if (!opened) {
+                                        onShowMessage(appResources.getString(R.string.msg_no_viewer))
+                                    }
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                                    contentDescription = appString(R.string.btn_open_file),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
                             }
-                            Text(
-                                text = "$dateStr • ${CleanerRulesEngine.formatBytes(current.sizeBytes)}$resPart$durPart",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
                         }
                     }
                 }
             }
 
-            // Bottom Swipe Action Buttons: Delete | Undo | Keep
+            // Bottom Swipe Action Buttons: Delete | Previous | Skip | Keep
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -892,7 +960,7 @@ private fun MonthSwipeSessionScreen(
                     color = Color(0xFFEF4444).copy(alpha = 0.16f),
                     border = BorderStroke(1.5.dp, Color(0xFFEF4444)),
                     modifier = Modifier
-                        .size(62.dp)
+                        .size(56.dp)
                         .clickable { triggerDecision(current, delete = true) },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -900,7 +968,25 @@ private fun MonthSwipeSessionScreen(
                             Icons.Outlined.DeleteOutline,
                             contentDescription = appString(R.string.swiper_delete),
                             tint = Color(0xFFEF4444),
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clickable(enabled = canGoBack, onClick = ::goPrevious),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.Undo,
+                            contentDescription = appString(R.string.media_previous),
+                            tint = if (canGoBack) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            modifier = Modifier.size(21.dp),
                         )
                     }
                 }
@@ -910,24 +996,25 @@ private fun MonthSwipeSessionScreen(
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
-                        .height(48.dp)
-                        .clickable(enabled = canGoBack, onClick = ::goPrevious),
+                        .height(46.dp)
+                        .clickable { triggerSkip(current) },
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Outlined.Undo,
-                            contentDescription = appString(R.string.media_previous),
-                            tint = if (canGoBack) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            Icons.Outlined.SkipNext,
+                            contentDescription = appString(R.string.media_skip),
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp),
                         )
                         Text(
-                            text = appString(R.string.media_previous),
+                            text = appString(R.string.media_skip),
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (canGoBack) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
                         )
                     }
                 }
@@ -937,7 +1024,7 @@ private fun MonthSwipeSessionScreen(
                     color = Color(0xFF10B981).copy(alpha = 0.16f),
                     border = BorderStroke(1.5.dp, Color(0xFF10B981)),
                     modifier = Modifier
-                        .size(62.dp)
+                        .size(56.dp)
                         .clickable { triggerDecision(current, delete = false) },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -945,7 +1032,7 @@ private fun MonthSwipeSessionScreen(
                             Icons.Outlined.Check,
                             contentDescription = appString(R.string.swiper_keep),
                             tint = Color(0xFF10B981),
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(26.dp),
                         )
                     }
                 }

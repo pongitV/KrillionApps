@@ -108,4 +108,10 @@
     <string name="msg_path_copied">Path copied</string>
     <string name="btn_selected">Selected</string>
     <string name="btn_select">Select</string>
+    <string name="media_skip">Skip</string>
+    <string name="media_review_skipped_fmt">Review skipped (%1$d)</string>
+    <string name="media_skipped_pending_sub">%1$d skipped item(s) still pending for later review.</string>
+    <string name="btn_open_file">Open file</string>
+    <string name="rail_open">Open</string>
+    <string name="msg_no_viewer">No app found to open this file</string>
 </resources>
