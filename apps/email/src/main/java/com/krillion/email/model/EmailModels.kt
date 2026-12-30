@@ -2,11 +2,15 @@ package com.krillion.email.model
 
 import com.krillion.core.common.KrillionFilterItem
 
+const val ALL_ACCOUNTS_SCOPE = "__all__"
+const val LOCAL_ACCOUNT_SCOPE = "local"
+
 enum class MailFolder {
     INBOX,
     SENT,
     DRAFTS,
     ARCHIVE,
+    SPAM,
     TRASH,
 }
 
@@ -23,6 +27,8 @@ data class MailAccount(
     val password: String,
     val oauthAccessToken: String = "",
     val signature: String = "Sent from Krillion Email",
+    val notificationsEnabled: Boolean = true,
+    val lastSyncedMillis: Long = 0L,
 )
 
 data class MailProviderPreset(
@@ -35,13 +41,17 @@ data class MailProviderPreset(
     val smtpUseSsl: Boolean,
 )
 
-fun mailProviderPresets(): List<MailProviderPreset> = listOf(
-    MailProviderPreset("fastmail", "Fastmail", "imap.fastmail.com", 993, "smtp.fastmail.com", 465, true),
-    MailProviderPreset("posteo", "Posteo", "posteo.de", 993, "posteo.de", 465, true),
-    MailProviderPreset("disroot", "Disroot", "disroot.org", 993, "disroot.org", 587, false),
-    MailProviderPreset("gmail", "Gmail (App Password)", "imap.gmail.com", 993, "smtp.gmail.com", 465, true),
-    MailProviderPreset("custom", "Custom IMAP / SMTP", "", 993, "", 465, true),
-)
+fun mailProviderPresets(): List<MailProviderPreset> = EmailProviderDirectory.profiles.map { p ->
+    MailProviderPreset(
+        id = p.id,
+        name = p.name,
+        imapHost = p.imapHost,
+        imapPort = p.imapPort,
+        smtpHost = p.smtpHost,
+        smtpPort = p.smtpPort,
+        smtpUseSsl = p.smtpUseSsl,
+    )
+}
 
 data class EmailMessage(
     val id: String,
@@ -56,12 +66,27 @@ data class EmailMessage(
     val isStarred: Boolean = false,
     val tags: List<String> = emptyList(),
     val attachments: List<String> = emptyList(),
+    val unsubscribeUrl: String = "",
+    val unsubscribeMailto: String = "",
 )
 
 data class EmailDatabase(
     val filters: List<KrillionFilterItem> = defaultEmailFilters(),
     val blockRemoteImages: Boolean = true,
     val autoStripUrlTrackers: Boolean = true,
+    val stripTrackingParamsStrict: Boolean = true,
+    val preferPlainText: Boolean = false,
+    val phishingWarnings: Boolean = true,
+    val confirmExternalLinks: Boolean = true,
+    val blockReadReceipts: Boolean = true,
+    val minimalOutgoingHeaders: Boolean = true,
+    val autoFilterSpam: Boolean = true,
+    val spamSensitivity: Int = 1,
+    val blockedSenders: List<String> = emptyList(),
+    val blockedDomains: List<String> = emptyList(),
+    val trustedSenders: List<String> = emptyList(),
+    val spamKeywords: List<String> = emptyList(),
+    val unsubscribedSenders: List<String> = emptyList(),
     val accounts: List<MailAccount> = emptyList(),
     val messages: List<EmailMessage> = defaultSampleEmails(),
 )
@@ -80,13 +105,13 @@ fun defaultEmailFilters(): List<KrillionFilterItem> = listOf(
 fun defaultSampleEmails(): List<EmailMessage> = listOf(
     EmailMessage(
         id = "welcome-krillion-mail",
-        accountId = "local",
+        accountId = LOCAL_ACCOUNT_SCOPE,
         folder = MailFolder.INBOX,
         fromAddress = "Krillion Suite <noreply@krillion.local>",
         toAddress = "you@krillion.local",
         subject = "Welcome to Krillion Email (Privacy Shield Active)",
         rawBody = """
-            <p>Add any standard <b>IMAP/SMTP</b> mailbox in the Accounts tab.</p>
+            <p>Connect any standard <b>IMAP/SMTP</b> mailbox from the Accounts hub.</p>
             <p>Remote tracking pixels are neutralized automatically before rendering. Example tracker below:</p>
             <img src="https://metrics.example.org/pixel?open=1" width="1" height="1" />
             <p>Clean link check: https://krillion.local/docs?page=mail&utm_source=newsletter&fbclid=xyz99</p>

@@ -5,25 +5,28 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.email.data.EmailRepository
+import com.krillion.email.data.EmailSyncScheduler
 import com.krillion.email.model.MailFolder
 
 /**
- * Activity principal do Krillion Email com IMAP/SMTP direto, escudo contra rastreadores e filtros editáveis.
+ * Activity principal do Krillion Email com Hub de Contas, IMAP/SMTP direto, anti-spam e escudo de privacidade.
  */
 class MainActivity : KrillionActivity() {
     private var incomingTo by mutableStateOf<String?>(null)
     private var incomingSubject by mutableStateOf<String?>(null)
     private var incomingBody by mutableStateOf<String?>(null)
     private var openComposeRequested by mutableStateOf(false)
+    private var incomingAccountScope by mutableStateOf<String?>(null)
+    private var incomingOpenMessageId by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         handleMailIntent(intent)
@@ -37,6 +40,12 @@ class MainActivity : KrillionActivity() {
 
     private fun handleMailIntent(intent: Intent?) {
         if (intent == null) return
+        intent.getStringExtra(EXTRA_ACCOUNT_ID)?.takeIf { it.isNotBlank() }?.let { accId ->
+            incomingAccountScope = accId
+        }
+        intent.getStringExtra(EXTRA_MESSAGE_ID)?.takeIf { it.isNotBlank() }?.let { msgId ->
+            incomingOpenMessageId = msgId
+        }
         val action = intent.action ?: return
         if (action == Intent.ACTION_SENDTO || action == Intent.ACTION_VIEW) {
             val data: Uri = intent.data ?: return
@@ -72,7 +81,8 @@ class MainActivity : KrillionActivity() {
         val repository = remember { EmailRepository(applicationContext) }
         val db by repository.database.collectAsStateWithLifecycle()
 
-        var selectedTab by rememberSaveable { mutableStateOf(EmailTab.INBOX) }
+        var selectedTab by rememberSaveable { mutableStateOf(EmailTab.ACCOUNTS) }
+        var activeAccountScope by rememberSaveable { mutableStateOf<String?>(null) }
         var selectedFolder by rememberSaveable { mutableStateOf(MailFolder.INBOX) }
         var selectedFilterId by rememberSaveable { mutableStateOf<String?>(null) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -82,6 +92,24 @@ class MainActivity : KrillionActivity() {
         var replyDraftSubject by rememberSaveable { mutableStateOf("") }
         var replyDraftBody by rememberSaveable { mutableStateOf("") }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
+
+        LaunchedEffect(db.accounts.size) {
+            EmailSyncScheduler.ensureScheduledIfHasAccounts(applicationContext, db.accounts.isNotEmpty())
+        }
+
+        LaunchedEffect(incomingAccountScope, incomingOpenMessageId) {
+            incomingAccountScope?.let { scope ->
+                selectedTab = EmailTab.ACCOUNTS
+                activeAccountScope = scope
+                selectedFolder = MailFolder.INBOX
+                showSettingsScreen = false
+                incomingAccountScope = null
+            }
+            incomingOpenMessageId?.let { msgId ->
+                openMessageId = msgId
+                incomingOpenMessageId = null
+            }
+        }
 
         LaunchedEffect(openComposeRequested) {
             if (openComposeRequested) {
@@ -103,6 +131,8 @@ class MainActivity : KrillionActivity() {
                 database = db,
                 selectedTab = selectedTab,
                 onSelectTab = { selectedTab = it },
+                activeAccountScope = activeAccountScope,
+                onSelectAccountScope = { activeAccountScope = it },
                 selectedFolder = selectedFolder,
                 onSelectFolder = { selectedFolder = it },
                 selectedFilterId = selectedFilterId,
@@ -129,5 +159,10 @@ class MainActivity : KrillionActivity() {
                 onToggleSettings = { showSettingsScreen = it },
             )
         }
+    }
+
+    companion object {
+        const val EXTRA_ACCOUNT_ID = "krillion_email_account_id"
+        const val EXTRA_MESSAGE_ID = "krillion_email_message_id"
     }
 }

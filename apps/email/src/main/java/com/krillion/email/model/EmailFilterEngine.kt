@@ -17,6 +17,8 @@ object EmailFilterEngine {
                 token == "state:read" -> message.isRead
                 token == "has_attach:true" -> message.attachments.isNotEmpty()
                 token == "trackers:true" -> EmailPrivacyEngine.detectTrackingPixels(message.rawBody).isNotEmpty()
+                token == "spam:true" -> message.folder == MailFolder.SPAM
+                token == "sub:true" -> EmailSubscriptionEngine.isSubscriptionMessage(message)
                 token.startsWith("tag:") -> {
                     val tag = token.removePrefix("tag:").trim()
                     if (tag == "starred") {

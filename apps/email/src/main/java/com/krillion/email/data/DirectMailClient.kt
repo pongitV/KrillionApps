@@ -12,6 +12,7 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.nio.charset.Charset
 import java.util.UUID
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
@@ -27,6 +28,50 @@ data class MailSyncResult(
  */
 object DirectMailClient {
     private const val TIMEOUT_MS = 12_000
+    private val MIME_WORD_REGEX = Regex("""=\?([^?]+)\?([BbQq])\?([^?]*)\?=""")
+    private val ANGLE_URI_REGEX = Regex("""<([^>]+)>""")
+
+    suspend fun testConnection(account: MailAccount): MailSyncResult =
+        withContext(Dispatchers.IO) {
+            val hasOAuth = account.oauthAccessToken.isNotBlank()
+            if (account.imapHost.isBlank() || account.username.isBlank() || (account.password.isBlank() && !hasOAuth)) {
+                return@withContext MailSyncResult(ok = false, statusMessage = "Missing IMAP host or credentials")
+            }
+            runCatching {
+                val socket = (SSLSocketFactory.getDefault().createSocket() as SSLSocket).apply {
+                    soTimeout = TIMEOUT_MS
+                    connect(InetSocketAddress(account.imapHost.trim(), account.imapPort), TIMEOUT_MS)
+                    startHandshake()
+                }
+                socket.use { s ->
+                    val reader = BufferedReader(InputStreamReader(s.inputStream, Charsets.UTF_8))
+                    val writer = BufferedWriter(OutputStreamWriter(s.outputStream, Charsets.UTF_8))
+                    reader.readLine() // greeting
+
+                    if (hasOAuth) {
+                        val xoauth = encodeBase64("user=${account.username}\u0001auth=Bearer ${account.oauthAccessToken}\u0001\u0001")
+                        writeImapCmd(writer, "A1", "AUTHENTICATE XOAUTH2 $xoauth")
+                    } else {
+                        writeImapCmd(writer, "A1", "LOGIN ${quoteImap(account.username)} ${quoteImap(account.password)}")
+                    }
+                    val loginLines = readUntilTag(reader, "A1")
+                    if (loginLines.none { it.startsWith("A1 OK", ignoreCase = true) }) {
+                        val detail = loginLines.lastOrNull()?.substringAfter("A1 ")?.trim().orEmpty()
+                        return@runCatching MailSyncResult(
+                            ok = false,
+                            statusMessage = detail.ifBlank { "IMAP login rejected" },
+                        )
+                    }
+
+                    writeImapCmd(writer, "A2", "SELECT INBOX")
+                    readUntilTag(reader, "A2")
+                    writeImapCmd(writer, "A9", "LOGOUT")
+                    MailSyncResult(ok = true, statusMessage = "Connected to ${account.imapHost.trim()}")
+                }
+            }.getOrElse { err ->
+                MailSyncResult(ok = false, statusMessage = err.message ?: "IMAP connection failed")
+            }
+        }
 
     suspend fun syncInbox(account: MailAccount, maxMessages: Int = 20): MailSyncResult =
         withContext(Dispatchers.IO) {
@@ -77,7 +122,7 @@ object DirectMailClient {
                     writeImapCmd(
                         writer,
                         "A3",
-                        "FETCH $startSeq:$exists (FLAGS BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT DATE MESSAGE-ID)] BODY.PEEK[TEXT]<0.2048>)",
+                        "FETCH $startSeq:$exists (FLAGS BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT DATE MESSAGE-ID LIST-UNSUBSCRIBE LIST-UNSUBSCRIBE-POST)] BODY.PEEK[TEXT]<0.4096>)",
                     )
                     val fetchLines = readUntilTag(reader, "A3")
                     writeImapCmd(writer, "A9", "LOGOUT")
@@ -95,6 +140,7 @@ object DirectMailClient {
         toAddress: String,
         subject: String,
         body: String,
+        minimalHeaders: Boolean = true,
     ): MailSyncResult = withContext(Dispatchers.IO) {
         val hasOAuth = account.oauthAccessToken.isNotBlank()
         if (account.smtpHost.isBlank() || account.username.isBlank() || (account.password.isBlank() && !hasOAuth)) {
@@ -123,8 +169,9 @@ object DirectMailClient {
                 var reader = BufferedReader(InputStreamReader(currentSocket.getInputStream(), Charsets.UTF_8))
                 var writer = BufferedWriter(OutputStreamWriter(currentSocket.getOutputStream(), Charsets.UTF_8))
 
+                val ehloHost = if (minimalHeaders) "localhost" else "krillion.local"
                 readSmtpMultiline(reader)
-                writeLineCrlf(writer, "EHLO krillion.local")
+                writeLineCrlf(writer, "EHLO $ehloHost")
                 readSmtpMultiline(reader)
 
                 if (!account.smtpUseSsl) {
@@ -142,7 +189,7 @@ object DirectMailClient {
                         currentSocket = upgraded
                         reader = BufferedReader(InputStreamReader(currentSocket.getInputStream(), Charsets.UTF_8))
                         writer = BufferedWriter(OutputStreamWriter(currentSocket.getOutputStream(), Charsets.UTF_8))
-                        writeLineCrlf(writer, "EHLO krillion.local")
+                        writeLineCrlf(writer, "EHLO $ehloHost")
                         readSmtpMultiline(reader)
                     }
                 }
@@ -181,7 +228,8 @@ object DirectMailClient {
                         if (line.startsWith(".")) ".$line" else line
                     }
                     append(normalizedBody)
-                    if (account.signature.isNotBlank()) {
+                    val isDefaultSig = account.signature.equals("Sent from Krillion Email", ignoreCase = true)
+                    if (account.signature.isNotBlank() && (!minimalHeaders || !isDefaultSig)) {
                         append("\r\n\r\n").append(account.signature)
                     }
                     append("\r\n.")
@@ -214,10 +262,12 @@ object DirectMailClient {
         val now = System.currentTimeMillis()
         blocks.forEachIndexed { idx, block ->
             val joined = block.joinToString("\n")
-            val from = extractHeader(block, "From") ?: "Unknown sender"
-            val to = extractHeader(block, "To") ?: ""
-            val subject = extractHeader(block, "Subject") ?: "(No subject)"
-            val msgId = extractHeader(block, "Message-ID")?.trim('<', '>') ?: "${accountId}_${UUID.randomUUID()}"
+            val from = decodeMimeWord(extractHeaderUnfolded(block, "From") ?: "Unknown sender")
+            val to = decodeMimeWord(extractHeaderUnfolded(block, "To").orEmpty())
+            val subject = decodeMimeWord(extractHeaderUnfolded(block, "Subject") ?: "(No subject)")
+            val msgId = extractHeaderUnfolded(block, "Message-ID")?.trim('<', '>') ?: "${accountId}_${UUID.randomUUID()}"
+            val listUnsubRaw = extractHeaderUnfolded(block, "List-Unsubscribe")
+            val (unsubUrl, unsubMailto) = parseListUnsubscribeHeader(listUnsubRaw)
             val isRead = joined.contains("\\Seen", ignoreCase = true)
             val isStarred = joined.contains("\\Flagged", ignoreCase = true)
             val bodyStart = block.indexOfFirst { it.isBlank() }
@@ -239,16 +289,82 @@ object DirectMailClient {
                 timestampMillis = now - idx * 60_000L,
                 isRead = isRead,
                 isStarred = isStarred,
+                unsubscribeUrl = unsubUrl,
+                unsubscribeMailto = unsubMailto,
             )
         }
         return result
     }
 
-    private fun extractHeader(lines: List<String>, name: String): String? {
+    internal fun parseListUnsubscribeHeader(headerValue: String?): Pair<String, String> {
+        if (headerValue.isNullOrBlank()) return "" to ""
+        var httpsUrl = ""
+        var mailto = ""
+        ANGLE_URI_REGEX.findAll(headerValue).forEach { match ->
+            val target = match.groupValues[1].trim()
+            if ((target.startsWith("https://", true) || target.startsWith("http://", true)) && httpsUrl.isEmpty()) {
+                httpsUrl = target
+            } else if (target.startsWith("mailto:", true) && mailto.isEmpty()) {
+                mailto = target.removePrefix("mailto:").removePrefix("MAILTO:").substringBefore('?').trim()
+            }
+        }
+        return httpsUrl to mailto
+    }
+
+    internal fun decodeMimeWord(raw: String): String {
+        if (!raw.contains("=?")) return raw
+        return MIME_WORD_REGEX.replace(raw) { match ->
+            val charsetName = match.groupValues[1].trim()
+            val encoding = match.groupValues[2].uppercase()
+            val encodedText = match.groupValues[3]
+            val charset = runCatching { Charset.forName(charsetName) }.getOrDefault(Charsets.UTF_8)
+            runCatching {
+                val bytes = if (encoding == "B") {
+                    java.util.Base64.getDecoder().decode(encodedText)
+                } else {
+                    decodeQuotedPrintableBytes(encodedText.replace('_', ' '))
+                }
+                String(bytes, charset)
+            }.getOrDefault(match.value)
+        }
+    }
+
+    private fun decodeQuotedPrintableBytes(input: String): ByteArray {
+        val out = ArrayList<Byte>(input.length)
+        var i = 0
+        while (i < input.length) {
+            val ch = input[i]
+            if (ch == '=' && i + 2 < input.length) {
+                val hex = input.substring(i + 1, i + 3).toIntOrNull(16)
+                if (hex != null) {
+                    out += hex.toByte()
+                    i += 3
+                    continue
+                }
+            }
+            out += ch.code.toByte()
+            i++
+        }
+        return out.toByteArray()
+    }
+
+    private fun extractHeaderUnfolded(lines: List<String>, name: String): String? {
         val prefix = "$name:"
-        return lines.firstOrNull { it.startsWith(prefix, ignoreCase = true) }
-            ?.substringAfter(':')
-            ?.trim()
+        val idx = lines.indexOfFirst { it.startsWith(prefix, ignoreCase = true) }
+        if (idx < 0) return null
+        val sb = StringBuilder(lines[idx].substringAfter(':').trim())
+        var next = idx + 1
+        while (next < lines.size) {
+            val cont = lines[next]
+            if (cont.startsWith(' ') || cont.startsWith('\t')) {
+                if (sb.isNotEmpty()) sb.append(' ')
+                sb.append(cont.trim())
+                next++
+            } else {
+                break
+            }
+        }
+        return sb.toString().trim()
     }
 
     private fun writeImapCmd(writer: BufferedWriter, tag: String, cmd: String) {

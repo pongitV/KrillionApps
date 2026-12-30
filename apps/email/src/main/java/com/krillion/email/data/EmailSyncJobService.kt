@@ -14,6 +14,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.krillion.email.MainActivity
 import com.krillion.email.R
+import com.krillion.email.model.EmailMessage
+import com.krillion.email.model.MailAccount
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,7 +23,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * JobService periódico que consulta contas IMAP configuradas e notifica novos e-mails não lidos.
+ * JobService periódico que consulta TODAS as contas IMAP configuradas, aplica anti-spam local
+ * e posta notificações agrupadas por conta com deep-link direto para a caixa de entrada correspondente.
  */
 class EmailSyncJobService : JobService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -31,27 +34,26 @@ class EmailSyncJobService : JobService() {
             try {
                 val repo = EmailRepository(applicationContext)
                 val db = repo.database.value
-                val knownIds = db.messages.mapTo(HashSet()) { it.id }
-                var newUnreadCount = 0
-                var lastSubject = ""
+                var notifiedAccounts = 0
+                var totalUnread = 0
 
                 db.accounts.forEach { account ->
                     val res = DirectMailClient.syncInbox(account, maxMessages = 15)
-                    if (res.ok && res.messages.isNotEmpty()) {
-                        val fresh = res.messages.filter { it.id !in knownIds }
-                        if (fresh.isNotEmpty()) {
-                            repo.addOrMergeMessages(fresh)
-                            val unread = fresh.filter { !it.isRead }
-                            newUnreadCount += unread.size
-                            if (unread.isNotEmpty()) {
-                                lastSubject = unread.first().subject
+                    if (res.ok) {
+                        repo.updateAccountLastSynced(account.id, System.currentTimeMillis())
+                        if (res.messages.isNotEmpty()) {
+                            val freshNonSpam = repo.addOrMergeMessagesWithSpamFilter(res.messages)
+                            val unread = freshNonSpam.filter { !it.isRead }
+                            if (account.notificationsEnabled && unread.isNotEmpty()) {
+                                postAccountNotification(applicationContext, account, unread)
+                                notifiedAccounts++
+                                totalUnread += unread.size
                             }
-                            fresh.forEach { knownIds += it.id }
                         }
                     }
                 }
-                if (newUnreadCount > 0) {
-                    postNewMailNotification(applicationContext, newUnreadCount, lastSubject)
+                if (notifiedAccounts >= 2 && totalUnread > 0) {
+                    postGroupSummaryNotification(applicationContext, totalUnread, notifiedAccounts)
                 }
             } finally {
                 jobFinished(params, false)
@@ -65,13 +67,13 @@ class EmailSyncJobService : JobService() {
         return true
     }
 
-    private fun postNewMailNotification(context: Context, count: Int, lastSubject: String) {
+    private fun ensureChannel(context: Context): NotificationManager? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            return
+            return null
         }
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return null
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
                 NotificationChannel(
@@ -81,26 +83,76 @@ class EmailSyncJobService : JobService() {
                 ),
             )
         }
+        return nm
+    }
+
+    private fun postAccountNotification(
+        context: Context,
+        account: MailAccount,
+        unread: List<EmailMessage>,
+    ) {
+        val nm = ensureChannel(context) ?: return
+        val notifId = BASE_ACCOUNT_NOTIF_ID + (account.id.hashCode() and 0x7FFF)
+        val accountLabel = account.displayName.ifBlank { account.emailAddress }
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(MainActivity.EXTRA_ACCOUNT_ID, account.id)
+            if (unread.size == 1) {
+                putExtra(MainActivity.EXTRA_MESSAGE_ID, unread.first().id)
+            }
+        }
         val pending = PendingIntent.getActivity(
             context,
-            NOTIF_ID,
+            notifId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val style = NotificationCompat.InboxStyle().setBigContentTitle(accountLabel)
+        unread.take(5).forEach { msg ->
+            style.addLine(msg.subject)
+        }
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_email)
+            .setContentTitle(accountLabel)
+            .setContentText(context.getString(R.string.email_notif_new_fmt, unread.size))
+            .setStyle(style)
+            .setGroup(GROUP_KEY)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .build()
+        nm.notify(notifId, notification)
+    }
+
+    private fun postGroupSummaryNotification(
+        context: Context,
+        totalUnread: Int,
+        accountCount: Int,
+    ) {
+        val nm = ensureChannel(context) ?: return
+        val pending = PendingIntent.getActivity(
+            context,
+            NOTIF_SUMMARY_ID,
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val summary = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_email)
-            .setContentTitle(context.getString(R.string.email_notif_new_fmt, count))
-            .setContentText(lastSubject.ifBlank { context.getString(R.string.app_name) })
+            .setContentTitle(context.getString(R.string.email_notif_new_fmt, totalUnread))
+            .setContentText(context.getString(R.string.email_notif_summary_accounts_fmt, accountCount))
+            .setGroup(GROUP_KEY)
+            .setGroupSummary(true)
             .setAutoCancel(true)
             .setContentIntent(pending)
             .build()
-        nm.notify(NOTIF_ID, notification)
+        nm.notify(NOTIF_SUMMARY_ID, summary)
     }
 
     companion object {
         private const val CHANNEL_ID = "krillion_email_inbox"
-        private const val NOTIF_ID = 7103
+        private const val GROUP_KEY = "krillion_email_accounts"
+        private const val NOTIF_SUMMARY_ID = 7103
+        private const val BASE_ACCOUNT_NOTIF_ID = 7200
     }
 }

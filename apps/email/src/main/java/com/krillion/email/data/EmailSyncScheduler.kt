@@ -16,7 +16,7 @@ object EmailSyncScheduler {
         return js.allPendingJobs.any { it.id == JOB_ID }
     }
 
-    fun schedulePeriodicSync(context: Context, intervalMinutes: Long = 30L): Boolean {
+    fun schedulePeriodicSync(context: Context, intervalMinutes: Long = 15L): Boolean {
         val js = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler ?: return false
         val periodMs = intervalMinutes.coerceAtLeast(15L) * 60_000L
         val info = JobInfo.Builder(
@@ -28,6 +28,12 @@ object EmailSyncScheduler {
             .setPersisted(true)
             .build()
         return js.schedule(info) == JobScheduler.RESULT_SUCCESS
+    }
+
+    fun ensureScheduledIfHasAccounts(context: Context, hasAccounts: Boolean) {
+        if (hasAccounts && !isScheduled(context)) {
+            schedulePeriodicSync(context, 15L)
+        }
     }
 
     fun cancelPeriodicSync(context: Context) {
