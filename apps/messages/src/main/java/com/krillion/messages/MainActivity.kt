@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.messages.data.MessagesRepository
@@ -21,9 +22,11 @@ import com.krillion.messages.data.SmsStoreBridge
 import com.krillion.messages.model.SmsContactOption
 import com.krillion.messages.model.SmsItem
 import com.krillion.messages.model.SmsThreadSummary
+import com.krillion.messages.wifi.KrillionWifiChatEngine
 
 /**
- * Activity principal do Krillion Messages com caixa SMS offline, extração de OTP, anti-spam e agendamentos.
+ * Activity principal do Krillion Messages com caixa SMS/MMS, exclusão real sincronizada,
+ * pastas, seleção múltipla, extração de OTP, anti-spam e Krillion Wi-Fi Chat E2EE.
  */
 class MainActivity : KrillionActivity() {
     private var incomingThreadAddress by mutableStateOf<String?>(null)
@@ -32,6 +35,7 @@ class MainActivity : KrillionActivity() {
     private var openComposeRequested by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        KrillionShizukuBridge.init(applicationContext)
         handleIncomingIntent(intent)
         super.onCreate(savedInstanceState)
     }
@@ -69,11 +73,17 @@ class MainActivity : KrillionActivity() {
     ) {
         val repository = remember { MessagesRepository(applicationContext) }
         val db by repository.database.collectAsStateWithLifecycle()
+        val wifiEngine = remember { KrillionWifiChatEngine.getInstance(applicationContext) }
+        val wifiStore by wifiEngine.store.collectAsStateWithLifecycle()
+        val wifiRuntime by wifiEngine.runtime.collectAsStateWithLifecycle()
+        val shizukuState by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
 
         var selectedTab by rememberSaveable { mutableStateOf(MessagesTab.INBOX) }
         var selectedFilterId by rememberSaveable { mutableStateOf<String?>(null) }
+        var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
         var openThreadAddress by rememberSaveable { mutableStateOf<String?>(null) }
+        var openWifiPeerId by rememberSaveable { mutableStateOf<String?>(null) }
         var showComposeDialog by rememberSaveable { mutableStateOf(false) }
         var initialComposeRecipient by rememberSaveable { mutableStateOf("") }
         var initialComposeBody by rememberSaveable { mutableStateOf("") }
@@ -124,6 +134,10 @@ class MainActivity : KrillionActivity() {
                 appState = appState,
                 repository = repository,
                 database = db,
+                wifiEngine = wifiEngine,
+                wifiStore = wifiStore,
+                wifiRuntime = wifiRuntime,
+                shizukuState = shizukuState,
                 allMessages = allMessages,
                 threads = threads,
                 contacts = contacts,
@@ -134,10 +148,14 @@ class MainActivity : KrillionActivity() {
                 onSelectTab = { selectedTab = it },
                 selectedFilterId = selectedFilterId,
                 onSelectFilter = { selectedFilterId = it },
+                selectedFolderId = selectedFolderId,
+                onSelectFolder = { selectedFolderId = it },
                 searchQuery = searchQuery,
                 onSearchChange = { searchQuery = it },
                 openThreadAddress = openThreadAddress,
                 onOpenThread = { openThreadAddress = it },
+                openWifiPeerId = openWifiPeerId,
+                onOpenWifiPeer = { openWifiPeerId = it },
                 showComposeDialog = showComposeDialog,
                 initialComposeRecipient = initialComposeRecipient,
                 initialComposeBody = initialComposeBody,
@@ -147,6 +165,13 @@ class MainActivity : KrillionActivity() {
                         initialComposeBody = ""
                     }
                     showComposeDialog = open
+                },
+                onOpenComposeWith = { recipient, body ->
+                    initialComposeRecipient = recipient
+                    initialComposeBody = body
+                    openWifiPeerId = null
+                    openThreadAddress = null
+                    showComposeDialog = true
                 },
                 showSettingsScreen = showSettingsScreen,
                 onToggleSettings = { showSettingsScreen = it },

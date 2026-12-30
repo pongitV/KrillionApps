@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.krillion.core.designsystem.R as DesignR
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.files.R
 import com.krillion.files.model.FileEntry
@@ -223,28 +224,17 @@ fun NativeTextEditorDialog(
     }
 
     if (showDiscardConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDiscardConfirm = false },
-            title = { Text(appString(R.string.editor_discard_title)) },
-            text = { Text(appString(R.string.editor_discard_msg)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDiscardConfirm = false
-                        onDismiss()
-                    },
-                ) {
-                    Text(
-                        text = appString(R.string.editor_btn_discard),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
+        KrillionConfirmDialog(
+            title = appString(R.string.editor_discard_title),
+            message = appString(R.string.editor_discard_msg),
+            onConfirm = {
+                showDiscardConfirm = false
+                onDismiss()
             },
-            dismissButton = {
-                TextButton(onClick = { showDiscardConfirm = false }) {
-                    Text(appString(DesignR.string.krillion_btn_cancel))
-                }
-            },
+            onDismiss = { showDiscardConfirm = false },
+            confirmLabel = appString(R.string.editor_btn_discard),
+            cancelLabel = appString(DesignR.string.krillion_btn_cancel),
+            isDestructive = true,
         )
     }
 }

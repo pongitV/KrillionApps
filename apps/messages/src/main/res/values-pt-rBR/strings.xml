@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Krillion Messages</string>
-    <string name="settings_subtitle">Gerenciador offline de SMS e MMS com extrator de OTP, regras anti-spam e modelos</string>
+    <string name="settings_subtitle">Gerenciador offline de SMS e MMS com extrator de OTP, regras anti-spam, pastas e Wi-Fi Chat E2EE local</string>
     <string name="tab_inbox">Caixa</string>
+    <string name="tab_wifi">Wi-Fi</string>
     <string name="tab_scheduled">Agendados</string>
     <string name="tab_spam">Spam</string>
 
     <string name="perm_card_title">Permissão de SMS necessária para ler conversas</string>
-    <string name="perm_card_body">Conceda Ler SMS e Contatos para navegar na caixa local. A extração de OTP e o filtro anti-spam rodam localmente sem acesso à rede.</string>
+    <string name="perm_card_body">Conceda Ler SMS e Contatos para navegar na caixa local. A extração de OTP e o filtro anti-spam rodam localmente no aparelho.</string>
     <string name="perm_grant">Conceder permissões</string>
 
     <string name="search_hint">Buscar remetente, número ou texto</string>
     <string name="filter_all">Todas</string>
-    <string name="filter_rule_hint">Regras: state:unread, otp:true, tag:pinned, has_link:true, state:spam, state:archived ou termo</string>
+    <string name="filter_rule_hint">Regras: state:unread, otp:true, tag:pinned, has_link:true, state:spam, state:archived, folder:nome ou termo</string>
 
     <string name="copy_otp_chip">Copiar código: %1$s</string>
     <string name="otp_copied_msg">Código %1$s copiado</string>
@@ -72,9 +73,15 @@
     <string name="msg_otps_archived_fmt">%1$d conversas OTP arquivadas</string>
     <string name="delete_thread_cd">Apagar conversa</string>
     <string name="confirm_delete_thread_title">Apagar conversa?</string>
-    <string name="confirm_delete_thread_msg">Apagar a conversa com %1$s (%2$d mensagem(ns))?</string>
-    <string name="thread_deleted_msg">Conversa apagada</string>
-    <string name="thread_removed_local_msg">Conversa removida (defina como app de SMS padrão para apagar do sistema)</string>
+    <string name="confirm_delete_thread_msg">Apagar a conversa com %1$s (%2$d mensagem(ns)) em todos os apps de mensagem?</string>
+    <string name="thread_deleted_msg">Apagado do sistema (%1$d mensagem(ns))</string>
+    <string name="thread_removed_local_msg">Ocultada apenas no Krillion Messages</string>
+    <string name="system_delete_perm_title">Permissão necessária para apagar em todos os apps</string>
+    <string name="system_delete_perm_msg">O Android só permite apagar SMS/MMS do banco compartilhado do sistema quando o Krillion Messages é o app de SMS padrão ou recebe permissão WRITE_SMS via Shizuku.</string>
+    <string name="btn_set_default_sms">Definir como app padrão</string>
+    <string name="btn_authorize_shizuku">Autorizar via Shizuku</string>
+    <string name="btn_hide_local_only">Ocultar apenas no Krillion</string>
+    <string name="shizuku_messages_benefit">Permite apagar SMS/MMS em todos os apps de mensagem sem trocar seu app de SMS padrão.</string>
     <string name="choose_contact">Escolher contato</string>
     <string name="search_contacts_hint">Buscar contato por nome ou número</string>
     <string name="no_contacts_found">Nenhum contato encontrado</string>
@@ -93,4 +100,56 @@
     <string name="widget_messages_perm">Abra o app para conceder permissão de SMS</string>
     <string name="widget_messages_mode_unread">Somente não lidos</string>
     <string name="widget_messages_mode_recent">SMS recentes</string>
+
+    <string name="selected_count_fmt">%1$d selecionada(s)</string>
+    <string name="btn_select_all">Selecionar tudo</string>
+    <string name="btn_copy_selected">Copiar</string>
+    <string name="copied_selected_msg">Mensagens selecionadas copiadas</string>
+    <string name="btn_mark_read">Lidas</string>
+    <string name="btn_folder">Pasta</string>
+    <string name="btn_spam">Spam</string>
+    <string name="confirm_delete_selected_title">Apagar %1$d item(ns)?</string>
+    <string name="confirm_delete_selected_threads_body">Apagar %1$d conversa(s) selecionada(s) do banco de SMS do sistema (todos os apps de mensagem)?</string>
+    <string name="confirm_delete_selected_msgs_body">Apagar %1$d mensagem(ns) selecionada(s)?</string>
+    <string name="confirm_spam_selected_title">Marcar %1$d remetente(s) como spam?</string>
+    <string name="confirm_spam_selected_body">Criar regras anti-spam para os remetentes selecionados?</string>
+    <string name="msg_marked_read">Marcadas como lidas</string>
+    <string name="msg_spam_added_fmt">%1$d regra(s) de spam adicionada(s)</string>
+    <string name="folders_label_new">Nova pasta</string>
+    <string name="folder_name_hint">Nome da pasta</string>
+    <string name="folder_dialog_title">Agrupar em pasta</string>
+    <string name="folder_none_option">Sem pasta (Caixa)</string>
+    <string name="folder_rename_title">Renomear pasta</string>
+    <string name="folder_delete_title">Excluir pasta?</string>
+    <string name="folder_delete_msg">Remover a pasta "%1$s"? As conversas permanecem na Caixa.</string>
+    <string name="msg_moved_to_folder">Movidas para a pasta</string>
+    <string name="msg_removed_from_folder">Removidas da pasta</string>
+
+    <string name="wifi_chat_title">Krillion Wi-Fi Chat (E2EE)</string>
+    <string name="wifi_chat_subtitle">Mensagens diretas criptografadas por Wi-Fi, hotspot ou LAN sem servidores Google</string>
+    <string name="wifi_status_off">Wi-Fi Chat pausado</string>
+    <string name="wifi_e2ee_fp_fmt">Chave: %1$s</string>
+    <string name="wifi_edit_profile">Perfil</string>
+    <string name="wifi_alias_label">Nome deste dispositivo</string>
+    <string name="wifi_my_phone_label">Meu telefone (opcional, para fallback SMS)</string>
+    <string name="wifi_add_peer">Adicionar por IP</string>
+    <string name="wifi_peer_ip_hint">Endereço IP (ex: 192.168.1.45)</string>
+    <string name="wifi_peer_port_hint">Porta (padrão 47622)</string>
+    <string name="wifi_peer_name_hint">Nome (opcional)</string>
+    <string name="wifi_peer_phone_hint">Telefone (fallback SMS opcional)</string>
+    <string name="wifi_peer_added_msg">Contato adicionado e handshake iniciado</string>
+    <string name="wifi_nearby_section">Dispositivos próximos</string>
+    <string name="wifi_conversations_section">Conversas Wi-Fi</string>
+    <string name="wifi_empty_title">Nenhuma conversa Wi-Fi ainda</string>
+    <string name="wifi_empty_body">Ative o Wi-Fi Chat nos dois aparelhos na mesma rede/hotspot ou adicione um IP manualmente.</string>
+    <string name="wifi_confirm_delete_peers_msg">Remover %1$d conversa(s) Wi-Fi selecionada(s) e anexos locais?</string>
+    <string name="wifi_online_label">Online (E2EE)</string>
+    <string name="wifi_offline_label">Offline</string>
+    <string name="wifi_typing_label">Digitando...</string>
+    <string name="wifi_fallback_sms">Enviar por SMS</string>
+    <string name="wifi_offline_sms_hint">Contato offline no Wi-Fi. Você pode enviar por SMS.</string>
+    <string name="wifi_attach_cd">Anexar arquivo</string>
+    <string name="wifi_message_hint">Mensagem Wi-Fi criptografada</string>
+    <string name="wifi_chat_empty_thread">Inicie uma conversa criptografada por Wi-Fi</string>
+    <string name="wifi_react_title">Reação</string>
 </resources>

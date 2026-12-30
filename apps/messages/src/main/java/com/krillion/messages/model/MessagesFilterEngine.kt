@@ -12,19 +12,24 @@ object MessagesFilterEngine {
         isArchived: Boolean,
         isSpam: Boolean,
         filter: KrillionFilterItem,
+        folderName: String? = null,
     ): Boolean {
         val tokens = filter.rule.split(',')
             .map { it.trim().lowercase() }
             .filter { it.isNotEmpty() }
         if (tokens.isEmpty()) return true
         return tokens.any { token ->
-            when (token) {
-                "state:unread" -> thread.unreadCount > 0 && !isArchived && !isSpam
-                "otp:true" -> thread.detectedOtp != null
-                "tag:pinned" -> isPinned
-                "has_link:true" -> OtpAndSpamEngine.hasUrl(thread.lastBody)
-                "state:spam" -> isSpam
-                "state:archived" -> isArchived
+            when {
+                token == "state:unread" -> thread.unreadCount > 0 && !isArchived && !isSpam
+                token == "otp:true" -> thread.detectedOtp != null
+                token == "tag:pinned" -> isPinned
+                token == "has_link:true" -> OtpAndSpamEngine.hasUrl(thread.lastBody)
+                token == "state:spam" -> isSpam
+                token == "state:archived" -> isArchived
+                token.startsWith("folder:") -> {
+                    val target = token.removePrefix("folder:").trim()
+                    target.isNotEmpty() && folderName?.trim()?.lowercase() == target
+                }
                 else -> thread.displayName.lowercase().contains(token) ||
                     thread.address.lowercase().contains(token) ||
                     thread.lastBody.lowercase().contains(token)

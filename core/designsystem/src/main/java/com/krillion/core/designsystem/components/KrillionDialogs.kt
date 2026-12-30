@@ -13,12 +13,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +33,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.krillion.core.designsystem.R
@@ -49,6 +51,8 @@ fun KrillionConfirmDialog(
     confirmLabel: String = appString(R.string.krillion_btn_confirm),
     cancelLabel: String = appString(R.string.krillion_btn_cancel),
     isDestructive: Boolean = true,
+    confirmIcon: ImageVector? = if (isDestructive) Icons.Outlined.DeleteOutline else Icons.Outlined.Check,
+    holdDurationMillis: Int = 450,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -56,19 +60,27 @@ fun KrillionConfirmDialog(
         text = { Text(text = message) },
         confirmButton = {
             if (isDestructive) {
-                Button(
-                    onClick = onConfirm,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-                ) {
-                    Text(confirmLabel)
-                }
+                KrillionHoldToConfirmButton(
+                    label = confirmLabel,
+                    onConfirmed = onConfirm,
+                    holdDurationMillis = holdDurationMillis,
+                    icon = confirmIcon,
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    fillColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    filledContentColor = MaterialTheme.colorScheme.onError,
+                )
             } else {
-                Button(onClick = onConfirm) {
-                    Text(confirmLabel)
-                }
+                KrillionHoldToConfirmButton(
+                    label = confirmLabel,
+                    onConfirmed = onConfirm,
+                    holdDurationMillis = holdDurationMillis,
+                    icon = confirmIcon,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    fillColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    filledContentColor = MaterialTheme.colorScheme.onPrimary,
+                )
             }
         },
         dismissButton = {

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.krillion.core.common.KrillionImageCache
 import androidx.compose.ui.graphics.TransformOrigin
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionSecureScreenEffect
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
 import com.krillion.core.designsystem.components.KrillionOriginMenu
@@ -997,25 +998,17 @@ fun NoteEditorScreen(
 
     if (showTrashConfirmDialog) {
         val displayTitle = draft.title.ifBlank { appString(R.string.note_untitled) }
-        AlertDialog(
-            onDismissRequest = { showTrashConfirmDialog = false },
-            title = { Text(appString(R.string.confirm_trash_note_title)) },
-            text = { Text(appString(R.string.confirm_trash_note_msg, displayTitle)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showTrashConfirmDialog = false
-                        onMoveToTrash(draft.id)
-                    },
-                ) {
-                    Text(appString(R.string.btn_delete))
-                }
+        KrillionConfirmDialog(
+            title = appString(R.string.confirm_trash_note_title),
+            message = appString(R.string.confirm_trash_note_msg, displayTitle),
+            onConfirm = {
+                showTrashConfirmDialog = false
+                onMoveToTrash(draft.id)
             },
-            dismissButton = {
-                TextButton(onClick = { showTrashConfirmDialog = false }) {
-                    Text(appString(R.string.btn_cancel))
-                }
-            },
+            onDismiss = { showTrashConfirmDialog = false },
+            confirmLabel = appString(R.string.btn_delete),
+            cancelLabel = appString(R.string.btn_cancel),
+            isDestructive = true,
         )
     }
 }

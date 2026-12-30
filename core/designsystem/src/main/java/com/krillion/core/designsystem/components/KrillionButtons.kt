@@ -81,7 +81,7 @@ fun KrillionHoldToConfirmButton(
     label: String,
     onConfirmed: () -> Unit,
     modifier: Modifier = Modifier,
-    holdDurationMillis: Int = 850,
+    holdDurationMillis: Int = 450,
     enabled: Boolean = true,
     icon: ImageVector? = null,
     containerColor: Color = MaterialTheme.colorScheme.errorContainer,
@@ -131,7 +131,7 @@ fun KrillionHoldToConfirmButton(
                     scope.launch {
                         progress.animateTo(
                             targetValue = 0f,
-                            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                            animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
                         )
                     }
                 }

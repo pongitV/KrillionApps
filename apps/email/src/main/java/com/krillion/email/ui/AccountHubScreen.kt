@@ -55,6 +55,7 @@ import androidx.core.content.ContextCompat
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.components.KrillionBadge
 import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionIconBadge
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionTokens
@@ -456,25 +457,17 @@ fun AccountHubScreen(
     }
 
     pendingDelete?.let { acc ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text(appString(R.string.hub_delete_account_title)) },
-            text = { Text(appString(R.string.hub_delete_account_body, acc.emailAddress.ifBlank { acc.displayName })) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onDeleteAccount(acc.id)
-                        pendingDelete = null
-                    },
-                ) {
-                    Text(appString(R.string.delete_forever_btn))
-                }
+        KrillionConfirmDialog(
+            title = appString(R.string.hub_delete_account_title),
+            message = appString(R.string.hub_delete_account_body, acc.emailAddress.ifBlank { acc.displayName }),
+            onConfirm = {
+                onDeleteAccount(acc.id)
+                pendingDelete = null
             },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
-                    Text(appString(DesignR.string.krillion_btn_cancel))
-                }
-            },
+            onDismiss = { pendingDelete = null },
+            confirmLabel = appString(R.string.delete_forever_btn),
+            cancelLabel = appString(DesignR.string.krillion_btn_cancel),
+            isDestructive = true,
         )
     }
 }

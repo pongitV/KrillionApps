@@ -4,7 +4,7 @@ import com.krillion.core.common.KrillionFilterJson
 import com.krillion.core.common.KrillionJson
 
 /**
- * Codec JSON puro para regras anti-spam, agendamentos, fixados, modelos e filtros editáveis.
+ * Codec JSON puro para regras anti-spam, agendamentos, fixados, pastas, modelos e filtros editáveis.
  */
 object MessagesJsonCodec {
     fun encode(db: MessagesDatabase): String {
@@ -35,7 +35,21 @@ object MessagesJsonCodec {
             sb.append(", \"body\": "); KrillionJson.appendQuoted(sb, s.body)
             sb.append(", \"scheduledAtMillis\": ").append(s.scheduledAtMillis).append('}')
         }
-        sb.append("\n  ]\n}")
+        sb.append("\n  ],\n  \"folders\": [\n")
+        db.folders.forEachIndexed { idx, f ->
+            if (idx > 0) sb.append(",\n")
+            sb.append("    {\"id\": "); KrillionJson.appendQuoted(sb, f.id)
+            sb.append(", \"name\": "); KrillionJson.appendQuoted(sb, f.name)
+            sb.append(", \"colorArgb\": ").append(f.colorArgb).append('}')
+        }
+        sb.append("\n  ],\n  \"threadFolderMap\": {")
+        db.threadFolderMap.entries.forEachIndexed { idx, (k, v) ->
+            if (idx > 0) sb.append(", ")
+            KrillionJson.appendQuoted(sb, k)
+            sb.append(": ")
+            KrillionJson.appendQuoted(sb, v)
+        }
+        sb.append("}\n}")
         return sb.toString()
     }
 
@@ -69,6 +83,25 @@ object MessagesJsonCodec {
                     scheduledAtMillis = (o["scheduledAtMillis"] as? Number)?.toLong() ?: 0L,
                 )
             }.orEmpty()
+            val folders = (root["folders"] as? List<*>)?.mapNotNull { item ->
+                val o = item as? Map<*, *> ?: return@mapNotNull null
+                val id = (o["id"] as? String).orEmpty()
+                val name = (o["name"] as? String).orEmpty()
+                if (id.isBlank() || name.isBlank()) return@mapNotNull null
+                MessageFolder(
+                    id = id,
+                    name = name,
+                    colorArgb = (o["colorArgb"] as? Number)?.toLong() ?: 0xFFFF6D1AL,
+                )
+            }.orEmpty()
+            val folderMap = LinkedHashMap<String, String>()
+            (root["threadFolderMap"] as? Map<*, *>)?.forEach { (k, v) ->
+                val key = k as? String
+                val value = v as? String
+                if (!key.isNullOrBlank() && !value.isNullOrBlank()) {
+                    folderMap[key] = value
+                }
+            }
             MessagesDatabase(
                 filters = filters,
                 pinnedAddresses = pinned,
@@ -78,6 +111,8 @@ object MessagesJsonCodec {
                 spamRules = spamRules,
                 scheduledMessages = scheduled,
                 quickTemplates = templates,
+                folders = folders,
+                threadFolderMap = folderMap,
             )
         }.getOrNull()
     }

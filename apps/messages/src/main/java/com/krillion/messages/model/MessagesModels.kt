@@ -17,6 +17,12 @@ data class SmsContactOption(
     val number: String,
 )
 
+data class MessageFolder(
+    val id: String,
+    val name: String,
+    val colorArgb: Long = 0xFFFF6D1AL,
+)
+
 data class SmsThreadSummary(
     val threadId: Long,
     val address: String,
@@ -26,7 +32,19 @@ data class SmsThreadSummary(
     val unreadCount: Int,
     val messageCount: Int,
     val detectedOtp: String? = null,
-)
+    val threadIds: Set<Long> = if (threadId > 0L) setOf(threadId) else emptySet(),
+    val addresses: Set<String> = if (address.isNotBlank()) setOf(address) else emptySet(),
+) {
+    val threadKey: String
+        get() {
+            val digits = address.filter { it.isDigit() }
+            return if (digits.length >= 7) {
+                digits.takeLast(8)
+            } else {
+                address.trim().lowercase().ifBlank { threadId.toString() }
+            }
+        }
+}
 
 data class SpamRuleItem(
     val id: String,
@@ -52,6 +70,8 @@ data class MessagesDatabase(
     val spamRules: List<SpamRuleItem> = emptyList(),
     val scheduledMessages: List<ScheduledSmsItem> = emptyList(),
     val quickTemplates: List<String> = listOf("On my way.", "I'll call you back soon.", "OK, thanks!"),
+    val folders: List<MessageFolder> = emptyList(),
+    val threadFolderMap: Map<String, String> = emptyMap(),
 )
 
 /**

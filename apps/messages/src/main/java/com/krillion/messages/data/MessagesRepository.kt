@@ -3,6 +3,7 @@ package com.krillion.messages.data
 import android.content.Context
 import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionFilterMutations
+import com.krillion.messages.model.MessageFolder
 import com.krillion.messages.model.MessagesDatabase
 import com.krillion.messages.model.MessagesJsonCodec
 import com.krillion.messages.model.ScheduledSmsItem
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
 
 /**
- * Repositório local em JSON para conversas fixadas, arquivos, regras anti-spam e agendamentos de SMS.
+ * Repositório local em JSON para conversas fixadas, arquivos, pastas, regras anti-spam e agendamentos de SMS.
  */
 class MessagesRepository(context: Context) {
     private val file = context.filesDir.resolve("krillion_messages_db.json")
@@ -48,6 +49,18 @@ class MessagesRepository(context: Context) {
         }
     }
 
+    fun setPinnedBatch(addresses: Collection<String>, pinned: Boolean) {
+        if (addresses.isEmpty()) return
+        update { db ->
+            val next = if (pinned) {
+                (db.pinnedAddresses + addresses).distinct()
+            } else {
+                db.pinnedAddresses.filterNot { it in addresses }
+            }
+            db.copy(pinnedAddresses = next)
+        }
+    }
+
     fun toggleArchived(threadId: Long) {
         update { db ->
             val next = if (threadId in db.archivedThreads) db.archivedThreads - threadId else db.archivedThreads + threadId
@@ -62,8 +75,59 @@ class MessagesRepository(context: Context) {
         }
     }
 
+    fun unarchiveThreads(threadIds: Collection<Long>) {
+        if (threadIds.isEmpty()) return
+        update { db ->
+            db.copy(archivedThreads = db.archivedThreads.filterNot { it in threadIds })
+        }
+    }
+
+    fun createFolder(name: String, colorArgb: Long = 0xFFFF6D1AL): MessageFolder? {
+        val clean = name.trim()
+        if (clean.isEmpty()) return null
+        val folder = MessageFolder(
+            id = UUID.randomUUID().toString(),
+            name = clean,
+            colorArgb = colorArgb,
+        )
+        update { db ->
+            db.copy(folders = db.folders + folder)
+        }
+        return folder
+    }
+
+    fun renameFolder(id: String, newName: String) {
+        val clean = newName.trim()
+        if (clean.isEmpty()) return
+        update { db ->
+            db.copy(folders = db.folders.map { if (it.id == id) it.copy(name = clean) else it })
+        }
+    }
+
+    fun deleteFolder(id: String) {
+        update { db ->
+            db.copy(
+                folders = db.folders.filterNot { it.id == id },
+                threadFolderMap = db.threadFolderMap.filterValues { it != id },
+            )
+        }
+    }
+
+    fun assignThreadsToFolder(threadKeys: Collection<String>, folderId: String?) {
+        if (threadKeys.isEmpty()) return
+        update { db ->
+            val mutable = LinkedHashMap(db.threadFolderMap)
+            if (folderId.isNullOrBlank()) {
+                threadKeys.forEach { mutable.remove(it) }
+            } else {
+                threadKeys.forEach { mutable[it] = folderId }
+            }
+            db.copy(threadFolderMap = mutable)
+        }
+    }
+
     /**
-     * Marca uma conversa como excluída localmente e remove estados de fixada/arquivada.
+     * Marca uma conversa como ocultada localmente e remove estados de fixada/arquivada.
      */
     fun markThreadDeleted(threadId: Long, address: String) {
         update { db ->
@@ -78,6 +142,16 @@ class MessagesRepository(context: Context) {
         }
     }
 
+    fun clearDeletedMarker(threadIds: Collection<Long>, addresses: Collection<String>) {
+        if (threadIds.isEmpty() && addresses.isEmpty()) return
+        update { db ->
+            db.copy(
+                deletedThreadIds = db.deletedThreadIds.filterNot { it in threadIds },
+                deletedAddresses = db.deletedAddresses.filterNot { it in addresses },
+            )
+        }
+    }
+
     fun addSpamRule(label: String, pattern: String, isRegex: Boolean) {
         val clean = pattern.trim()
         if (clean.isEmpty()) return
@@ -88,6 +162,24 @@ class MessagesRepository(context: Context) {
             isRegex = isRegex,
         )
         update { db -> db.copy(spamRules = listOf(item) + db.spamRules) }
+    }
+
+    fun addSpamSendersBatch(addresses: Collection<String>) {
+        val cleaned = addresses.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (cleaned.isEmpty()) return
+        update { db ->
+            val existingPatterns = db.spamRules.mapTo(HashSet()) { it.pattern.lowercase() }
+            val newRules = cleaned.filter { it.lowercase() !in existingPatterns }.map { addr ->
+                SpamRuleItem(
+                    id = UUID.randomUUID().toString(),
+                    label = addr,
+                    pattern = addr,
+                    isRegex = false,
+                    enabled = true,
+                )
+            }
+            if (newRules.isEmpty()) db else db.copy(spamRules = newRules + db.spamRules)
+        }
     }
 
     fun toggleSpamRule(id: String) {

@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.IntSize
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
 import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
 import com.krillion.core.designsystem.components.krillionMagneticPress
@@ -223,28 +224,14 @@ internal fun ConfirmActionDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(message) },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors = if (isDestructive) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    )
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
-            ) {
-                Text(confirmLabel)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(appString(R.string.btn_cancel)) }
-        },
+    KrillionConfirmDialog(
+        title = title,
+        message = message,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        confirmLabel = confirmLabel,
+        cancelLabel = appString(R.string.btn_cancel),
+        isDestructive = isDestructive,
     )
 }
 

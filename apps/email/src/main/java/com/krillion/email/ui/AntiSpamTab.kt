@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.components.KrillionBadge
 import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionIconBadge
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSwitchRow
@@ -220,25 +221,17 @@ fun AntiSpamTab(
     }
 
     if (confirmEmptySpam) {
-        AlertDialog(
-            onDismissRequest = { confirmEmptySpam = false },
-            title = { Text(appString(R.string.spam_empty_confirm_title)) },
-            text = { Text(appString(R.string.spam_empty_confirm_body, spamCount)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onEmptySpam()
-                        confirmEmptySpam = false
-                    },
-                ) {
-                    Text(appString(R.string.delete_forever_btn))
-                }
+        KrillionConfirmDialog(
+            title = appString(R.string.spam_empty_confirm_title),
+            message = appString(R.string.spam_empty_confirm_body, spamCount),
+            onConfirm = {
+                onEmptySpam()
+                confirmEmptySpam = false
             },
-            dismissButton = {
-                TextButton(onClick = { confirmEmptySpam = false }) {
-                    Text(appString(DesignR.string.krillion_btn_cancel))
-                }
-            },
+            onDismiss = { confirmEmptySpam = false },
+            confirmLabel = appString(R.string.delete_forever_btn),
+            cancelLabel = appString(DesignR.string.krillion_btn_cancel),
+            isDestructive = true,
         )
     }
 }

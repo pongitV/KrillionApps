@@ -9,17 +9,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -37,45 +38,50 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Quickreply
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Unarchive
+import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -85,9 +91,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -96,47 +104,54 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.krillion.core.common.KrillionShareHelper
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
+import com.krillion.core.common.shizuku.ShizukuState
+import com.krillion.core.common.shizuku.ShizukuStatus
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
+import com.krillion.core.designsystem.components.KrillionActionInputBar
+import com.krillion.core.designsystem.components.KrillionActiveSearchChip
+import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
+import com.krillion.core.designsystem.components.KrillionBackupSection
+import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
+import com.krillion.core.designsystem.components.KrillionEditableFilterBar
+import com.krillion.core.designsystem.components.KrillionEmptyState
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionIconBadge
+import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
+import com.krillion.core.designsystem.components.KrillionNavItem
+import com.krillion.core.designsystem.components.KrillionOriginMenu
+import com.krillion.core.designsystem.components.KrillionPrimaryFab
+import com.krillion.core.designsystem.components.KrillionSectionHeader
+import com.krillion.core.designsystem.components.KrillionSettingsScreen
+import com.krillion.core.designsystem.components.KrillionShizukuSettingsCard
+import com.krillion.core.designsystem.components.KrillionSwitch
+import com.krillion.core.designsystem.components.KrillionTabTransition
+import com.krillion.core.designsystem.components.KrillionTokens
+import com.krillion.core.designsystem.components.KrillionTopAppBar
 import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
 import com.krillion.core.designsystem.components.krillionListPaddingWithDock
 import com.krillion.core.designsystem.components.withoutBottom
-import com.krillion.core.designsystem.components.KrillionNavItem
-import com.krillion.core.designsystem.components.KrillionSwitch
-import androidx.compose.ui.graphics.TransformOrigin
-import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
-import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
-import com.krillion.core.designsystem.components.krillionMagneticPress
-import com.krillion.core.designsystem.components.KrillionOriginMenu
-import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
-import com.krillion.core.designsystem.components.KrillionActionInputBar
-import com.krillion.core.designsystem.components.KrillionActiveSearchChip
-import com.krillion.core.designsystem.components.KrillionBackupSection
-import com.krillion.core.designsystem.components.KrillionEditableFilterBar
-import com.krillion.core.designsystem.components.KrillionEmptyState
-import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
-import com.krillion.core.designsystem.components.KrillionSearchDialog
-import com.krillion.core.designsystem.components.KrillionSectionHeader
-import com.krillion.core.designsystem.components.KrillionSettingsScreen
-import com.krillion.core.designsystem.components.KrillionTokens
-import com.krillion.core.designsystem.components.KrillionTopAppBar
-import com.krillion.core.designsystem.components.KrillionBadge
-import com.krillion.core.designsystem.components.KrillionBundledCard
-import com.krillion.core.designsystem.components.KrillionIconBadge
-import com.krillion.core.designsystem.components.KrillionPrimaryFab
-import com.krillion.core.designsystem.components.KrillionTabTransition
-import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
-import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
 import com.krillion.core.designsystem.locale.appString
+import com.krillion.core.designsystem.theme.LocalKrillionSemanticColors
 import com.krillion.messages.data.MessagesRepository
 import com.krillion.messages.data.SmsStoreBridge
+import com.krillion.messages.model.MessageFolder
 import com.krillion.messages.model.MessagesDatabase
 import com.krillion.messages.model.MessagesFilterEngine
 import com.krillion.messages.model.OtpAndSpamEngine
+import com.krillion.messages.model.ScheduledSmsItem
 import com.krillion.messages.model.SmsContactOption
 import com.krillion.messages.model.SmsItem
 import com.krillion.messages.model.SmsThreadSummary
+import com.krillion.messages.wifi.KrillionWifiChatEngine
+import com.krillion.messages.wifi.WifiChatStore
+import com.krillion.messages.wifi.WifiChatTab
+import com.krillion.messages.wifi.WifiConversationScreen
+import com.krillion.messages.wifi.WifiRuntimeState
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -147,19 +162,25 @@ enum class MessagesTab(
     val unselectedIcon: ImageVector,
 ) {
     INBOX(R.string.tab_inbox, Icons.Rounded.ChatBubble, Icons.Outlined.ChatBubbleOutline),
+    WIFI(R.string.tab_wifi, Icons.Rounded.Wifi, Icons.Outlined.Wifi),
     SCHEDULED(R.string.tab_scheduled, Icons.Rounded.Schedule, Icons.Outlined.Schedule),
     SPAM(R.string.tab_spam, Icons.Rounded.Shield, Icons.Outlined.Shield),
 }
 
-/**
- * Interface principal do Krillion Messages (Caixa SMS com telas completas de conversa e envio,
- * seletor de contatos, menu de respostas rápidas e destaque OTP na cor do tema).
- */
+private sealed class PendingSystemDelete {
+    data class Threads(val items: List<SmsThreadSummary>) : PendingSystemDelete()
+    data class Messages(val ids: List<String>) : PendingSystemDelete()
+}
+
 @Composable
 fun MessagesApp(
     appState: KrillionAppState,
     repository: MessagesRepository,
     database: MessagesDatabase,
+    wifiEngine: KrillionWifiChatEngine,
+    wifiStore: WifiChatStore,
+    wifiRuntime: WifiRuntimeState,
+    shizukuState: ShizukuState,
     allMessages: List<SmsItem>,
     threads: List<SmsThreadSummary>,
     contacts: List<SmsContactOption>,
@@ -170,20 +191,28 @@ fun MessagesApp(
     onSelectTab: (MessagesTab) -> Unit,
     selectedFilterId: String?,
     onSelectFilter: (String?) -> Unit,
+    selectedFolderId: String?,
+    onSelectFolder: (String?) -> Unit,
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     openThreadAddress: String?,
     onOpenThread: (String?) -> Unit,
+    openWifiPeerId: String?,
+    onOpenWifiPeer: (String?) -> Unit,
     showComposeDialog: Boolean,
     initialComposeRecipient: String = "",
     initialComposeBody: String = "",
     onToggleComposeDialog: (Boolean) -> Unit,
+    onOpenComposeWith: (String, String) -> Unit,
     showSettingsScreen: Boolean,
     onToggleSettings: (Boolean) -> Unit,
     onRefresh: () -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var searchExpanded by remember { mutableStateOf(false) }
+    var pendingSystemDelete by remember { mutableStateOf<PendingSystemDelete?>(null) }
+    var selectedThreadKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     val permLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -192,6 +221,67 @@ fun MessagesApp(
     val contactsPermLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { onRefresh() }
+
+    fun executePendingDelete(target: PendingSystemDelete) {
+        scope.launch {
+            when (target) {
+                is PendingSystemDelete.Threads -> {
+                    val res = SmsStoreBridge.deleteThreads(context, target.items)
+                    if (res.deletedFromSystem) {
+                        val allTids = target.items.flatMap { it.threadIds }
+                        val allAddrs = target.items.flatMap { it.addresses }
+                        repository.clearDeletedMarker(allTids, allAddrs)
+                        target.items.forEach { t ->
+                            if (openThreadAddress != null && openThreadAddress in t.addresses) {
+                                onOpenThread(null)
+                            }
+                        }
+                        selectedThreadKeys = emptySet()
+                        onRefresh()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.thread_deleted_msg, res.deletedRows),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    } else if (res.needsSystemPermission) {
+                        pendingSystemDelete = target
+                    } else {
+                        target.items.forEach { t -> repository.markThreadDeleted(t.threadId, t.address) }
+                        if (openThreadAddress != null && target.items.any { openThreadAddress in it.addresses }) {
+                            onOpenThread(null)
+                        }
+                        selectedThreadKeys = emptySet()
+                        onRefresh()
+                        Toast.makeText(context, R.string.thread_removed_local_msg, Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                is PendingSystemDelete.Messages -> {
+                    val res = SmsStoreBridge.deleteMessagesByIds(context, target.ids)
+                    if (res.deletedFromSystem) {
+                        onRefresh()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.thread_deleted_msg, res.deletedRows),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    } else if (res.needsSystemPermission) {
+                        pendingSystemDelete = target
+                    }
+                }
+            }
+        }
+    }
+
+    val defaultSmsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) {
+        val pending = pendingSystemDelete
+        if (pending != null && SmsStoreBridge.isDefaultSmsApp(context)) {
+            pendingSystemDelete = null
+            executePendingDelete(pending)
+        }
+    }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -226,24 +316,107 @@ fun MessagesApp(
         Toast.makeText(context, context.getString(R.string.otp_copied_msg, code), Toast.LENGTH_SHORT).show()
     }
 
-    fun handleDeleteThread(thread: SmsThreadSummary) {
-        val removedFromSystem = SmsStoreBridge.deleteThread(context, thread.threadId, thread.address)
-        repository.markThreadDeleted(thread.threadId, thread.address)
-        if (openThreadAddress == thread.address) onOpenThread(null)
-        onRefresh()
-        Toast.makeText(
-            context,
-            if (removedFromSystem) R.string.thread_deleted_msg else R.string.thread_removed_local_msg,
-            Toast.LENGTH_SHORT,
-        ).show()
+    @Composable
+    fun renderSystemDeleteDialog() {
+        val pending = pendingSystemDelete ?: return
+        val shizukuInstalled = shizukuState.status != ShizukuStatus.NOT_INSTALLED
+        AlertDialog(
+            onDismissRequest = { pendingSystemDelete = null },
+            title = { Text(appString(R.string.system_delete_perm_title)) },
+            text = { Text(appString(R.string.system_delete_perm_msg)) },
+            confirmButton = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
+                    Button(
+                        onClick = {
+                            val intent = SmsStoreBridge.createRequestDefaultSmsIntent(context)
+                            if (intent != null) {
+                                defaultSmsLauncher.launch(intent)
+                            } else {
+                                Toast.makeText(context, R.string.sms_failed_msg, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                    ) {
+                        Text(appString(R.string.btn_set_default_sms))
+                    }
+                    if (shizukuInstalled) {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    KrillionShizukuBridge.refresh(context)
+                                    if (KrillionShizukuBridge.isReady()) {
+                                        val granted = SmsStoreBridge.ensureWriteSmsViaShizuku(context)
+                                        if (granted) {
+                                            pendingSystemDelete = null
+                                            executePendingDelete(pending)
+                                        }
+                                    } else {
+                                        KrillionShizukuBridge.requestPermission()
+                                    }
+                                }
+                            },
+                        ) {
+                            Text(appString(R.string.btn_authorize_shizuku))
+                        }
+                    }
+                    if (pending is PendingSystemDelete.Threads) {
+                        TextButton(
+                            onClick = {
+                                pending.items.forEach { repository.markThreadDeleted(it.threadId, it.address) }
+                                if (openThreadAddress != null && pending.items.any { openThreadAddress in it.addresses }) {
+                                    onOpenThread(null)
+                                }
+                                selectedThreadKeys = emptySet()
+                                pendingSystemDelete = null
+                                onRefresh()
+                                Toast.makeText(context, R.string.thread_removed_local_msg, Toast.LENGTH_SHORT).show()
+                            },
+                        ) {
+                            Text(appString(R.string.btn_hide_local_only))
+                        }
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingSystemDelete = null }) {
+                    Text(appString(DesignR.string.krillion_btn_cancel))
+                }
+            },
+        )
     }
 
-    // Tela completa de conversa aberta
+    // Tela de conversa Wi-Fi E2EE
+    val activeWifiPeerId = openWifiPeerId
+    if (activeWifiPeerId != null) {
+        val peer = wifiStore.peers.firstOrNull { it.peerId == activeWifiPeerId }
+        if (peer != null) {
+            val peerMsgs = remember(wifiStore.messages, activeWifiPeerId) {
+                wifiStore.messages.filter { it.peerId == activeWifiPeerId }.sortedBy { it.timestampMillis }
+            }
+            BackHandler { onOpenWifiPeer(null) }
+            WifiConversationScreen(
+                engine = wifiEngine,
+                peer = peer,
+                messages = peerMsgs,
+                runtime = wifiRuntime,
+                onBack = { onOpenWifiPeer(null) },
+                onFallbackSms = { phone, body -> onOpenComposeWith(phone, body) },
+            )
+            return
+        } else {
+            LaunchedEffect(Unit) { onOpenWifiPeer(null) }
+        }
+    }
+
+    // Tela completa de conversa SMS aberta
     val activeAddress = openThreadAddress
     if (activeAddress != null) {
-        val threadSummary = threads.firstOrNull { it.address == activeAddress }
-        val threadMessages = remember(allMessages, activeAddress) {
-            allMessages.filter { it.address == activeAddress }.sortedBy { it.dateMillis }
+        val threadSummary = threads.firstOrNull { activeAddress in it.addresses || it.address == activeAddress }
+        val threadMessages = remember(allMessages, activeAddress, threadSummary) {
+            val matchKey = threadSummary?.threadKey
+            allMessages.filter {
+                it.address == activeAddress ||
+                    (matchKey != null && it.address.filter(Char::isDigit).takeLast(8) == matchKey)
+            }.sortedBy { it.dateMillis }
         }
         val isPinned = activeAddress in database.pinnedAddresses
         BackHandler { onOpenThread(null) }
@@ -256,7 +429,8 @@ fun MessagesApp(
             canDelete = threadSummary != null,
             onBack = { onOpenThread(null) },
             onTogglePin = { repository.togglePinned(activeAddress) },
-            onDeleteThread = { threadSummary?.let(::handleDeleteThread) },
+            onDeleteThread = { threadSummary?.let { executePendingDelete(PendingSystemDelete.Threads(listOf(it))) } },
+            onDeleteMessages = { ids -> executePendingDelete(PendingSystemDelete.Messages(ids)) },
             onCopyOtp = ::copyOtpToClipboard,
             onSendReply = { body ->
                 val ok = SmsStoreBridge.sendSms(context, activeAddress, body, hasSendSmsPerm)
@@ -280,6 +454,7 @@ fun MessagesApp(
                 )
             },
         )
+        renderSystemDeleteDialog()
         return
     }
 
@@ -315,11 +490,17 @@ fun MessagesApp(
         return
     }
 
+    val isSelectingInbox = selectedTab == MessagesTab.INBOX && !showSettingsScreen && selectedThreadKeys.isNotEmpty()
+
     BackHandler(enabled = showSettingsScreen) { onToggleSettings(false) }
+    BackHandler(enabled = isSelectingInbox) { selectedThreadKeys = emptySet() }
     com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
         currentTab = selectedTab,
-        onNavigateToTab = onSelectTab,
-        enabled = !showSettingsScreen,
+        onNavigateToTab = {
+            selectedThreadKeys = emptySet()
+            onSelectTab(it)
+        },
+        enabled = !showSettingsScreen && !isSelectingInbox,
     )
 
     val navItems = MessagesTab.entries.map { tab ->
@@ -327,162 +508,257 @@ fun MessagesApp(
         KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
     }
 
+    val visibleInboxThreads = remember(threads, database.deletedThreadIds, database.deletedAddresses) {
+        threads.filterNot { thread ->
+            (thread.threadId > 0L && thread.threadId in database.deletedThreadIds) ||
+                (thread.threadId <= 0L && thread.address in database.deletedAddresses)
+        }
+    }
+
     KrillionAdaptiveNavigationLayout(
         items = navItems,
         selectedIndex = selectedTab.ordinal,
-        onSelect = { idx -> onSelectTab(MessagesTab.entries[idx]) },
-        showNavigation = !showSettingsScreen,
+        onSelect = { idx ->
+            selectedThreadKeys = emptySet()
+            onSelectTab(MessagesTab.entries[idx])
+        },
+        showNavigation = !showSettingsScreen && !isSelectingInbox,
     ) { isExpandedWidth ->
-    Scaffold(
-        topBar = {
-            KrillionTopAppBar(
-                title = appString(R.string.app_name),
-                showSettingsScreen = showSettingsScreen,
-                themeTransitionState = appState.themeTransitionState,
-                onOpenSettings = { onToggleSettings(true) },
-                onBackFromSettings = { onToggleSettings(false) },
-                actions = {
-                    if (!showSettingsScreen) {
-                        IconButton(onClick = onRefresh) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh))
+        Scaffold(
+            topBar = {
+                if (isSelectingInbox) {
+                    @OptIn(ExperimentalMaterial3Api::class)
+                    TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                        navigationIcon = {
+                            IconButton(onClick = { selectedThreadKeys = emptySet() }) {
+                                Icon(Icons.Outlined.Close, contentDescription = appString(DesignR.string.krillion_btn_cancel))
+                            }
+                        },
+                        title = { Text(appString(R.string.selected_count_fmt, selectedThreadKeys.size)) },
+                        actions = {
+                            IconButton(
+                                onClick = {
+                                    val allKeys = visibleInboxThreads.mapTo(HashSet()) { it.threadKey }
+                                    selectedThreadKeys = if (selectedThreadKeys.size >= allKeys.size && allKeys.isNotEmpty()) {
+                                        emptySet()
+                                    } else {
+                                        allKeys
+                                    }
+                                },
+                            ) {
+                                Icon(Icons.Outlined.SelectAll, contentDescription = appString(R.string.btn_select_all))
+                            }
+                        },
+                    )
+                } else {
+                    KrillionTopAppBar(
+                        title = appString(R.string.app_name),
+                        showSettingsScreen = showSettingsScreen,
+                        themeTransitionState = appState.themeTransitionState,
+                        onOpenSettings = { onToggleSettings(true) },
+                        onBackFromSettings = { onToggleSettings(false) },
+                        actions = {
+                            if (!showSettingsScreen) {
+                                if (selectedTab == MessagesTab.INBOX && visibleInboxThreads.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = {
+                                            selectedThreadKeys = visibleInboxThreads.firstOrNull()?.let { setOf(it.threadKey) }.orEmpty()
+                                        },
+                                    ) {
+                                        Icon(Icons.Outlined.Checklist, contentDescription = appString(R.string.btn_select_all))
+                                    }
+                                }
+                                IconButton(onClick = onRefresh) {
+                                    Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh))
+                                }
+                            }
+                        },
+                    )
+                }
+            },
+            bottomBar = {
+                if (!isExpandedWidth && !showSettingsScreen && !isSelectingInbox && !(selectedTab == MessagesTab.INBOX && searchExpanded)) {
+                    KrillionGlideNavigationBar(
+                        items = navItems,
+                        selectedIndex = selectedTab.ordinal,
+                        onSelect = { idx -> onSelectTab(MessagesTab.entries[idx]) },
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    )
+                }
+            },
+            floatingActionButton = {
+                if (!showSettingsScreen && !isSelectingInbox && selectedTab != MessagesTab.WIFI && !(selectedTab == MessagesTab.INBOX && searchExpanded)) {
+                    KrillionPrimaryFab(
+                        icon = Icons.Outlined.Edit,
+                        contentDescription = appString(R.string.btn_compose),
+                        onClick = { onToggleComposeDialog(true) },
+                    )
+                }
+            },
+        ) { innerPadding ->
+            KrillionTabTransition(
+                targetState = if (showSettingsScreen) null else selectedTab,
+                modifier = Modifier.fillMaxSize(),
+            ) { activeTab ->
+                if (activeTab == null) {
+                    KrillionSettingsScreen(
+                        themePreferences = appState.themePreferences,
+                        versionName = BuildConfig.VERSION_NAME,
+                        privacySummary = appString(R.string.settings_subtitle),
+                        onDynamicColorChange = appState.onDynamicColorChange,
+                        onLanguageChange = appState.onLanguageChange,
+                        modifier = Modifier.padding(innerPadding),
+                        defaultAppConfig = com.krillion.core.designsystem.components.KrillionDefaultAppConfig(
+                            title = "Default SMS App",
+                            subtitle = "Set Krillion Messages as your default SMS handler",
+                            roleName = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                                android.app.role.RoleManager.ROLE_SMS
+                            } else null,
+                        ),
+                        showBatteryOptimizationOption = true,
+                        extraSections = {
+                            KrillionShizukuSettingsCard(
+                                benefitDescription = appString(R.string.shizuku_messages_benefit),
+                            )
+                            KrillionBackupSection(
+                                onExportClick = { exportBackupLauncher.launch("krillion-messages-rules.json") },
+                                onImportClick = { importBackupLauncher.launch(arrayOf("application/json", "text/*")) },
+                            )
+                        },
+                    )
+                    return@KrillionTabTransition
+                }
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding.withoutBottom()),
+                    ) {
+                        when (activeTab) {
+                            MessagesTab.INBOX -> InboxTab(
+                                database = database,
+                                threads = visibleInboxThreads,
+                                hasReadSmsPerm = hasReadSmsPerm,
+                                selectedFilterId = selectedFilterId,
+                                onSelectFilter = onSelectFilter,
+                                selectedFolderId = selectedFolderId,
+                                onSelectFolder = onSelectFolder,
+                                selectedThreadKeys = selectedThreadKeys,
+                                onSelectedThreadKeysChange = { selectedThreadKeys = it },
+                                searchQuery = searchQuery,
+                                onSearchChange = onSearchChange,
+                                searchExpanded = searchExpanded,
+                                onSearchExpandedChange = { searchExpanded = it },
+                                onRequestPerms = {
+                                    permLauncher.launch(
+                                        arrayOf(
+                                            Manifest.permission.READ_SMS,
+                                            Manifest.permission.SEND_SMS,
+                                            Manifest.permission.READ_CONTACTS,
+                                        ),
+                                    )
+                                },
+                                onAddFilter = repository::addFilter,
+                                onUpdateFilter = repository::updateFilter,
+                                onDeleteFilter = { id ->
+                                    repository.deleteFilter(id)
+                                    if (selectedFilterId == id) onSelectFilter(null)
+                                },
+                                onMoveFilter = repository::moveFilter,
+                                onResetFilters = {
+                                    repository.resetFilters()
+                                    onSelectFilter(null)
+                                },
+                                onCreateFolder = repository::createFolder,
+                                onRenameFolder = repository::renameFolder,
+                                onDeleteFolder = { id ->
+                                    repository.deleteFolder(id)
+                                    if (selectedFolderId == id) onSelectFolder(null)
+                                },
+                                onAssignThreadsToFolder = { keys, folderId ->
+                                    repository.assignThreadsToFolder(keys, folderId)
+                                    Toast.makeText(
+                                        context,
+                                        if (folderId == null) R.string.msg_removed_from_folder else R.string.msg_moved_to_folder,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                },
+                                onOpenThread = onOpenThread,
+                                onCopyOtp = ::copyOtpToClipboard,
+                                onTogglePin = repository::togglePinned,
+                                onSetPinnedBatch = repository::setPinnedBatch,
+                                onToggleArchive = repository::toggleArchived,
+                                onArchiveThreads = repository::archiveThreads,
+                                onUnarchiveThreads = repository::unarchiveThreads,
+                                onMarkThreadsRead = { tids ->
+                                    scope.launch {
+                                        SmsStoreBridge.markThreadsRead(context, tids)
+                                        onRefresh()
+                                        Toast.makeText(context, R.string.msg_marked_read, Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                onAddSpamSendersBatch = { addrs ->
+                                    repository.addSpamSendersBatch(addrs)
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.msg_spam_added_fmt, addrs.size),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                },
+                                onDeleteThreads = { list -> executePendingDelete(PendingSystemDelete.Threads(list)) },
+                                onArchiveExpiredOtps = { ids ->
+                                    repository.archiveThreads(ids)
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.msg_otps_archived_fmt, ids.size),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                },
+                            )
+
+                            MessagesTab.WIFI -> WifiChatTab(
+                                engine = wifiEngine,
+                                store = wifiStore,
+                                runtime = wifiRuntime,
+                                onOpenPeer = onOpenWifiPeer,
+                            )
+
+                            MessagesTab.SCHEDULED -> ScheduledAndTemplatesTab(
+                                database = database,
+                                onAddTemplate = repository::addTemplate,
+                                onDeleteTemplate = repository::deleteTemplate,
+                                onSendScheduledNow = { item ->
+                                    val ok = SmsStoreBridge.sendSms(context, item.recipient, item.body, hasSendSmsPerm)
+                                    Toast.makeText(
+                                        context,
+                                        if (ok) R.string.sms_sent_msg else R.string.sms_failed_msg,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                    if (ok) repository.deleteScheduledSms(item.id)
+                                },
+                                onDeleteScheduled = repository::deleteScheduledSms,
+                            )
+
+                            MessagesTab.SPAM -> SpamBlockerTab(
+                                database = database,
+                                onAddRule = repository::addSpamRule,
+                                onToggleRule = repository::toggleSpamRule,
+                                onDeleteRule = repository::deleteSpamRule,
+                            )
                         }
                     }
-                },
-            )
-        },
-        bottomBar = {
-            if (!isExpandedWidth && !showSettingsScreen && !(selectedTab == MessagesTab.INBOX && searchExpanded)) {
-                KrillionGlideNavigationBar(
-                    items = navItems,
-                    selectedIndex = selectedTab.ordinal,
-                    onSelect = { idx -> onSelectTab(MessagesTab.entries[idx]) },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                )
+                }
             }
-        },
-        floatingActionButton = {
-            if (!showSettingsScreen && !(selectedTab == MessagesTab.INBOX && searchExpanded)) {
-                KrillionPrimaryFab(
-                    icon = Icons.Outlined.Edit,
-                    contentDescription = appString(R.string.btn_compose),
-                    onClick = { onToggleComposeDialog(true) },
-                )
-            }
-        },
-    ) { innerPadding ->
-        KrillionTabTransition(
-            targetState = if (showSettingsScreen) null else selectedTab,
-            modifier = Modifier.fillMaxSize(),
-        ) { activeTab ->
-        if (activeTab == null) {
-            KrillionSettingsScreen(
-                themePreferences = appState.themePreferences,
-                versionName = BuildConfig.VERSION_NAME,
-                privacySummary = appString(R.string.settings_subtitle),
-                onDynamicColorChange = appState.onDynamicColorChange,
-                onLanguageChange = appState.onLanguageChange,
-                modifier = Modifier.padding(innerPadding),
-                defaultAppConfig = com.krillion.core.designsystem.components.KrillionDefaultAppConfig(
-                    title = "Default SMS App",
-                    subtitle = "Set Krillion Messages as your default SMS handler",
-                    roleName = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                        android.app.role.RoleManager.ROLE_SMS
-                    } else null,
-                ),
-                showBatteryOptimizationOption = true,
-                extraSections = {
-                    KrillionBackupSection(
-                        onExportClick = { exportBackupLauncher.launch("krillion-messages-rules.json") },
-                        onImportClick = { importBackupLauncher.launch(arrayOf("application/json", "text/*")) },
-                    )
-                },
-            )
-            return@KrillionTabTransition
-        }
-        androidx.compose.runtime.CompositionLocalProvider(
-            LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
-        ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding.withoutBottom()),
-        ) {
-            when (activeTab) {
-                MessagesTab.INBOX -> InboxTab(
-                    database = database,
-                    threads = threads,
-                    hasReadSmsPerm = hasReadSmsPerm,
-                    selectedFilterId = selectedFilterId,
-                    onSelectFilter = onSelectFilter,
-                    searchQuery = searchQuery,
-                    onSearchChange = onSearchChange,
-                    searchExpanded = searchExpanded,
-                    onSearchExpandedChange = { searchExpanded = it },
-                    onRequestPerms = {
-                        permLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.READ_SMS,
-                                Manifest.permission.SEND_SMS,
-                                Manifest.permission.READ_CONTACTS,
-                            ),
-                        )
-                    },
-                    onAddFilter = repository::addFilter,
-                    onUpdateFilter = repository::updateFilter,
-                    onDeleteFilter = { id ->
-                        repository.deleteFilter(id)
-                        if (selectedFilterId == id) onSelectFilter(null)
-                    },
-                    onMoveFilter = repository::moveFilter,
-                    onResetFilters = {
-                        repository.resetFilters()
-                        onSelectFilter(null)
-                    },
-                    onOpenThread = onOpenThread,
-                    onCopyOtp = ::copyOtpToClipboard,
-                    onTogglePin = repository::togglePinned,
-                    onToggleArchive = repository::toggleArchived,
-                    onDeleteThread = ::handleDeleteThread,
-                    onArchiveExpiredOtps = { ids ->
-                        repository.archiveThreads(ids)
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.msg_otps_archived_fmt, ids.size),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    },
-                )
-
-                MessagesTab.SCHEDULED -> ScheduledAndTemplatesTab(
-                    database = database,
-                    onAddTemplate = repository::addTemplate,
-                    onDeleteTemplate = repository::deleteTemplate,
-                    onSendScheduledNow = { item ->
-                        val ok = SmsStoreBridge.sendSms(context, item.recipient, item.body, hasSendSmsPerm)
-                        Toast.makeText(
-                            context,
-                            if (ok) R.string.sms_sent_msg else R.string.sms_failed_msg,
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                        if (ok) repository.deleteScheduledSms(item.id)
-                    },
-                    onDeleteScheduled = repository::deleteScheduledSms,
-                )
-
-                MessagesTab.SPAM -> SpamBlockerTab(
-                    database = database,
-                    onAddRule = repository::addSpamRule,
-                    onToggleRule = repository::toggleSpamRule,
-                    onDeleteRule = repository::deleteSpamRule,
-                )
-            }
-        }
-        }
         }
     }
-    }
+
+    renderSystemDeleteDialog()
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun InboxTab(
     database: MessagesDatabase,
@@ -490,6 +766,10 @@ private fun InboxTab(
     hasReadSmsPerm: Boolean,
     selectedFilterId: String?,
     onSelectFilter: (String?) -> Unit,
+    selectedFolderId: String?,
+    onSelectFolder: (String?) -> Unit,
+    selectedThreadKeys: Set<String>,
+    onSelectedThreadKeysChange: (Set<String>) -> Unit,
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     searchExpanded: Boolean,
@@ -500,52 +780,77 @@ private fun InboxTab(
     onDeleteFilter: (String) -> Unit,
     onMoveFilter: (String, Int) -> Unit,
     onResetFilters: () -> Unit,
+    onCreateFolder: (String) -> MessageFolder?,
+    onRenameFolder: (String, String) -> Unit,
+    onDeleteFolder: (String) -> Unit,
+    onAssignThreadsToFolder: (Collection<String>, String?) -> Unit,
     onOpenThread: (String) -> Unit,
     onCopyOtp: (String) -> Unit,
     onTogglePin: (String) -> Unit,
+    onSetPinnedBatch: (Collection<String>, Boolean) -> Unit,
     onToggleArchive: (Long) -> Unit,
-    onDeleteThread: (SmsThreadSummary) -> Unit,
+    onArchiveThreads: (Collection<Long>) -> Unit,
+    onUnarchiveThreads: (Collection<Long>) -> Unit,
+    onMarkThreadsRead: (Collection<Long>) -> Unit,
+    onAddSpamSendersBatch: (Collection<String>) -> Unit,
+    onDeleteThreads: (List<SmsThreadSummary>) -> Unit,
     onArchiveExpiredOtps: (List<Long>) -> Unit,
 ) {
     val activeFilter = database.filters.firstOrNull { it.id == selectedFilterId }
-    val visibleThreads = remember(threads, database.deletedThreadIds, database.deletedAddresses) {
-        threads.filterNot { thread ->
-            (thread.threadId > 0L && thread.threadId in database.deletedThreadIds) ||
-                (thread.threadId <= 0L && thread.address in database.deletedAddresses)
-        }
-    }
-    val expiredOtpIds = remember(visibleThreads, database.archivedThreads, database.pinnedAddresses) {
+    val foldersById = remember(database.folders) { database.folders.associateBy { it.id } }
+
+    val expiredOtpIds = remember(threads, database.archivedThreads, database.pinnedAddresses) {
         OtpAndSpamEngine.findExpiredOtpThreadIds(
-            threads = visibleThreads,
+            threads = threads,
             archivedThreadIds = database.archivedThreads.toSet(),
             pinnedAddresses = database.pinnedAddresses.toSet(),
             nowMillis = System.currentTimeMillis(),
             maxAgeHours = 24,
         )
     }
-    val filteredThreads = remember(visibleThreads, database, activeFilter, searchQuery) {
+
+    val filteredThreads = remember(threads, database, activeFilter, selectedFolderId, searchQuery, foldersById) {
         val q = searchQuery.trim().lowercase()
-        visibleThreads.filter { thread ->
+        threads.filter { thread ->
             val isPinned = thread.address in database.pinnedAddresses
             val isArchived = thread.threadId in database.archivedThreads
             val isSpam = OtpAndSpamEngine.matchesSpam(thread.address, thread.lastBody, database.spamRules) != null
+            val assignedFolderId = database.threadFolderMap[thread.threadKey]
+            val assignedFolderName = assignedFolderId?.let { foldersById[it]?.name }
+
+            val matchesFolder = if (selectedFolderId == null) {
+                true
+            } else {
+                assignedFolderId == selectedFolderId
+            }
+
             val matchesFilter = if (activeFilter == null) {
                 !isArchived && !isSpam
             } else {
-                MessagesFilterEngine.matches(thread, isPinned, isArchived, isSpam, activeFilter)
+                MessagesFilterEngine.matches(thread, isPinned, isArchived, isSpam, activeFilter, assignedFolderName)
             }
             val matchesSearch = q.isEmpty() ||
                 thread.displayName.lowercase().contains(q) ||
                 thread.address.lowercase().contains(q) ||
                 thread.lastBody.lowercase().contains(q)
-            matchesFilter && matchesSearch
+            matchesFolder && matchesFilter && matchesSearch
         }.sortedWith(
             compareByDescending<SmsThreadSummary> { it.address in database.pinnedAddresses }
                 .thenByDescending { it.lastDateMillis },
         )
     }
 
-    var confirmDeleteThread by remember { mutableStateOf<SmsThreadSummary?>(null) }
+    val selectedThreads = remember(threads, selectedThreadKeys) {
+        threads.filter { it.threadKey in selectedThreadKeys }
+    }
+    val inSelectionMode = selectedThreadKeys.isNotEmpty()
+
+    var confirmDeleteThreads by remember { mutableStateOf<List<SmsThreadSummary>?>(null) }
+    var confirmSpamBatch by remember { mutableStateOf<List<SmsThreadSummary>?>(null) }
+    var showCreateFolderDialog by remember { mutableStateOf(false) }
+    var managingFolder by remember { mutableStateOf<MessageFolder?>(null) }
+    var confirmDeleteFolder by remember { mutableStateOf<MessageFolder?>(null) }
+    var showMoveToFolderDialog by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -582,7 +887,69 @@ private fun InboxTab(
                 allLabel = stringResource(R.string.filter_all),
             )
 
-            if (expiredOtpIds.isNotEmpty()) {
+            // Pastas personalizadas para agrupar conversas
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (database.folders.isNotEmpty()) {
+                    FilterChip(
+                        selected = selectedFolderId == null,
+                        onClick = { onSelectFolder(null) },
+                        label = { Text(appString(R.string.filter_all)) },
+                    )
+                }
+                database.folders.forEach { folder ->
+                    val count = threads.count { database.threadFolderMap[it.threadKey] == folder.id }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (selectedFolderId == folder.id) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (selectedFolderId == folder.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                        modifier = Modifier.combinedClickable(
+                            onClick = {
+                                onSelectFolder(if (selectedFolderId == folder.id) null else folder.id)
+                            },
+                            onLongClick = { managingFolder = folder },
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Folder,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = if (selectedFolderId == folder.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = "${folder.name} ($count)",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                AssistChip(
+                    onClick = { showCreateFolderDialog = true },
+                    label = { Text(appString(R.string.folders_label_new)) },
+                    leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                )
+            }
+
+            if (expiredOtpIds.isNotEmpty() && !inSelectionMode) {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -618,37 +985,74 @@ private fun InboxTab(
                 )
             } else {
                 LazyColumn(
-                    contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithDualFab),
+                    modifier = Modifier.weight(1f),
+                    contentPadding = krillionListPaddingWithDock(
+                        if (inSelectionMode) PaddingValues(horizontal = 16.dp, vertical = 8.dp) else KrillionTokens.ListPaddingWithDualFab,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(KrillionTokens.ItemSpacing),
                 ) {
-                    items(filteredThreads, key = { "${it.threadId}_${it.address}" }) { thread ->
+                    items(filteredThreads, key = { it.threadKey }) { thread ->
                         val isPinned = thread.address in database.pinnedAddresses
                         val isArchived = thread.threadId in database.archivedThreads
                         val isOtp = thread.detectedOtp != null
                         val isSpam = OtpAndSpamEngine.matchesSpam(thread.address, thread.lastBody, database.spamRules) != null
+                        val isSelected = thread.threadKey in selectedThreadKeys
+                        val assignedFolder = database.threadFolderMap[thread.threadKey]?.let { foldersById[it] }
 
                         val sem = LocalKrillionSemanticColors.current
                         val stripeColor = when {
+                            isSelected -> MaterialTheme.colorScheme.primary
                             isSpam -> sem.danger
                             isOtp -> sem.otpHighlight
                             isPinned || thread.unreadCount > 0 -> MaterialTheme.colorScheme.primary
                             else -> null
                         }
-                        KrillionBundledCard(
-                            onClick = { onOpenThread(thread.address) },
-                            selected = isOtp || isPinned,
-                            accentColor = if (isOtp) sem.otpHighlight else MaterialTheme.colorScheme.primary,
-                            accentStripeColor = stripeColor,
-                            contentPadding = PaddingValues(14.dp),
+
+                        Surface(
+                            shape = RoundedCornerShape(KrillionTokens.CardRadius),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                            },
+                            border = BorderStroke(
+                                if (isSelected || isOtp) 1.5.dp else 1.dp,
+                                when {
+                                    isSelected -> MaterialTheme.colorScheme.primary
+                                    isOtp -> sem.otpHighlight.copy(alpha = 0.7f)
+                                    else -> MaterialTheme.colorScheme.outlineVariant
+                                },
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .combinedClickable(
+                                    onClick = {
+                                        if (inSelectionMode) {
+                                            onSelectedThreadKeysChange(
+                                                if (isSelected) selectedThreadKeys - thread.threadKey else selectedThreadKeys + thread.threadKey,
+                                            )
+                                        } else {
+                                            onOpenThread(thread.address)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        onSelectedThreadKeysChange(
+                                            if (isSelected) selectedThreadKeys - thread.threadKey else selectedThreadKeys + thread.threadKey,
+                                        )
+                                    },
+                                ),
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
                                     KrillionIconBadge(
-                                        icon = Icons.Outlined.ChatBubbleOutline,
+                                        icon = if (isSelected) Icons.Outlined.Check else Icons.Outlined.ChatBubbleOutline,
                                         tint = stripeColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
                                         size = 38.dp,
                                         iconSize = 18.dp,
@@ -687,41 +1091,44 @@ private fun InboxTab(
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
+                                        if (assignedFolder != null) BadgeChip(assignedFolder.name)
                                         if (isPinned) BadgeChip(stringResource(R.string.pinned_badge))
                                         if (isArchived) BadgeChip(stringResource(R.string.archived_badge))
                                         if (isSpam) BadgeChip(stringResource(R.string.spam_badge))
                                     }
 
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        thread.detectedOtp?.let { otp ->
-                                            AssistChip(
-                                                onClick = { onCopyOtp(otp) },
-                                                label = { Text(stringResource(R.string.copy_otp_chip, otp)) },
-                                                leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                                    if (!inSelectionMode) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            thread.detectedOtp?.let { otp ->
+                                                AssistChip(
+                                                    onClick = { onCopyOtp(otp) },
+                                                    label = { Text(stringResource(R.string.copy_otp_chip, otp)) },
+                                                    leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                                                )
+                                            }
+                                            KrillionLiquidToggleIcon(
+                                                checked = isPinned,
+                                                onCheckedChange = { onTogglePin(thread.address) },
+                                                checkedIcon = Icons.Outlined.PushPin,
+                                                uncheckedIcon = Icons.Outlined.PushPin,
+                                                contentDescription = appString(if (isPinned) R.string.unpin_label else R.string.pin_label),
+                                                checkedTint = MaterialTheme.colorScheme.primary,
+                                                uncheckedTint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
-                                        }
-                                        KrillionLiquidToggleIcon(
-                                            checked = isPinned,
-                                            onCheckedChange = { onTogglePin(thread.address) },
-                                            checkedIcon = Icons.Outlined.PushPin,
-                                            uncheckedIcon = Icons.Outlined.PushPin,
-                                            contentDescription = appString(if (isPinned) R.string.unpin_label else R.string.pin_label),
-                                            checkedTint = MaterialTheme.colorScheme.primary,
-                                            uncheckedTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        IconButton(onClick = { confirmDeleteThread = thread }) {
-                                            Icon(
-                                                Icons.Outlined.DeleteOutline,
-                                                contentDescription = appString(R.string.delete_thread_cd),
-                                                tint = MaterialTheme.colorScheme.error,
-                                            )
-                                        }
-                                        IconButton(onClick = { onToggleArchive(thread.threadId) }) {
-                                            Icon(
-                                                Icons.Outlined.Archive,
-                                                contentDescription = appString(if (isArchived) R.string.unarchive_label else R.string.archive_label),
-                                                tint = if (isArchived) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
+                                            IconButton(onClick = { confirmDeleteThreads = listOf(thread) }) {
+                                                Icon(
+                                                    Icons.Outlined.DeleteOutline,
+                                                    contentDescription = appString(R.string.delete_thread_cd),
+                                                    tint = MaterialTheme.colorScheme.error,
+                                                )
+                                            }
+                                            IconButton(onClick = { onToggleArchive(thread.threadId) }) {
+                                                Icon(
+                                                    Icons.Outlined.Archive,
+                                                    contentDescription = appString(if (isArchived) R.string.unarchive_label else R.string.archive_label),
+                                                    tint = if (isArchived) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -730,49 +1137,317 @@ private fun InboxTab(
                     }
                 }
             }
+
+            // Barra de ações em lote quando há conversas selecionadas
+            if (inSelectionMode) {
+                val allArchived = selectedThreads.isNotEmpty() && selectedThreads.all { it.threadId in database.archivedThreads }
+                val allPinned = selectedThreads.isNotEmpty() && selectedThreads.all { it.address in database.pinnedAddresses }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tonalElevation = 3.dp,
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BatchActionButton(
+                            icon = Icons.Outlined.DeleteOutline,
+                            label = appString(R.string.btn_delete),
+                            tint = MaterialTheme.colorScheme.error,
+                            onClick = { confirmDeleteThreads = selectedThreads },
+                        )
+                        BatchActionButton(
+                            icon = if (allArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                            label = appString(if (allArchived) R.string.unarchive_label else R.string.archive_label),
+                            onClick = {
+                                val ids = selectedThreads.flatMap { it.threadIds }
+                                if (allArchived) onUnarchiveThreads(ids) else onArchiveThreads(ids)
+                                onSelectedThreadKeysChange(emptySet())
+                            },
+                        )
+                        BatchActionButton(
+                            icon = Icons.Outlined.DriveFileMove,
+                            label = appString(R.string.btn_folder),
+                            onClick = { showMoveToFolderDialog = true },
+                        )
+                        BatchActionButton(
+                            icon = Icons.Outlined.MarkEmailRead,
+                            label = appString(R.string.btn_mark_read),
+                            onClick = {
+                                onMarkThreadsRead(selectedThreads.flatMap { it.threadIds })
+                                onSelectedThreadKeysChange(emptySet())
+                            },
+                        )
+                        BatchActionButton(
+                            icon = Icons.Outlined.PushPin,
+                            label = appString(if (allPinned) R.string.unpin_label else R.string.pin_label),
+                            onClick = {
+                                onSetPinnedBatch(selectedThreads.flatMap { it.addresses }, !allPinned)
+                                onSelectedThreadKeysChange(emptySet())
+                            },
+                        )
+                        BatchActionButton(
+                            icon = Icons.Outlined.Shield,
+                            label = appString(R.string.btn_spam),
+                            onClick = { confirmSpamBatch = selectedThreads },
+                        )
+                    }
+                }
+            }
         }
-        KrillionExpandableSearchFab(
-            expanded = searchExpanded,
-            query = searchQuery,
-            placeholder = stringResource(R.string.search_hint),
-            onExpandedChange = onSearchExpandedChange,
-            onQueryChange = onSearchChange,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(
-                end = if (searchExpanded) 0.dp else 16.dp,
-                bottom = if (searchExpanded) 0.dp else 84.dp,
-            ),
+
+        if (!inSelectionMode) {
+            KrillionExpandableSearchFab(
+                expanded = searchExpanded,
+                query = searchQuery,
+                placeholder = stringResource(R.string.search_hint),
+                onExpandedChange = onSearchExpandedChange,
+                onQueryChange = onSearchChange,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(
+                    end = if (searchExpanded) 0.dp else 16.dp,
+                    bottom = if (searchExpanded) 0.dp else 84.dp,
+                ),
+            )
+        }
+    }
+
+    confirmDeleteThreads?.let { targets ->
+        val isSingle = targets.size == 1
+        val single = targets.firstOrNull()
+        KrillionConfirmDialog(
+            title = if (isSingle) appString(R.string.confirm_delete_thread_title) else appString(R.string.confirm_delete_selected_title, targets.size),
+            message = if (isSingle && single != null) {
+                appString(R.string.confirm_delete_thread_msg, single.displayName, single.messageCount)
+            } else {
+                appString(R.string.confirm_delete_selected_threads_body, targets.size)
+            },
+            onConfirm = {
+                confirmDeleteThreads = null
+                onDeleteThreads(targets)
+            },
+            onDismiss = { confirmDeleteThreads = null },
+            confirmLabel = appString(R.string.btn_delete),
+            cancelLabel = appString(DesignR.string.krillion_btn_cancel),
+            isDestructive = true,
         )
     }
 
-    val targetDelete = confirmDeleteThread
-    if (targetDelete != null) {
+    confirmSpamBatch?.let { targets ->
+        val addrs = targets.flatMap { it.addresses }.distinct()
+        KrillionConfirmDialog(
+            title = appString(R.string.confirm_spam_selected_title, addrs.size),
+            message = appString(R.string.confirm_spam_selected_body),
+            onConfirm = {
+                confirmSpamBatch = null
+                onAddSpamSendersBatch(addrs)
+                onSelectedThreadKeysChange(emptySet())
+            },
+            onDismiss = { confirmSpamBatch = null },
+            confirmLabel = appString(R.string.btn_spam),
+            cancelLabel = appString(DesignR.string.krillion_btn_cancel),
+            isDestructive = true,
+            confirmIcon = Icons.Outlined.Shield,
+        )
+    }
+
+    if (showCreateFolderDialog) {
+        var name by remember { mutableStateOf("") }
         AlertDialog(
-            onDismissRequest = { confirmDeleteThread = null },
-            title = { Text(appString(R.string.confirm_delete_thread_title)) },
+            onDismissRequest = { showCreateFolderDialog = false },
+            title = { Text(appString(R.string.folders_label_new)) },
             text = {
-                Text(
-                    stringResource(
-                        R.string.confirm_delete_thread_msg,
-                        targetDelete.displayName,
-                        targetDelete.messageCount,
-                    ),
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(appString(R.string.folder_name_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             },
             confirmButton = {
-                KrillionHoldToConfirmButton(
-                    label = appString(R.string.btn_delete),
-                    onConfirmed = {
-                        confirmDeleteThread = null
-                        onDeleteThread(targetDelete)
+                Button(
+                    enabled = name.isNotBlank(),
+                    onClick = {
+                        onCreateFolder(name)
+                        showCreateFolderDialog = false
                     },
-                    icon = Icons.Outlined.DeleteOutline,
-                )
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDeleteThread = null }) {
-                    Text(stringResource(DesignR.string.krillion_btn_cancel))
+                ) {
+                    Text(appString(DesignR.string.krillion_btn_add))
                 }
             },
+            dismissButton = {
+                TextButton(onClick = { showCreateFolderDialog = false }) {
+                    Text(appString(DesignR.string.krillion_btn_cancel))
+                }
+            },
+        )
+    }
+
+    managingFolder?.let { folder ->
+        var newName by remember(folder.id) { mutableStateOf(folder.name) }
+        AlertDialog(
+            onDismissRequest = { managingFolder = null },
+            title = { Text(appString(R.string.folder_rename_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = newName,
+                        onValueChange = { newName = it },
+                        label = { Text(appString(R.string.folder_name_hint)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(
+                        onClick = {
+                            managingFolder = null
+                            confirmDeleteFolder = folder
+                        },
+                    ) {
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(appString(R.string.folder_delete_title), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = newName.isNotBlank(),
+                    onClick = {
+                        onRenameFolder(folder.id, newName)
+                        managingFolder = null
+                    },
+                ) {
+                    Text(appString(DesignR.string.krillion_btn_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { managingFolder = null }) {
+                    Text(appString(DesignR.string.krillion_btn_cancel))
+                }
+            },
+        )
+    }
+
+    confirmDeleteFolder?.let { folder ->
+        KrillionConfirmDialog(
+            title = appString(R.string.folder_delete_title),
+            message = appString(R.string.folder_delete_msg, folder.name),
+            onConfirm = {
+                onDeleteFolder(folder.id)
+                confirmDeleteFolder = null
+            },
+            onDismiss = { confirmDeleteFolder = null },
+            confirmLabel = appString(R.string.btn_delete),
+            cancelLabel = appString(DesignR.string.krillion_btn_cancel),
+            isDestructive = true,
+        )
+    }
+
+    if (showMoveToFolderDialog) {
+        var quickNewName by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showMoveToFolderDialog = false },
+            title = { Text(appString(R.string.folder_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onAssignThreadsToFolder(selectedThreadKeys, null)
+                                onSelectedThreadKeysChange(emptySet())
+                                showMoveToFolderDialog = false
+                            },
+                    ) {
+                        Text(
+                            text = appString(R.string.folder_none_option),
+                            modifier = Modifier.padding(12.dp),
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                    database.folders.forEach { folder ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onAssignThreadsToFolder(selectedThreadKeys, folder.id)
+                                    onSelectedThreadKeysChange(emptySet())
+                                    showMoveToFolderDialog = false
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(Icons.Outlined.Folder, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                Text(folder.name, fontWeight = FontWeight.Medium)
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(
+                            value = quickNewName,
+                            onValueChange = { quickNewName = it },
+                            label = { Text(appString(R.string.folders_label_new)) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Button(
+                            enabled = quickNewName.isNotBlank(),
+                            onClick = {
+                                val created = onCreateFolder(quickNewName)
+                                if (created != null) {
+                                    onAssignThreadsToFolder(selectedThreadKeys, created.id)
+                                    onSelectedThreadKeysChange(emptySet())
+                                }
+                                showMoveToFolderDialog = false
+                            },
+                        ) {
+                            Icon(Icons.Outlined.Add, contentDescription = appString(DesignR.string.krillion_btn_add))
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showMoveToFolderDialog = false }) {
+                    Text(appString(DesignR.string.krillion_btn_close))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun BatchActionButton(
+    icon: ImageVector,
+    label: String,
+    tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = tint,
+            maxLines = 1,
         )
     }
 }
@@ -797,7 +1472,7 @@ private fun ScheduledAndTemplatesTab(
     database: MessagesDatabase,
     onAddTemplate: (String) -> Unit,
     onDeleteTemplate: (String) -> Unit,
-    onSendScheduledNow: (com.krillion.messages.model.ScheduledSmsItem) -> Unit,
+    onSendScheduledNow: (ScheduledSmsItem) -> Unit,
     onDeleteScheduled: (String) -> Unit,
 ) {
     var newTemplate by remember { mutableStateOf("") }
@@ -1064,9 +1739,6 @@ private fun SpamBlockerTab(
     }
 }
 
-/**
- * Botão compacto que abre uma lista vertical de respostas rápidas (sem chips soltos na tela).
- */
 @Composable
 private fun QuickRepliesMenuButton(
     templates: List<String>,
@@ -1117,9 +1789,6 @@ private fun QuickRepliesMenuButton(
     }
 }
 
-/**
- * Tela completa para envio de novo SMS com seletor de contatos, menu de respostas rápidas e agendamento.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ComposeSmsScreen(
@@ -1266,7 +1935,6 @@ private fun ComposeSmsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            // Sugestões verticais ao vivo de contatos correspondentes
             if (inlineMatches.isNotEmpty()) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -1321,7 +1989,6 @@ private fun ComposeSmsScreen(
                 }
             }
 
-            // Seção de mensagem com botão de menu para respostas rápidas
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1349,7 +2016,6 @@ private fun ComposeSmsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            // Opção de agendamento
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1487,11 +2153,7 @@ private fun ContactPickerDialog(
     )
 }
 
-/**
- * Tela completa de visualização e resposta de uma conversa SMS, com destaque de borda na cor
- * do tema em mensagens OTP e respostas rápidas agrupadas em um único botão de menu.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun ThreadDetailScreen(
     title: String,
@@ -1503,66 +2165,129 @@ private fun ThreadDetailScreen(
     onBack: () -> Unit,
     onTogglePin: () -> Unit,
     onDeleteThread: () -> Unit,
+    onDeleteMessages: (List<String>) -> Unit,
     onCopyOtp: (String) -> Unit,
     onSendReply: (String) -> Unit,
     onShareThread: () -> Unit,
 ) {
+    val context = LocalContext.current
     var replyBody by remember { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
+    var selectedMessageIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var confirmDeleteSelected by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
+        if (messages.isNotEmpty() && selectedMessageIds.isEmpty()) {
             listState.scrollToItem(messages.lastIndex)
         }
     }
 
+    BackHandler(enabled = selectedMessageIds.isNotEmpty()) { selectedMessageIds = emptySet() }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = appString(R.string.cd_back))
-                    }
-                },
-                title = {
-                    Column {
-                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (address != title) {
-                            Text(
-                                address,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+            if (selectedMessageIds.isNotEmpty()) {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    navigationIcon = {
+                        IconButton(onClick = { selectedMessageIds = emptySet() }) {
+                            Icon(Icons.Outlined.Close, contentDescription = appString(DesignR.string.krillion_btn_cancel))
                         }
-                    }
-                },
-                actions = {
-                    KrillionLiquidToggleIcon(
-                        checked = isPinned,
-                        onCheckedChange = { onTogglePin() },
-                        checkedIcon = Icons.Outlined.PushPin,
-                        uncheckedIcon = Icons.Outlined.PushPin,
-                        contentDescription = appString(if (isPinned) R.string.unpin_label else R.string.pin_label),
-                        checkedTint = MaterialTheme.colorScheme.primary,
-                        uncheckedTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (canDelete) {
-                        IconButton(onClick = { confirmDelete = true }) {
+                    },
+                    title = { Text(appString(R.string.selected_count_fmt, selectedMessageIds.size)) },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                selectedMessageIds = if (selectedMessageIds.size == messages.size) emptySet() else messages.mapTo(HashSet()) { it.id }
+                            },
+                        ) {
+                            Icon(Icons.Outlined.SelectAll, contentDescription = appString(R.string.btn_select_all))
+                        }
+                        IconButton(
+                            onClick = {
+                                val text = messages.filter { it.id in selectedMessageIds }
+                                    .sortedBy { it.dateMillis }
+                                    .joinToString("\n") { it.body }
+                                val cb = context.getSystemService(ClipboardManager::class.java)
+                                cb?.setPrimaryClip(ClipData.newPlainText("SMS", text))
+                                Toast.makeText(context, R.string.copied_selected_msg, Toast.LENGTH_SHORT).show()
+                                selectedMessageIds = emptySet()
+                            },
+                        ) {
+                            Icon(Icons.Outlined.ContentCopy, contentDescription = appString(R.string.btn_copy_selected))
+                        }
+                        IconButton(
+                            onClick = {
+                                val text = messages.filter { it.id in selectedMessageIds }
+                                    .sortedBy { it.dateMillis }
+                                    .joinToString("\n") { "${if (it.isIncoming) "<-" else "->"} [${formatSmsDate(it.dateMillis)}] ${it.body}" }
+                                KrillionShareHelper.sharePlainText(
+                                    context = context,
+                                    title = title,
+                                    body = text,
+                                    chooserTitle = context.getString(R.string.thread_export_notes),
+                                )
+                                selectedMessageIds = emptySet()
+                            },
+                        ) {
+                            Icon(Icons.Outlined.Share, contentDescription = stringResource(DesignR.string.krillion_cd_share))
+                        }
+                        IconButton(onClick = { confirmDeleteSelected = true }) {
                             Icon(
                                 Icons.Outlined.DeleteOutline,
-                                contentDescription = appString(R.string.delete_thread_cd),
+                                contentDescription = appString(R.string.btn_delete),
                                 tint = MaterialTheme.colorScheme.error,
                             )
                         }
-                    }
-                    IconButton(onClick = onShareThread) {
-                        Icon(Icons.Outlined.Share, contentDescription = stringResource(DesignR.string.krillion_cd_share))
-                    }
-                },
-            )
+                    },
+                )
+            } else {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = appString(R.string.cd_back))
+                        }
+                    },
+                    title = {
+                        Column {
+                            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (address != title) {
+                                Text(
+                                    address,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        KrillionLiquidToggleIcon(
+                            checked = isPinned,
+                            onCheckedChange = { onTogglePin() },
+                            checkedIcon = Icons.Outlined.PushPin,
+                            uncheckedIcon = Icons.Outlined.PushPin,
+                            contentDescription = appString(if (isPinned) R.string.unpin_label else R.string.pin_label),
+                            checkedTint = MaterialTheme.colorScheme.primary,
+                            uncheckedTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (canDelete) {
+                            IconButton(onClick = { confirmDelete = true }) {
+                                Icon(
+                                    Icons.Outlined.DeleteOutline,
+                                    contentDescription = appString(R.string.delete_thread_cd),
+                                    tint = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                        IconButton(onClick = onShareThread) {
+                            Icon(Icons.Outlined.Share, contentDescription = stringResource(DesignR.string.krillion_cd_share))
+                        }
+                    },
+                )
+            }
         },
         bottomBar = {
             Surface(
@@ -1638,13 +2363,15 @@ private fun ThreadDetailScreen(
                     .padding(innerPadding),
             ) {
                 items(messages, key = { it.id }) { m ->
+                    val isSelected = m.id in selectedMessageIds
                     val msgOtp = OtpAndSpamEngine.extractOtpCode(m.body)
-                    val bubbleBg = if (m.isIncoming) {
-                        MaterialTheme.colorScheme.surfaceContainerLow
-                    } else {
-                        MaterialTheme.colorScheme.primaryContainer
+                    val bubbleBg = when {
+                        isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                        m.isIncoming -> MaterialTheme.colorScheme.surfaceContainerLow
+                        else -> MaterialTheme.colorScheme.primaryContainer
                     }
                     val bubbleBorder = when {
+                        isSelected -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
                         msgOtp != null -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
                         m.isIncoming -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         else -> null
@@ -1658,7 +2385,18 @@ private fun ThreadDetailScreen(
                             shape = RoundedCornerShape(14.dp),
                             color = bubbleBg,
                             border = bubbleBorder,
-                            modifier = Modifier.widthIn(max = 300.dp),
+                            modifier = Modifier
+                                .widthIn(max = 300.dp)
+                                .combinedClickable(
+                                    onClick = {
+                                        if (selectedMessageIds.isNotEmpty()) {
+                                            selectedMessageIds = if (isSelected) selectedMessageIds - m.id else selectedMessageIds + m.id
+                                        }
+                                    },
+                                    onLongClick = {
+                                        selectedMessageIds = if (isSelected) selectedMessageIds - m.id else selectedMessageIds + m.id
+                                    },
+                                ),
                         ) {
                             Column(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -1687,37 +2425,34 @@ private fun ThreadDetailScreen(
     }
 
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(appString(R.string.confirm_delete_thread_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.confirm_delete_thread_msg,
-                        title,
-                        messages.size,
-                    ),
-                )
+        KrillionConfirmDialog(
+            title = appString(R.string.confirm_delete_thread_title),
+            message = appString(R.string.confirm_delete_thread_msg, title, messages.size),
+            onConfirm = {
+                confirmDelete = false
+                onDeleteThread()
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        confirmDelete = false
-                        onDeleteThread()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-                ) {
-                    Text(appString(R.string.btn_delete))
-                }
+            onDismiss = { confirmDelete = false },
+            confirmLabel = appString(R.string.btn_delete),
+            cancelLabel = appString(DesignR.string.krillion_btn_cancel),
+            isDestructive = true,
+        )
+    }
+
+    if (confirmDeleteSelected) {
+        KrillionConfirmDialog(
+            title = appString(R.string.confirm_delete_selected_title, selectedMessageIds.size),
+            message = appString(R.string.confirm_delete_selected_msgs_body, selectedMessageIds.size),
+            onConfirm = {
+                val ids = selectedMessageIds.toList()
+                selectedMessageIds = emptySet()
+                confirmDeleteSelected = false
+                onDeleteMessages(ids)
             },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) {
-                    Text(stringResource(DesignR.string.krillion_btn_cancel))
-                }
-            },
+            onDismiss = { confirmDeleteSelected = false },
+            confirmLabel = appString(R.string.btn_delete),
+            cancelLabel = appString(DesignR.string.krillion_btn_cancel),
+            isDestructive = true,
         )
     }
 }

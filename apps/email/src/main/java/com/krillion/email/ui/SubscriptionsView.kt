@@ -44,7 +44,9 @@ import androidx.compose.ui.unit.dp
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.components.KrillionBadge
 import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionEmptyState
+import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
 import com.krillion.core.designsystem.components.KrillionIconBadge
 import com.krillion.core.designsystem.components.KrillionTokens
 import com.krillion.core.designsystem.components.krillionListPaddingWithDock
@@ -263,8 +265,14 @@ fun SubscriptionsView(
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
+                KrillionHoldToConfirmButton(
+                    label = appString(R.string.subs_unsub_btn),
+                    icon = Icons.Outlined.Unsubscribe,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    fillColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    filledContentColor = MaterialTheme.colorScheme.onPrimary,
+                    onConfirmed = {
                         pendingUnsub = null
                         if (cleanUrl.isNotBlank()) {
                             runCatching {
@@ -299,9 +307,7 @@ fun SubscriptionsView(
                             }
                         }
                     },
-                ) {
-                    Text(appString(R.string.subs_unsub_btn))
-                }
+                )
             },
             dismissButton = {
                 TextButton(onClick = { pendingUnsub = null }) {
@@ -312,25 +318,17 @@ fun SubscriptionsView(
     }
 
     pendingDelete?.let { sub ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text(appString(R.string.subs_delete_all_title)) },
-            text = { Text(appString(R.string.subs_delete_all_body, sub.messageCount, sub.senderEmail)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onDeleteAllFromSender(sub.senderEmail)
-                        pendingDelete = null
-                    },
-                ) {
-                    Text(appString(R.string.trash_btn))
-                }
+        KrillionConfirmDialog(
+            title = appString(R.string.subs_delete_all_title),
+            message = appString(R.string.subs_delete_all_body, sub.messageCount, sub.senderEmail),
+            onConfirm = {
+                onDeleteAllFromSender(sub.senderEmail)
+                pendingDelete = null
             },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
-                    Text(appString(DesignR.string.krillion_btn_cancel))
-                }
-            },
+            onDismiss = { pendingDelete = null },
+            confirmLabel = appString(R.string.trash_btn),
+            cancelLabel = appString(DesignR.string.krillion_btn_cancel),
+            isDestructive = true,
         )
     }
 }

@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.BatterySaver
@@ -119,12 +120,14 @@ import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionAppIcon
 import com.krillion.core.designsystem.components.KrillionBadge
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionEditableFilterBar
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionFloatingSearchFab
 import com.krillion.core.designsystem.components.KrillionGridSortConfig
 import com.krillion.core.designsystem.components.KrillionGridSortDialog
+import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
 import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionSearchDialog
 import com.krillion.core.designsystem.components.KrillionSectionHeader
@@ -1550,12 +1553,18 @@ private fun BackgroundControlScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    showBatchDialog = false
-                    onBatchRestrict(batchEligible.map { it.packageName to it.uid }, batchBlockData, batchForceStop)
-                }) {
-                    Text(appString(R.string.btn_confirm))
-                }
+                KrillionHoldToConfirmButton(
+                    label = appString(R.string.btn_confirm),
+                    icon = Icons.Outlined.Check,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    fillColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    filledContentColor = MaterialTheme.colorScheme.onPrimary,
+                    onConfirmed = {
+                        showBatchDialog = false
+                        onBatchRestrict(batchEligible.map { it.packageName to it.uid }, batchBlockData, batchForceStop)
+                    },
+                )
             },
             dismissButton = {
                 TextButton(onClick = { showBatchDialog = false }) {
@@ -1567,23 +1576,17 @@ private fun BackgroundControlScreen(
 
     val archiveTarget = pendingArchiveEntry
     if (archiveTarget != null) {
-        AlertDialog(
-            onDismissRequest = { pendingArchiveEntry = null },
-            title = { Text(appString(R.string.bg_dialog_archive_title, archiveTarget.label)) },
-            text = { Text(appString(R.string.bg_dialog_archive_body), style = MaterialTheme.typography.bodySmall) },
-            confirmButton = {
-                Button(onClick = {
-                    pendingArchiveEntry = null
-                    onArchive(archiveTarget.packageName)
-                }) {
-                    Text(appString(R.string.bg_btn_archive))
-                }
+        KrillionConfirmDialog(
+            title = appString(R.string.bg_dialog_archive_title, archiveTarget.label),
+            message = appString(R.string.bg_dialog_archive_body),
+            onConfirm = {
+                pendingArchiveEntry = null
+                onArchive(archiveTarget.packageName)
             },
-            dismissButton = {
-                TextButton(onClick = { pendingArchiveEntry = null }) {
-                    Text(appString(R.string.btn_cancel))
-                }
-            },
+            onDismiss = { pendingArchiveEntry = null },
+            confirmLabel = appString(R.string.bg_btn_archive),
+            cancelLabel = appString(R.string.btn_cancel),
+            isDestructive = true,
         )
     }
 }

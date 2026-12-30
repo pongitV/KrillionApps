@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.components.KrillionBundledCard
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionIconBadge
 import com.krillion.core.designsystem.components.KrillionSectionHeader
 import com.krillion.core.designsystem.components.KrillionSwitchRow
@@ -295,26 +296,18 @@ fun PrivacyTab(
     }
 
     if (confirmClearCache) {
-        AlertDialog(
-            onDismissRequest = { confirmClearCache = false },
-            title = { Text(appString(R.string.privacy_clear_cache_title)) },
-            text = { Text(appString(R.string.privacy_clear_cache_confirm_body, database.messages.size)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onClearCache()
-                        confirmClearCache = false
-                        Toast.makeText(context, appRes.getString(R.string.privacy_cache_cleared), Toast.LENGTH_SHORT).show()
-                    },
-                ) {
-                    Text(appString(R.string.delete_forever_btn))
-                }
+        KrillionConfirmDialog(
+            title = appString(R.string.privacy_clear_cache_title),
+            message = appString(R.string.privacy_clear_cache_confirm_body, database.messages.size),
+            onConfirm = {
+                onClearCache()
+                confirmClearCache = false
+                Toast.makeText(context, appRes.getString(R.string.privacy_cache_cleared), Toast.LENGTH_SHORT).show()
             },
-            dismissButton = {
-                TextButton(onClick = { confirmClearCache = false }) {
-                    Text(appString(DesignR.string.krillion_btn_cancel))
-                }
-            },
+            onDismiss = { confirmClearCache = false },
+            confirmLabel = appString(R.string.delete_forever_btn),
+            cancelLabel = appString(DesignR.string.krillion_btn_cancel),
+            isDestructive = true,
         )
     }
 }

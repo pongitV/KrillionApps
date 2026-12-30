@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Krillion Messages</string>
-    <string name="settings_subtitle">Offline SMS &amp; MMS manager with OTP extractor, spam rules, and templates</string>
+    <string name="settings_subtitle">Offline SMS &amp; MMS manager with OTP extractor, spam rules, folders, and local E2EE Wi-Fi Chat</string>
     <string name="tab_inbox">Inbox</string>
+    <string name="tab_wifi">Wi-Fi</string>
     <string name="tab_scheduled">Scheduled</string>
     <string name="tab_spam">Spam</string>
 
     <string name="perm_card_title">SMS permission needed to read device threads</string>
-    <string name="perm_card_body">Grant Read SMS and Contacts to browse your local inbox. All OTP parsing and spam checks run locally without network permissions.</string>
+    <string name="perm_card_body">Grant Read SMS and Contacts to browse your local inbox. All OTP parsing and spam checks run locally on device.</string>
     <string name="perm_grant">Grant Permissions</string>
 
     <string name="search_hint">Search sender, number, or message text</string>
     <string name="filter_all">All</string>
-    <string name="filter_rule_hint">Rules: state:unread, otp:true, tag:pinned, has_link:true, state:spam, state:archived, or keyword</string>
+    <string name="filter_rule_hint">Rules: state:unread, otp:true, tag:pinned, has_link:true, state:spam, state:archived, folder:name, or keyword</string>
 
     <string name="copy_otp_chip">Copy OTP: %1$s</string>
     <string name="otp_copied_msg">OTP %1$s copied to clipboard</string>
@@ -72,9 +73,15 @@
     <string name="msg_otps_archived_fmt">Archived %1$d OTP threads</string>
     <string name="delete_thread_cd">Delete conversation</string>
     <string name="confirm_delete_thread_title">Delete conversation?</string>
-    <string name="confirm_delete_thread_msg">Delete conversation with %1$s (%2$d message(s))?</string>
-    <string name="thread_deleted_msg">Conversation deleted</string>
-    <string name="thread_removed_local_msg">Conversation removed (set as default SMS app to erase from system)</string>
+    <string name="confirm_delete_thread_msg">Delete conversation with %1$s (%2$d message(s)) across all messaging apps?</string>
+    <string name="thread_deleted_msg">Deleted from system (%1$d message(s))</string>
+    <string name="thread_removed_local_msg">Hidden locally only in Krillion Messages</string>
+    <string name="system_delete_perm_title">Permission required to delete in all apps</string>
+    <string name="system_delete_perm_msg">Android only allows deleting SMS/MMS from the shared system database when Krillion Messages is the default SMS app or has WRITE_SMS permission via Shizuku.</string>
+    <string name="btn_set_default_sms">Set as default SMS</string>
+    <string name="btn_authorize_shizuku">Authorize via Shizuku</string>
+    <string name="btn_hide_local_only">Hide in Krillion only</string>
+    <string name="shizuku_messages_benefit">Allows deleting SMS/MMS across all messaging apps without switching your default SMS app.</string>
     <string name="choose_contact">Choose contact</string>
     <string name="search_contacts_hint">Search contacts by name or number</string>
     <string name="no_contacts_found">No contacts found</string>
@@ -93,4 +100,56 @@
     <string name="widget_messages_perm">Open app to grant SMS permission</string>
     <string name="widget_messages_mode_unread">Unread only</string>
     <string name="widget_messages_mode_recent">Recent SMS</string>
+
+    <string name="selected_count_fmt">%1$d selected</string>
+    <string name="btn_select_all">Select all</string>
+    <string name="btn_copy_selected">Copy</string>
+    <string name="copied_selected_msg">Selected messages copied</string>
+    <string name="btn_mark_read">Read</string>
+    <string name="btn_folder">Folder</string>
+    <string name="btn_spam">Spam</string>
+    <string name="confirm_delete_selected_title">Delete %1$d item(s)?</string>
+    <string name="confirm_delete_selected_threads_body">Delete %1$d selected conversation(s) from the system SMS database (all messaging apps)?</string>
+    <string name="confirm_delete_selected_msgs_body">Delete %1$d selected message(s)?</string>
+    <string name="confirm_spam_selected_title">Mark %1$d sender(s) as spam?</string>
+    <string name="confirm_spam_selected_body">Create anti-spam rules for the selected senders?</string>
+    <string name="msg_marked_read">Marked as read</string>
+    <string name="msg_spam_added_fmt">Added %1$d spam rule(s)</string>
+    <string name="folders_label_new">New folder</string>
+    <string name="folder_name_hint">Folder name</string>
+    <string name="folder_dialog_title">Move to folder</string>
+    <string name="folder_none_option">No folder (Inbox)</string>
+    <string name="folder_rename_title">Rename folder</string>
+    <string name="folder_delete_title">Delete folder?</string>
+    <string name="folder_delete_msg">Remove folder "%1$s"? Conversations will stay in Inbox.</string>
+    <string name="msg_moved_to_folder">Moved to folder</string>
+    <string name="msg_removed_from_folder">Removed from folder</string>
+
+    <string name="wifi_chat_title">Krillion Wi-Fi Chat (E2EE)</string>
+    <string name="wifi_chat_subtitle">Direct encrypted messaging over Wi-Fi, hotspot, or LAN without Google servers</string>
+    <string name="wifi_status_off">Wi-Fi Chat paused</string>
+    <string name="wifi_e2ee_fp_fmt">Key: %1$s</string>
+    <string name="wifi_edit_profile">Profile</string>
+    <string name="wifi_alias_label">Device display name</string>
+    <string name="wifi_my_phone_label">My phone number (optional, for SMS fallback)</string>
+    <string name="wifi_add_peer">Add peer by IP</string>
+    <string name="wifi_peer_ip_hint">IP address (e.g. 192.168.1.45)</string>
+    <string name="wifi_peer_port_hint">Port (default 47622)</string>
+    <string name="wifi_peer_name_hint">Name (optional)</string>
+    <string name="wifi_peer_phone_hint">Phone number (optional SMS fallback)</string>
+    <string name="wifi_peer_added_msg">Peer added and handshake started</string>
+    <string name="wifi_nearby_section">Nearby Devices</string>
+    <string name="wifi_conversations_section">Wi-Fi Conversations</string>
+    <string name="wifi_empty_title">No Wi-Fi conversations yet</string>
+    <string name="wifi_empty_body">Enable Wi-Fi Chat on both phones on the same Wi-Fi/hotspot or add a peer by IP.</string>
+    <string name="wifi_confirm_delete_peers_msg">Remove %1$d selected Wi-Fi conversation(s) and local media?</string>
+    <string name="wifi_online_label">Online (E2EE)</string>
+    <string name="wifi_offline_label">Offline</string>
+    <string name="wifi_typing_label">Typing...</string>
+    <string name="wifi_fallback_sms">Send via SMS</string>
+    <string name="wifi_offline_sms_hint">Peer appears offline on Wi-Fi. You can send via SMS instead.</string>
+    <string name="wifi_attach_cd">Attach file</string>
+    <string name="wifi_message_hint">Encrypted Wi-Fi message</string>
+    <string name="wifi_chat_empty_thread">Start an encrypted Wi-Fi conversation</string>
+    <string name="wifi_react_title">Reaction</string>
 </resources>
