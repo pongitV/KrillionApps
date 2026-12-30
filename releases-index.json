@@ -1,1 +1,3787 @@
-[]
+[
+  {
+    "tag_name": "v0.3.2-WEATHER-2",
+    "name": "Krillion Weather 0.3.2-WEATHER-2",
+    "published_at": "12/30/2026 02:00:54",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-WEATHER-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CLOCK-1...v0.3.2-WEATHER-2",
+    "assets": [
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-WEATHER-2/krillion-weather-release.apk",
+        "size": 2039531
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-WEATHER-1",
+    "name": "Krillion Weather 0.3.2-WEATHER-1",
+    "published_at": "12/30/2026 01:44:12",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-WEATHER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-WEATHER-1",
+    "assets": [
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-WEATHER-1/krillion-weather-release.apk",
+        "size": 2021007
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-TASKS-2",
+    "name": "Krillion Tasks v0.3.2-TASKS-2",
+    "published_at": "12/30/2026 16:17:24",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-TASKS-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-2...v0.3.2-TASKS-2",
+    "assets": [
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-TASKS-2/krillion-tasks-release.apk",
+        "size": 2204463
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-TASKS-1",
+    "name": "Krillion Tasks v0.3.2-TASKS-1",
+    "published_at": "12/30/2026 15:09:26",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-TASKS-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-2...v0.3.2-TASKS-1",
+    "assets": [
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-TASKS-1/krillion-tasks-release.apk",
+        "size": 2185123
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-READER-3",
+    "name": "Krillion Reader v0.3.2-READER-3",
+    "published_at": "12/30/2026 15:09:31",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-READER-3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-2...v0.3.2-READER-3",
+    "assets": [
+      {
+        "name": "krillion-reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-READER-3/krillion-reader-release.apk",
+        "size": 6813524
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-READER-2",
+    "name": "Krillion Reader v0.3.2-READER-2",
+    "published_at": "12/30/2026 02:20:32",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-READER-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MANAGER-2...v0.3.2-READER-2",
+    "assets": [
+      {
+        "name": "krillion-reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-READER-2/krillion-reader-release.apk",
+        "size": 6811780
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-READER-1",
+    "name": "Krillion Reader 0.3.2-READER-1",
+    "published_at": "12/30/2026 01:44:46",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-READER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-READER-1",
+    "assets": [
+      {
+        "name": "krillion-reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-READER-1/krillion-reader-release.apk",
+        "size": 6811780
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-PHONE-1",
+    "name": "Krillion Phone 0.3.2-PHONE-1",
+    "published_at": "12/30/2026 01:44:30",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-PHONE-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-PHONE-1",
+    "assets": [
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-PHONE-1/krillion-phone-release.apk",
+        "size": 1966359
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-NOTES-1",
+    "name": "Krillion Notes 0.3.2-NOTES-1",
+    "published_at": "12/30/2026 01:44:26",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-NOTES-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-NOTES-1",
+    "assets": [
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-NOTES-1/krillion-notes-release.apk",
+        "size": 2187007
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MUSIC-1",
+    "name": "Krillion Music 0.3.2-MUSIC-1",
+    "published_at": "12/30/2026 01:44:20",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MUSIC-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-MUSIC-1",
+    "assets": [
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MUSIC-1/krillion-music-release.apk",
+        "size": 2825597
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MAPS-4",
+    "name": "Krillion Maps v0.3.2-MAPS-4",
+    "published_at": "12/30/2026 15:52:40",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MAPS-4",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-3...v0.3.2-MAPS-4",
+    "assets": [
+      {
+        "name": "krillion-maps-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MAPS-4/krillion-maps-release.apk",
+        "size": 52105938
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MAPS-3",
+    "name": "Krillion Maps v0.3.2-MAPS-3",
+    "published_at": "12/30/2026 15:39:18",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MAPS-3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CALENDAR-3...v0.3.2-MAPS-3",
+    "assets": [
+      {
+        "name": "krillion-maps-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MAPS-3/krillion-maps-release.apk",
+        "size": 52105910
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MAPS-2",
+    "name": "Krillion Maps v0.3.2-MAPS-2",
+    "published_at": "12/30/2026 02:27:02",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MAPS-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-READER-2...v0.3.2-MAPS-2",
+    "assets": [
+      {
+        "name": "krillion-maps-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MAPS-2/krillion-maps-release.apk",
+        "size": 52104110
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MAPS-1",
+    "name": "Krillion Maps 0.3.2-MAPS-1",
+    "published_at": "12/30/2026 02:00:58",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MAPS-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CLOCK-1...v0.3.2-MAPS-1",
+    "assets": [
+      {
+        "name": "krillion-maps-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MAPS-1/krillion-maps-release.apk",
+        "size": 52064214
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MANAGER-4",
+    "name": "Krillion Manager v0.3.2-MANAGER-4",
+    "published_at": "12/30/2026 16:56:36",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MANAGER-4",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-APPMANAGER-2...v0.3.2-MANAGER-4",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MANAGER-4/krillion-manager-release.apk",
+        "size": 2259359
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MANAGER-3",
+    "name": "Krillion Manager v0.3.2-MANAGER-3",
+    "published_at": "12/30/2026 16:48:34",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MANAGER-3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-APPMANAGER-1...v0.3.2-MANAGER-3",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MANAGER-3/krillion-manager-release.apk",
+        "size": 2259355
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MANAGER-2",
+    "name": "Krillion Manager 0.3.2-MANAGER-2",
+    "published_at": "12/30/2026 02:01:17",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MANAGER-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CLOCK-1...v0.3.2-MANAGER-2",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MANAGER-2/krillion-manager-release.apk",
+        "size": 2235371
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MANAGER-1",
+    "name": "Krillion Manager 0.3.2-MANAGER-1",
+    "published_at": "12/30/2026 01:44:39",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MANAGER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-MANAGER-1",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MANAGER-1/krillion-manager-release.apk",
+        "size": 2217907
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-LAUNCHER-1",
+    "name": "Krillion Launcher 0.3.2-LAUNCHER-1",
+    "published_at": "12/30/2026 01:44:35",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-LAUNCHER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-LAUNCHER-1",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-LAUNCHER-1/krillion-launcher-release.apk",
+        "size": 2268955
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-KEYBOARD-6",
+    "name": "Krillion Keyboard v0.3.2-KEYBOARD-6",
+    "published_at": "12/30/2026 16:37:06",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-6",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-5...v0.3.2-KEYBOARD-6",
+    "assets": [
+      {
+        "name": "krillion-keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-KEYBOARD-6/krillion-keyboard-release.apk",
+        "size": 1892671
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-KEYBOARD-5",
+    "name": "Krillion Keyboard v0.3.2-KEYBOARD-5",
+    "published_at": "12/30/2026 16:29:19",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-5",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-4...v0.3.2-KEYBOARD-5",
+    "assets": [
+      {
+        "name": "krillion-keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-KEYBOARD-5/krillion-keyboard-release.apk",
+        "size": 1892671
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-KEYBOARD-4",
+    "name": "Krillion Keyboard v0.3.2-KEYBOARD-4",
+    "published_at": "12/30/2026 16:25:13",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-4",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-3...v0.3.2-KEYBOARD-4",
+    "assets": [
+      {
+        "name": "krillion-keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-KEYBOARD-4/krillion-keyboard-release.apk",
+        "size": 1892671
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-KEYBOARD-3",
+    "name": "Krillion Keyboard v0.3.2-KEYBOARD-3",
+    "published_at": "12/30/2026 16:21:48",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-TASKS-2...v0.3.2-KEYBOARD-3",
+    "assets": [
+      {
+        "name": "krillion-keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-KEYBOARD-3/krillion-keyboard-release.apk",
+        "size": 1892671
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-KEYBOARD-2",
+    "name": "Krillion Keyboard v0.3.2-KEYBOARD-2",
+    "published_at": "12/30/2026 16:11:17",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-1...v0.3.2-KEYBOARD-2",
+    "assets": [
+      {
+        "name": "krillion-keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-KEYBOARD-2/krillion-keyboard-release.apk",
+        "size": 1893123
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-KEYBOARD-1",
+    "name": "Krillion Keyboard v0.3.2-KEYBOARD-1",
+    "published_at": "12/30/2026 16:02:17",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-4...v0.3.2-KEYBOARD-1",
+    "assets": [
+      {
+        "name": "krillion-keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-KEYBOARD-1/krillion-keyboard-release.apk",
+        "size": 1875159
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-CLOCK-1",
+    "name": "Krillion Clock 0.3.2-CLOCK-1",
+    "published_at": "12/30/2026 01:44:23",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CLOCK-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-CLOCK-1",
+    "assets": [
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CLOCK-1/krillion-clock-release.apk",
+        "size": 2033767
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-CLEANER-1",
+    "name": "Krillion Cleaner v0.3.2-CLEANER-1",
+    "published_at": "12/30/2026 16:48:25",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CLEANER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-APPMANAGER-1...v0.3.2-CLEANER-1",
+    "assets": [
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CLEANER-1/krillion-cleaner-release.apk",
+        "size": 1962563
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-CALENDAR-3",
+    "name": "Krillion Calendar v0.3.2-CALENDAR-3",
+    "published_at": "12/30/2026 15:30:47",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CALENDAR-3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CALENDAR-2...v0.3.2-CALENDAR-3",
+    "assets": [
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CALENDAR-3/krillion-calendar-release.apk",
+        "size": 2212523
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-CALENDAR-2",
+    "name": "Krillion Calendar v0.3.2-CALENDAR-2",
+    "published_at": "12/30/2026 15:18:36",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CALENDAR-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CALENDAR-1...v0.3.2-CALENDAR-2",
+    "assets": [
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CALENDAR-2/krillion-calendar-release.apk",
+        "size": 2194711
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-CALENDAR-1",
+    "name": "Krillion Calendar v0.3.2-CALENDAR-1",
+    "published_at": "12/30/2026 15:09:21",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CALENDAR-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-2...v0.3.2-CALENDAR-1",
+    "assets": [
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CALENDAR-1/krillion-calendar-release.apk",
+        "size": 2189219
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-APPMANAGER-2",
+    "name": "Krillion App Manager v0.3.2-APPMANAGER-2",
+    "published_at": "12/30/2026 16:48:29",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-APPMANAGER-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-APPMANAGER-1...v0.3.2-APPMANAGER-2",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-APPMANAGER-2/krillion-appmanager-release.apk",
+        "size": 1992755
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-APPMANAGER-1",
+    "name": "Krillion App Manager v0.3.2-APPMANAGER-1",
+    "published_at": "12/30/2026 16:37:10",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-APPMANAGER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-5...v0.3.2-APPMANAGER-1",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-APPMANAGER-1/krillion-appmanager-release.apk",
+        "size": 1992759
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2",
+    "name": "KrillionApps 0.3.2",
+    "published_at": "12/30/2026 01:14:29",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1...v0.3.2",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-appmanager-release.apk",
+        "size": 1953695
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-calculator-release.apk",
+        "size": 2012211
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-calendar-release.apk",
+        "size": 2169635
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-camera-release.apk",
+        "size": 1843435
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-cleaner-release.apk",
+        "size": 1936819
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-clock-release.apk",
+        "size": 2032407
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-email-release.apk",
+        "size": 1939327
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-files-release.apk",
+        "size": 2099947
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-freezer-release.apk",
+        "size": 1910559
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-gallery-release.apk",
+        "size": 13391418
+      },
+      {
+        "name": "krillion-keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-keyboard-release.apk",
+        "size": 1861303
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-launcher-release.apk",
+        "size": 2267715
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-manager-release.apk",
+        "size": 2217055
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-messages-release.apk",
+        "size": 1921427
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-music-release.apk",
+        "size": 2822909
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-notes-release.apk",
+        "size": 2169235
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-phone-release.apk",
+        "size": 1963447
+      },
+      {
+        "name": "krillion-reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-reader-release.apk",
+        "size": 6770776
+      },
+      {
+        "name": "krillion-recorder-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-recorder-release.apk",
+        "size": 1865523
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-sysinfo-release.apk",
+        "size": 1931827
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-tasks-release.apk",
+        "size": 2184195
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-video-release.apk",
+        "size": 3005223
+      },
+      {
+        "name": "krillion-vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-vpn-release.apk",
+        "size": 15801662
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2/krillion-weather-release.apk",
+        "size": 2014279
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-READER-2",
+    "name": "Krillion Reader 0.3.1-READER-2",
+    "published_at": "12/30/2026 00:37:39",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-READER-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-FILES-2...v0.3.1-READER-2",
+    "assets": [
+      {
+        "name": "krillion-reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-READER-2/krillion-reader-release.apk",
+        "size": 6768440
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-READER-1",
+    "name": "Krillion Reader 0.3.1-READER-1",
+    "published_at": "12/30/2026 00:29:55",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-READER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-WEATHER-2...v0.3.1-READER-1",
+    "assets": [
+      {
+        "name": "krillion-reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-READER-1/krillion-reader-release.apk",
+        "size": 6768028
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-FILES-2",
+    "name": "Krillion Files 0.3.1-FILES-2",
+    "published_at": "12/30/2026 00:29:51",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-FILES-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-WEATHER-2...v0.3.1-FILES-2",
+    "assets": [
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-FILES-2/krillion-files-release.apk",
+        "size": 2099959
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-WEATHER-2",
+    "name": "Krillion Weather v0.3.1-WEATHER-2",
+    "published_at": "12/29/2026 23:58:11",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-WEATHER-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-FILES-1...v0.3.1-WEATHER-2",
+    "assets": [
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-WEATHER-2/krillion-weather-release.apk",
+        "size": 2014283
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-WEATHER-1",
+    "name": "Krillion Weather v0.3.1-WEATHER-1",
+    "published_at": "12/29/2026 23:20:33",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-WEATHER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-3...v0.3.1-WEATHER-1",
+    "assets": [
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-WEATHER-1/krillion-weather-release.apk",
+        "size": 1997899
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-MANAGER-3",
+    "name": "Krillion Manager v0.3.1-MANAGER-3",
+    "published_at": "12/29/2026 22:43:36",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-MANAGER-3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-1...v0.3.1-MANAGER-3",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-MANAGER-3/krillion-manager-release.apk",
+        "size": 2217067
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-MANAGER-2",
+    "name": "Krillion Manager v0.3.1-MANAGER-2",
+    "published_at": "12/29/2026 22:33:23",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-MANAGER-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-APPMANAGER-1...v0.3.1-MANAGER-2",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-MANAGER-2/krillion-manager-release.apk",
+        "size": 2212843
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-MANAGER-1",
+    "name": "KrillionApps v0.3.1-MANAGER-1",
+    "published_at": "12/29/2026 22:13:15",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-MANAGER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1...v0.3.1-MANAGER-1",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-MANAGER-1/krillion-manager-release.apk",
+        "size": 2184351
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-LAUNCHER-4",
+    "name": "Krillion Launcher v0.3.1-LAUNCHER-4",
+    "published_at": "12/29/2026 23:20:27",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-LAUNCHER-4",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-3...v0.3.1-LAUNCHER-4",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-LAUNCHER-4/krillion-launcher-release.apk",
+        "size": 2251335
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-LAUNCHER-3",
+    "name": "Krillion Launcher v0.3.1-LAUNCHER-3",
+    "published_at": "12/29/2026 23:04:39",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-LAUNCHER-3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-2...v0.3.1-LAUNCHER-3",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-LAUNCHER-3/krillion-launcher-release.apk",
+        "size": 2248663
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-LAUNCHER-2",
+    "name": "Krillion Launcher v0.3.1-LAUNCHER-2",
+    "published_at": "12/29/2026 22:43:31",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-LAUNCHER-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-1...v0.3.1-LAUNCHER-2",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-LAUNCHER-2/krillion-launcher-release.apk",
+        "size": 2248667
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-LAUNCHER-1",
+    "name": "Krillion Launcher v0.3.1-LAUNCHER-1",
+    "published_at": "12/29/2026 22:33:27",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-LAUNCHER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-APPMANAGER-1...v0.3.1-LAUNCHER-1",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-LAUNCHER-1/krillion-launcher-release.apk",
+        "size": 2232283
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-FILES-1",
+    "name": "Krillion Files v0.3.1-FILES-1",
+    "published_at": "12/29/2026 23:20:36",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-FILES-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-3...v0.3.1-FILES-1",
+    "assets": [
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-FILES-1/krillion-files-release.apk",
+        "size": 2062703
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1-APPMANAGER-1",
+    "name": "KrillionApps v0.3.1-APPMANAGER-1",
+    "published_at": "12/29/2026 22:13:19",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-APPMANAGER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1...v0.3.1-APPMANAGER-1",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-APPMANAGER-1/krillion-appmanager-release.apk",
+        "size": 1953703
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.1",
+    "name": "KrillionApps v0.3.1",
+    "published_at": "12/29/2026 21:54:47",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.0...v0.3.1",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-appmanager-release.apk",
+        "size": 1928023
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-calculator-release.apk",
+        "size": 1995827
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-calendar-release.apk",
+        "size": 2168327
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-camera-release.apk",
+        "size": 1843435
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-cleaner-release.apk",
+        "size": 1920431
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-clock-release.apk",
+        "size": 2032403
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-email-release.apk",
+        "size": 1922943
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-files-release.apk",
+        "size": 2062687
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-freezer-release.apk",
+        "size": 1894175
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-gallery-release.apk",
+        "size": 13391414
+      },
+      {
+        "name": "krillion-keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-keyboard-release.apk",
+        "size": 1842303
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-launcher-release.apk",
+        "size": 2206615
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-manager-release.apk",
+        "size": 2182119
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-messages-release.apk",
+        "size": 1921427
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-music-release.apk",
+        "size": 2822909
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-notes-release.apk",
+        "size": 2169235
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-phone-release.apk",
+        "size": 1963447
+      },
+      {
+        "name": "krillion-reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-reader-release.apk",
+        "size": 1837071
+      },
+      {
+        "name": "krillion-recorder-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-recorder-release.apk",
+        "size": 1865523
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-sysinfo-release.apk",
+        "size": 1931827
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-tasks-release.apk",
+        "size": 2184195
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-video-release.apk",
+        "size": 3005223
+      },
+      {
+        "name": "krillion-vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-vpn-release.apk",
+        "size": 15801662
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1/krillion-weather-release.apk",
+        "size": 1997895
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.0",
+    "name": "KrillionApps v0.3.0",
+    "published_at": "12/29/2026 19:35:13",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.0",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14...v0.3.0",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-appmanager-release.apk",
+        "size": 1928023
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-calculator-release.apk",
+        "size": 1995827
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-calendar-release.apk",
+        "size": 2168327
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-camera-release.apk",
+        "size": 1843435
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-cleaner-release.apk",
+        "size": 1920435
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-clock-release.apk",
+        "size": 2032403
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-email-release.apk",
+        "size": 1922943
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-files-release.apk",
+        "size": 2062687
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-freezer-release.apk",
+        "size": 1894175
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-gallery-release.apk",
+        "size": 13391414
+      },
+      {
+        "name": "krillion-keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-keyboard-release.apk",
+        "size": 1842303
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-launcher-release.apk",
+        "size": 2206615
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-manager-release.apk",
+        "size": 2182119
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-messages-release.apk",
+        "size": 1921427
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-music-release.apk",
+        "size": 2822909
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-notes-release.apk",
+        "size": 2169235
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-phone-release.apk",
+        "size": 1963451
+      },
+      {
+        "name": "krillion-reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-reader-release.apk",
+        "size": 1837071
+      },
+      {
+        "name": "krillion-recorder-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-recorder-release.apk",
+        "size": 1865527
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-sysinfo-release.apk",
+        "size": 1931827
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-tasks-release.apk",
+        "size": 2184195
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-video-release.apk",
+        "size": 3005223
+      },
+      {
+        "name": "krillion-vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-vpn-release.apk",
+        "size": 15801662
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.0/krillion-weather-release.apk",
+        "size": 1997895
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.14-VPN1",
+    "name": "Krillion VPN v0.2.14-VPN1",
+    "published_at": "12/28/2026 15:14:29",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-VPN1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-LAUNCHER1...v0.2.14-VPN1",
+    "assets": [
+      {
+        "name": "krillion-vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14-VPN1/krillion-vpn-release.apk",
+        "size": 15785230
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.14-MANAGER1",
+    "name": "Krillion Manager v0.2.14-MANAGER1",
+    "published_at": "12/28/2026 15:14:41",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-MANAGER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-LAUNCHER1...v0.2.14-MANAGER1",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14-MANAGER1/krillion-manager-release.apk",
+        "size": 2135247
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.14-LAUNCHER2",
+    "name": "Krillion Launcher v0.2.14-LAUNCHER2",
+    "published_at": "12/28/2026 16:16:26",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-LAUNCHER2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-MANAGER1...v0.2.14-LAUNCHER2",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14-LAUNCHER2/krillion-launcher-release.apk",
+        "size": 2190179
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.14-LAUNCHER1",
+    "name": "Krillion Launcher v0.2.14-LAUNCHER1",
+    "published_at": "12/28/2026 14:44:51",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-LAUNCHER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-FILES3...v0.2.14-LAUNCHER1",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14-LAUNCHER1/krillion-launcher-release.apk",
+        "size": 2190267
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.14-FILES3",
+    "name": "Krillion Files v0.2.14-FILES3",
+    "published_at": "12/28/2026 04:35:25",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-FILES3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-FILES2...v0.2.14-FILES3",
+    "assets": [
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14-FILES3/krillion-files-release.apk",
+        "size": 2046127
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.14-FILES2",
+    "name": "Krillion Files v0.2.14-FILES2",
+    "published_at": "12/28/2026 04:23:17",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-FILES2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-FILES1...v0.2.14-FILES2",
+    "assets": [
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14-FILES2/krillion-files-release.apk",
+        "size": 2039607
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.14-FILES1",
+    "name": "Krillion Files v0.2.14-FILES1",
+    "published_at": "12/28/2026 03:41:42",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-FILES1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14...v0.2.14-FILES1",
+    "assets": [
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14-FILES1/krillion-files-release.apk",
+        "size": 2034731
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.14",
+    "name": "KrillionApps v0.2.14",
+    "published_at": "12/28/2026 03:12:11",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.13...v0.2.14",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-appmanager-release.apk",
+        "size": 1927967
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-calculator-release.apk",
+        "size": 1995771
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-calendar-release.apk",
+        "size": 2130139
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-camera-release.apk",
+        "size": 1843375
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-cleaner-release.apk",
+        "size": 1896663
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-clock-release.apk",
+        "size": 2015963
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-email-release.apk",
+        "size": 1922883
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-files-release.apk",
+        "size": 2011519
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-freezer-release.apk",
+        "size": 1894115
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-gallery-release.apk",
+        "size": 2026711
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-launcher-release.apk",
+        "size": 2178919
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-manager-release.apk",
+        "size": 2134227
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-messages-release.apk",
+        "size": 1904979
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-music-release.apk",
+        "size": 2803109
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-notes-release.apk",
+        "size": 2169175
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-phone-release.apk",
+        "size": 1963383
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-sysinfo-release.apk",
+        "size": 1915383
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-tasks-release.apk",
+        "size": 2184643
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-video-release.apk",
+        "size": 2988775
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14/krillion-weather-release.apk",
+        "size": 1997839
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.13-MUSIC1",
+    "name": "Krillion Music v0.2.13-MUSIC1",
+    "published_at": "12/28/2026 00:59:39",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.13-MUSIC1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.13...v0.2.13-MUSIC1",
+    "assets": [
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13-MUSIC1/krillion-music-release.apk",
+        "size": 2802781
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.13-LAUNCHER2",
+    "name": "Krillion Launcher v0.2.13-LAUNCHER2",
+    "published_at": "12/28/2026 01:46:36",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.13-LAUNCHER2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.13-LAUNCHER1...v0.2.13-LAUNCHER2",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13-LAUNCHER2/krillion-launcher-release.apk",
+        "size": 2178583
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.13-LAUNCHER1",
+    "name": "Krillion Launcher v0.2.13-LAUNCHER1",
+    "published_at": "12/28/2026 00:59:33",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.13-LAUNCHER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.13...v0.2.13-LAUNCHER1",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13-LAUNCHER1/krillion-launcher-release.apk",
+        "size": 2178583
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.13",
+    "name": "KrillionApps v0.2.13",
+    "published_at": "12/28/2026 00:17:55",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.13",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.12...v0.2.13",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-appmanager-release.apk",
+        "size": 1927623
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-calculator-release.apk",
+        "size": 1995423
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-calendar-release.apk",
+        "size": 2129703
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-camera-release.apk",
+        "size": 1843031
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-cleaner-release.apk",
+        "size": 1896315
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-clock-release.apk",
+        "size": 2015523
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-email-release.apk",
+        "size": 1922447
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-files-release.apk",
+        "size": 1986983
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-freezer-release.apk",
+        "size": 1893771
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-gallery-release.apk",
+        "size": 2026367
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-launcher-release.apk",
+        "size": 2178571
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-manager-release.apk",
+        "size": 2133787
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-messages-release.apk",
+        "size": 1904543
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-music-release.apk",
+        "size": 2783061
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-notes-release.apk",
+        "size": 2168827
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-phone-release.apk",
+        "size": 1962947
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-sysinfo-release.apk",
+        "size": 1915035
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-tasks-release.apk",
+        "size": 2184203
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-video-release.apk",
+        "size": 2988427
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13/krillion-weather-release.apk",
+        "size": 1997491
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.12",
+    "name": "KrillionApps v0.2.12",
+    "published_at": "12/27/2026 23:46:08",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.12",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.11...v0.2.12",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-appmanager-release.apk",
+        "size": 1927619
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-calculator-release.apk",
+        "size": 1995423
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-calendar-release.apk",
+        "size": 2129703
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-camera-release.apk",
+        "size": 1838995
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-cleaner-release.apk",
+        "size": 1894379
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-clock-release.apk",
+        "size": 1995719
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-email-release.apk",
+        "size": 1922447
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-files-release.apk",
+        "size": 1986983
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-freezer-release.apk",
+        "size": 1893767
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-gallery-release.apk",
+        "size": 2018635
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-launcher-release.apk",
+        "size": 2157743
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-manager-release.apk",
+        "size": 2133787
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-messages-release.apk",
+        "size": 1904543
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-music-release.apk",
+        "size": 2778157
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-notes-release.apk",
+        "size": 2168827
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-phone-release.apk",
+        "size": 1962947
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-sysinfo-release.apk",
+        "size": 1915035
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-tasks-release.apk",
+        "size": 2184203
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-video-release.apk",
+        "size": 2988427
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.12/krillion-weather-release.apk",
+        "size": 1978399
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.11",
+    "name": "KrillionApps v0.2.11",
+    "published_at": "12/26/2026 14:39:41",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.11",
+    "prerelease": false,
+    "body": "## Novidades da v0.2.11\n\n### Icones Hi-Res (todos os 20 apps)\n- Novos fundos adaptativos de estudio (`ic_launcher_bg_dark_vector.xml` e `ic_launcher_bg_light_vector.xml`) e selo Krillion com gradiente multi-paradas.\n- Todos os 40 icones (`foreground` escuro e claro dos 20 apps) recriados como VectorDrawables esculpidos com profundidade, sombras suaves, gradientes e destaques.\n\n### Widgets Editaveis (todos os 20 apps)\n- Kit compartilhado em `:core:common` e `:core:designsystem` (`KrillionWidgetConfigStore`, `KrillionBaseWidgetConfigActivity`, `KrillionWidgetRemoteHelper`) com previa em tempo re",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-appmanager-release.apk",
+        "size": 1940883
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-calculator-release.apk",
+        "size": 2008043
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-calendar-release.apk",
+        "size": 2142179
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-camera-release.apk",
+        "size": 1850191
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-cleaner-release.apk",
+        "size": 1904539
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-clock-release.apk",
+        "size": 2007599
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-email-release.apk",
+        "size": 1934835
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-files-release.apk",
+        "size": 1997943
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-freezer-release.apk",
+        "size": 1904171
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-gallery-release.apk",
+        "size": 2031855
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-launcher-release.apk",
+        "size": 2175627
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-manager-release.apk",
+        "size": 2139871
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-messages-release.apk",
+        "size": 1915547
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-music-release.apk",
+        "size": 2792549
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-notes-release.apk",
+        "size": 2180083
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-phone-release.apk",
+        "size": 1972939
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-sysinfo-release.apk",
+        "size": 1926471
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-tasks-release.apk",
+        "size": 2195691
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-video-release.apk",
+        "size": 3017139
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.11/krillion-weather-release.apk",
+        "size": 1989675
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.10",
+    "name": "KrillionApps v0.2.10",
+    "published_at": "12/26/2026 05:19:35",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.10",
+    "prerelease": false,
+    "body": "## Novidades da v0.2.10\n\n### Suite (`:core:designsystem` e 15 apps)\n- Barra de pesquisa (`KrillionExpandableSearchFab`) agora fica acoplada em 0px logo acima do teclado, ocupando a largura total da tela e abrindo o teclado automaticamente ao expandir.\n- `KrillionEditableFilterBar` ganhou suporte opcional a `trailingContent` para compartilhar a mesma linha horizontal com controles auxiliares sem padding duplicado.\n\n### Launcher\n- `NiagaraAlphabetScroller` movido mais para a direita (`width = 40.dp`, `end = 17.dp`) para alinhar exatamente com o icone de engrenagem das configuracoes na barra supe",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-appmanager-release.apk",
+        "size": 1845099
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-calculator-release.apk",
+        "size": 1949271
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-calendar-release.apk",
+        "size": 2062859
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-camera-release.apk",
+        "size": 1790879
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-cleaner-release.apk",
+        "size": 1810015
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-clock-release.apk",
+        "size": 1949367
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-email-release.apk",
+        "size": 1852515
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-files-release.apk",
+        "size": 1940339
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-freezer-release.apk",
+        "size": 1827103
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-gallery-release.apk",
+        "size": 1970899
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-launcher-release.apk",
+        "size": 2111199
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-manager-release.apk",
+        "size": 2099391
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-messages-release.apk",
+        "size": 1841003
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-music-release.apk",
+        "size": 2728521
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-notes-release.apk",
+        "size": 2122107
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-phone-release.apk",
+        "size": 1894871
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-sysinfo-release.apk",
+        "size": 1850419
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-tasks-release.apk",
+        "size": 2124511
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-video-release.apk",
+        "size": 2954911
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.10/krillion-weather-release.apk",
+        "size": 1955383
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.9-WEATHER1",
+    "name": "KrillionApps v0.2.9-WEATHER1 (Weather)",
+    "published_at": "12/26/2026 04:55:03",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.9-WEATHER1",
+    "prerelease": false,
+    "body": "## KrillionApps v0.2.9-WEATHER1 (Weather)\n\nRelease individual do **Krillion Weather** (`versionCode = 16`).\n\n### Novidades\n- **Permissao `<queries>` para `FileProvider`**: adicionado `<queries>` para `CATEGORY_HOME` no `AndroidManifest.xml` e `MATCH_ALL` + lista de launchers no `WeatherWidgetUpdater`, garantindo entrega confiavel dos quadros em alta resolucao no Android 11+.\n- **Animacao suave com crossfade**: `ViewFlipper` atualizado para `1100ms` com animacoes `alpha` de fade-in/fade-out (`520ms`) e movimento harmonico sutil (ondas calmas, balanco leve do camarao, brilho sutil do sol sem gir",
+    "assets": [
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9-WEATHER1/krillion-weather-release.apk",
+        "size": 1957191
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.9-LAUNCHER2",
+    "name": "KrillionApps v0.2.9-LAUNCHER2 (Launcher)",
+    "published_at": "12/26/2026 04:55:06",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.9-LAUNCHER2",
+    "prerelease": false,
+    "body": "## KrillionApps v0.2.9-LAUNCHER2 (Launcher)\n\nRelease individual do **Krillion Launcher** (`versionCode = 22`).\n\n### Novidades\n- **Alfabeto lateral sem fundo nem corte**: removida a capsula/borda do `NiagaraAlphabetScroller` e adicionado `clip = false` na camada de animacao para a onda das letras expandir livremente sem recorte.\n\n### Verificacao\n- `tools/check-hygiene.ps1`: `HYGIENE_PASSED`\n- `:apps:launcher:testDebugUnitTest :apps:launcher:assembleRelease`: `BUILD SUCCESSFUL`",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9-LAUNCHER2/krillion-launcher-release.apk",
+        "size": 2111259
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.9-LAUNCHER1",
+    "name": "KrillionApps v0.2.9-LAUNCHER1 (Launcher)",
+    "published_at": "12/26/2026 04:42:55",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.9-LAUNCHER1",
+    "prerelease": false,
+    "body": "## KrillionApps v0.2.9-LAUNCHER1 (Launcher)\n\nRelease individual do **Krillion Launcher** (`versionCode = 21`).\n\n### Novidades\n- **Tela dedicada de pesquisa universal**: tocar no botao circular de busca do drawer (ou usar o gesto de busca universal) abre uma tela propria no estilo BundledNotes com foco automatico no teclado.\n- **Google sempre no topo**: pesquisa na internet abre diretamente no navegador (`ACTION_VIEW`, sem permissao de rede no launcher), alem de detectar URLs diretas digitadas.\n- **Resultados separados por secao (sem repetir apps)**: Calculo Rapido (com copia em 1 toque), Conta",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9-LAUNCHER1/krillion-launcher-release.apk",
+        "size": 2111259
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.9",
+    "name": "KrillionApps v0.2.9",
+    "published_at": "12/26/2026 04:36:12",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.9",
+    "prerelease": false,
+    "body": "## KrillionApps v0.2.9\n\nRelease completa da suite com todos os 20 apps atualizados e assinados (R8).\n\n### Principais novidades\n- **Launcher**: badge de notificacao centralizada no preview e nos icones, capsula do alfabeto ampliada (`56dp`) e alinhada verticalmente com o botao circular de pesquisa, remocao da barrinha laranja no topo do drawer e do aviso de tela vazia, e recolhimento do cabecalho do drawer durante a busca para os apps subirem ate o topo.\n- **Weather**: widgets nativos em alta resolucao (`ARGB_8888` via `FileProvider` e `onAppWidgetOptionsChanged`), animacao do camarao 1:1 com o",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-appmanager-release.apk",
+        "size": 1845103
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-calculator-release.apk",
+        "size": 1949275
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-calendar-release.apk",
+        "size": 2062859
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-camera-release.apk",
+        "size": 1790883
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-cleaner-release.apk",
+        "size": 1810019
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-clock-release.apk",
+        "size": 1949367
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-email-release.apk",
+        "size": 1852515
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-files-release.apk",
+        "size": 1940339
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-freezer-release.apk",
+        "size": 1827099
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-gallery-release.apk",
+        "size": 1970903
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-launcher-release.apk",
+        "size": 2080431
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-manager-release.apk",
+        "size": 2099395
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-messages-release.apk",
+        "size": 1840999
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-music-release.apk",
+        "size": 2728529
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-notes-release.apk",
+        "size": 2122111
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-phone-release.apk",
+        "size": 1894875
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-sysinfo-release.apk",
+        "size": 1850419
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-tasks-release.apk",
+        "size": 2124511
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-video-release.apk",
+        "size": 2954907
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9/krillion-weather-release.apk",
+        "size": 1955243
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.8-LAUNCHER1",
+    "name": "KrillionApps v0.2.8-LAUNCHER1 (Launcher)",
+    "published_at": "12/26/2026 03:51:28",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.8-LAUNCHER1",
+    "prerelease": false,
+    "body": "## KrillionApps v0.2.8-LAUNCHER1 (Launcher)\n\nRelease individual do **Krillion Launcher** (`versionCode = 19`).\n\n### Novidades\n- **Drawer em grade separado por letra**: no modo `ALPHA_ASC`, a grade agora exibe cabecalhos de letra ocupando a largura total da linha (`GridItemSpan(maxLineSpan)`), com os icones de cada secao preenchendo da esquerda para a direita com quebra de linha automatica (assim como na lista).\n- **Ordenacao e agrupamento seguros com acentos**: labels acentuados (ex.: `Audio` / `Áudio`) sao agrupados na letra correta (`A`), e o salto pela capsula lateral do alfabeto funciona d",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8-LAUNCHER1/krillion-launcher-release.apk",
+        "size": 2080627
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.8",
+    "name": "KrillionApps v0.2.8",
+    "published_at": "12/26/2026 03:45:17",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.8",
+    "prerelease": false,
+    "body": "## KrillionApps v0.2.8\n\nConsolidacao da suite completa com todos os 20 apps atualizados e assinados (R8).\n\n### Principais novidades\n- **Acessibilidade completa na suite**: 0 `IconButton`s sem rotulo nos 20 apps (incluindo Manager, Messages, Music, Notes, Phone e Video), alvos de toque minimos de `48dp`, semantica TalkBack (funcoes, cabecalhos e regioes vivas) e suporte a movimento reduzido.\n- **Launcher**: nova capsula flutuante do alfabeto na zona do polegar com exclusao de gestos do sistema, alem das melhorias consolidadas de edicao de dock, abas de configuracoes com previews ao vivo, posici",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-appmanager-release.apk",
+        "size": 1845107
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-calculator-release.apk",
+        "size": 1949275
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-calendar-release.apk",
+        "size": 2062855
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-camera-release.apk",
+        "size": 1790883
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-cleaner-release.apk",
+        "size": 1810019
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-clock-release.apk",
+        "size": 1949363
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-email-release.apk",
+        "size": 1852515
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-files-release.apk",
+        "size": 1940339
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-freezer-release.apk",
+        "size": 1827103
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-gallery-release.apk",
+        "size": 1970903
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-launcher-release.apk",
+        "size": 2080623
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-manager-release.apk",
+        "size": 2099395
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-messages-release.apk",
+        "size": 1840999
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-music-release.apk",
+        "size": 2728529
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-notes-release.apk",
+        "size": 2122111
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-phone-release.apk",
+        "size": 1894875
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-sysinfo-release.apk",
+        "size": 1850419
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-tasks-release.apk",
+        "size": 2124507
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-video-release.apk",
+        "size": 2954907
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.8/krillion-weather-release.apk",
+        "size": 1953575
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.7-WEATHER1",
+    "name": "Krillion Weather v0.2.7-WEATHER1",
+    "published_at": "12/26/2026 03:18:30",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.7-WEATHER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.7-LAUNCHER2...v0.2.7-WEATHER1",
+    "assets": [
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7-WEATHER1/krillion-weather-release.apk",
+        "size": 1953575
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.7-LAUNCHER3",
+    "name": "Krillion Launcher v0.2.7-LAUNCHER3",
+    "published_at": "12/26/2026 03:18:27",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.7-LAUNCHER3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.7-LAUNCHER2...v0.2.7-LAUNCHER3",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7-LAUNCHER3/krillion-launcher-release.apk",
+        "size": 2080627
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.7-LAUNCHER2",
+    "name": "Krillion Launcher v0.2.7-LAUNCHER2",
+    "published_at": "12/26/2026 02:41:57",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.7-LAUNCHER2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.7-LAUNCHER1...v0.2.7-LAUNCHER2",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7-LAUNCHER2/krillion-launcher-release.apk",
+        "size": 2049659
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.7-LAUNCHER1",
+    "name": "Krillion Launcher v0.2.7-LAUNCHER1",
+    "published_at": "12/26/2026 02:15:03",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.7-LAUNCHER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.7...v0.2.7-LAUNCHER1",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7-LAUNCHER1/krillion-launcher-release.apk",
+        "size": 2010895
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.7",
+    "name": "KrillionApps v0.2.7",
+    "published_at": "12/26/2026 01:46:56",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.7",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.6...v0.2.7",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-appmanager-release.apk",
+        "size": 1841971
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-calculator-release.apk",
+        "size": 1946143
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-calendar-release.apk",
+        "size": 2059723
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-camera-release.apk",
+        "size": 1787751
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-cleaner-release.apk",
+        "size": 1806887
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-clock-release.apk",
+        "size": 1946235
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-email-release.apk",
+        "size": 1849387
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-files-release.apk",
+        "size": 1937207
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-freezer-release.apk",
+        "size": 1823971
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-gallery-release.apk",
+        "size": 1967771
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-launcher-release.apk",
+        "size": 1986579
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-manager-release.apk",
+        "size": 2079795
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-messages-release.apk",
+        "size": 1837867
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-music-release.apk",
+        "size": 2725129
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-notes-release.apk",
+        "size": 2118899
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-phone-release.apk",
+        "size": 1891571
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-sysinfo-release.apk",
+        "size": 1847287
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-tasks-release.apk",
+        "size": 2121379
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-video-release.apk",
+        "size": 2951663
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.7/krillion-weather-release.apk",
+        "size": 1882015
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.6-MANAGER1",
+    "name": "Krillion Manager v0.2.6-MANAGER1",
+    "published_at": "12/26/2026 00:54:26",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.6-MANAGER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.6...v0.2.6-MANAGER1",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6-MANAGER1/krillion-manager-release.apk",
+        "size": 2078227
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.6",
+    "name": "KrillionApps v0.2.6",
+    "published_at": "12/26/2026 00:20:20",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.6",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.5...v0.2.6",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-appmanager-release.apk",
+        "size": 1840927
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-calculator-release.apk",
+        "size": 1945099
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-calendar-release.apk",
+        "size": 2039459
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-camera-release.apk",
+        "size": 1786467
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-cleaner-release.apk",
+        "size": 1805843
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-clock-release.apk",
+        "size": 1927923
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-email-release.apk",
+        "size": 1828627
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-files-release.apk",
+        "size": 1919779
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-freezer-release.apk",
+        "size": 1822923
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-gallery-release.apk",
+        "size": 1965583
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-launcher-release.apk",
+        "size": 1966939
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-manager-release.apk",
+        "size": 2094775
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-messages-release.apk",
+        "size": 1834775
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-music-release.apk",
+        "size": 2723837
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-notes-release.apk",
+        "size": 2117855
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-phone-release.apk",
+        "size": 1866091
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-sysinfo-release.apk",
+        "size": 1846243
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-tasks-release.apk",
+        "size": 2101807
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-video-release.apk",
+        "size": 2950619
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.6/krillion-weather-release.apk",
+        "size": 1878979
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.5",
+    "name": "KrillionApps v0.2.5",
+    "published_at": "12/25/2026 22:56:58",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.5",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.4...v0.2.5",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-appmanager-release.apk",
+        "size": 1840867
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-calculator-release.apk",
+        "size": 1928631
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-calendar-release.apk",
+        "size": 2039383
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-camera-release.apk",
+        "size": 1770011
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-cleaner-release.apk",
+        "size": 1805763
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-clock-release.apk",
+        "size": 1927847
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-email-release.apk",
+        "size": 1828543
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-files-release.apk",
+        "size": 1919723
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-freezer-release.apk",
+        "size": 1806467
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-gallery-release.apk",
+        "size": 1949119
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-launcher-release.apk",
+        "size": 1966871
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-manager-release.apk",
+        "size": 1971955
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-messages-release.apk",
+        "size": 1818307
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-music-release.apk",
+        "size": 2723769
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-notes-release.apk",
+        "size": 2117779
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-phone-release.apk",
+        "size": 1849635
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-sysinfo-release.apk",
+        "size": 1829787
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-tasks-release.apk",
+        "size": 2101723
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-video-release.apk",
+        "size": 2934155
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.5/krillion-weather-release.apk",
+        "size": 1878907
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.4-MANAGER1",
+    "name": "KrillionApps v0.2.4-MANAGER1",
+    "published_at": "12/25/2026 20:18:40",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.4-MANAGER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.4...v0.2.4-MANAGER1",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4-MANAGER1/krillion-manager-release.apk",
+        "size": 1723379
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.4-LAUNCHER1",
+    "name": "KrillionApps v0.2.4-LAUNCHER1",
+    "published_at": "12/25/2026 20:18:44",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.4-LAUNCHER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.4...v0.2.4-LAUNCHER1",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4-LAUNCHER1/krillion-launcher-release.apk",
+        "size": 1718291
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.4",
+    "name": "KrillionApps v0.2.4",
+    "published_at": "12/25/2026 19:28:26",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.4",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.3...v0.2.4",
+    "assets": [
+      {
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-appmanager-release.apk",
+        "size": 1592283
+      },
+      {
+        "name": "krillion-calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-calculator-release.apk",
+        "size": 1680055
+      },
+      {
+        "name": "krillion-calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-calendar-release.apk",
+        "size": 1790799
+      },
+      {
+        "name": "krillion-camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-camera-release.apk",
+        "size": 1537811
+      },
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-cleaner-release.apk",
+        "size": 1557183
+      },
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-clock-release.apk",
+        "size": 1679263
+      },
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-email-release.apk",
+        "size": 1579963
+      },
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-files-release.apk",
+        "size": 1671143
+      },
+      {
+        "name": "krillion-freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-freezer-release.apk",
+        "size": 1557883
+      },
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-gallery-release.apk",
+        "size": 1700539
+      },
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-launcher-release.apk",
+        "size": 1718287
+      },
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-manager-release.apk",
+        "size": 1723343
+      },
+      {
+        "name": "krillion-messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-messages-release.apk",
+        "size": 1586107
+      },
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-music-release.apk",
+        "size": 2458801
+      },
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-notes-release.apk",
+        "size": 1852811
+      },
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-phone-release.apk",
+        "size": 1601051
+      },
+      {
+        "name": "krillion-sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-sysinfo-release.apk",
+        "size": 1597595
+      },
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-tasks-release.apk",
+        "size": 1836755
+      },
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-video-release.apk",
+        "size": 2685691
+      },
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4/krillion-weather-release.apk",
+        "size": 1630327
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.3",
+    "name": "KrillionApps v0.2.3",
+    "published_at": "12/25/2026 17:45:46",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.2...v0.2.3",
+    "assets": [
+      {
+        "name": "krillion-appmanager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-appmanager-debug.apk",
+        "size": 19445475
+      },
+      {
+        "name": "krillion-calculator-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-calculator-debug.apk",
+        "size": 19612179
+      },
+      {
+        "name": "krillion-calendar-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-calendar-debug.apk",
+        "size": 19451547
+      },
+      {
+        "name": "krillion-camera-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-camera-debug.apk",
+        "size": 19475367
+      },
+      {
+        "name": "krillion-cleaner-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-cleaner-debug.apk",
+        "size": 19395575
+      },
+      {
+        "name": "krillion-clock-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-clock-debug.apk",
+        "size": 19561377
+      },
+      {
+        "name": "krillion-email-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-email-debug.apk",
+        "size": 19435903
+      },
+      {
+        "name": "krillion-files-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-files-debug.apk",
+        "size": 19607038
+      },
+      {
+        "name": "krillion-freezer-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-freezer-debug.apk",
+        "size": 19395739
+      },
+      {
+        "name": "krillion-gallery-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-gallery-debug.apk",
+        "size": 19652783
+      },
+      {
+        "name": "krillion-launcher-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-launcher-debug.apk",
+        "size": 19718887
+      },
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-manager-debug.apk",
+        "size": 19558069
+      },
+      {
+        "name": "krillion-messages-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-messages-debug.apk",
+        "size": 19476327
+      },
+      {
+        "name": "krillion-music-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-music-debug.apk",
+        "size": 20529019
+      },
+      {
+        "name": "krillion-notes-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-notes-debug.apk",
+        "size": 19799618
+      },
+      {
+        "name": "krillion-phone-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-phone-debug.apk",
+        "size": 19504423
+      },
+      {
+        "name": "krillion-sysinfo-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-sysinfo-debug.apk",
+        "size": 19501288
+      },
+      {
+        "name": "krillion-tasks-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-tasks-debug.apk",
+        "size": 19496532
+      },
+      {
+        "name": "krillion-video-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-video-debug.apk",
+        "size": 23339554
+      },
+      {
+        "name": "krillion-weather-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.3/krillion-weather-debug.apk",
+        "size": 19566257
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.2",
+    "name": "KrillionApps v0.2.2",
+    "published_at": "12/24/2026 20:43:06",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.1...v0.2.2",
+    "assets": [
+      {
+        "name": "krillion-appmanager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-appmanager-debug.apk",
+        "size": 19445471
+      },
+      {
+        "name": "krillion-calculator-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-calculator-debug.apk",
+        "size": 19612175
+      },
+      {
+        "name": "krillion-calendar-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-calendar-debug.apk",
+        "size": 19451547
+      },
+      {
+        "name": "krillion-camera-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-camera-debug.apk",
+        "size": 19475363
+      },
+      {
+        "name": "krillion-cleaner-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-cleaner-debug.apk",
+        "size": 19395575
+      },
+      {
+        "name": "krillion-clock-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-clock-debug.apk",
+        "size": 19561373
+      },
+      {
+        "name": "krillion-email-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-email-debug.apk",
+        "size": 19435903
+      },
+      {
+        "name": "krillion-files-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-files-debug.apk",
+        "size": 19607034
+      },
+      {
+        "name": "krillion-freezer-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-freezer-debug.apk",
+        "size": 19395739
+      },
+      {
+        "name": "krillion-gallery-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-gallery-debug.apk",
+        "size": 19652783
+      },
+      {
+        "name": "krillion-launcher-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-launcher-debug.apk",
+        "size": 19736195
+      },
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-manager-debug.apk",
+        "size": 19558069
+      },
+      {
+        "name": "krillion-messages-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-messages-debug.apk",
+        "size": 19476327
+      },
+      {
+        "name": "krillion-music-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-music-debug.apk",
+        "size": 20529019
+      },
+      {
+        "name": "krillion-notes-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-notes-debug.apk",
+        "size": 19799618
+      },
+      {
+        "name": "krillion-phone-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-phone-debug.apk",
+        "size": 19520803
+      },
+      {
+        "name": "krillion-sysinfo-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-sysinfo-debug.apk",
+        "size": 19501288
+      },
+      {
+        "name": "krillion-tasks-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-tasks-debug.apk",
+        "size": 19496532
+      },
+      {
+        "name": "krillion-video-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-video-debug.apk",
+        "size": 23339554
+      },
+      {
+        "name": "krillion-weather-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.2/krillion-weather-debug.apk",
+        "size": 19566257
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.1-WEATHER1",
+    "name": "Krillion Weather v0.2.1-WEATHER1",
+    "published_at": "12/24/2026 20:14:24",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.1-WEATHER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.1...v0.2.1-WEATHER1",
+    "assets": [
+      {
+        "name": "krillion-weather-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1-WEATHER1/krillion-weather-debug.apk",
+        "size": 19484353
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.1-MANAGER1",
+    "name": "Krillion Manager v0.2.1-MANAGER1",
+    "published_at": "12/24/2026 20:14:28",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.1-MANAGER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.1...v0.2.1-MANAGER1",
+    "assets": [
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1-MANAGER1/krillion-manager-debug.apk",
+        "size": 19459769
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.1",
+    "name": "KrillionApps v0.2.1",
+    "published_at": "12/24/2026 19:49:00",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.0...v0.2.1",
+    "assets": [
+      {
+        "name": "krillion-appmanager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-appmanager-debug.apk",
+        "size": 19347167
+      },
+      {
+        "name": "krillion-calculator-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-calculator-debug.apk",
+        "size": 19513871
+      },
+      {
+        "name": "krillion-calendar-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-calendar-debug.apk",
+        "size": 19369627
+      },
+      {
+        "name": "krillion-camera-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-camera-debug.apk",
+        "size": 19377059
+      },
+      {
+        "name": "krillion-cleaner-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-cleaner-debug.apk",
+        "size": 19297271
+      },
+      {
+        "name": "krillion-clock-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-clock-debug.apk",
+        "size": 19463069
+      },
+      {
+        "name": "krillion-email-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-email-debug.apk",
+        "size": 19337599
+      },
+      {
+        "name": "krillion-files-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-files-debug.apk",
+        "size": 19525114
+      },
+      {
+        "name": "krillion-freezer-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-freezer-debug.apk",
+        "size": 19297435
+      },
+      {
+        "name": "krillion-gallery-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-gallery-debug.apk",
+        "size": 19554479
+      },
+      {
+        "name": "krillion-launcher-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-launcher-debug.apk",
+        "size": 19637891
+      },
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-manager-debug.apk",
+        "size": 19459765
+      },
+      {
+        "name": "krillion-messages-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-messages-debug.apk",
+        "size": 19394407
+      },
+      {
+        "name": "krillion-music-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-music-debug.apk",
+        "size": 20430715
+      },
+      {
+        "name": "krillion-notes-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-notes-debug.apk",
+        "size": 19701314
+      },
+      {
+        "name": "krillion-phone-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-phone-debug.apk",
+        "size": 19422503
+      },
+      {
+        "name": "krillion-sysinfo-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-sysinfo-debug.apk",
+        "size": 19402984
+      },
+      {
+        "name": "krillion-tasks-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-tasks-debug.apk",
+        "size": 19398228
+      },
+      {
+        "name": "krillion-video-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-video-debug.apk",
+        "size": 23241250
+      },
+      {
+        "name": "krillion-weather-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1/krillion-weather-debug.apk",
+        "size": 19484337
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.0",
+    "name": "KrillionApps v0.2.0",
+    "published_at": "12/24/2026 17:17:27",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.0",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1...v0.2.0",
+    "assets": [
+      {
+        "name": "krillion-appmanager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-appmanager-debug.apk",
+        "size": 19353179
+      },
+      {
+        "name": "krillion-calculator-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-calculator-debug.apk",
+        "size": 19526675
+      },
+      {
+        "name": "krillion-calendar-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-calendar-debug.apk",
+        "size": 19353243
+      },
+      {
+        "name": "krillion-camera-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-camera-debug.apk",
+        "size": 19380951
+      },
+      {
+        "name": "krillion-cleaner-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-cleaner-debug.apk",
+        "size": 19298191
+      },
+      {
+        "name": "krillion-clock-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-clock-debug.apk",
+        "size": 19464885
+      },
+      {
+        "name": "krillion-email-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-email-debug.apk",
+        "size": 19339007
+      },
+      {
+        "name": "krillion-files-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-files-debug.apk",
+        "size": 19510062
+      },
+      {
+        "name": "krillion-freezer-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-freezer-debug.apk",
+        "size": 19300155
+      },
+      {
+        "name": "krillion-gallery-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-gallery-debug.apk",
+        "size": 19556791
+      },
+      {
+        "name": "krillion-launcher-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-launcher-debug.apk",
+        "size": 19560487
+      },
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-manager-debug.apk",
+        "size": 19460781
+      },
+      {
+        "name": "krillion-messages-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-messages-debug.apk",
+        "size": 19378979
+      },
+      {
+        "name": "krillion-music-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-music-debug.apk",
+        "size": 20439663
+      },
+      {
+        "name": "krillion-notes-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-notes-debug.apk",
+        "size": 19707442
+      },
+      {
+        "name": "krillion-phone-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-phone-debug.apk",
+        "size": 19425591
+      },
+      {
+        "name": "krillion-sysinfo-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-sysinfo-debug.apk",
+        "size": 19402984
+      },
+      {
+        "name": "krillion-tasks-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-tasks-debug.apk",
+        "size": 19400364
+      },
+      {
+        "name": "krillion-video-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-video-debug.apk",
+        "size": 23243890
+      },
+      {
+        "name": "krillion-weather-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.0/krillion-weather-debug.apk",
+        "size": 19471073
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.Z",
+    "name": "Krillion Weather v0.1.1.Z",
+    "published_at": "12/24/2026 04:22:21",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.Z",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.Y...v0.1.1.Z",
+    "assets": [
+      {
+        "name": "krillion-weather-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.Z/krillion-weather-debug.apk",
+        "size": 19471069
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.Y",
+    "name": "Krillion App Manager v0.1.1.Y",
+    "published_at": "12/24/2026 04:02:35",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.Y",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.X...v0.1.1.Y",
+    "assets": [
+      {
+        "name": "krillion-appmanager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.Y/krillion-appmanager-debug.apk",
+        "size": 19353179
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.X",
+    "name": "Krillion App Manager v0.1.1.X",
+    "published_at": "12/24/2026 03:57:56",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.X",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.W...v0.1.1.X",
+    "assets": [
+      {
+        "name": "krillion-appmanager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.X/krillion-appmanager-debug.apk",
+        "size": 19353175
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.W",
+    "name": "Krillion App Manager v0.1.1.W",
+    "published_at": "12/24/2026 03:48:59",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.W",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.V...v0.1.1.W",
+    "assets": [
+      {
+        "name": "krillion-appmanager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.W/krillion-appmanager-debug.apk",
+        "size": 19353175
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.V",
+    "name": "Krillion Files v0.1.1.V",
+    "published_at": "12/24/2026 03:37:53",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.V",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.U...v0.1.1.V",
+    "assets": [
+      {
+        "name": "krillion-files-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.V/krillion-files-debug.apk",
+        "size": 19510058
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.U",
+    "name": "Krillion Email v0.1.1.U",
+    "published_at": "12/24/2026 03:24:25",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.U",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.T...v0.1.1.U",
+    "assets": [
+      {
+        "name": "krillion-email-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.U/krillion-email-debug.apk",
+        "size": 19339011
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.T",
+    "name": "Krillion Phone v0.1.1.T",
+    "published_at": "12/24/2026 03:24:18",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.T",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.S...v0.1.1.T",
+    "assets": [
+      {
+        "name": "krillion-phone-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.T/krillion-phone-debug.apk",
+        "size": 19425587
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.S",
+    "name": "Krillion Manager v0.1.1.S",
+    "published_at": "12/24/2026 03:24:13",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.S",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.R...v0.1.1.S",
+    "assets": [
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.S/krillion-manager-debug.apk",
+        "size": 19460781
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.R",
+    "name": "Krillion Clock v0.1.1.R",
+    "published_at": "12/24/2026 03:11:09",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.R",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.Q...v0.1.1.R",
+    "assets": [
+      {
+        "name": "krillion-clock-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.R/krillion-clock-debug.apk",
+        "size": 19464889
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.Q",
+    "name": "Krillion Phone v0.1.1.Q",
+    "published_at": "12/24/2026 02:29:27",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.Q",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.P...v0.1.1.Q",
+    "assets": [
+      {
+        "name": "krillion-phone-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.Q/krillion-phone-debug.apk",
+        "size": 19387499
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.P",
+    "name": "Krillion Phone v0.1.1.P",
+    "published_at": "12/24/2026 02:11:30",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.P",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.O...v0.1.1.P",
+    "assets": [
+      {
+        "name": "krillion-phone-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.P/krillion-phone-debug.apk",
+        "size": 19370239
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.O",
+    "name": "Krillion Messages v0.1.1.O",
+    "published_at": "12/24/2026 02:00:40",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.O",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.N...v0.1.1.O",
+    "assets": [
+      {
+        "name": "krillion-messages-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.O/krillion-messages-debug.apk",
+        "size": 19378983
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.N",
+    "name": "Krillion Messages v0.1.1.N",
+    "published_at": "12/24/2026 01:32:40",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.N",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.M...v0.1.1.N",
+    "assets": [
+      {
+        "name": "krillion-messages-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.N/krillion-messages-debug.apk",
+        "size": 19325719
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.M",
+    "name": "Krillion Notes v0.1.1.M",
+    "published_at": "12/24/2026 01:18:34",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.M",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.L...v0.1.1.M",
+    "assets": [
+      {
+        "name": "krillion-notes-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.M/krillion-notes-debug.apk",
+        "size": 19707446
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.L",
+    "name": "Krillion Camera v0.1.1.L",
+    "published_at": "12/24/2026 00:55:30",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.L",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.K...v0.1.1.L",
+    "assets": [
+      {
+        "name": "krillion-camera-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.L/krillion-camera-debug.apk",
+        "size": 19380947
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.K",
+    "name": "KrillionApps v0.1.1.K",
+    "published_at": "12/24/2026 00:32:51",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.K",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.J...v0.1.1.K",
+    "assets": [
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.K/krillion-manager-debug.apk",
+        "size": 19463681
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.J",
+    "name": "KrillionApps v0.1.1.J",
+    "published_at": "12/24/2026 00:23:45",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.J",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.I...v0.1.1.J",
+    "assets": [
+      {
+        "name": "krillion-gallery-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.J/krillion-gallery-debug.apk",
+        "size": 19556791
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.I",
+    "name": "KrillionApps v0.1.1.I",
+    "published_at": "12/24/2026 00:17:06",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.I",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.H...v0.1.1.I",
+    "assets": [
+      {
+        "name": "krillion-gallery-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.I/krillion-gallery-debug.apk",
+        "size": 19556791
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.H",
+    "name": "KrillionApps v0.1.1.H",
+    "published_at": "12/24/2026 00:07:55",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.H",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.G...v0.1.1.H",
+    "assets": [
+      {
+        "name": "krillion-gallery-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.H/krillion-gallery-debug.apk",
+        "size": 19556759
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.A6",
+    "name": "Krillion Launcher v0.1.1.A6",
+    "published_at": "12/24/2026 17:07:50",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A6",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.A5...v0.1.1.A6",
+    "assets": [
+      {
+        "name": "krillion-launcher-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.A6/krillion-launcher-debug.apk",
+        "size": 19560487
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.A5",
+    "name": "Krillion Launcher v0.1.1.A5",
+    "published_at": "12/24/2026 05:15:45",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A5",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.A4...v0.1.1.A5",
+    "assets": [
+      {
+        "name": "krillion-launcher-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.A5/krillion-launcher-debug.apk",
+        "size": 19511335
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.A4",
+    "name": "Krillion Launcher v0.1.1.A4",
+    "published_at": "12/24/2026 05:00:56",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A4",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.A3...v0.1.1.A4",
+    "assets": [
+      {
+        "name": "krillion-launcher-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.A4/krillion-launcher-debug.apk",
+        "size": 19476691
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.A3",
+    "name": "Krillion Tasks v0.1.1.A3",
+    "published_at": "12/24/2026 04:45:14",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.A2...v0.1.1.A3",
+    "assets": [
+      {
+        "name": "krillion-tasks-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.A3/krillion-tasks-debug.apk",
+        "size": 19400364
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.A2",
+    "name": "Krillion Manager v0.1.1.A2",
+    "published_at": "12/24/2026 04:38:06",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.A1...v0.1.1.A2",
+    "assets": [
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.A2/krillion-manager-debug.apk",
+        "size": 19460781
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.A1",
+    "name": "Krillion Tasks v0.1.1.A1",
+    "published_at": "12/24/2026 04:37:59",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.Z...v0.1.1.A1",
+    "assets": [
+      {
+        "name": "krillion-tasks-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.A1/krillion-tasks-debug.apk",
+        "size": 19383980
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.G",
+    "name": "KrillionApps v0.1.1.G",
+    "published_at": "12/23/2026 23:56:12",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.G",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.F...v0.1.1.G",
+    "assets": [
+      {
+        "name": "krillion-video-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.G/krillion-video-debug.apk",
+        "size": 23243886
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.F",
+    "name": "KrillionApps v0.1.1.F",
+    "published_at": "12/23/2026 23:46:07",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.F",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.E...v0.1.1.F",
+    "assets": [
+      {
+        "name": "krillion-video-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.F/krillion-video-debug.apk",
+        "size": 23227030
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.E",
+    "name": "KrillionApps v0.1.1.E",
+    "published_at": "12/23/2026 23:17:13",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.E",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.D...v0.1.1.E",
+    "assets": [
+      {
+        "name": "krillion-video-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.E/krillion-video-debug.apk",
+        "size": 22702149
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.D",
+    "name": "KrillionApps v0.1.1.D",
+    "published_at": "12/23/2026 23:03:11",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.D",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.C...v0.1.1.D",
+    "assets": [
+      {
+        "name": "krillion-video-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.D/krillion-video-debug.apk",
+        "size": 22702149
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.C",
+    "name": "KrillionApps v0.1.1.C",
+    "published_at": "12/23/2026 22:38:19",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.C",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.B...v0.1.1.C",
+    "assets": [
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.C/krillion-manager-debug.apk",
+        "size": 19463681
+      },
+      {
+        "name": "krillion-music-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.C/krillion-music-debug.apk",
+        "size": 20439495
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.B",
+    "name": "KrillionApps v0.1.1.B",
+    "published_at": "12/23/2026 22:24:29",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.B",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.A...v0.1.1.B",
+    "assets": [
+      {
+        "name": "krillion-music-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.B/krillion-music-debug.apk",
+        "size": 20439499
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.A",
+    "name": "KrillionApps v0.1.1.A",
+    "published_at": "12/23/2026 21:28:59",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1...v0.1.1.A",
+    "assets": [
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.A/krillion-manager-debug.apk",
+        "size": 19445753
+      },
+      {
+        "name": "krillion-music-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.A/krillion-music-debug.apk",
+        "size": 20421555
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1",
+    "name": "KrillionApps v0.1.1",
+    "published_at": "12/23/2026 20:51:02",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.0...v0.1.1",
+    "assets": [
+      {
+        "name": "krillion-appmanager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-appmanager-debug.apk",
+        "size": 19353175
+      },
+      {
+        "name": "krillion-calculator-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-calculator-debug.apk",
+        "size": 19526671
+      },
+      {
+        "name": "krillion-calendar-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-calendar-debug.apk",
+        "size": 19353239
+      },
+      {
+        "name": "krillion-camera-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-camera-debug.apk",
+        "size": 19272687
+      },
+      {
+        "name": "krillion-cleaner-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-cleaner-debug.apk",
+        "size": 19298187
+      },
+      {
+        "name": "krillion-clock-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-clock-debug.apk",
+        "size": 19429017
+      },
+      {
+        "name": "krillion-email-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-email-debug.apk",
+        "size": 19339003
+      },
+      {
+        "name": "krillion-files-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-files-debug.apk",
+        "size": 19509730
+      },
+      {
+        "name": "krillion-freezer-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-freezer-debug.apk",
+        "size": 19300151
+      },
+      {
+        "name": "krillion-gallery-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-gallery-debug.apk",
+        "size": 19365444
+      },
+      {
+        "name": "krillion-launcher-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-launcher-debug.apk",
+        "size": 19423875
+      },
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-manager-debug.apk",
+        "size": 19445753
+      },
+      {
+        "name": "krillion-messages-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-messages-debug.apk",
+        "size": 19323255
+      },
+      {
+        "name": "krillion-music-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-music-debug.apk",
+        "size": 20404331
+      },
+      {
+        "name": "krillion-notes-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-notes-debug.apk",
+        "size": 19707462
+      },
+      {
+        "name": "krillion-phone-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-phone-debug.apk",
+        "size": 19332107
+      },
+      {
+        "name": "krillion-sysinfo-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-sysinfo-debug.apk",
+        "size": 19402984
+      },
+      {
+        "name": "krillion-tasks-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-tasks-debug.apk",
+        "size": 19418804
+      },
+      {
+        "name": "krillion-video-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-video-debug.apk",
+        "size": 19303039
+      },
+      {
+        "name": "krillion-weather-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1/krillion-weather-debug.apk",
+        "size": 19421013
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.0",
+    "name": "KrillionApps v0.1.0",
+    "published_at": "12/22/2026 01:05:28",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.0",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/commits/v0.1.0",
+    "assets": [
+      {
+        "name": "krillion-appmanager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-appmanager-debug.apk",
+        "size": 19282235
+      },
+      {
+        "name": "krillion-calculator-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-calculator-debug.apk",
+        "size": 19488519
+      },
+      {
+        "name": "krillion-calendar-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-calendar-debug.apk",
+        "size": 19298675
+      },
+      {
+        "name": "krillion-camera-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-camera-debug.apk",
+        "size": 19234083
+      },
+      {
+        "name": "krillion-clock-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-clock-debug.apk",
+        "size": 19374481
+      },
+      {
+        "name": "krillion-contacts-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-contacts-debug.apk",
+        "size": 19339063
+      },
+      {
+        "name": "krillion-email-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-email-debug.apk",
+        "size": 19284475
+      },
+      {
+        "name": "krillion-files-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-files-debug.apk",
+        "size": 19471470
+      },
+      {
+        "name": "krillion-freezer-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-freezer-debug.apk",
+        "size": 19261991
+      },
+      {
+        "name": "krillion-gallery-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-gallery-debug.apk",
+        "size": 19294532
+      },
+      {
+        "name": "krillion-launcher-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-launcher-debug.apk",
+        "size": 19294671
+      },
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-manager-debug.apk",
+        "size": 19371849
+      },
+      {
+        "name": "krillion-messages-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-messages-debug.apk",
+        "size": 19284344
+      },
+      {
+        "name": "krillion-music-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-music-debug.apk",
+        "size": 20325167
+      },
+      {
+        "name": "krillion-notes-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-notes-debug.apk",
+        "size": 19652898
+      },
+      {
+        "name": "krillion-phone-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-phone-debug.apk",
+        "size": 19237639
+      },
+      {
+        "name": "krillion-sysinfo-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-sysinfo-debug.apk",
+        "size": 19364828
+      },
+      {
+        "name": "krillion-tasks-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-tasks-debug.apk",
+        "size": 19364292
+      },
+      {
+        "name": "krillion-video-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-video-debug.apk",
+        "size": 19232123
+      },
+      {
+        "name": "krillion-weather-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.0/krillion-weather-debug.apk",
+        "size": 19349634
+      }
+    ]
+  }
+]

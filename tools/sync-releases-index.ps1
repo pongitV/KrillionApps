@@ -35,10 +35,11 @@ $headers = @{
 $all = New-Object System.Collections.Generic.List[object]
 for ($page = 1; $page -le $MaxPages; $page++) {
     $uri = "https://api.github.com/repos/$Repo/releases?per_page=100&page=$page"
-    $batch = @(Invoke-RestMethod -Method Get -Uri $uri -Headers $headers)
-    if ($batch.Count -eq 0) { break }
+    $rawBatch = Invoke-RestMethod -Method Get -Uri $uri -Headers $headers
+    $batch = if ($rawBatch -is [System.Array]) { $rawBatch } else { @($rawBatch) }
+    if ($null -eq $rawBatch -or $batch.Count -eq 0) { break }
     foreach ($rel in $batch) {
-        if ($rel.draft) { continue }
+        if ($rel.draft -eq $true) { continue }
         $apkAssets = @()
         foreach ($asset in @($rel.assets)) {
             if ($asset.name -and $asset.name.ToString().ToLowerInvariant().EndsWith(".apk")) {
