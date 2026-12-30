@@ -105,4 +105,21 @@
     <string name="btn_link_google">Link Google Account</string>
     <string name="btn_sync_google_now">Sync Now</string>
     <string name="msg_google_sync_requested">Google Contacts sync requested.</string>
+
+    <string name="section_call_recorder">Call Recording (Krillion Recorder)</string>
+    <string name="call_btn_record">Record</string>
+    <string name="call_btn_rec_stop">Stop Rec</string>
+    <string name="call_btn_bookmark">Marker</string>
+    <string name="call_rec_auto_title">Auto-record calls</string>
+    <string name="call_rec_auto_sub">Automatically starts recording and saves in M4A (or selected format) on hangup</string>
+    <string name="call_rec_format_label">Recording format</string>
+    <string name="call_rec_rate_label">Sample rate</string>
+    <string name="call_rec_gain_label">Gain boost</string>
+    <string name="call_rec_open_recorder_fmt">Open in Krillion Recorder (%1$d)</string>
+    <string name="call_rec_recorder_missing">Install Krillion Recorder to browse and edit recordings</string>
+    <string name="call_rec_perm_denied">Microphone permission is required to record calls</string>
+    <string name="call_rec_error">Could not start call recording on this device</string>
+    <string name="call_rec_saved_fmt">Auto-saved as %1$s in Krillion Recorder</string>
+    <string name="call_rec_marker_fmt">Marker %1$d</string>
+    <string name="call_rec_default_title_fmt">Call %1$s (%2$s)</string>
 </resources>

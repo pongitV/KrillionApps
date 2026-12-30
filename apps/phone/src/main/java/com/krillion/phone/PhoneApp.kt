@@ -306,6 +306,7 @@ fun PhoneApp(
                 Manifest.permission.WRITE_CONTACTS,
                 Manifest.permission.CALL_PHONE,
                 Manifest.permission.READ_PHONE_STATE,
+                Manifest.permission.RECORD_AUDIO,
             ),
         )
     }
@@ -458,6 +459,68 @@ fun PhoneApp(
                             emptyList()
                         }
                     }
+                    KrillionSettingsGroup(title = appString(R.string.section_call_recorder)) {
+                        val formats = remember {
+                            com.krillion.phone.model.CallRecordingFormat.availableFormats(Build.VERSION.SDK_INT)
+                        }
+                        com.krillion.core.designsystem.components.KrillionSwitchRow(
+                            title = appString(R.string.call_rec_auto_title),
+                            subtitle = appString(R.string.call_rec_auto_sub),
+                            checked = database.autoRecordCalls,
+                            onCheckedChange = { repository.setAutoRecordCalls(it) },
+                        )
+                        Text(
+                            text = appString(R.string.call_rec_format_label),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            formats.forEach { fmt ->
+                                androidx.compose.material3.FilterChip(
+                                    selected = database.callRecordFormat == fmt,
+                                    onClick = { repository.setCallRecordFormat(fmt) },
+                                    label = { Text(fmt.label) },
+                                )
+                            }
+                        }
+                        Text(
+                            text = appString(R.string.call_rec_rate_label),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            com.krillion.phone.model.PhoneJsonCodec.SUPPORTED_SAMPLE_RATES.sorted().forEach { rate ->
+                                androidx.compose.material3.FilterChip(
+                                    selected = database.callRecordSampleRateHz == rate,
+                                    onClick = { repository.setCallRecordSampleRate(rate) },
+                                    label = { Text("${rate / 1000} kHz") },
+                                )
+                            }
+                        }
+                        Text(
+                            text = "${appString(R.string.call_rec_gain_label)}: ${String.format(java.util.Locale.US, "%.1fx", database.callRecordGainMultiplier)}",
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        androidx.compose.material3.Slider(
+                            value = database.callRecordGainMultiplier,
+                            onValueChange = { repository.setCallRecordGain(it) },
+                            valueRange = 0.5f..3.0f,
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                val launchIntent = context.packageManager.getLaunchIntentForPackage(
+                                    com.krillion.core.common.KrillionCallRecorderContract.RECORDER_PACKAGE,
+                                )
+                                if (launchIntent != null) {
+                                    context.startActivity(launchIntent)
+                                } else {
+                                    showMessage(appResources.getString(R.string.call_rec_recorder_missing))
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(appString(R.string.call_rec_open_recorder_fmt, database.callRecordings.size))
+                        }
+                    }
+
                     KrillionSettingsGroup(title = appString(R.string.section_google_account)) {
                         Text(
                             text = appString(R.string.google_contacts_title),

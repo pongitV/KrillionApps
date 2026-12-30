@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
+    <queries>
+        <package android:name="com.krillion.phone" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
@@ -54,6 +58,14 @@
             android:name=".service.RecorderService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <receiver
+            android:name=".data.CallRecordingImportReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.krillion.recorder.ACTION_IMPORT_CALL_RECORDING" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

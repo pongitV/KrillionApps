@@ -5,6 +5,8 @@ import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionFilterMutations
 import com.krillion.phone.model.BlockRuleKind
 import com.krillion.phone.model.CallBlockRule
+import com.krillion.phone.model.CallRecordingFormat
+import com.krillion.phone.model.CallRecordingMeta
 import com.krillion.phone.model.PhoneDatabase
 import com.krillion.phone.model.PhoneJsonCodec
 import com.krillion.phone.model.SpeedDialSlot
@@ -12,15 +14,25 @@ import com.krillion.phone.model.defaultPhoneFilters
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 /**
- * Repositório local em JSON para filtros editáveis, lista de bloqueio e discagem rápida.
+ * Repositório local em JSON para filtros editáveis, lista de bloqueio, discagem rápida e gravações de ligação.
  */
 class PhoneRepository(context: Context) {
-    private val file = context.filesDir.resolve("krillion_phone_db.json")
+    private val appContext = context.applicationContext
+    private val file = appContext.filesDir.resolve("krillion_phone_db.json")
+    val callRecordingsDir: File = File(appContext.filesDir, "call_recordings").apply { mkdirs() }
     private val _database = MutableStateFlow(loadInitial())
     val database: StateFlow<PhoneDatabase> = _database.asStateFlow()
+
+    fun reloadFromDisk() {
+        _database.value = loadInitial()
+    }
 
     fun addFilter(label: String, rule: String) {
         update { db -> db.copy(filters = KrillionFilterMutations.addFilter(db.filters, label, rule)) }
@@ -111,6 +123,40 @@ class PhoneRepository(context: Context) {
         update { db -> db.copy(blockUnknownNumbers = enabled) }
     }
 
+    fun setCallRecordFormat(format: CallRecordingFormat) {
+        update { db -> db.copy(callRecordFormat = format) }
+    }
+
+    fun setCallRecordSampleRate(rateHz: Int) {
+        val safe = if (rateHz in PhoneJsonCodec.SUPPORTED_SAMPLE_RATES) rateHz else 44100
+        update { db -> db.copy(callRecordSampleRateHz = safe) }
+    }
+
+    fun setCallRecordGain(gain: Float) {
+        update { db -> db.copy(callRecordGainMultiplier = gain.coerceIn(0.5f, 3.0f)) }
+    }
+
+    fun setAutoRecordCalls(enabled: Boolean) {
+        update { db -> db.copy(autoRecordCalls = enabled) }
+    }
+
+    fun newCallRecordingFile(format: CallRecordingFormat): File {
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        return File(callRecordingsDir, "call_${stamp}_${System.currentTimeMillis() % 1000}.${format.extension}")
+    }
+
+    fun fileForCallRecording(fileName: String): File {
+        val safe = fileName.substringAfterLast('/').substringAfterLast('\\')
+        return File(callRecordingsDir, safe)
+    }
+
+    fun addCallRecording(meta: CallRecordingMeta) {
+        update { db ->
+            val filtered = db.callRecordings.filterNot { it.id == meta.id }
+            db.copy(callRecordings = listOf(meta) + filtered)
+        }
+    }
+
     fun setSpeedDial(digit: Int, label: String, number: String) {
         val cleanNum = number.trim()
         update { db ->
@@ -140,5 +186,15 @@ class PhoneRepository(context: Context) {
     private fun loadInitial(): PhoneDatabase {
         val raw = AtomicFileStore.readTextOrNull(file).orEmpty()
         return PhoneJsonCodec.decode(raw) ?: PhoneDatabase()
+    }
+
+    companion object {
+        @Volatile
+        private var instance: PhoneRepository? = null
+
+        fun getInstance(context: Context): PhoneRepository =
+            instance ?: synchronized(this) {
+                instance ?: PhoneRepository(context.applicationContext).also { instance = it }
+            }
     }
 }

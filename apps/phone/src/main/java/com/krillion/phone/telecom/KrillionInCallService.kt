@@ -14,17 +14,42 @@ import android.telecom.InCallService
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.krillion.phone.R
+import com.krillion.phone.data.PhoneRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /**
- * Serviço Telecom obrigatório para exibir a tela própria de chamadas quando o app é `ROLE_DIALER`.
+ * Serviço Telecom obrigatório para exibir a tela própria de chamadas quando o app é `ROLE_DIALER`,
+ * integrado ao gravador automático de ligações.
  */
 class KrillionInCallService : InCallService() {
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     override fun onCreate() {
         super.onCreate()
         KrillionCallManager.attachService(this)
+        serviceScope.launch {
+            KrillionCallManager.uiState.collectLatest { state ->
+                if (state == null || state.state == Call.STATE_DISCONNECTED || state.state == Call.STATE_DISCONNECTING) {
+                    if (KrillionCallRecorder.liveState.value.isRecording) {
+                        KrillionCallRecorder.stopAndAutoSave(applicationContext)
+                    }
+                } else if (state.state == Call.STATE_ACTIVE && !KrillionCallRecorder.liveState.value.isRecording) {
+                    maybeAutoStartRecording(state)
+                }
+            }
+        }
     }
 
     override fun onDestroy() {
+        if (KrillionCallRecorder.liveState.value.isRecording) {
+            KrillionCallRecorder.stopAndAutoSave(applicationContext)
+        }
+        serviceScope.cancel()
         cancelNotification()
         KrillionCallManager.detachService(this)
         super.onDestroy()
@@ -41,6 +66,9 @@ class KrillionInCallService : InCallService() {
         super.onCallRemoved(call)
         KrillionCallManager.onCallRemoved(call)
         if (KrillionCallManager.uiState.value == null) {
+            if (KrillionCallRecorder.liveState.value.isRecording) {
+                KrillionCallRecorder.stopAndAutoSave(applicationContext)
+            }
             cancelNotification()
         }
     }
@@ -50,6 +78,21 @@ class KrillionInCallService : InCallService() {
         @Suppress("DEPRECATION")
         super.onCallAudioStateChanged(audioState)
         KrillionCallManager.onAudioStateChanged(audioState)
+    }
+
+    private fun maybeAutoStartRecording(state: ActiveCallUiState) {
+        val hasMic = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!hasMic) return
+        val repo = PhoneRepository.getInstance(applicationContext)
+        repo.reloadFromDisk()
+        if (repo.database.value.autoRecordCalls) {
+            KrillionCallRecorder.startRecording(
+                context = applicationContext,
+                callerName = state.displayName,
+                callerNumber = state.number,
+            )
+        }
     }
 
     private fun launchInCallScreen() {
@@ -85,7 +128,7 @@ class KrillionInCallService : InCallService() {
         )
         val label = call.details.callerDisplayName?.takeIf { it.isNotBlank() }
             ?: call.details.handle?.schemeSpecificPart.orEmpty()
-            .ifBlank { getString(R.string.app_name) }
+                .ifBlank { getString(R.string.app_name) }
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_phone_call)

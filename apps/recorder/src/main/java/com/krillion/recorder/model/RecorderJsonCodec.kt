@@ -37,7 +37,8 @@ object RecorderJsonCodec {
                 sb.append(",\"positionMs\":").append(chapter.positionMs)
                 sb.append('}')
             }
-            sb.append("],\"waveformPreview\":[")
+            sb.append("],\"isCallRecording\":").append(entry.isCallRecording)
+            sb.append(",\"waveformPreview\":[")
             entry.waveformPreview.forEachIndexed { wIdx, sample ->
                 if (wIdx > 0) sb.append(',')
                 sb.append(sample)
@@ -88,6 +89,7 @@ object RecorderJsonCodec {
                 trashedAtMillis = (m["trashedAtMillis"] as? Number)?.toLong(),
                 chapters = chapters,
                 waveformPreview = preview,
+                isCallRecording = (m["isCallRecording"] as? Boolean) ?: false,
             )
         }
         return RecorderDatabase(

@@ -1,6 +1,7 @@
 package com.krillion.phone.model
 
 import com.krillion.core.common.KrillionFilterItem
+import java.util.UUID
 
 enum class CallDirection {
     INCOMING,
@@ -16,6 +17,40 @@ enum class BlockRuleKind {
     WILDCARD,
     REGEX,
 }
+
+enum class CallRecordingFormat(val extension: String, val mimeType: String, val label: String) {
+    M4A("m4a", "audio/mp4", "M4A"),
+    WAV("wav", "audio/wav", "WAV"),
+    OGG("ogg", "audio/ogg", "OGG"),
+    AAC("aac", "audio/aac", "AAC");
+
+    companion object {
+        fun availableFormats(sdkInt: Int): List<CallRecordingFormat> =
+            if (sdkInt >= 29) entries else entries.filterNot { it == OGG }
+    }
+}
+
+data class CallChapterBookmark(
+    val id: String = UUID.randomUUID().toString(),
+    val label: String,
+    val positionMs: Long,
+)
+
+data class CallRecordingMeta(
+    val id: String = UUID.randomUUID().toString(),
+    val title: String,
+    val fileName: String,
+    val format: CallRecordingFormat = CallRecordingFormat.M4A,
+    val sampleRateHz: Int = 44100,
+    val channels: Int = 1,
+    val durationMs: Long = 0L,
+    val sizeBytes: Long = 0L,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val callerName: String = "",
+    val callerNumber: String = "",
+    val chapters: List<CallChapterBookmark> = emptyList(),
+    val waveformPreview: List<Float> = emptyList(),
+)
 
 data class CallLogEntry(
     val id: String,
@@ -66,6 +101,11 @@ data class PhoneDatabase(
     val blockUnknownNumbers: Boolean = false,
     val speedDials: List<SpeedDialSlot> = emptyList(),
     val dismissedSpamNumbers: List<String> = emptyList(),
+    val callRecordFormat: CallRecordingFormat = CallRecordingFormat.M4A,
+    val callRecordSampleRateHz: Int = 44100,
+    val callRecordGainMultiplier: Float = 1.4f,
+    val autoRecordCalls: Boolean = false,
+    val callRecordings: List<CallRecordingMeta> = emptyList(),
 )
 
 /**

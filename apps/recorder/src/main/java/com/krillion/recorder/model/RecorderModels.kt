@@ -39,6 +39,7 @@ data class RecordingEntry(
     val trashedAtMillis: Long? = null,
     val chapters: List<ChapterBookmark> = emptyList(),
     val waveformPreview: List<Float> = emptyList(),
+    val isCallRecording: Boolean = false,
 )
 
 data class RecorderSettings(

@@ -5,6 +5,9 @@ import com.krillion.phone.model.CallBlockRule
 import com.krillion.phone.model.CallBlockerEngine
 import com.krillion.phone.model.CallDirection
 import com.krillion.phone.model.CallLogEntry
+import com.krillion.phone.model.CallChapterBookmark
+import com.krillion.phone.model.CallRecordingFormat
+import com.krillion.phone.model.CallRecordingMeta
 import com.krillion.phone.model.DialContactEntry
 import com.krillion.phone.model.PhoneDatabase
 import com.krillion.phone.model.PhoneFilterEngine
@@ -12,7 +15,9 @@ import com.krillion.phone.model.PhoneJsonCodec
 import com.krillion.phone.model.SpeedDialSlot
 import com.krillion.phone.model.T9DialerEngine
 import com.krillion.phone.model.defaultPhoneFilters
+import com.krillion.phone.telecom.PhoneAudioEncoder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -128,5 +133,48 @@ class PhoneEngineTest {
         val contacts = listOf(DialContactEntry("Alice", "11999990000"))
         assertEquals(1, T9DialerEngine.matchContacts("", contacts).size)
         assertTrue(T9DialerEngine.matchContacts("999999999999", contacts).isEmpty())
+    }
+
+    @Test
+    fun callRecorderDefaultsToM4aAndRoundTripsJsonAndWavHeader() {
+        val defaults = PhoneDatabase()
+        assertEquals(CallRecordingFormat.M4A, defaults.callRecordFormat)
+        assertEquals(3, CallRecordingFormat.availableFormats(28).size)
+        assertFalse(CallRecordingFormat.availableFormats(28).contains(CallRecordingFormat.OGG))
+        assertEquals(4, CallRecordingFormat.availableFormats(29).size)
+
+        val db = PhoneDatabase(
+            callRecordFormat = CallRecordingFormat.WAV,
+            callRecordSampleRateHz = 48000,
+            callRecordGainMultiplier = 1.8f,
+            autoRecordCalls = true,
+            callRecordings = listOf(
+                CallRecordingMeta(
+                    id = "rec-1",
+                    title = "Call Alice",
+                    fileName = "call_1.wav",
+                    format = CallRecordingFormat.WAV,
+                    sampleRateHz = 48000,
+                    durationMs = 12_000L,
+                    sizeBytes = 1_152_044L,
+                    callerName = "Alice",
+                    callerNumber = "+5511999991111",
+                    chapters = listOf(CallChapterBookmark("m1", "Marker 1", 3000L)),
+                    waveformPreview = listOf(0.1f, 0.6f, 0.3f),
+                ),
+            ),
+        )
+        val decoded = PhoneJsonCodec.decode(PhoneJsonCodec.encode(db))
+        assertNotNull(decoded)
+        assertEquals(CallRecordingFormat.WAV, decoded!!.callRecordFormat)
+        assertEquals(48000, decoded.callRecordSampleRateHz)
+        assertEquals(1.8f, decoded.callRecordGainMultiplier, 0.001f)
+        assertTrue(decoded.autoRecordCalls)
+        assertEquals(1, decoded.callRecordings.size)
+        assertEquals("Marker 1", decoded.callRecordings.first().chapters.first().label)
+
+        val header = PhoneAudioEncoder.buildHeader(pcmDataBytes = 32000L, sampleRateHz = 16000, channels = 1)
+        assertEquals(44, header.size)
+        assertEquals(1000L, PhoneAudioEncoder.estimateDurationMs(32000L, 16000, channels = 1))
     }
 }

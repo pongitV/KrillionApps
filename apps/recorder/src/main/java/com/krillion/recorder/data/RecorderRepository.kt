@@ -2,6 +2,7 @@ package com.krillion.recorder.data
 
 import android.content.Context
 import com.krillion.core.common.AtomicFileStore
+import com.krillion.core.common.KrillionCallRecorderContract
 import com.krillion.recorder.model.ChapterBookmark
 import com.krillion.recorder.model.RecorderDatabase
 import com.krillion.recorder.model.RecorderJsonCodec
@@ -9,9 +10,13 @@ import com.krillion.recorder.model.RecorderSettings
 import com.krillion.recorder.model.RecordingEntry
 import com.krillion.recorder.model.RecordingFormat
 import com.krillion.recorder.model.WavAudioEngine
+import com.krillion.recorder.widget.RecorderWidgetProvider
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -55,9 +60,91 @@ class RecorderRepository private constructor(context: Context) {
         save(current.copy(settings = transform(current.settings)))
     }
 
+    fun hasEntry(id: String): Boolean = _database.value.entries.any { it.id == id }
+
     fun addEntry(entry: RecordingEntry) {
         val current = _database.value
         save(current.copy(entries = listOf(entry) + current.entries))
+    }
+
+    fun addOrSkipEntry(entry: RecordingEntry): Boolean {
+        val current = _database.value
+        if (current.entries.any { it.id == entry.id }) return false
+        save(current.copy(entries = (listOf(entry) + current.entries).sortedByDescending { it.createdAtMillis }))
+        return true
+    }
+
+    suspend fun syncCallRecordingsFromPhone(): Int = withContext(Dispatchers.IO) {
+        var imported = 0
+        runCatching {
+            val resolver = appContext.contentResolver
+            resolver.query(
+                KrillionCallRecorderContract.CONTENT_URI,
+                null,
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                val idCol = cursor.getColumnIndex(KrillionCallRecorderContract.COL_ID)
+                val titleCol = cursor.getColumnIndex(KrillionCallRecorderContract.COL_TITLE)
+                val fileCol = cursor.getColumnIndex(KrillionCallRecorderContract.COL_FILE_NAME)
+                val fmtCol = cursor.getColumnIndex(KrillionCallRecorderContract.COL_FORMAT)
+                val rateCol = cursor.getColumnIndex(KrillionCallRecorderContract.COL_SAMPLE_RATE)
+                val chCol = cursor.getColumnIndex(KrillionCallRecorderContract.COL_CHANNELS)
+                val durCol = cursor.getColumnIndex(KrillionCallRecorderContract.COL_DURATION_MS)
+                val createdCol = cursor.getColumnIndex(KrillionCallRecorderContract.COL_CREATED_AT)
+                val chapCol = cursor.getColumnIndex(KrillionCallRecorderContract.COL_CHAPTERS_JSON)
+                val waveCol = cursor.getColumnIndex(KrillionCallRecorderContract.COL_WAVEFORM_CSV)
+
+                while (cursor.moveToNext()) {
+                    val id = if (idCol >= 0) cursor.getString(idCol).orEmpty() else ""
+                    if (id.isBlank() || hasEntry(id)) continue
+                    val title = if (titleCol >= 0) cursor.getString(titleCol).orEmpty().ifBlank { "Call recording" } else "Call recording"
+                    val rawFile = if (fileCol >= 0) cursor.getString(fileCol).orEmpty() else ""
+                    val safeName = rawFile.substringAfterLast('/').substringAfterLast('\\').ifBlank { "call_$id.m4a" }
+                    val fmtName = if (fmtCol >= 0) cursor.getString(fmtCol).orEmpty() else "M4A"
+                    val format = RecordingFormat.entries.firstOrNull { it.name.equals(fmtName, ignoreCase = true) } ?: RecordingFormat.M4A
+                    val sampleRate = if (rateCol >= 0) cursor.getInt(rateCol).coerceAtLeast(8000) else 44100
+                    val channels = if (chCol >= 0) cursor.getInt(chCol).coerceIn(1, 2) else 1
+                    val durationMs = if (durCol >= 0) cursor.getLong(durCol).coerceAtLeast(0L) else 0L
+                    val createdAt = if (createdCol >= 0) cursor.getLong(createdCol) else System.currentTimeMillis()
+                    val chaptersJson = if (chapCol >= 0) cursor.getString(chapCol).orEmpty() else ""
+                    val waveformCsv = if (waveCol >= 0) cursor.getString(waveCol).orEmpty() else ""
+
+                    val itemUri = Uri.withAppendedPath(KrillionCallRecorderContract.CONTENT_URI, id)
+                    val dest = File(recordingsDir, safeName)
+                    val copied = runCatching {
+                        resolver.openInputStream(itemUri)?.use { input ->
+                            dest.outputStream().use { out -> input.copyTo(out) }
+                        } != null
+                    }.getOrDefault(false)
+
+                    if (copied && dest.exists() && dest.length() > 0L) {
+                        val added = addOrSkipEntry(
+                            RecordingEntry(
+                                id = id,
+                                title = title,
+                                fileName = dest.name,
+                                format = format,
+                                sampleRateHz = sampleRate,
+                                channels = channels,
+                                durationMs = durationMs,
+                                sizeBytes = dest.length(),
+                                createdAtMillis = createdAt,
+                                chapters = CallRecordingImportReceiver.parseChaptersJson(chaptersJson),
+                                waveformPreview = CallRecordingImportReceiver.parseWaveformCsv(waveformCsv),
+                                isCallRecording = true,
+                            ),
+                        )
+                        if (added) imported++
+                    }
+                }
+            }
+            if (imported > 0) {
+                RecorderWidgetProvider.requestUpdate(appContext)
+            }
+        }
+        imported
     }
 
     fun renameEntry(id: String, newTitle: String) {

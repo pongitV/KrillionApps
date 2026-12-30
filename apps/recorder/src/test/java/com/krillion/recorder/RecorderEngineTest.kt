@@ -91,6 +91,7 @@ class RecorderEngineTest {
                         sampleRateHz = 16000,
                         durationMs = 5000L,
                         sizeBytes = 12345L,
+                        isCallRecording = true,
                     ),
                 ),
                 settings = RecorderSettings(format = fmt),
@@ -99,6 +100,7 @@ class RecorderEngineTest {
             assertNotNull(decoded)
             assertEquals(fmt, decoded!!.settings.format)
             assertEquals(fmt, decoded.entries.first().format)
+            assertTrue(decoded.entries.first().isCallRecording)
         }
     }
 

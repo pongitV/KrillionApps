@@ -1036,13 +1036,25 @@ private fun RecordingsTabContent(
                             }
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = entry.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = entry.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (entry.isCallRecording) {
+                                    KrillionBadge(
+                                        text = appString(R.string.badge_call_recording),
+                                        highlighted = true,
+                                    )
+                                }
+                            }
                             Text(
                                 text = "${entry.format.label} ${entry.sampleRateHz / 1000} kHz  " +
                                     "${KrillionFormatters.formatDurationMs(entry.durationMs)}  " +
