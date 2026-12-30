@@ -83,4 +83,22 @@
     <string name="widget_recorder_recordings">Recordings</string>
     <string name="widget_recorder_duration">Total time</string>
     <string name="widget_recorder_act_open">Record</string>
+
+    <string name="format_desc_wav">Lossless 16-bit PCM (supports trim and M4A export)</string>
+    <string name="format_desc_m4a">Compact AAC-LC in MP4 container (recommended)</string>
+    <string name="format_desc_ogg">Opus codec in OGG container (Android 10+)</string>
+    <string name="format_desc_aac">Universal AAC ADTS audio stream</string>
+    <string name="format_desc_3gp">Ultra-compact AMR-WB voice format</string>
+
+    <string name="save_dialog_title">Save recording</string>
+    <string name="save_dialog_format_label">File format</string>
+
+    <string name="confirm_discard_title">Discard recording?</string>
+    <string name="confirm_discard_sub">Your current recording (%1$s) will be permanently discarded.</string>
+    <string name="msg_discarded">Recording discarded</string>
+
+    <string name="export_format_title">Choose export format</string>
+    <string name="export_format_sub">Export this lossless WAV recording as original WAV or convert offline to compact M4A.</string>
+    <string name="export_as_wav">Export as WAV (Lossless)</string>
+    <string name="export_as_m4a">Export as M4A (AAC)</string>
 </resources>

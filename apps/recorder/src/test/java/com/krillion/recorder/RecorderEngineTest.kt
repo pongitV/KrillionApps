@@ -8,6 +8,7 @@ import com.krillion.recorder.model.RecordingEntry
 import com.krillion.recorder.model.RecordingFormat
 import com.krillion.recorder.model.WavAudioEngine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -67,6 +68,38 @@ class RecorderEngineTest {
         assertEquals(RecordingFormat.M4A, decoded!!.settings.format)
         assertEquals(1, decoded.entries.size)
         assertEquals("Intro", decoded.entries.first().chapters.first().label)
+    }
+
+    @Test
+    fun supportsAllFormatsWithApiGateAndJsonRoundTrip() {
+        val api28 = RecordingFormat.availableFormats(28)
+        assertFalse(api28.contains(RecordingFormat.OGG))
+        assertEquals(4, api28.size)
+
+        val api29 = RecordingFormat.availableFormats(29)
+        assertTrue(api29.contains(RecordingFormat.OGG))
+        assertEquals(5, api29.size)
+
+        listOf(RecordingFormat.OGG, RecordingFormat.AAC, RecordingFormat.THREE_GP).forEach { fmt ->
+            val db = RecorderDatabase(
+                entries = listOf(
+                    RecordingEntry(
+                        id = "id_${fmt.name}",
+                        title = "Sample ${fmt.label}",
+                        fileName = "sample.${fmt.extension}",
+                        format = fmt,
+                        sampleRateHz = 16000,
+                        durationMs = 5000L,
+                        sizeBytes = 12345L,
+                    ),
+                ),
+                settings = RecorderSettings(format = fmt),
+            )
+            val decoded = RecorderJsonCodec.decode(RecorderJsonCodec.encode(db))
+            assertNotNull(decoded)
+            assertEquals(fmt, decoded!!.settings.format)
+            assertEquals(fmt, decoded.entries.first().format)
+        }
     }
 
     @Test

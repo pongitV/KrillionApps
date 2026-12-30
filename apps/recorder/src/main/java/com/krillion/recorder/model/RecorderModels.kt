@@ -5,6 +5,14 @@ import java.util.UUID
 enum class RecordingFormat(val extension: String, val mimeType: String, val label: String) {
     WAV("wav", "audio/wav", "WAV"),
     M4A("m4a", "audio/mp4", "M4A"),
+    OGG("ogg", "audio/ogg", "OGG"),
+    AAC("aac", "audio/aac", "AAC"),
+    THREE_GP("3gp", "audio/3gpp", "3GP");
+
+    companion object {
+        fun availableFormats(sdkInt: Int): List<RecordingFormat> =
+            if (sdkInt >= 29) entries else entries.filterNot { it == OGG }
+    }
 }
 
 enum class CapturePhase {

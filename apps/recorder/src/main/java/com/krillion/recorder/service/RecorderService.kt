@@ -18,6 +18,7 @@ import com.krillion.core.common.KrillionFormatters
 import com.krillion.recorder.MainActivity
 import com.krillion.recorder.R
 import com.krillion.recorder.data.RecorderRepository
+import com.krillion.recorder.model.AudioTranscoder
 import com.krillion.recorder.model.CapturePhase
 import com.krillion.recorder.model.ChapterBookmark
 import com.krillion.recorder.model.LiveRecordingState
@@ -80,7 +81,12 @@ class RecorderService : Service() {
             ACTION_PAUSE -> pauseCapture()
             ACTION_RESUME -> resumeCapture()
             ACTION_BOOKMARK -> addBookmark()
-            ACTION_STOP -> stopCapture(saveEntry = true)
+            ACTION_STOP -> {
+                val customTitle = intent.getStringExtra(EXTRA_CUSTOM_TITLE)
+                val targetFormatName = intent.getStringExtra(EXTRA_TARGET_FORMAT)
+                val targetFormat = RecordingFormat.entries.firstOrNull { it.name == targetFormatName }
+                stopCapture(saveEntry = true, customTitle = customTitle, targetFormat = targetFormat)
+            }
             ACTION_DISCARD -> stopCapture(saveEntry = false)
         }
         return START_NOT_STICKY
@@ -89,8 +95,13 @@ class RecorderService : Service() {
     private fun startCapture() {
         if (isCapturingFlag) return
         val settings = repository.database.value.settings
-        activeFormat = settings.format
-        activeSampleRate = settings.sampleRateHz
+        val requestedFormat = settings.format
+        activeFormat = if (requestedFormat == RecordingFormat.OGG && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            RecordingFormat.M4A
+        } else {
+            requestedFormat
+        }
+        activeSampleRate = if (activeFormat == RecordingFormat.THREE_GP) 16000 else settings.sampleRateHz
         activeGain = settings.gainMultiplier
         activeFile = repository.newOutputFile(activeFormat)
         isPausedFlag = false
@@ -116,7 +127,7 @@ class RecorderService : Service() {
         val ok = if (activeFormat == RecordingFormat.WAV) {
             startWavCapture(activeFile!!)
         } else {
-            startM4aCapture(activeFile!!)
+            startMediaRecorderCapture(activeFile!!, activeFormat)
         }
 
         if (!ok) {
@@ -196,7 +207,7 @@ class RecorderService : Service() {
         }.getOrElse { false }
     }
 
-    private fun startM4aCapture(outFile: File): Boolean {
+    private fun startMediaRecorderCapture(outFile: File, format: RecordingFormat): Boolean {
         return runCatching {
             val mr = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 MediaRecorder(this)
@@ -205,10 +216,39 @@ class RecorderService : Service() {
                 MediaRecorder()
             }
             mr.setAudioSource(MediaRecorder.AudioSource.MIC)
-            mr.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            mr.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-            mr.setAudioSamplingRate(activeSampleRate)
-            mr.setAudioEncodingBitRate(if (activeSampleRate >= 44100) 128000 else 64000)
+            when (format) {
+                RecordingFormat.OGG -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        mr.setOutputFormat(MediaRecorder.OutputFormat.OGG)
+                        mr.setAudioEncoder(MediaRecorder.AudioEncoder.OPUS)
+                        mr.setAudioSamplingRate(48000)
+                        mr.setAudioEncodingBitRate(96000)
+                    } else {
+                        mr.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                        mr.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                        mr.setAudioSamplingRate(activeSampleRate)
+                        mr.setAudioEncodingBitRate(if (activeSampleRate >= 44100) 128000 else 64000)
+                    }
+                }
+                RecordingFormat.AAC -> {
+                    mr.setOutputFormat(MediaRecorder.OutputFormat.AAC_ADTS)
+                    mr.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                    mr.setAudioSamplingRate(activeSampleRate)
+                    mr.setAudioEncodingBitRate(if (activeSampleRate >= 44100) 128000 else 64000)
+                }
+                RecordingFormat.THREE_GP -> {
+                    mr.setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP)
+                    mr.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_WB)
+                    mr.setAudioSamplingRate(16000)
+                    mr.setAudioEncodingBitRate(23850)
+                }
+                else -> {
+                    mr.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                    mr.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                    mr.setAudioSamplingRate(activeSampleRate)
+                    mr.setAudioEncodingBitRate(if (activeSampleRate >= 44100) 128000 else 64000)
+                }
+            }
             mr.setOutputFile(outFile.absolutePath)
             mr.prepare()
             mr.start()
@@ -262,7 +302,7 @@ class RecorderService : Service() {
         if (!isCapturingFlag || isPausedFlag) return
         accumulatedMs = currentElapsedMs()
         isPausedFlag = true
-        if (activeFormat == RecordingFormat.M4A) {
+        if (activeFormat != RecordingFormat.WAV) {
             runCatching { mediaRecorder?.pause() }
         }
         _liveState.update { it.copy(phase = CapturePhase.PAUSED, elapsedMs = accumulatedMs) }
@@ -276,7 +316,7 @@ class RecorderService : Service() {
         if (!isCapturingFlag || !isPausedFlag) return
         segmentStartedAtMs = System.currentTimeMillis()
         isPausedFlag = false
-        if (activeFormat == RecordingFormat.M4A) {
+        if (activeFormat != RecordingFormat.WAV) {
             runCatching { mediaRecorder?.resume() }
         }
         _liveState.update { it.copy(phase = CapturePhase.RECORDING) }
@@ -299,7 +339,11 @@ class RecorderService : Service() {
         }
     }
 
-    private fun stopCapture(saveEntry: Boolean) {
+    private fun stopCapture(
+        saveEntry: Boolean,
+        customTitle: String? = null,
+        targetFormat: RecordingFormat? = null,
+    ) {
         if (!isCapturingFlag) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -336,7 +380,19 @@ class RecorderService : Service() {
             runCatching { capJob?.join() }
 
             if (outFile != null && saveEntry && outFile.exists() && outFile.length() > WavAudioEngine.HEADER_SIZE_BYTES) {
+                var savedFile = outFile
+                var savedFormat = format
+                if (format == RecordingFormat.WAV && targetFormat == RecordingFormat.M4A) {
+                    val m4aFile = repository.newOutputFile(RecordingFormat.M4A)
+                    if (AudioTranscoder.wavToM4a(outFile, m4aFile)) {
+                        runCatching { outFile.delete() }
+                        savedFile = m4aFile
+                        savedFormat = RecordingFormat.M4A
+                    }
+                }
                 val stamp = SimpleDateFormat("MMM d HH:mm", Locale.getDefault()).format(Date())
+                val resolvedTitle = customTitle?.trim()?.takeIf { it.isNotBlank() }
+                    ?: getString(R.string.label_default_recording_name, stamp)
                 val durationMs = if (format == RecordingFormat.WAV) {
                     WavAudioEngine.estimateDurationMs(totalPcmBytes, sampleRate, channels = 1)
                         .takeIf { it > 0L } ?: finalElapsed
@@ -345,13 +401,13 @@ class RecorderService : Service() {
                 }
                 repository.addEntry(
                     RecordingEntry(
-                        title = getString(R.string.label_default_recording_name, stamp),
-                        fileName = outFile.name,
-                        format = format,
+                        title = resolvedTitle,
+                        fileName = savedFile.name,
+                        format = savedFormat,
                         sampleRateHz = sampleRate,
                         channels = 1,
                         durationMs = durationMs,
-                        sizeBytes = outFile.length(),
+                        sizeBytes = savedFile.length(),
                         chapters = chapters,
                         waveformPreview = preview,
                     ),
@@ -441,6 +497,9 @@ class RecorderService : Service() {
         const val ACTION_STOP = "com.krillion.recorder.action.STOP"
         const val ACTION_DISCARD = "com.krillion.recorder.action.DISCARD"
 
+        const val EXTRA_CUSTOM_TITLE = "com.krillion.recorder.extra.CUSTOM_TITLE"
+        const val EXTRA_TARGET_FORMAT = "com.krillion.recorder.extra.TARGET_FORMAT"
+
         private const val CHANNEL_ID = "krillion_recorder_session"
         private const val NOTIFICATION_ID = 4101
         private const val MAX_LIVE_BARS = 80
@@ -455,6 +514,19 @@ class RecorderService : Service() {
             } else {
                 context.startService(intent)
             }
+        }
+
+        fun sendStopAndSave(
+            context: Context,
+            customTitle: String? = null,
+            targetFormat: RecordingFormat? = null,
+        ) {
+            val intent = Intent(context, RecorderService::class.java).apply {
+                action = ACTION_STOP
+                if (!customTitle.isNullOrBlank()) putExtra(EXTRA_CUSTOM_TITLE, customTitle.trim())
+                if (targetFormat != null) putExtra(EXTRA_TARGET_FORMAT, targetFormat.name)
+            }
+            context.startService(intent)
         }
     }
 }

@@ -83,4 +83,22 @@
     <string name="widget_recorder_recordings">Gravações</string>
     <string name="widget_recorder_duration">Tempo total</string>
     <string name="widget_recorder_act_open">Gravar</string>
+
+    <string name="format_desc_wav">PCM 16-bit sem perdas (suporta corte e exportar M4A)</string>
+    <string name="format_desc_m4a">AAC-LC compacto em contêiner MP4 (recomendado)</string>
+    <string name="format_desc_ogg">Opus em contêiner OGG (Android 10+)</string>
+    <string name="format_desc_aac">Fluxo de áudio AAC ADTS universal</string>
+    <string name="format_desc_3gp">Voz AMR-WB ultracompacta</string>
+
+    <string name="save_dialog_title">Salvar gravação</string>
+    <string name="save_dialog_format_label">Formato do arquivo</string>
+
+    <string name="confirm_discard_title">Descartar gravação?</string>
+    <string name="confirm_discard_sub">Sua gravação atual (%1$s) será descartada permanentemente.</string>
+    <string name="msg_discarded">Gravação descartada</string>
+
+    <string name="export_format_title">Escolher formato de exportação</string>
+    <string name="export_format_sub">Exporte esta gravação WAV sem perdas como WAV original ou converta offline para M4A compacto.</string>
+    <string name="export_as_wav">Exportar como WAV (Sem perdas)</string>
+    <string name="export_as_m4a">Exportar como M4A (AAC)</string>
 </resources>

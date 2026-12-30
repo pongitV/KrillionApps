@@ -9,9 +9,30 @@
         android:pivotY="54"
         android:scaleX="0.8"
         android:scaleY="0.8">
+        <!-- Studio microphone capsule -->
         <path
             android:fillColor="#FF6D1A"
-            android:fillType="evenOdd"
-            android:pathData="M 54,24 L 77,33 L 77,53 C 77,68.5 67.2,80.2 54,86 C 40.8,80.2 31,68.5 31,53 L 31,33 Z M 54,44 A 6,6 0 1,0 54,56 A 6,6 0 1,0 54,44 Z M 51,54 L 57,54 L 58.2,66 L 49.8,66 Z" />
+            android:pathData="M 54,22 A 10,10 0 0,1 64,32 L 64,46 A 10,10 0 0,1 44,46 L 44,32 A 10,10 0 0,1 54,22 Z" />
+        <!-- Cradle arc -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FF6D1A"
+            android:strokeWidth="5.5"
+            android:strokeLineCap="round"
+            android:pathData="M 35,44 A 19,19 0 0,0 73,44" />
+        <!-- Stand stem and base -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FF6D1A"
+            android:strokeWidth="5.5"
+            android:strokeLineCap="round"
+            android:pathData="M 54,63 L 54,80 M 40,80 L 68,80" />
+        <!-- Sound wave arcs -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FF6D1A"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:pathData="M 27,34 A 27,27 0 0,0 27,54 M 81,34 A 27,27 0 0,1 81,54" />
     </group>
 </vector>

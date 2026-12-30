@@ -84,7 +84,6 @@ import androidx.core.content.FileProvider
 import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
-import com.krillion.core.designsystem.components.KrillionBackToHomeHandler
 import com.krillion.core.designsystem.components.KrillionBackupSection
 import com.krillion.core.designsystem.components.KrillionBadge
 import com.krillion.core.designsystem.components.KrillionBundledCard
@@ -106,6 +105,7 @@ import com.krillion.core.designsystem.locale.appString
 import com.krillion.recorder.BuildConfig
 import com.krillion.recorder.R
 import com.krillion.recorder.data.RecorderRepository
+import com.krillion.recorder.model.AudioTranscoder
 import com.krillion.recorder.model.CapturePhase
 import com.krillion.recorder.model.LiveRecordingState
 import com.krillion.recorder.model.RecorderDatabase
@@ -118,6 +118,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 enum class RecorderTab(
@@ -146,6 +149,7 @@ fun RecorderApp(
     val appResources = LocalAppResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val supportedFormats = remember { RecordingFormat.availableFormats(Build.VERSION.SDK_INT) }
 
     fun showMessage(msg: String) {
         scope.launch {
@@ -178,21 +182,37 @@ fun RecorderApp(
     var trimmingEntry by remember { mutableStateOf<RecordingEntry?>(null) }
     var deletingForeverEntry by remember { mutableStateOf<RecordingEntry?>(null) }
     var confirmEmptyTrash by remember { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf(false) }
+    var showSaveDialog by remember { mutableStateOf(false) }
+    var exportChooserEntry by remember { mutableStateOf<RecordingEntry?>(null) }
     var pendingExportEntry by remember { mutableStateOf<RecordingEntry?>(null) }
+    var pendingExportFormat by remember { mutableStateOf<RecordingFormat?>(null) }
 
     val exportAudioLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("audio/*"),
     ) { uri ->
         val entry = pendingExportEntry
+        val targetFmt = pendingExportFormat ?: entry?.format
         pendingExportEntry = null
-        if (uri == null || entry == null) return@rememberLauncherForActivityResult
+        pendingExportFormat = null
+        if (uri == null || entry == null || targetFmt == null) return@rememberLauncherForActivityResult
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
                     val src = repository.fileFor(entry)
-                    context.contentResolver.openOutputStream(uri)?.use { out ->
-                        src.inputStream().use { input -> input.copyTo(out) }
-                    } ?: error("Cannot open output")
+                    val fileToCopy = if (entry.format == RecordingFormat.WAV && targetFmt == RecordingFormat.M4A) {
+                        val tmp = File(context.cacheDir, "export_${System.currentTimeMillis()}.m4a")
+                        if (AudioTranscoder.wavToM4a(src, tmp)) tmp else error("Transcode failed")
+                    } else {
+                        src
+                    }
+                    try {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            fileToCopy.inputStream().use { input -> input.copyTo(out) }
+                        } ?: error("Cannot open output")
+                    } finally {
+                        if (fileToCopy !== src) runCatching { fileToCopy.delete() }
+                    }
                 }.isSuccess
             }
             showMessage(appResources.getString(if (ok) R.string.msg_exported else R.string.msg_export_error))
@@ -383,8 +403,8 @@ fun RecorderApp(
                                     text = appString(R.string.label_format),
                                     style = MaterialTheme.typography.labelLarge,
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    RecordingFormat.entries.forEach { fmt ->
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    supportedFormats.forEach { fmt ->
                                         FilterChip(
                                             selected = database.settings.format == fmt,
                                             onClick = { repository.updateSettings { it.copy(format = fmt) } },
@@ -392,6 +412,11 @@ fun RecorderApp(
                                         )
                                     }
                                 }
+                                Text(
+                                    text = appString(formatDescRes(database.settings.format)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                                 Text(
                                     text = appString(R.string.label_sample_rate),
                                     style = MaterialTheme.typography.labelLarge,
@@ -427,6 +452,7 @@ fun RecorderApp(
                             modifier = contentModifier,
                             hasMicPermission = hasMicPermission,
                             database = database,
+                            supportedFormats = supportedFormats,
                             liveState = liveState,
                             onRequestPermission = {
                                 val perms = buildList {
@@ -448,10 +474,14 @@ fun RecorderApp(
                                 showMessage(appResources.getString(R.string.msg_bookmark_added))
                             },
                             onStop = {
-                                RecorderService.sendAction(context, RecorderService.ACTION_STOP)
-                                showMessage(appResources.getString(R.string.msg_saved))
+                                if (liveState.phase == CapturePhase.RECORDING) {
+                                    RecorderService.sendAction(context, RecorderService.ACTION_PAUSE)
+                                }
+                                showSaveDialog = true
                             },
-                            onDiscard = { RecorderService.sendAction(context, RecorderService.ACTION_DISCARD) },
+                            onDiscard = {
+                                confirmDiscard = true
+                            },
                             onFormatChange = { fmt -> repository.updateSettings { it.copy(format = fmt) } },
                         )
 
@@ -475,8 +505,13 @@ fun RecorderApp(
                             onTrim = { trimmingEntry = it },
                             onShare = ::shareEntry,
                             onExport = { entry ->
-                                pendingExportEntry = entry
-                                exportAudioLauncher.launch("${entry.title}.${entry.format.extension}")
+                                if (entry.format == RecordingFormat.WAV) {
+                                    exportChooserEntry = entry
+                                } else {
+                                    pendingExportEntry = entry
+                                    pendingExportFormat = entry.format
+                                    exportAudioLauncher.launch("${entry.title}.${entry.format.extension}")
+                                }
                             },
                             onDelete = { entry ->
                                 if (playingEntryId == entry.id) releasePlayer()
@@ -501,6 +536,129 @@ fun RecorderApp(
                 }
             }
         }
+    }
+
+    if (showSaveDialog) {
+        val defaultStamp = remember(showSaveDialog) {
+            SimpleDateFormat("MMM d HH:mm", Locale.getDefault()).format(Date())
+        }
+        val defaultTitle = appString(R.string.label_default_recording_name, defaultStamp)
+        var titleInput by remember(showSaveDialog) { mutableStateOf(defaultTitle) }
+        var chosenFormat by remember(showSaveDialog, liveState.activeFormat) {
+            mutableStateOf(liveState.activeFormat)
+        }
+        val canChooseM4a = liveState.activeFormat == RecordingFormat.WAV
+
+        AlertDialog(
+            onDismissRequest = { showSaveDialog = false },
+            title = { Text(appString(R.string.save_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = titleInput,
+                        onValueChange = { titleInput = it },
+                        label = { Text(appString(R.string.label_name)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = appString(R.string.save_dialog_format_label),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    if (canChooseM4a) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(RecordingFormat.WAV, RecordingFormat.M4A).forEach { fmt ->
+                                FilterChip(
+                                    selected = chosenFormat == fmt,
+                                    onClick = { chosenFormat = fmt },
+                                    label = { Text(fmt.label) },
+                                )
+                            }
+                        }
+                        Text(
+                            text = appString(formatDescRes(chosenFormat)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        KrillionBadge(text = "${liveState.activeFormat.label}  •  ${appString(formatDescRes(liveState.activeFormat))}")
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSaveDialog = false
+                        RecorderService.sendStopAndSave(
+                            context = context,
+                            customTitle = titleInput.trim().ifBlank { defaultTitle },
+                            targetFormat = chosenFormat,
+                        )
+                        showMessage(appResources.getString(R.string.msg_saved))
+                    },
+                ) {
+                    Text(appString(R.string.btn_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveDialog = false }) {
+                    Text(appString(R.string.btn_cancel))
+                }
+            },
+        )
+    }
+
+    if (confirmDiscard) {
+        KrillionConfirmDialog(
+            title = appString(R.string.confirm_discard_title),
+            message = appString(R.string.confirm_discard_sub, KrillionFormatters.formatDurationMs(liveState.elapsedMs)),
+            onConfirm = {
+                confirmDiscard = false
+                RecorderService.sendAction(context, RecorderService.ACTION_DISCARD)
+                showMessage(appResources.getString(R.string.msg_discarded))
+            },
+            onDismiss = { confirmDiscard = false },
+        )
+    }
+
+    exportChooserEntry?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { exportChooserEntry = null },
+            title = { Text(appString(R.string.export_format_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(appString(R.string.export_format_sub), style = MaterialTheme.typography.bodySmall)
+                    Button(
+                        onClick = {
+                            exportChooserEntry = null
+                            pendingExportEntry = entry
+                            pendingExportFormat = RecordingFormat.WAV
+                            exportAudioLauncher.launch("${entry.title}.wav")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(appString(R.string.export_as_wav))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            exportChooserEntry = null
+                            pendingExportEntry = entry
+                            pendingExportFormat = RecordingFormat.M4A
+                            exportAudioLauncher.launch("${entry.title}.m4a")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(appString(R.string.export_as_m4a))
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { exportChooserEntry = null }) {
+                    Text(appString(R.string.btn_cancel))
+                }
+            },
+        )
     }
 
     renamingEntry?.let { entry ->
@@ -598,11 +756,13 @@ fun RecorderApp(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecordTabContent(
     modifier: Modifier,
     hasMicPermission: Boolean,
     database: RecorderDatabase,
+    supportedFormats: List<RecordingFormat>,
     liveState: LiveRecordingState,
     onRequestPermission: () -> Unit,
     onStart: () -> Unit,
@@ -704,8 +864,11 @@ private fun RecordTabContent(
                     }
 
                     if (liveState.phase == CapturePhase.IDLE) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            RecordingFormat.entries.forEach { fmt ->
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            supportedFormats.forEach { fmt ->
                                 FilterChip(
                                     selected = database.settings.format == fmt,
                                     onClick = { onFormatChange(fmt) },
@@ -713,6 +876,11 @@ private fun RecordTabContent(
                                 )
                             }
                         }
+                        Text(
+                            text = appString(formatDescRes(database.settings.format)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         Button(
                             onClick = onStart,
                             enabled = hasMicPermission,
@@ -1022,4 +1190,13 @@ private fun TrashTabContent(
             }
         }
     }
+}
+
+@StringRes
+private fun formatDescRes(format: RecordingFormat): Int = when (format) {
+    RecordingFormat.WAV -> R.string.format_desc_wav
+    RecordingFormat.M4A -> R.string.format_desc_m4a
+    RecordingFormat.OGG -> R.string.format_desc_ogg
+    RecordingFormat.AAC -> R.string.format_desc_aac
+    RecordingFormat.THREE_GP -> R.string.format_desc_3gp
 }
