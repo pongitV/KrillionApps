@@ -36,16 +36,21 @@ class ReaderWidgetProvider : AppWidgetProvider() {
 
     companion object {
         fun loadSummary(context: Context): Triple<String, String, List<Pair<String, String>>> {
-            val books = ReaderRepository.getInstance(context).database.value.books
-            val latest = books.maxByOrNull { it.lastOpenedMillis }
+            val works = ReaderRepository.getInstance(context).database.value.works
+            val latest = works.maxByOrNull { it.lastOpenedMillis }
             val hero = latest?.let {
-                val pct = ((it.currentUnit + 1) * 100 / it.totalUnits.coerceAtLeast(1)).coerceIn(0, 100)
-                "$pct%"
+                if (it.chapters.isNotEmpty()) {
+                    val read = it.chapters.count { c -> c.read }
+                    "${(read * 100 / it.chapters.size).coerceIn(0, 100)}%"
+                } else {
+                    val pct = ((it.currentUnit + 1) * 100 / it.totalUnits.coerceAtLeast(1)).coerceIn(0, 100)
+                    "$pct%"
+                }
             } ?: "0"
             val sub = latest?.title ?: context.getString(R.string.widget_reader_books)
             val metrics = listOf(
-                context.getString(R.string.widget_reader_books) to books.size.toString(),
-                context.getString(R.string.widget_reader_favorites) to books.count { it.isFavorite }.toString(),
+                context.getString(R.string.widget_reader_books) to works.size.toString(),
+                context.getString(R.string.widget_reader_favorites) to works.count { it.isFavorite }.toString(),
             )
             return Triple(hero, sub, metrics)
         }

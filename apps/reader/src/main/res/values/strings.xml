@@ -1,12 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Krillion Reader</string>
-    <string name="privacy_summary">All documents are read locally on this device. No internet permission, no cloud sync, and no telemetry.</string>
+    <string name="privacy_summary">Local-first digital literature reader. Optional extension repositories, OPDS catalogs, and Komikku backup support with zero telemetry.</string>
 
     <string name="tab_library">Library</string>
+    <string name="tab_shelves">Shelves</string>
+    <string name="tab_browse">Browse</string>
+    <string name="tab_history">History</string>
     <string name="tab_favorites">Favorites</string>
 
-    <string name="btn_open_file">Open file</string>
+    <string name="filter_all">All</string>
+    <string name="filter_manga">Manga</string>
+    <string name="filter_books">Books</string>
+    <string name="filter_pdf">PDF</string>
+    <string name="filter_unread">Unread</string>
+    <string name="filter_backup_sources">From backup</string>
+
+    <string name="browse_sources">Sources</string>
+    <string name="browse_extensions">Extensions</string>
+    <string name="browse_repos">Repos</string>
+    <string name="catalogue_popular">Popular</string>
+    <string name="catalogue_latest">Latest</string>
+
+    <string name="btn_open_file">Import file</string>
+    <string name="btn_import_local">Import PDF / EPUB / CBZ</string>
     <string name="btn_add_bookmark">Bookmark</string>
     <string name="btn_search">Search</string>
     <string name="btn_theme">Theme</string>
@@ -15,6 +32,21 @@
     <string name="btn_prev">Previous</string>
     <string name="btn_next">Next</string>
     <string name="btn_close">Close</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_retry">Retry</string>
+    <string name="btn_read_now">Read</string>
+    <string name="btn_new_shelf">New shelf</string>
+    <string name="btn_rename_shelf">Rename shelf</string>
+    <string name="btn_assign_works">Manage titles</string>
+    <string name="btn_install">Install</string>
+    <string name="btn_update">Update</string>
+    <string name="btn_add_repo">Add repo</string>
+    <string name="btn_add_opds">Add OPDS</string>
+    <string name="btn_sync_repo">Sync</string>
+    <string name="btn_import_tachibk">Import .tachibk</string>
+    <string name="btn_export_tachibk">Export .tachibk</string>
+    <string name="btn_open_extensions">Open Extensions</string>
+    <string name="btn_invert_pdf">Invert PDF colors</string>
 
     <string name="theme_amoled">AMOLED</string>
     <string name="theme_dark">Dark</string>
@@ -25,35 +57,86 @@
     <string name="font_sans">Sans</string>
     <string name="font_mono">Mono</string>
 
+    <string name="mode_rtl">Manga (RTL)</string>
+    <string name="mode_ltr">Comic (LTR)</string>
+    <string name="mode_webtoon">Webtoon (Vertical strip)</string>
+    <string name="mode_vertical">Vertical pages</string>
+
+    <string name="display_comfortable">Comfortable</string>
+    <string name="display_compact">Compact</string>
+    <string name="display_cover_only">Cover only</string>
+    <string name="display_list">List</string>
+
+    <string name="sort_last_read">Last read</string>
+    <string name="sort_title">Title</string>
+    <string name="sort_unread">Unread</string>
+    <string name="sort_date_added">Date added</string>
+    <string name="sort_chapters">Chapters</string>
+
+    <string name="section_komikku_backup">Komikku / Mihon Backup</string>
     <string name="label_settings_reading">Reading preferences</string>
+    <string name="label_reading_mode">Reading mode</string>
+    <string name="label_display_settings">Display &amp; Sort</string>
+    <string name="label_display_mode">Display mode</string>
+    <string name="label_grid_columns">Grid columns (%1$d)</string>
+    <string name="label_sort_by">Sort by</string>
     <string name="label_font_size">Font size (%1$d sp)</string>
     <string name="label_line_height">Line height</string>
     <string name="label_margins">Side margin (%1$d dp)</string>
     <string name="label_font_family">Font family</string>
     <string name="label_page_of">Page %1$d / %2$d</string>
     <string name="label_chapter_of">Chapter %1$d / %2$d</string>
+    <string name="label_chapters_count">%1$d chapters (%2$d unread)</string>
     <string name="label_bookmarks">Bookmarks (%1$d)</string>
-    <string name="label_search_hint">Search text in book</string>
+    <string name="label_search_hint">Search title or text</string>
     <string name="label_search_results">%1$d match(es)</string>
     <string name="label_toc">Chapters</string>
     <string name="label_progress_pct">%1$d%%</string>
+    <string name="label_shelf_name">Shelf name</string>
+    <string name="label_shelf_meta">%1$d title(s)</string>
+    <string name="label_shelf_meta_unread">%1$d title(s) • %2$d unread</string>
+    <string name="label_shelf_empty">This shelf is empty</string>
+    <string name="label_installed">Installed</string>
+    <string name="label_source_missing">Extension not installed yet</string>
+    <string name="label_opds_catalogs">OPDS Catalogs</string>
+    <string name="label_repo_ext_count">%1$d extension(s)</string>
+    <string name="label_repo_url_hint">Repository URL (index.pb or index.min.json)</string>
+    <string name="label_opds_url_hint">OPDS Atom feed URL</string>
+    <string name="hint_search_extensions">Search extensions or language</string>
+    <string name="pref_show_nsfw">Show 18+ extensions</string>
 
-    <string name="empty_library_title">Your shelf is empty</string>
-    <string name="empty_library_sub">Open a local PDF, EPUB, TXT, Markdown or CBZ file to start reading.</string>
-    <string name="empty_favorites_title">No favorites yet</string>
-    <string name="empty_favorites_sub">Star documents in your library to keep them pinned here.</string>
+    <string name="empty_library_title">Your library is empty</string>
+    <string name="empty_library_sub">Import an EPUB, CBZ, PDF, or Komikku backup, or browse extensions.</string>
+    <string name="empty_shelves_title">No named shelves yet</string>
+    <string name="empty_shelves_sub">Create shelves to organize manga, books, and PDFs or import a Komikku backup.</string>
+    <string name="empty_shelf_detail_sub">Assign titles from your library or import local PDF/EPUB/CBZ files directly here.</string>
+    <string name="empty_sources_title">No sources loaded</string>
+    <string name="empty_sources_sub">Add a repository in Repos and install extensions, or add an OPDS book catalog.</string>
+    <string name="empty_extensions_title">No extensions indexed</string>
+    <string name="empty_extensions_sub">Add a Komikku/Mihon repository URL in the Repos tab and sync it.</string>
+    <string name="empty_history_title">No reading history</string>
+    <string name="empty_history_sub">Titles you read or import from a Komikku backup appear here.</string>
+
+    <string name="title_komikku_imported">Komikku backup imported</string>
+    <string name="summary_komikku_counts">Added %1$d titles, %2$d shelves, %3$d repositories, and %4$d history entries.</string>
+    <string name="summary_komikku_missing">Sources not yet installed: %1$s</string>
 
     <string name="msg_imported">Added to library</string>
     <string name="msg_import_error">Could not open this document</string>
     <string name="msg_bookmark_added">Bookmark saved</string>
-    <string name="msg_backup_ok">Library backup updated</string>
+    <string name="msg_backup_ok">Backup updated</string>
     <string name="msg_backup_error">Could not process backup file</string>
-    <string name="msg_load_error">Unable to render this file</string>
+    <string name="msg_load_error">Unable to render this content</string>
+    <string name="msg_work_updated">Updated from source</string>
+    <string name="msg_chapter_downloaded">Downloaded %1$d pages</string>
+    <string name="msg_ext_installed">Installed %1$s</string>
+    <string name="msg_ext_removed">Extension removed</string>
+    <string name="msg_repo_synced">Synced %1$s (%2$d extensions)</string>
 
     <string name="widget_reader_label">Krillion Reader</string>
-    <string name="widget_reader_desc">Reading shelf progress and quick open</string>
-    <string name="widget_reader_badge">DOCS</string>
-    <string name="widget_reader_books">Books</string>
+    <string name="widget_reader_desc">Reading progress and quick open</string>
+    <string name="widget_reader_badge">READ</string>
+    <string name="widget_reader_books">Titles</string>
     <string name="widget_reader_favorites">Favorites</string>
     <string name="widget_reader_act_open">Read</string>
 </resources>

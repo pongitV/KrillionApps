@@ -1,0 +1,29 @@
+package com.krillion.reader
+
+import android.app.Application
+import android.content.Context
+import eu.kanade.tachiyomi.network.NetworkHelper
+import kotlinx.serialization.json.Json
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.addSingleton
+
+/**
+ * Application do Krillion Reader que inicializa o contêiner Injekt exigido pelas
+ * extensões compatíveis com Mihon/Komikku/Keiyoushi.
+ */
+class ReaderApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        val appContext = applicationContext
+        val networkHelper = NetworkHelper(appContext)
+        val json = Json {
+            ignoreUnknownKeys = true
+            explicitNulls = false
+            isLenient = true
+        }
+        Injekt.addSingleton<Application>(this)
+        Injekt.addSingleton<Context>(appContext)
+        Injekt.addSingleton(networkHelper)
+        Injekt.addSingleton(json)
+    }
+}

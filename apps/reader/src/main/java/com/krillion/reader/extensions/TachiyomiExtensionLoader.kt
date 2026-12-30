@@ -1,0 +1,274 @@
+package com.krillion.reader.extensions
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.pm.PackageInfoCompat
+import dalvik.system.DelegateLastClassLoader
+import dalvik.system.PathClassLoader
+import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.SourceFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import okhttp3.Request
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import java.io.File
+import java.security.MessageDigest
+
+/**
+ * Carregador dinâmico de extensões compatíveis com Komikku/Mihon/Keiyoushi.
+ * Suporta:
+ * 1. Extensões compartilhadas instaladas no Android (APKs com feature `tachiyomi.extension`).
+ * 2. Extensões privadas baixadas pelo próprio Krillion Reader em `filesDir/exts/<pkg>.ext`.
+ */
+class TachiyomiExtensionLoader(private val context: Context) {
+    private val appContext = context.applicationContext
+    private val privateExtDir = File(appContext.filesDir, "exts").apply { mkdirs() }
+
+    private val _installed = MutableStateFlow<List<InstalledExtension>>(emptyList())
+    val installed: StateFlow<List<InstalledExtension>> = _installed.asStateFlow()
+
+    private val _lastErrors = MutableStateFlow<Map<String, String>>(emptyMap())
+    val lastErrors: StateFlow<Map<String, String>> = _lastErrors.asStateFlow()
+
+    @Suppress("DEPRECATION")
+    private val packageFlags: Int =
+        PackageManager.GET_CONFIGURATIONS or
+            PackageManager.GET_META_DATA or
+            PackageManager.GET_SIGNATURES or
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else 0)
+
+    suspend fun reloadExtensions(): List<InstalledExtension> = withContext(Dispatchers.IO) {
+        val pm = appContext.packageManager
+        val candidates = LinkedHashMap<String, Pair<PackageInfo, Boolean>>()
+
+        // 1) Extensões instaladas no sistema
+        val sharedPkgs = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(packageFlags.toLong()))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getInstalledPackages(packageFlags)
+            }
+        }.getOrDefault(emptyList())
+
+        sharedPkgs.forEach { pkgInfo ->
+            if (isExtensionPackage(pkgInfo)) {
+                candidates[pkgInfo.packageName] = pkgInfo to false
+            }
+        }
+
+        // 2) Extensões privadas (*.ext)
+        privateExtDir.listFiles { f -> f.isFile && f.extension.equals("ext", ignoreCase = true) }
+            ?.forEach { extFile ->
+                runCatching { extFile.setReadOnly() }
+                val pkgInfo = runCatching {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        pm.getPackageArchiveInfo(
+                            extFile.absolutePath,
+                            PackageManager.PackageInfoFlags.of(packageFlags.toLong()),
+                        )
+                    } else {
+                        @Suppress("DEPRECATION")
+                        pm.getPackageArchiveInfo(extFile.absolutePath, packageFlags)
+                    }
+                }.getOrNull() ?: return@forEach
+                pkgInfo.applicationInfo?.sourceDir = extFile.absolutePath
+                pkgInfo.applicationInfo?.publicSourceDir = extFile.absolutePath
+                if (!isExtensionPackage(pkgInfo)) return@forEach
+
+                val existing = candidates[pkgInfo.packageName]
+                if (existing == null ||
+                    PackageInfoCompat.getLongVersionCode(pkgInfo) >= PackageInfoCompat.getLongVersionCode(existing.first)
+                ) {
+                    candidates[pkgInfo.packageName] = pkgInfo to true
+                }
+            }
+
+        val loaded = mutableListOf<InstalledExtension>()
+        val errors = LinkedHashMap<String, String>()
+
+        candidates.values.forEach { (pkgInfo, isPrivate) ->
+            val appInfo = pkgInfo.applicationInfo ?: return@forEach
+            runCatching {
+                loadExtensionFromPackage(pm, pkgInfo, appInfo, isPrivate)
+            }.onSuccess { ext ->
+                if (ext != null) loaded += ext
+            }.onFailure { err ->
+                errors[pkgInfo.packageName] = err.message ?: err::class.java.simpleName
+            }
+        }
+
+        val sorted = loaded.sortedBy { it.name.lowercase() }
+        _installed.value = sorted
+        _lastErrors.value = errors
+        sorted
+    }
+
+    private fun loadExtensionFromPackage(
+        pm: PackageManager,
+        pkgInfo: PackageInfo,
+        appInfo: ApplicationInfo,
+        isPrivate: Boolean,
+    ): InstalledExtension? {
+        val meta = appInfo.metaData ?: return null
+        val sourceClassAttr = meta.getString(META_SOURCE_CLASS) ?: return null
+        val sourceDir = appInfo.sourceDir ?: return null
+        val apkFile = File(sourceDir)
+        if (!apkFile.exists()) return null
+        if (isPrivate) {
+            runCatching { apkFile.setReadOnly() }
+        }
+
+        val classLoader = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            DelegateLastClassLoader(apkFile.absolutePath, appInfo.nativeLibraryDir, appContext.classLoader)
+        } else {
+            PathClassLoader(apkFile.absolutePath, appInfo.nativeLibraryDir, appContext.classLoader)
+        }
+
+        val sources = mutableListOf<Source>()
+        sourceClassAttr.split(';')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .forEach { rawClassName ->
+                val fullName = if (rawClassName.startsWith(".")) pkgInfo.packageName + rawClassName else rawClassName
+                val clazz = Class.forName(fullName, false, classLoader)
+                val instance = clazz.getDeclaredConstructor().newInstance()
+                when (instance) {
+                    is Source -> sources += instance
+                    is SourceFactory -> sources += instance.createSources()
+                }
+            }
+        if (sources.isEmpty()) return null
+
+        val rawName = meta.getString(META_NAME)
+            ?: runCatching { pm.getApplicationLabel(appInfo).toString() }.getOrDefault(pkgInfo.packageName)
+        val cleanName = rawName.removePrefix("Tachiyomi: ").trim()
+        val libVer = meta.getString(META_EXT_LIB)
+            ?: pkgInfo.versionName?.split('.')?.take(2)?.joinToString(".")
+            ?: "1.6"
+        val isNsfw = meta.getInt(META_CONTENT_WARNING, 0) >= 2 || meta.getInt(META_NSFW, 0) > 0
+        val sigHash = firstSignatureSha256(pkgInfo)
+
+        return InstalledExtension(
+            pkgName = pkgInfo.packageName,
+            name = cleanName,
+            versionName = pkgInfo.versionName.orEmpty(),
+            versionCode = PackageInfoCompat.getLongVersionCode(pkgInfo),
+            libVersion = libVer,
+            isNsfw = isNsfw,
+            isPrivate = isPrivate,
+            signatureSha256 = sigHash,
+            sources = sources,
+        )
+    }
+
+    suspend fun installPrivateExtension(info: RepoExtensionInfo): Result<InstalledExtension> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val client = Injekt.get<NetworkHelper>().client
+                val req = Request.Builder().url(info.apkUrl).build()
+                val tmp = File(appContext.cacheDir, "ext_${info.pkgName}.apk.part")
+                try {
+                    client.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                        tmp.outputStream().use { out -> resp.body.byteStream().copyTo(out) }
+                    }
+                    val pm = appContext.packageManager
+                    val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        pm.getPackageArchiveInfo(tmp.absolutePath, PackageManager.PackageInfoFlags.of(packageFlags.toLong()))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        pm.getPackageArchiveInfo(tmp.absolutePath, packageFlags)
+                    } ?: error("Invalid extension APK")
+                    if (!isExtensionPackage(pkgInfo)) error("APK is not a valid extension")
+
+                    val actualSig = firstSignatureSha256(pkgInfo)
+                    if (info.repoFingerprint.isNotBlank() &&
+                        actualSig.isNotBlank() &&
+                        !actualSig.equals(info.repoFingerprint, ignoreCase = true)
+                    ) {
+                        // Alguns repositórios usam prefixo/hash da chave diferente; mantém validação apenas se ambos SHA-256 (64 hex)
+                        if (info.repoFingerprint.length == 64 && actualSig.length == 64) {
+                            error("Extension signature mismatch")
+                        }
+                    }
+
+                    val target = File(privateExtDir, "${pkgInfo.packageName}.ext")
+                    if (target.exists()) target.setWritable(true)
+                    tmp.copyTo(target, overwrite = true)
+                    target.setReadOnly()
+
+                    val list = reloadExtensions()
+                    list.firstOrNull { it.pkgName == pkgInfo.packageName }
+                        ?: error("Extension installed but failed to load sources")
+                } finally {
+                    tmp.delete()
+                }
+            }
+        }
+
+    suspend fun uninstallPrivateExtension(pkgName: String): Boolean = withContext(Dispatchers.IO) {
+        val target = File(privateExtDir, "$pkgName.ext")
+        val deleted = if (target.exists()) {
+            target.setWritable(true)
+            target.delete()
+        } else {
+            false
+        }
+        reloadExtensions()
+        deleted
+    }
+
+    fun sourceById(sourceId: Long): Source? =
+        _installed.value.asSequence()
+            .flatMap { it.sources.asSequence() }
+            .firstOrNull { it.id == sourceId }
+
+    fun allSources(): List<LoadedSourceEntry> =
+        _installed.value.flatMap { ext ->
+            ext.sources.map { s ->
+                @Suppress("DEPRECATION")
+                LoadedSourceEntry(
+                    id = s.id,
+                    name = s.name,
+                    lang = s.lang.ifBlank { s.language },
+                    pkgName = ext.pkgName,
+                    source = s,
+                )
+            }
+        }
+
+    private fun isExtensionPackage(pkgInfo: PackageInfo): Boolean {
+        val hasFeature = pkgInfo.reqFeatures?.any { it.name == EXTENSION_FEATURE } == true
+        val hasMeta = pkgInfo.applicationInfo?.metaData?.containsKey(META_SOURCE_CLASS) == true
+        return hasFeature || hasMeta
+    }
+
+    @Suppress("DEPRECATION")
+    private fun firstSignatureSha256(pkgInfo: PackageInfo): String {
+        val sigBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            pkgInfo.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
+                ?: pkgInfo.signingInfo?.signingCertificateHistory?.firstOrNull()?.toByteArray()
+        } else {
+            pkgInfo.signatures?.firstOrNull()?.toByteArray()
+        } ?: return ""
+        return MessageDigest.getInstance("SHA-256").digest(sigBytes).joinToString("") { "%02x".format(it) }
+    }
+
+    companion object {
+        private const val EXTENSION_FEATURE = "tachiyomi.extension"
+        private const val META_SOURCE_CLASS = "tachiyomi.extension.class"
+        private const val META_NAME = "tachiyomix.name"
+        private const val META_EXT_LIB = "tachiyomix.extensionLib"
+        private const val META_CONTENT_WARNING = "tachiyomix.contentWarning"
+        private const val META_NSFW = "tachiyomi.extension.nsfw"
+    }
+}

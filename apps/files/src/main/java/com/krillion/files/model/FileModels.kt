@@ -12,6 +12,9 @@ enum class FileKind {
     VIDEO,
     ARCHIVE,
     PDF,
+    SPREADSHEET,
+    DOCUMENT,
+    PRESENTATION,
     APK,
     OTHER,
 }
@@ -67,7 +70,7 @@ data class FileBookmark(
  */
 fun defaultFileFilters(): List<KrillionFilterItem> = listOf(
     KrillionFilterItem(id = "images", label = "Images", rule = "kind:IMAGE"),
-    KrillionFilterItem(id = "documents", label = "Docs", rule = "kind:TEXT,PDF"),
+    KrillionFilterItem(id = "documents", label = "Docs", rule = "kind:TEXT,PDF,DOCUMENT,SPREADSHEET,PRESENTATION"),
     KrillionFilterItem(id = "archives", label = "ZIP", rule = "kind:ARCHIVE"),
     KrillionFilterItem(id = "apks", label = "APK", rule = "kind:APK"),
     KrillionFilterItem(id = "media", label = "Media", rule = "kind:AUDIO,VIDEO"),

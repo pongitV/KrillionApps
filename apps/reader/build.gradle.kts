@@ -8,7 +8,19 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.reader"
-        versionCode = 2
-        versionName = "0.3.1"
+        versionCode = 3
+        versionName = "0.3.1-READER-1"
     }
+}
+
+dependencies {
+    implementation(libs.okhttp.core)
+    implementation(libs.okhttp.brotli)
+    implementation(libs.okhttp.zstd)
+    implementation(libs.jsoup)
+    implementation(libs.rxjava)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.serialization.json.okio)
+    implementation(libs.injekt.core)
+    implementation(libs.androidx.preference)
 }

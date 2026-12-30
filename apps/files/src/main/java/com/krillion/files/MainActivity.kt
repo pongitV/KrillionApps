@@ -35,6 +35,7 @@ sealed interface BrowseLocation {
  */
 class MainActivity : KrillionActivity() {
     private var pendingSendUri by mutableStateOf<Uri?>(null)
+    private var pendingViewUri by mutableStateOf<Uri?>(null)
     private var isPickerMode by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +52,9 @@ class MainActivity : KrillionActivity() {
         if (intent == null) return
         if (intent.action == Intent.ACTION_GET_CONTENT) {
             isPickerMode = true
+        }
+        if (intent.action == Intent.ACTION_VIEW && intent.data != null) {
+            pendingViewUri = intent.data
         }
         if (intent.action == Intent.ACTION_SEND) {
             val stream = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -164,6 +168,8 @@ class MainActivity : KrillionActivity() {
                 },
                 pendingSendUri = pendingSendUri,
                 onConsumePendingSendUri = { pendingSendUri = null },
+                pendingViewUri = pendingViewUri,
+                onConsumePendingViewUri = { pendingViewUri = null },
                 defaultReceiveDir = if (
                     Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
                 ) {

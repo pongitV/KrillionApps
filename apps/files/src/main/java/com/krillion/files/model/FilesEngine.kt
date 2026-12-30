@@ -15,8 +15,11 @@ object FilesEngine {
     private val textExtensions = setOf(
         "txt", "md", "markdown", "json", "xml", "kt", "kts", "java", "py", "js", "mjs", "ts",
         "c", "cpp", "h", "rs", "go", "sql",
-        "html", "htm", "css", "csv", "log", "yaml", "yml", "properties", "toml", "ini", "cfg", "conf", "sh",
+        "html", "htm", "css", "log", "yaml", "yml", "properties", "toml", "ini", "cfg", "conf", "sh",
     )
+    private val spreadsheetExtensions = setOf("xlsx", "ods", "csv", "tsv")
+    private val documentExtensions = setOf("docx", "odt", "rtf")
+    private val presentationExtensions = setOf("pptx", "odp")
     private val imageExtensions = setOf(
         "png", "jpg", "jpeg", "webp", "gif", "bmp", "svg", "heic", "heif", "avif", "dng", "tif", "tiff",
     )
@@ -108,6 +111,7 @@ object FilesEngine {
         "htm" to "text/html",
         "css" to "text/css",
         "csv" to "text/csv",
+        "tsv" to "text/tab-separated-values",
         "json" to "application/json",
         "xml" to "text/xml",
         "yaml" to "text/plain",
@@ -169,6 +173,9 @@ object FilesEngine {
         return when (ext) {
             "apk", "apks", "apkm", "xapk" -> FileKind.APK
             "pdf" -> FileKind.PDF
+            in spreadsheetExtensions -> FileKind.SPREADSHEET
+            in documentExtensions -> FileKind.DOCUMENT
+            in presentationExtensions -> FileKind.PRESENTATION
             in textExtensions -> FileKind.TEXT
             in imageExtensions -> FileKind.IMAGE
             in audioExtensions -> FileKind.AUDIO
@@ -182,6 +189,26 @@ object FilesEngine {
         val ext = name.substringAfterLast('.', "").lowercase()
         return ext in textExtensions
     }
+
+    fun isOfficeOrPdfViewable(name: String): Boolean {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        return ext == "pdf" ||
+            ext in spreadsheetExtensions ||
+            ext in documentExtensions ||
+            ext in presentationExtensions
+    }
+
+    fun isSpreadsheetFile(name: String): Boolean =
+        name.substringAfterLast('.', "").lowercase() in spreadsheetExtensions
+
+    fun isRichDocumentFile(name: String): Boolean =
+        name.substringAfterLast('.', "").lowercase() in documentExtensions
+
+    fun isPresentationFile(name: String): Boolean =
+        name.substringAfterLast('.', "").lowercase() in presentationExtensions
+
+    fun isPdfFile(name: String): Boolean =
+        name.substringAfterLast('.', "").lowercase() == "pdf"
 
     fun isZipArchive(name: String): Boolean = name.lowercase().endsWith(".zip")
 

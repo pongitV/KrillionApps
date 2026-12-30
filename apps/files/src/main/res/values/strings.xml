@@ -193,4 +193,13 @@
     <string name="pref_install_unknown_title">Install unknown apps</string>
     <string name="pref_install_unknown_allowed">Allowed • Tap to manage</string>
     <string name="pref_install_unknown_denied">Not allowed • Required to install APKs</string>
+    <string name="viewer_search">Search in document</string>
+    <string name="viewer_search_hint">Search text or cell…</string>
+    <string name="viewer_invert_colors">Dark mode invert</string>
+    <string name="viewer_page_of">%1$d / %2$d</string>
+    <string name="viewer_copy">Copy</string>
+    <string name="viewer_copied">Copied to clipboard</string>
+    <string name="viewer_error">Could not preview this document</string>
+    <string name="viewer_truncated_warning">Showing first 2,000 rows x 100 columns for performance</string>
+    <string name="viewer_slide_num">Slide %1$d</string>
 </resources>

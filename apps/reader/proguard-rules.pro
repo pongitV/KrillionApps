@@ -1,1 +1,13 @@
 # Krillion Reader R8 rules
+-keep class eu.kanade.tachiyomi.** { *; }
+-keep class uy.kohesive.injekt.** { *; }
+-keep class okhttp3.** { *; }
+-keep class okio.** { *; }
+-keep class org.jsoup.** { *; }
+-keep class rx.** { *; }
+-keep class kotlinx.serialization.** { *; }
+-keep class androidx.preference.** { *; }
+-dontwarn org.jsoup.**
+-dontwarn rx.**
+-dontwarn okhttp3.**
+-dontwarn okio.**

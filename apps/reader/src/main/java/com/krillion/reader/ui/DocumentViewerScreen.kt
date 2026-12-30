@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
@@ -39,14 +42,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -60,16 +70,16 @@ import com.krillion.reader.data.ReaderRepository
 import com.krillion.reader.model.DocumentFormat
 import com.krillion.reader.model.EpubParser
 import com.krillion.reader.model.ParsedBook
-import com.krillion.reader.model.ReaderBook
 import com.krillion.reader.model.ReaderFontFamily
 import com.krillion.reader.model.ReaderSettings
 import com.krillion.reader.model.ReaderThemeMode
+import com.krillion.reader.model.ReaderWork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
 fun DocumentViewerScreen(
-    book: ReaderBook,
+    book: ReaderWork,
     repository: ReaderRepository,
     settings: ReaderSettings,
     onUpdateSettings: ((ReaderSettings) -> ReaderSettings) -> Unit,
@@ -99,6 +109,8 @@ fun DocumentViewerScreen(
     var showTocDialog by remember { mutableStateOf(false) }
     var showSearchDialog by remember { mutableStateOf(false) }
     var showStyleDialog by remember { mutableStateOf(false) }
+    var invertPdfDark by remember { mutableStateOf(false) }
+    val fmt = book.format ?: DocumentFormat.TXT
 
     val file = remember(book.id) { repository.fileFor(book) }
 
@@ -107,7 +119,7 @@ fun DocumentViewerScreen(
         loadError = false
         withContext(Dispatchers.IO) {
             runCatching {
-                when (book.format) {
+                when (fmt) {
                     DocumentFormat.EPUB -> {
                         val pb = EpubParser.parseEpubFile(file, book.title)
                         parsedBook = pb
@@ -117,7 +129,7 @@ fun DocumentViewerScreen(
                         val pb = EpubParser.parsePlainText(
                             file.readText(Charsets.UTF_8),
                             book.title,
-                            isMarkdown = book.format == DocumentFormat.MARKDOWN,
+                            isMarkdown = fmt == DocumentFormat.MARKDOWN,
                         )
                         parsedBook = pb
                         totalUnits = pb.chapters.size.coerceAtLeast(1)
@@ -137,12 +149,12 @@ fun DocumentViewerScreen(
         isLoading = false
     }
 
-    LaunchedEffect(book.id, currentUnit, book.format, cbzNames) {
-        if (book.format == DocumentFormat.PDF) {
+    LaunchedEffect(book.id, currentUnit, fmt, cbzNames) {
+        if (fmt == DocumentFormat.PDF) {
             renderedBitmap = withContext(Dispatchers.IO) {
-                PdfAndCbzLoader.renderPdfPage(file, currentUnit)
+                PdfAndCbzLoader.renderPdfPage(file, currentUnit, targetWidthPx = 1440)
             }
-        } else if (book.format == DocumentFormat.CBZ && cbzNames.isNotEmpty()) {
+        } else if (fmt == DocumentFormat.CBZ && cbzNames.isNotEmpty()) {
             val name = cbzNames[currentUnit.coerceIn(0, cbzNames.lastIndex)]
             renderedBitmap = withContext(Dispatchers.IO) {
                 PdfAndCbzLoader.loadCbzImage(file, name)
@@ -194,6 +206,15 @@ fun DocumentViewerScreen(
                         color = mutedColor,
                     )
                 }
+                if (fmt == DocumentFormat.PDF) {
+                    IconButton(onClick = { invertPdfDark = !invertPdfDark }) {
+                        Icon(
+                            Icons.Outlined.DarkMode,
+                            contentDescription = appString(R.string.btn_invert_pdf),
+                            tint = if (invertPdfDark) MaterialTheme.colorScheme.primary else fgColor,
+                        )
+                    }
+                }
                 if (parsedBook != null) {
                     IconButton(onClick = { showSearchDialog = true }) {
                         Icon(Icons.Outlined.Search, contentDescription = appString(R.string.btn_search), tint = fgColor)
@@ -225,12 +246,69 @@ fun DocumentViewerScreen(
                 book.format == DocumentFormat.PDF || book.format == DocumentFormat.CBZ -> {
                     val bmp = renderedBitmap
                     if (bmp != null) {
-                        Image(
-                            bitmap = bmp.asImageBitmap(),
-                            contentDescription = book.title,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize().padding(4.dp),
-                        )
+                        var zoom by remember(currentUnit) { mutableFloatStateOf(1f) }
+                        var pan by remember(currentUnit) { mutableStateOf(Offset.Zero) }
+                        val latestZoom by rememberUpdatedState(zoom)
+                        val latestPan by rememberUpdatedState(pan)
+                        val invertMatrix = remember {
+                            ColorMatrix(
+                                floatArrayOf(
+                                    -1f, 0f, 0f, 0f, 255f,
+                                    0f, -1f, 0f, 0f, 255f,
+                                    0f, 0f, -1f, 0f, 255f,
+                                    0f, 0f, 0f, 1f, 0f,
+                                ),
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .pointerInput(currentUnit) {
+                                    detectTapGestures(
+                                        onDoubleTap = {
+                                            if (latestZoom > 1.2f) {
+                                                zoom = 1f
+                                                pan = Offset.Zero
+                                            } else {
+                                                zoom = 2.2f
+                                            }
+                                        },
+                                    )
+                                }
+                                .pointerInput(currentUnit) {
+                                    detectTransformGestures { _, panChange, zoomChange, _ ->
+                                        val next = (latestZoom * zoomChange).coerceIn(1f, 4f)
+                                        zoom = next
+                                        pan = if (next <= 1.01f) {
+                                            Offset.Zero
+                                        } else {
+                                            val maxOff = (next - 1f) * 800f
+                                            Offset(
+                                                x = (latestPan.x + panChange.x).coerceIn(-maxOff, maxOff),
+                                                y = (latestPan.y + panChange.y).coerceIn(-maxOff, maxOff),
+                                            )
+                                        }
+                                    }
+                                },
+                        ) {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = book.title,
+                                contentScale = ContentScale.Fit,
+                                colorFilter = if (invertPdfDark && fmt == DocumentFormat.PDF) {
+                                    ColorFilter.colorMatrix(invertMatrix)
+                                } else null,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(4.dp)
+                                    .graphicsLayer {
+                                        scaleX = zoom
+                                        scaleY = zoom
+                                        translationX = pan.x
+                                        translationY = pan.y
+                                    },
+                            )
+                        }
                     } else {
                         CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                     }

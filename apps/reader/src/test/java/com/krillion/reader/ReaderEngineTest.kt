@@ -2,12 +2,13 @@ package com.krillion.reader
 
 import com.krillion.reader.model.DocumentFormat
 import com.krillion.reader.model.EpubParser
-import com.krillion.reader.model.ReaderBook
+import com.krillion.reader.model.LibraryItemType
 import com.krillion.reader.model.ReaderBookmark
 import com.krillion.reader.model.ReaderDatabase
 import com.krillion.reader.model.ReaderJsonCodec
 import com.krillion.reader.model.ReaderSettings
 import com.krillion.reader.model.ReaderThemeMode
+import com.krillion.reader.model.ReaderWork
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -62,9 +63,10 @@ class ReaderEngineTest {
     @Test
     fun readerJsonCodecRoundTripsBooksAndSettings() {
         val db = ReaderDatabase(
-            books = listOf(
-                ReaderBook(
+            works = listOf(
+                ReaderWork(
                     id = "b1",
+                    type = LibraryItemType.LOCAL_PDF,
                     title = "Spec",
                     author = "Krillion",
                     format = DocumentFormat.PDF,
@@ -81,7 +83,7 @@ class ReaderEngineTest {
         assertNotNull(decoded)
         assertEquals(ReaderThemeMode.SEPIA, decoded!!.settings.themeMode)
         assertEquals(20, decoded.settings.fontSizeSp)
-        assertEquals(1, decoded.books.size)
-        assertEquals("Key note", decoded.books.first().bookmarks.first().label)
+        assertEquals(1, decoded.works.size)
+        assertEquals("Key note", decoded.works.first().bookmarks.first().label)
     }
 }

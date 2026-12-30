@@ -1,5 +1,7 @@
 package com.krillion.reader.model
 
+import com.krillion.reader.extensions.ExtensionRepo
+import com.krillion.reader.extensions.OpdsFeedConfig
 import java.util.UUID
 
 enum class DocumentFormat(val label: String, val extensions: Set<String>) {
@@ -25,6 +27,36 @@ enum class DocumentFormat(val label: String, val extensions: Set<String>) {
     }
 }
 
+enum class LibraryItemType {
+    EXTENSION_MANGA,
+    OPDS_BOOK,
+    LOCAL_BOOK,
+    LOCAL_COMIC,
+    LOCAL_PDF,
+}
+
+enum class LibraryDisplayMode {
+    COMPACT_GRID,
+    COMFORTABLE_GRID,
+    COVER_ONLY_GRID,
+    LIST,
+}
+
+enum class LibrarySortOrder {
+    LAST_READ,
+    TITLE_ASC,
+    UNREAD_DESC,
+    DATE_ADDED,
+    TOTAL_CHAPTERS,
+}
+
+enum class MangaReadingMode {
+    RTL,
+    LTR,
+    WEBTOON,
+    SINGLE_VERTICAL,
+}
+
 enum class ReaderThemeMode(val bgHex: Long, val fgHex: Long, val mutedHex: Long) {
     AMOLED(0xFF000000, 0xFFEAEAEA, 0xFF9A9A9A),
     DARK(0xFF141619, 0xFFE6E6E6, 0xFF9CA3AF),
@@ -45,19 +77,80 @@ data class ReaderBookmark(
     val createdAtMillis: Long = System.currentTimeMillis(),
 )
 
-data class ReaderBook(
+data class ReaderShelf(
     val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val order: Int = 0,
+    val komikkuOrder: Long? = null,
+    val displayModeOverride: LibraryDisplayMode? = null,
+)
+
+data class ReaderChapter(
+    val url: String,
+    val name: String,
+    val scanlator: String = "",
+    val chapterNumber: Float = -1f,
+    val dateUpload: Long = 0L,
+    val read: Boolean = false,
+    val bookmarked: Boolean = false,
+    val lastPageRead: Int = 0,
+    val totalPages: Int = 0,
+    val downloaded: Boolean = false,
+    val sourceOrder: Int = 0,
+)
+
+data class ReaderHistoryEntry(
+    val id: String = UUID.randomUUID().toString(),
+    val workId: String,
+    val chapterUrl: String,
+    val chapterName: String,
+    val lastReadMillis: Long,
+    val readDurationMillis: Long = 0L,
+)
+
+data class ReaderWork(
+    val id: String = UUID.randomUUID().toString(),
+    val type: LibraryItemType = LibraryItemType.LOCAL_BOOK,
     val title: String,
     val author: String = "",
-    val format: DocumentFormat,
-    val localFileName: String,
+    val artist: String = "",
+    val description: String = "",
+    val genres: List<String> = emptyList(),
+    val status: Int = 0,
+    val coverUrl: String? = null,
+    val localCoverFile: String? = null,
+    val sourceId: Long = 0L,
+    val sourceName: String = "",
+    val remoteUrl: String = "",
+    val format: DocumentFormat? = null,
+    val localFileName: String = "",
     val sizeBytes: Long = 0L,
     val totalUnits: Int = 1,
     val currentUnit: Int = 0,
     val isFavorite: Boolean = false,
+    val inLibrary: Boolean = true,
+    val shelfIds: List<String> = emptyList(),
+    val preferredReadingMode: MangaReadingMode? = null,
+    val dateAddedMillis: Long = System.currentTimeMillis(),
     val lastOpenedMillis: Long = System.currentTimeMillis(),
+    val chapters: List<ReaderChapter> = emptyList(),
     val bookmarks: List<ReaderBookmark> = emptyList(),
-)
+    val notes: String = "",
+) {
+    val unreadCount: Int
+        get() = if (chapters.isNotEmpty()) chapters.count { !it.read } else 0
+
+    val isVisualSeries: Boolean
+        get() = type == LibraryItemType.EXTENSION_MANGA || type == LibraryItemType.LOCAL_COMIC
+
+    val badgeLabel: String
+        get() = when {
+            format != null -> format.label
+            sourceName.isNotBlank() -> sourceName.take(10).uppercase()
+            type == LibraryItemType.OPDS_BOOK -> "OPDS"
+            else -> "MANGA"
+        }
+}
 
 data class ReaderSettings(
     val themeMode: ReaderThemeMode = ReaderThemeMode.AMOLED,
@@ -65,11 +158,31 @@ data class ReaderSettings(
     val fontSizeSp: Int = 18,
     val lineHeightMultiplier: Float = 1.55f,
     val marginDp: Int = 20,
+    val displayMode: LibraryDisplayMode = LibraryDisplayMode.COMFORTABLE_GRID,
+    val gridColumns: Int = 3,
+    val sortOrder: LibrarySortOrder = LibrarySortOrder.LAST_READ,
+    val defaultMangaReadingMode: MangaReadingMode = MangaReadingMode.RTL,
+    val volumeKeyNavigation: Boolean = true,
+    val showNsfwExtensions: Boolean = false,
 )
 
 data class ReaderDatabase(
-    val books: List<ReaderBook> = emptyList(),
+    val works: List<ReaderWork> = emptyList(),
+    val shelves: List<ReaderShelf> = emptyList(),
+    val history: List<ReaderHistoryEntry> = emptyList(),
+    val extensionRepos: List<ExtensionRepo> = emptyList(),
+    val knownSources: Map<Long, String> = emptyMap(),
+    val opdsFeeds: List<OpdsFeedConfig> = emptyList(),
     val settings: ReaderSettings = ReaderSettings(),
+)
+
+data class KomikkuImportSummary(
+    val worksAdded: Int,
+    val worksUpdated: Int,
+    val shelvesAdded: Int,
+    val reposAdded: Int,
+    val historyAdded: Int,
+    val missingSourceNames: List<String>,
 )
 
 data class ParsedChapter(

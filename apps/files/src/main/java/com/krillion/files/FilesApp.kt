@@ -273,6 +273,8 @@ fun FilesApp(
     onPickEntryUri: (Uri) -> Unit = {},
     pendingSendUri: Uri? = null,
     onConsumePendingSendUri: () -> Unit = {},
+    pendingViewUri: Uri? = null,
+    onConsumePendingViewUri: () -> Unit = {},
     defaultReceiveDir: File? = null,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -335,6 +337,7 @@ fun FilesApp(
     var openAsEntry by remember { mutableStateOf<FileEntry?>(null) }
     var clipboardEntries by remember { mutableStateOf<Pair<List<FileEntry>, Boolean>?>(null) } // items to isMove
     var editingTextEntry by remember { mutableStateOf<Pair<FileEntry, String>?>(null) }
+    var viewingDocument by remember { mutableStateOf<Triple<String, File?, Uri?>?>(null) }
     var propertiesData by remember { mutableStateOf<Pair<FileEntry, String>?>(null) }
     var zipDialogTitle by remember { mutableStateOf<String?>(null) }
     var zipDialogEntries by remember { mutableStateOf<List<ZipEntryInfo>>(emptyList()) }
@@ -449,6 +452,13 @@ fun FilesApp(
         } else {
             showMessage(appResources.getString(R.string.msg_action_failed))
         }
+    }
+
+    LaunchedEffect(pendingViewUri) {
+        val uri = pendingViewUri ?: return@LaunchedEffect
+        onConsumePendingViewUri()
+        val displayName = resolveDisplayName(context, uri) ?: "document.pdf"
+        viewingDocument = Triple(displayName, null, uri)
     }
 
     BackHandler(
@@ -783,6 +793,11 @@ fun FilesApp(
                             FilesEngine.isEncryptedKrillionFile(entry.name) -> {
                                 cryptoTargetEntry = entry to true
                             }
+                            FilesEngine.isOfficeOrPdfViewable(entry.name) -> {
+                                val local = entry.localPath?.let(::File)?.takeIf { it.isFile }
+                                val uri = if (local == null) repository.resolveContentUri(entry) else null
+                                viewingDocument = Triple(entry.name, local, uri)
+                            }
                             FilesEngine.isZipArchive(entry.name) -> {
                                 coroutineScope.launch {
                                     zipDialogEntries = repository.inspectZip(entry)
@@ -1061,6 +1076,58 @@ fun FilesApp(
                 )
             },
             onDismiss = { editingTextEntry = null },
+        )
+    }
+
+    viewingDocument?.let { (docName, localFile, uri) ->
+        NativeDocumentViewerDialog(
+            displayName = docName,
+            localFile = localFile,
+            contentUri = uri,
+            onOpenExternal = {
+                val targetUri = uri ?: localFile?.let {
+                    runCatching {
+                        androidx.core.content.FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            it,
+                        )
+                    }.getOrNull()
+                }
+                if (targetUri != null) {
+                    val mime = FilesEngine.resolveMimeType(docName, false)
+                    val intent = Intent(Intent.ACTION_VIEW)
+                        .setDataAndType(targetUri, mime)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    runCatching {
+                        context.startActivity(Intent.createChooser(intent, appResources.getString(R.string.menu_open_with)))
+                    }.onFailure {
+                        showMessage(appResources.getString(R.string.msg_no_viewer))
+                    }
+                }
+            },
+            onShare = {
+                val targetUri = uri ?: localFile?.let {
+                    runCatching {
+                        androidx.core.content.FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            it,
+                        )
+                    }.getOrNull()
+                }
+                if (targetUri != null) {
+                    val intent = Intent(Intent.ACTION_SEND)
+                        .setType(FilesEngine.resolveMimeType(docName, false))
+                        .putExtra(Intent.EXTRA_STREAM, targetUri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    runCatching {
+                        context.startActivity(Intent.createChooser(intent, appResources.getString(DesignR.string.krillion_cd_share)))
+                    }
+                }
+            },
+            onShowMessage = { showMessage(it) },
+            onDismiss = { viewingDocument = null },
         )
     }
 
@@ -2220,6 +2287,9 @@ internal fun iconForKind(kind: FileKind): ImageVector = when (kind) {
     FileKind.VIDEO -> Icons.Outlined.VideoFile
     FileKind.ARCHIVE -> Icons.Outlined.Archive
     FileKind.PDF -> Icons.Outlined.PictureAsPdf
+    FileKind.SPREADSHEET -> Icons.Outlined.TableChart
+    FileKind.DOCUMENT -> Icons.Outlined.Description
+    FileKind.PRESENTATION -> Icons.Outlined.Description
     FileKind.APK -> Icons.Outlined.Android
     FileKind.OTHER -> Icons.AutoMirrored.Outlined.InsertDriveFile
 }
