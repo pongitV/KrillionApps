@@ -390,6 +390,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.2-EMAIL-1",
+    "name": "Krillion Email v0.3.2-EMAIL-1",
+    "published_at": "12/30/2026 17:21:27",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-EMAIL-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-GALLERY-1...v0.3.2-EMAIL-1",
+    "assets": [
+      {
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-EMAIL-1/krillion-email-release.apk",
+        "size": 2083591
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.2-CLOCK-1",
     "name": "Krillion Clock 0.3.2-CLOCK-1",
     "published_at": "12/30/2026 01:44:23",
