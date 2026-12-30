@@ -66,6 +66,20 @@ object NotesMarkdownVaultSync {
         }
     }
 
+    suspend fun deleteMirroredNote(context: Context, note: NoteItem, bookName: String?) = withContext(Dispatchers.IO) {
+        runCatching {
+            val root = resolveVaultRoot(context)
+            val bookDir = if (bookName.isNullOrBlank()) {
+                root
+            } else {
+                File(root, sanitizeSegment(bookName, "Book"))
+            }
+            val fileName = sanitizeSegment(note.title, "Note_${note.id.take(6)}") + ".md"
+            val target = File(bookDir, fileName)
+            if (target.exists() && target.isFile) target.delete()
+        }
+    }
+
     suspend fun ensureBookDirectory(context: Context, bookName: String): File = withContext(Dispatchers.IO) {
         val root = resolveVaultRoot(context)
         File(root, sanitizeSegment(bookName, "Book")).apply { mkdirs() }

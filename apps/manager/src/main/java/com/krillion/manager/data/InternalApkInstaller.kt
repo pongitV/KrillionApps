@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.krillion.manager.model.KrillionAppSpec
@@ -74,6 +75,9 @@ object InternalApkInstaller {
         var currentUrl = initialUrl
         var redirects = 0
         while (redirects < MAX_REDIRECTS) {
+            if (!currentUrl.startsWith("https://", ignoreCase = true)) {
+                error("Only HTTPS downloads are allowed")
+            }
             val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
                 connectTimeout = 20_000
@@ -230,6 +234,13 @@ object InternalApkInstaller {
         if (!apkFile.exists() || !isValidApkHeader(apkFile)) {
             return@withContext ApkInstallOutcome(ok = false, errorDetail = "Invalid APK")
         }
+        val sigVerified = verifySuiteSigningCertificate(context, apkFile)
+        if (!sigVerified) {
+            return@withContext ApkInstallOutcome(
+                ok = false,
+                errorDetail = "APK signing certificate does not match Krillion Manager",
+            )
+        }
         if (com.krillion.core.common.shizuku.KrillionShizukuBridge.isReady()) {
             val res = com.krillion.core.common.shizuku.KrillionShizukuBridge.installApkSilently(
                 context = context,
@@ -260,6 +271,42 @@ object InternalApkInstaller {
     /**
      * Instala silenciosamente via Shizuku se disponível, com fallback automático para o instalador padrão.
      */
+    private fun verifySuiteSigningCertificate(context: Context, apkFile: File): Boolean = runCatching {
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            @Suppress("DEPRECATION")
+            android.content.pm.PackageManager.GET_SIGNATURES
+        }
+        val selfInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(flags.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(context.packageName, flags)
+        }
+        val apkInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageArchiveInfo(apkFile.absolutePath, android.content.pm.PackageManager.PackageInfoFlags.of(flags.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageArchiveInfo(apkFile.absolutePath, flags)
+        } ?: return@runCatching false
+
+        fun certHexes(info: android.content.pm.PackageInfo): Set<String> {
+            val sigs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                info.signingInfo?.apkContentsSigners
+            } else {
+                @Suppress("DEPRECATION")
+                info.signatures
+            } ?: return emptySet()
+            return sigs.map { com.krillion.core.common.KrillionDigest.sha256Hex(it.toByteArray()) }.toSet()
+        }
+
+        val selfCerts = certHexes(selfInfo)
+        val apkCerts = certHexes(apkInfo)
+        selfCerts.isNotEmpty() && apkCerts.isNotEmpty() && selfCerts.intersect(apkCerts).isNotEmpty()
+    }.getOrDefault(false)
+
     suspend fun installViaShizukuOrFallback(context: Context, apkFile: File): Boolean =
         installApk(context, apkFile, isSelfUpdate = false).ok
 

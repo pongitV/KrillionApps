@@ -43,6 +43,7 @@ internal fun ProfileEditorDialog(
     onSave: (VpnProfile) -> Unit,
 ) {
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
+    com.krillion.core.designsystem.components.KrillionSecureScreenEffect(enabled = true)
     var country by remember(initial) { mutableStateOf(initial?.countryLabel.orEmpty()) }
     var privateKey by remember(initial) { mutableStateOf(initial?.privateKey.orEmpty()) }
     var address by remember(initial) { mutableStateOf(initial?.address ?: "10.2.0.2/32") }

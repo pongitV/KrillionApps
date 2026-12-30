@@ -68,25 +68,32 @@ class KrillionShizukuUserService : IKrillionShizukuService.Stub {
                 val code = proc.waitFor()
                 "EXIT:$code\n$output"
             } else {
-                val tmpApk = File("/data/local/tmp/krillion_self_update.apk")
+                val tmpApk = File.createTempFile("krillion_upd_", ".apk", File("/data/local/tmp"))
+                runCatching {
+                    tmpApk.setReadable(false, false)
+                    tmpApk.setWritable(false, false)
+                    tmpApk.setReadable(true, true)
+                    tmpApk.setWritable(true, true)
+                }
                 ParcelFileDescriptor.AutoCloseInputStream(pfd).use { input ->
                     FileOutputStream(tmpApk).use { out ->
                         input.copyTo(out, bufferSize = 32 * 1024)
                         out.flush()
                     }
                 }
+                val safePath = tmpApk.absolutePath
                 val downgradeFlag = if (allowDowngrade) "-d " else ""
                 val safePkg = relaunchPackage?.trim()
                     ?.takeIf { Regex("^[A-Za-z0-9._]+$").matches(it) }
                     .orEmpty()
                 val relaunchCmd = if (safePkg.isNotEmpty()) {
-                    "; monkey -p $safePkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1"
+                    "; monkey -p '$safePkg' -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1"
                 } else {
                     ""
                 }
                 val script =
-                    "nohup sh -c 'sleep 1; pm install -r ${downgradeFlag}/data/local/tmp/krillion_self_update.apk >/dev/null 2>&1; " +
-                        "rm -f /data/local/tmp/krillion_self_update.apk${relaunchCmd}' >/dev/null 2>&1 &"
+                    "nohup sh -c 'sleep 1; pm install -r ${downgradeFlag}\"$safePath\" >/dev/null 2>&1; " +
+                        "rm -f \"$safePath\"${relaunchCmd}' >/dev/null 2>&1 &"
                 val proc = ProcessBuilder("sh", "-c", script)
                     .redirectErrorStream(true)
                     .start()
@@ -94,6 +101,7 @@ class KrillionShizukuUserService : IKrillionShizukuService.Stub {
                 if (code == 0) {
                     "EXIT:0\nSuccess (self-update scheduled)"
                 } else {
+                    runCatching { tmpApk.delete() }
                     "EXIT:$code\nFailed to schedule self-update"
                 }
             }

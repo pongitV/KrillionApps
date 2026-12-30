@@ -112,6 +112,7 @@ class NotesRepository(context: Context) {
                 title = if (source.title.isBlank()) "" else "${source.title} (2)",
                 isPinned = false,
                 isTrashed = false,
+                lockPinHash = null,
                 createdAt = now,
                 updatedAt = now,
                 checklist = source.checklist.map { it.copy(id = UUID.randomUUID().toString()) },
@@ -124,9 +125,18 @@ class NotesRepository(context: Context) {
     }
 
     suspend fun moveToTrash(noteId: String) {
-        updateNoteById(noteId) {
-            it.copy(isTrashed = true, isPinned = false, updatedAt = System.currentTimeMillis())
+        var removedNote: NoteItem? = null
+        var bookName: String? = null
+        updateDatabase { current ->
+            removedNote = current.notes.firstOrNull { it.id == noteId }
+            bookName = current.folders.firstOrNull { it.id == removedNote?.folderId }?.name
+            current.copy(
+                notes = current.notes.map {
+                    if (it.id == noteId) it.copy(isTrashed = true, isPinned = false, updatedAt = System.currentTimeMillis()) else it
+                },
+            )
         }
+        removedNote?.let { NotesMarkdownVaultSync.deleteMirroredNote(appContext, it, bookName) }
     }
 
     suspend fun restoreFromTrash(noteId: String) {
@@ -136,11 +146,16 @@ class NotesRepository(context: Context) {
     }
 
     suspend fun deletePermanently(noteId: String) {
+        var removedNote: NoteItem? = null
+        var bookName: String? = null
         updateDatabase { current ->
+            removedNote = current.notes.firstOrNull { it.id == noteId }
+            bookName = current.folders.firstOrNull { it.id == removedNote?.folderId }?.name
             val remaining = current.notes.filterNot { it.id == noteId }
             pruneUnusedAttachments(remaining)
             current.copy(notes = remaining)
         }
+        removedNote?.let { NotesMarkdownVaultSync.deleteMirroredNote(appContext, it, bookName) }
     }
 
     suspend fun emptyTrash() {
@@ -164,8 +179,19 @@ class NotesRepository(context: Context) {
     }
 
     suspend fun setNoteLock(noteId: String, pinHash: String?) {
-        updateNoteById(noteId) {
-            it.copy(lockPinHash = pinHash, updatedAt = System.currentTimeMillis())
+        var lockedNote: NoteItem? = null
+        var bookName: String? = null
+        updateDatabase { current ->
+            lockedNote = current.notes.firstOrNull { it.id == noteId }
+            bookName = current.folders.firstOrNull { it.id == lockedNote?.folderId }?.name
+            current.copy(
+                notes = current.notes.map {
+                    if (it.id == noteId) it.copy(lockPinHash = pinHash, updatedAt = System.currentTimeMillis()) else it
+                },
+            )
+        }
+        if (!pinHash.isNullOrBlank()) {
+            lockedNote?.let { NotesMarkdownVaultSync.deleteMirroredNote(appContext, it, bookName) }
         }
     }
 

@@ -1,14 +1,7 @@
 package com.krillion.launcher.ui
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -26,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.krillion.core.designsystem.components.krillionCanvasSemantics
+import com.krillion.core.designsystem.components.rememberKrillionFrameClock
 import com.krillion.core.designsystem.components.rememberReducedMotion
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.core.designsystem.theme.LocalKrillionIsDark
@@ -151,27 +145,7 @@ internal fun LauncherShrimpSeaCanvas(
 
     val cameraY = scrollOffsetPx.coerceAtLeast(0f)
 
-    val transition = rememberInfiniteTransition(label = "shrimp_sea_anim")
-    val slowPhaseRaw by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2.0 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 14000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "shrimp_sea_slow_phase",
-    )
-    val swimPhaseRaw by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2.0 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "shrimp_sea_swim_phase",
-    )
-    val slowPhase = if (reducedMotion) 0f else slowPhaseRaw
-    val swimPhase = if (reducedMotion) 0f else swimPhaseRaw
+    val frameClock = rememberKrillionFrameClock(active = true)
 
     val bubbles = remember {
         listOf(
@@ -251,6 +225,10 @@ internal fun LauncherShrimpSeaCanvas(
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
+        val elapsedMs = frameClock.value
+        val twoPi = (2.0 * PI).toFloat()
+        val slowPhase = if (reducedMotion) 0f else ((elapsedMs % 14000L) / 14000f) * twoPi
+        val swimPhase = if (reducedMotion) 0f else ((elapsedMs % 3600L) / 3600f) * twoPi
         val worldSurfaceY = h * ShrimpSeaMath.SURFACE_VIEWPORT_RATIO
         val surfaceY = ShrimpSeaMath.computeSurfaceScreenY(h, cameraY)
         val depthTint = ShrimpSeaMath.computeDepthTintFactor(cameraY, h)

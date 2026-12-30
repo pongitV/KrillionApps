@@ -118,7 +118,7 @@ private fun reactionIconFor(key: String?): ImageVector? =
 
 private fun formatWifiDate(millis: Long): String {
     if (millis <= 0L) return ""
-    return SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(millis))
+    return com.krillion.core.common.KrillionFormatters.formatShortDateTime(millis)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -571,9 +571,13 @@ fun WifiConversationScreen(
                         IconButton(
                             onClick = {
                                 val text = messages.filter { it.id in selectedIds }.sortedBy { it.timestampMillis }.joinToString("\n") { it.text }
-                                val cb = context.getSystemService(ClipboardManager::class.java)
-                                cb?.setPrimaryClip(ClipData.newPlainText("Krillion Wi-Fi", text))
-                                Toast.makeText(context, R.string.copied_selected_msg, Toast.LENGTH_SHORT).show()
+                                com.krillion.core.common.KrillionClipboard.copyText(
+                                    context = context,
+                                    label = "Krillion Wi-Fi",
+                                    text = text,
+                                    toastResId = R.string.copied_selected_msg,
+                                    sensitive = true,
+                                )
                                 selectedIds = emptySet()
                             },
                         ) {

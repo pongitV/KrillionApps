@@ -1,6 +1,7 @@
 package com.krillion.email.data
 
 import android.util.Base64
+import com.krillion.core.common.KrillionSanitizer
 import com.krillion.email.model.EmailMessage
 import com.krillion.email.model.MailAccount
 import com.krillion.email.model.MailFolder
@@ -14,6 +15,8 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.charset.Charset
 import java.util.UUID
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLPeerUnverifiedException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
@@ -31,6 +34,45 @@ object DirectMailClient {
     private val MIME_WORD_REGEX = Regex("""=\?([^?]+)\?([BbQq])\?([^?]*)\?=""")
     private val ANGLE_URI_REGEX = Regex("""<([^>]+)>""")
 
+    private fun openVerifiedSslSocket(host: String, port: Int): SSLSocket {
+        val cleanHost = KrillionSanitizer.stripControlChars(host)
+        val socket = (SSLSocketFactory.getDefault().createSocket() as SSLSocket).apply {
+            soTimeout = TIMEOUT_MS
+            sslParameters = sslParameters.apply {
+                endpointIdentificationAlgorithm = "HTTPS"
+            }
+            connect(InetSocketAddress(cleanHost, port), TIMEOUT_MS)
+            startHandshake()
+        }
+        val verified = HttpsURLConnection.getDefaultHostnameVerifier().verify(cleanHost, socket.session)
+        if (!verified) {
+            runCatching { socket.close() }
+            throw SSLPeerUnverifiedException("TLS hostname verification failed for $cleanHost")
+        }
+        return socket
+    }
+
+    private fun upgradeVerifiedStartTls(existing: Socket, host: String, port: Int): SSLSocket {
+        val cleanHost = KrillionSanitizer.stripControlChars(host)
+        val upgraded = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(
+            existing,
+            cleanHost,
+            port,
+            true,
+        ) as SSLSocket
+        upgraded.soTimeout = TIMEOUT_MS
+        upgraded.sslParameters = upgraded.sslParameters.apply {
+            endpointIdentificationAlgorithm = "HTTPS"
+        }
+        upgraded.startHandshake()
+        val verified = HttpsURLConnection.getDefaultHostnameVerifier().verify(cleanHost, upgraded.session)
+        if (!verified) {
+            runCatching { upgraded.close() }
+            throw SSLPeerUnverifiedException("STARTTLS hostname verification failed for $cleanHost")
+        }
+        return upgraded
+    }
+
     suspend fun testConnection(account: MailAccount): MailSyncResult =
         withContext(Dispatchers.IO) {
             val hasOAuth = account.oauthAccessToken.isNotBlank()
@@ -38,11 +80,7 @@ object DirectMailClient {
                 return@withContext MailSyncResult(ok = false, statusMessage = "Missing IMAP host or credentials")
             }
             runCatching {
-                val socket = (SSLSocketFactory.getDefault().createSocket() as SSLSocket).apply {
-                    soTimeout = TIMEOUT_MS
-                    connect(InetSocketAddress(account.imapHost.trim(), account.imapPort), TIMEOUT_MS)
-                    startHandshake()
-                }
+                val socket = openVerifiedSslSocket(account.imapHost, account.imapPort)
                 socket.use { s ->
                     val reader = BufferedReader(InputStreamReader(s.inputStream, Charsets.UTF_8))
                     val writer = BufferedWriter(OutputStreamWriter(s.outputStream, Charsets.UTF_8))
@@ -80,11 +118,7 @@ object DirectMailClient {
                 return@withContext MailSyncResult(ok = false, statusMessage = "Missing IMAP host or credentials")
             }
             runCatching {
-                val socket = (SSLSocketFactory.getDefault().createSocket() as SSLSocket).apply {
-                    soTimeout = TIMEOUT_MS
-                    connect(InetSocketAddress(account.imapHost.trim(), account.imapPort), TIMEOUT_MS)
-                    startHandshake()
-                }
+                val socket = openVerifiedSslSocket(account.imapHost, account.imapPort)
                 socket.use { s ->
                     val reader = BufferedReader(InputStreamReader(s.inputStream, Charsets.UTF_8))
                     val writer = BufferedWriter(OutputStreamWriter(s.outputStream, Charsets.UTF_8))
@@ -146,21 +180,20 @@ object DirectMailClient {
         if (account.smtpHost.isBlank() || account.username.isBlank() || (account.password.isBlank() && !hasOAuth)) {
             return@withContext MailSyncResult(ok = false, statusMessage = "Missing SMTP host or credentials")
         }
-        val cleanTo = toAddress.trim()
+        val cleanTo = KrillionSanitizer.stripControlChars(toAddress)
+        val cleanFrom = KrillionSanitizer.stripControlChars(account.emailAddress.ifBlank { account.username })
+        val cleanDisplay = KrillionSanitizer.stripControlChars(account.displayName.ifBlank { cleanFrom })
+        val cleanSubject = KrillionSanitizer.stripControlChars(subject)
         if (cleanTo.isEmpty()) {
             return@withContext MailSyncResult(ok = false, statusMessage = "Recipient address required")
         }
         runCatching {
             val plainSocket = if (account.smtpUseSsl) {
-                (SSLSocketFactory.getDefault().createSocket() as SSLSocket).apply {
-                    soTimeout = TIMEOUT_MS
-                    connect(InetSocketAddress(account.smtpHost.trim(), account.smtpPort), TIMEOUT_MS)
-                    startHandshake()
-                }
+                openVerifiedSslSocket(account.smtpHost, account.smtpPort)
             } else {
                 Socket().apply {
                     soTimeout = TIMEOUT_MS
-                    connect(InetSocketAddress(account.smtpHost.trim(), account.smtpPort), TIMEOUT_MS)
+                    connect(InetSocketAddress(KrillionSanitizer.stripControlChars(account.smtpHost), account.smtpPort), TIMEOUT_MS)
                 }
             }
 
@@ -177,25 +210,22 @@ object DirectMailClient {
                 if (!account.smtpUseSsl) {
                     writeLineCrlf(writer, "STARTTLS")
                     val startTlsResp = readSmtpMultiline(reader)
-                    if (startTlsResp.startsWith("220")) {
-                        val upgraded = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(
-                            currentSocket,
-                            account.smtpHost.trim(),
-                            account.smtpPort,
-                            true,
-                        ) as SSLSocket
-                        upgraded.soTimeout = TIMEOUT_MS
-                        upgraded.startHandshake()
-                        currentSocket = upgraded
-                        reader = BufferedReader(InputStreamReader(currentSocket.getInputStream(), Charsets.UTF_8))
-                        writer = BufferedWriter(OutputStreamWriter(currentSocket.getOutputStream(), Charsets.UTF_8))
-                        writeLineCrlf(writer, "EHLO $ehloHost")
-                        readSmtpMultiline(reader)
+                    if (!startTlsResp.startsWith("220")) {
+                        return@runCatching MailSyncResult(
+                            ok = false,
+                            statusMessage = "SMTP server refused STARTTLS (cleartext login blocked)",
+                        )
                     }
+                    val upgraded = upgradeVerifiedStartTls(currentSocket, account.smtpHost, account.smtpPort)
+                    currentSocket = upgraded
+                    reader = BufferedReader(InputStreamReader(currentSocket.getInputStream(), Charsets.UTF_8))
+                    writer = BufferedWriter(OutputStreamWriter(currentSocket.getOutputStream(), Charsets.UTF_8))
+                    writeLineCrlf(writer, "EHLO $ehloHost")
+                    readSmtpMultiline(reader)
                 }
 
                 val authResp = if (hasOAuth) {
-                    val xoauth = encodeBase64("user=${account.username}\u0001auth=Bearer ${account.oauthAccessToken}\u0001\u0001")
+                    val xoauth = encodeBase64("user=${KrillionSanitizer.stripControlChars(account.username)}\u0001auth=Bearer ${KrillionSanitizer.stripControlChars(account.oauthAccessToken)}\u0001\u0001")
                     writeLineCrlf(writer, "AUTH XOAUTH2 $xoauth")
                     readSmtpMultiline(reader)
                 } else {
@@ -210,7 +240,7 @@ object DirectMailClient {
                     return@runCatching MailSyncResult(ok = false, statusMessage = "SMTP auth failed: $authResp")
                 }
 
-                writeLineCrlf(writer, "MAIL FROM:<${account.emailAddress.ifBlank { account.username }}>")
+                writeLineCrlf(writer, "MAIL FROM:<$cleanFrom>")
                 readSmtpMultiline(reader)
                 writeLineCrlf(writer, "RCPT TO:<$cleanTo>")
                 readSmtpMultiline(reader)
@@ -218,10 +248,9 @@ object DirectMailClient {
                 readSmtpMultiline(reader)
 
                 val fullBody = buildString {
-                    append("From: ").append(account.displayName.ifBlank { account.emailAddress }).append(" <")
-                        .append(account.emailAddress.ifBlank { account.username }).append(">\r\n")
+                    append("From: ").append(cleanDisplay).append(" <").append(cleanFrom).append(">\r\n")
                     append("To: <").append(cleanTo).append(">\r\n")
-                    append("Subject: ").append(subject.replace("\r", " ").replace("\n", " ")).append("\r\n")
+                    append("Subject: ").append(cleanSubject).append("\r\n")
                     append("MIME-Version: 1.0\r\n")
                     append("Content-Type: text/plain; charset=UTF-8\r\n\r\n")
                     val normalizedBody = body.replace("\r\n", "\n").lines().joinToString("\r\n") { line ->
@@ -400,8 +429,10 @@ object DirectMailClient {
         return sb.toString()
     }
 
-    private fun quoteImap(value: String): String =
-        "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    private fun quoteImap(value: String): String {
+        val clean = KrillionSanitizer.stripControlChars(value)
+        return "\"" + clean.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    }
 
     private fun encodeBase64(text: String): String =
         Base64.encodeToString(text.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)

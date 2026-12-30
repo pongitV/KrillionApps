@@ -69,7 +69,7 @@ fun KrillionSwitch(
         animationSpec = if (reducedMotion) {
             snap()
         } else {
-            spring(dampingRatio = 0.72f, stiffness = 460f)
+            krillionSpring(dampingRatio = 0.72f, stiffness = 460f, fallbackDurationMillis = 200)
         },
         label = "krillion_switch_progress",
     )

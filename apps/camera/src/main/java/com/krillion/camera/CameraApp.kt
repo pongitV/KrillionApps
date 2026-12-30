@@ -132,6 +132,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -1041,13 +1042,7 @@ fun CameraApp(
                             .padding(top = 12.dp),
                     ) {
                         if (isRecording) {
-                            val pulse = rememberInfiniteTransition(label = "rec_pulse")
-                            val dotAlpha by pulse.animateFloat(
-                                initialValue = 1f,
-                                targetValue = 0.25f,
-                                animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
-                                label = "dot_alpha",
-                            )
+                            val clockMsState = com.krillion.core.designsystem.components.rememberKrillionFrameClock(active = true)
                             Surface(
                                 color = RecordRed.copy(alpha = 0.92f),
                                 shape = RoundedCornerShape(18.dp),
@@ -1060,7 +1055,11 @@ fun CameraApp(
                                     Box(
                                         modifier = Modifier
                                             .size(8.dp)
-                                            .alpha(dotAlpha)
+                                            .graphicsLayer {
+                                                val p = (clockMsState.value % 1200L) / 1200f
+                                                val wave = kotlin.math.abs(kotlin.math.sin(p * Math.PI)).toFloat()
+                                                this.alpha = 0.25f + 0.75f * wave
+                                            }
                                             .background(Color.White, CircleShape),
                                     )
                                     val formatted = formatElapsedSeconds(recordingSeconds)

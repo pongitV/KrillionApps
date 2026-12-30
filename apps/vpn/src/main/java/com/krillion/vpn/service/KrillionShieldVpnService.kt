@@ -174,6 +174,12 @@ class KrillionShieldVpnService : VpnService() {
             ),
         )
 
+        if (blockedApps.isEmpty()) {
+            controller.onLocalServiceState(activeMode, VpnConnectionState.DISCONNECTED)
+            stopSelf()
+            return
+        }
+
         val pfd = runCatching {
             val builder = Builder()
                 .setSession("Krillion App Firewall")
@@ -181,13 +187,8 @@ class KrillionShieldVpnService : VpnService() {
                 .addRoute("0.0.0.0", 0)
                 .addRoute("::", 0)
                 .setMtu(1500)
-            if (blockedApps.isNotEmpty()) {
-                blockedApps.forEach { pkg ->
-                    runCatching { builder.addAllowedApplication(pkg) }
-                }
-            } else {
-                // Keep VPN active safely with no apps routed when list is empty
-                runCatching { builder.addAllowedApplication("com.krillion.vpn.noop") }
+            blockedApps.forEach { pkg ->
+                runCatching { builder.addAllowedApplication(pkg) }
             }
             builder.establish()
         }.getOrNull()

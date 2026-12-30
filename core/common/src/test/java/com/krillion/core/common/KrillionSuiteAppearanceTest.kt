@@ -30,6 +30,7 @@ class KrillionSuiteAppearanceTest {
             dockReverseOrder = true,
             cardCornerRadiusDp = 24,
             showCardAccentStripe = false,
+            highRefreshRate120Hz = true,
             appTabOrders = mapOf("com.krillion.notes" to listOf(2, 0, 1, 3)),
             updatedAtMillis = 123456L,
         )
@@ -52,6 +53,7 @@ class KrillionSuiteAppearanceTest {
         assertEquals(KrillionSuiteAppearance.MIN_CARD_RADIUS_DP, decoded.cardCornerRadiusDp)
         assertTrue(decoded.showCardAccentStripe)
         assertFalse(decoded.dockReverseOrder)
+        assertFalse(decoded.highRefreshRate120Hz)
     }
 
     @Test

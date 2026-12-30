@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.camera"
-        versionCode = 22
-        versionName = "0.3.3"
+        versionCode = 23
+        versionName = "0.3.4"
     }
 }

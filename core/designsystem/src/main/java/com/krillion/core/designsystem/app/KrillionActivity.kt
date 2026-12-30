@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -93,7 +94,7 @@ abstract class KrillionActivity : ComponentActivity() {
         val initialIsDark = ThemePreferencesRepository.isDarkThemeSync(applicationContext)
         val initialDynamicColor = ThemePreferencesRepository.isDynamicColorSync(applicationContext)
         desiredIconIsDark = initialIsDark
-        pendingSharedPayload = KrillionShareHelper.extractSharedText(intent)
+        pendingSharedPayload = KrillionShareHelper.extractSharedText(applicationContext, intent)
         if (!useTransparentWallpaperWindow) {
             setTheme(if (initialIsDark) R.style.Theme_Krillion_Dark else R.style.Theme_Krillion_Light)
         }
@@ -132,11 +133,15 @@ abstract class KrillionActivity : ComponentActivity() {
             var suiteAppearance by remember {
                 mutableStateOf(KrillionSuiteThemeSync.loadCachedSync(applicationContext))
             }
+            var reducedMotion by remember {
+                mutableStateOf(readSystemReducedMotion())
+            }
             val effectiveAppearance = remember(suiteAppearance) {
                 suiteAppearance.resolveForPackage(applicationContext.packageName)
             }
 
             fun refreshSuiteAppearance() {
+                reducedMotion = readSystemReducedMotion()
                 scope.launch {
                     val latest = withContext(Dispatchers.IO) {
                         KrillionSuiteThemeSync.fetchFromManagerOrCache(applicationContext)
@@ -145,6 +150,10 @@ abstract class KrillionActivity : ComponentActivity() {
                         suiteAppearance = latest
                     }
                 }
+            }
+
+            LaunchedEffect(effectiveAppearance.highRefreshRate120Hz) {
+                applyDisplayRefreshRate(effectiveAppearance.highRefreshRate120Hz)
             }
 
             LaunchedEffect(Unit) {
@@ -260,6 +269,7 @@ abstract class KrillionActivity : ComponentActivity() {
                         state = themeTransitionState,
                         dynamicColor = themePreferences.dynamicColor,
                         suiteAppearance = effectiveAppearance,
+                        reducedMotion = reducedMotion,
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             screenContent()
@@ -292,8 +302,46 @@ abstract class KrillionActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        KrillionShareHelper.extractSharedText(intent)?.let { payload ->
+        KrillionShareHelper.extractSharedText(applicationContext, intent)?.let { payload ->
             pendingSharedPayload = payload
+        }
+    }
+
+    private fun readSystemReducedMotion(): Boolean = runCatching {
+        Settings.Global.getFloat(
+            contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) == 0f
+    }.getOrDefault(false)
+
+    private fun applyDisplayRefreshRate(enable120Hz: Boolean) {
+        runCatching {
+            val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            } ?: return
+            val currentMode = activeDisplay.mode
+            val attrs = window.attributes
+            if (enable120Hz) {
+                val bestMode = activeDisplay.supportedModes
+                    .filter {
+                        it.physicalWidth == currentMode.physicalWidth &&
+                            it.physicalHeight == currentMode.physicalHeight
+                    }
+                    .maxByOrNull { it.refreshRate }
+                    ?: activeDisplay.supportedModes.maxByOrNull { it.refreshRate }
+                if (bestMode != null) {
+                    attrs.preferredDisplayModeId = bestMode.modeId
+                    attrs.preferredRefreshRate = bestMode.refreshRate
+                }
+            } else {
+                attrs.preferredDisplayModeId = 0
+                attrs.preferredRefreshRate = 0f
+            }
+            window.attributes = attrs
         }
     }
 

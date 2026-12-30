@@ -12,6 +12,7 @@ import android.os.SystemClock
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import com.krillion.core.common.KrillionSuiteThemeSync
 import com.krillion.keyboard.model.KeyAction
 import com.krillion.keyboard.model.KeySpec
 import com.krillion.keyboard.model.KeyboardAlignment
@@ -116,6 +117,14 @@ class KrillionKeyboardView(
     private var backspaceRepeating = false
     private var backspaceRepeatCount = 0
     private var enterLongPressArmed = false
+    private var highRefreshRate120Hz = false
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        highRefreshRate120Hz = runCatching {
+            KrillionSuiteThemeSync.loadCachedSync(context).highRefreshRate120Hz
+        }.getOrDefault(false)
+    }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val longPressRunnable = Runnable {
@@ -481,7 +490,11 @@ class KrillionKeyboardView(
         }
 
         if (needsNextFrame) {
-            postInvalidateOnAnimation()
+            if (highRefreshRate120Hz) {
+                postInvalidateOnAnimation()
+            } else {
+                postInvalidateDelayed(41L)
+            }
         }
     }
 

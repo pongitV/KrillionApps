@@ -174,7 +174,7 @@ fun KrillionSwitchRow(
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Switch(
+        KrillionSwitch(
             checked = checked,
             onCheckedChange = null,
             enabled = enabled,

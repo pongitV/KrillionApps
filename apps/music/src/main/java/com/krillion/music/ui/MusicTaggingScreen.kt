@@ -127,6 +127,7 @@ import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionActionInputBar
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionBackupSection
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionDefaultAppConfig
 import com.krillion.core.designsystem.components.KrillionDirectNumberInput
 import com.krillion.core.designsystem.components.KrillionDropdownSelector
@@ -501,18 +502,13 @@ internal fun TaggingScreen(
         }
 
         if (showResetConfirm) {
-            AlertDialog(
-                onDismissRequest = { showResetConfirm = false },
-                title = { Text(appString(R.string.confirm_reset_title)) },
-                text = { Text(appString(R.string.confirm_reset_body)) },
-                confirmButton = {
-                    Button(onClick = { onResetTrackTags(selectedTrack); showResetConfirm = false }) {
-                        Text(appString(R.string.btn_reset_tags))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showResetConfirm = false }) { Text(appString(R.string.btn_cancel)) }
-                },
+            KrillionConfirmDialog(
+                title = appString(R.string.confirm_reset_title),
+                message = appString(R.string.confirm_reset_body),
+                confirmLabel = appString(R.string.btn_reset_tags),
+                cancelLabel = appString(R.string.btn_cancel),
+                onConfirm = { onResetTrackTags(selectedTrack); showResetConfirm = false },
+                onDismiss = { showResetConfirm = false },
             )
         }
     }

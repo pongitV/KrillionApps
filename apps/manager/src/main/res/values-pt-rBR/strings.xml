@@ -327,4 +327,7 @@
     <string name="history_filter_all">Todos</string>
     <string name="hint_search_history">Pesquisar commits, apps ou tags…</string>
     <string name="history_assets_fmt">%1$d APK(s)</string>
+    <string name="pref_high_refresh_120hz_title">Animações fluidas 120Hz</string>
+    <string name="pref_high_refresh_120hz_on_sub">Animações ultrafluidas em 120Hz em todos os apps Krillion</string>
+    <string name="pref_high_refresh_120hz_off_sub">Modo econômico/cinema em 24fps (padrão)</string>
 </resources>

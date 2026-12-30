@@ -28,38 +28,6 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 class FreezerWidgetProvider : AppWidgetProvider() {
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        if (intent.action == ACTION_FREEZE_ALL) {
-            if (!KrillionShizukuBridge.isReady() && !KrillionShizukuBridge.isRootAvailable()) {
-                context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-                    context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-                return
-            }
-            val pending = goAsync()
-            val appCtx = context.applicationContext
-            scope.launch {
-                try {
-                    val db = loadDb(appCtx)
-                    val targets = db.appGroups.values.flatten().distinct()
-                    if (targets.isNotEmpty()) {
-                        val script = FreezerEngine.buildBatchScript(
-                            packages = targets,
-                            mode = db.freezeMode,
-                            freeze = true,
-                            whitelist = db.whitelist.toSet(),
-                        )
-                        FreezerController.executeBatch(appCtx, script)
-                    }
-                    requestUpdate(appCtx)
-                } finally {
-                    pending.finish()
-                }
-            }
-        }
-    }
-
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         appWidgetIds.forEach { id ->
             val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "summary")
@@ -136,7 +104,7 @@ class FreezerWidgetProvider : AppWidgetProvider() {
             val freezeClick = PendingIntent.getBroadcast(
                 context,
                 1402,
-                Intent(context, FreezerWidgetProvider::class.java).apply { action = ACTION_FREEZE_ALL },
+                Intent(context, FreezerActionReceiver::class.java).apply { action = ACTION_FREEZE_ALL },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             KrillionWidgetRemoteHelper.renderMetricWidget(

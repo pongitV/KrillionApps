@@ -234,9 +234,11 @@ object MusicPlaybackController {
         val ctx = appContext ?: return
         if (noisyReceiverRegistered) return
         runCatching {
-            ctx.registerReceiver(
+            androidx.core.content.ContextCompat.registerReceiver(
+                ctx,
                 noisyReceiver,
                 IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
             )
             noisyReceiverRegistered = true
         }

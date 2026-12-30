@@ -1,6 +1,8 @@
 package com.krillion.core.common
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KrillionFormattersTest {
@@ -27,5 +29,23 @@ class KrillionFormattersTest {
         assertEquals("3:05", KrillionFormatters.formatDurationMs(185_000L))
         assertEquals("1:02:03", KrillionFormatters.formatDurationMs(3_723_000L, includeHours = true))
         assertEquals("62:03", KrillionFormatters.formatDurationMs(3_723_000L, includeHours = false))
+        assertEquals("00:09", KrillionFormatters.formatDurationMs(9_000L, padMinutes = true))
+        assertTrue(KrillionFormatters.formatShortDateTime(1_700_000_000_000L).isNotBlank())
+        assertTrue(KrillionFormatters.formatTimeHm(1_700_000_000_000L).contains(':'))
+        assertEquals("", KrillionFormatters.formatShortDateTime(0L))
+    }
+
+    @Test
+    fun sanitizerAndDigestHelpersWorkDeterministically() {
+        assertTrue(KrillionSanitizer.isValidPackageName("com.krillion.freezer"))
+        assertFalse(KrillionSanitizer.isValidPackageName("com.evil;rm -rf /"))
+        assertEquals("hello_world.txt", KrillionSanitizer.sanitizeFileName("../hello/world.txt"))
+        assertTrue(KrillionSanitizer.escapeHtml("<script>&\"'").contains("&lt;script&gt;&amp;&quot;"))
+        assertEquals("cafe", KrillionSanitizer.foldDiacritics("café"))
+        assertEquals("ab", KrillionSanitizer.stripControlChars("a\r\u0000\nb"))
+        assertEquals(
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+            KrillionDigest.sha256Hex("hello"),
+        )
     }
 }

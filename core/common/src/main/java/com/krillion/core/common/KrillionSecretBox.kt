@@ -28,19 +28,23 @@ object KrillionSecretBox {
 
     fun isEncrypted(value: String): Boolean = value.startsWith(PREFIX)
 
+    private fun hasAndroidKeyStore(): Boolean = runCatching {
+        KeyStore.getInstance(ANDROID_KEYSTORE)
+        true
+    }.getOrDefault(false)
+
     fun encrypt(plainText: String, alias: String = DEFAULT_ALIAS): String {
         if (plainText.isEmpty() || isEncrypted(plainText)) return plainText
-        return runCatching {
-            val key = getOrCreateKey(alias)
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, key)
-            val iv = cipher.iv
-            val cipherBytes = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
-            val combined = ByteArray(iv.size + cipherBytes.size)
-            System.arraycopy(iv, 0, combined, 0, iv.size)
-            System.arraycopy(cipherBytes, 0, combined, iv.size, cipherBytes.size)
-            PREFIX + Base64.getEncoder().encodeToString(combined)
-        }.getOrElse { plainText }
+        if (!hasAndroidKeyStore()) return plainText
+        val key = getOrCreateKey(alias)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, key)
+        val iv = cipher.iv
+        val cipherBytes = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
+        val combined = ByteArray(iv.size + cipherBytes.size)
+        System.arraycopy(iv, 0, combined, 0, iv.size)
+        System.arraycopy(cipherBytes, 0, combined, iv.size, cipherBytes.size)
+        return PREFIX + Base64.getEncoder().encodeToString(combined)
     }
 
     fun decrypt(storedValue: String, alias: String = DEFAULT_ALIAS): String {

@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.manager"
-        versionCode = 38
-        versionName = "0.3.3"
+        versionCode = 39
+        versionName = "0.3.4"
     }
 }

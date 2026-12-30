@@ -2,6 +2,8 @@ package com.krillion.phone.telecom
 
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.Context
+import android.content.pm.PackageManager
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
@@ -13,9 +15,22 @@ import java.io.FileNotFoundException
 
 /**
  * Provider offline somente-leitura para o Krillion Recorder sincronizar gravações de chamadas pendentes.
+ * Restrito exclusivamente ao pacote com a mesma assinatura digital (`SIGNATURE_MATCH`).
  */
 class CallRecordingsBridgeProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
+
+    private fun ensureAuthorizedCaller(ctx: Context) {
+        val caller = callingPackage ?: throw SecurityException("Unknown caller package")
+        if (caller == ctx.packageName) return
+        if (caller != KrillionCallRecorderContract.RECORDER_PACKAGE) {
+            throw SecurityException("Caller not allowed: $caller")
+        }
+        val sigMatch = ctx.packageManager.checkSignatures(caller, ctx.packageName)
+        if (sigMatch != PackageManager.SIGNATURE_MATCH) {
+            throw SecurityException("Signature mismatch for caller: $caller")
+        }
+    }
 
     override fun query(
         uri: Uri,
@@ -41,6 +56,7 @@ class CallRecordingsBridgeProvider : ContentProvider() {
         )
         val cursor = MatrixCursor(cols)
         val ctx = context ?: return cursor
+        ensureAuthorizedCaller(ctx)
         val repo = PhoneRepository.getInstance(ctx)
         repo.reloadFromDisk()
         repo.database.value.callRecordings.forEach { meta ->
@@ -67,6 +83,7 @@ class CallRecordingsBridgeProvider : ContentProvider() {
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         val ctx = context ?: throw FileNotFoundException("Context unavailable")
+        ensureAuthorizedCaller(ctx)
         val id = uri.lastPathSegment?.takeIf { it.isNotBlank() } ?: throw FileNotFoundException("Missing recording id")
         val repo = PhoneRepository.getInstance(ctx)
         repo.reloadFromDisk()

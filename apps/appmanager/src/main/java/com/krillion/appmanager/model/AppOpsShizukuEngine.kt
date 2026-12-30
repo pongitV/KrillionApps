@@ -130,7 +130,7 @@ object AppOpsShizukuEngine {
         val comp = componentName.trim()
         if (!isSafeIdentifier(pkg) || !isSafeIdentifier(comp)) return null
         val action = if (enable) "enable" else "disable-user"
-        return "pm $action --user current $pkg/$comp"
+        return "pm $action --user current '$pkg/$comp'"
     }
 
     /**

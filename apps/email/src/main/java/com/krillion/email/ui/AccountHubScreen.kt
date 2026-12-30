@@ -474,5 +474,5 @@ fun AccountHubScreen(
 
 private fun formatSyncTime(millis: Long): String {
     if (millis <= 0L) return ""
-    return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))
+    return com.krillion.core.common.KrillionFormatters.formatTimeHm(millis)
 }

@@ -217,28 +217,16 @@ fun VpnApp(
         }
     }
 
-    val exportBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val ok = runCatching {
-            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
-                it.write(viewModel.repository.exportSanitizedJson())
-            }
-        }.isSuccess
-        showMessage(appResources.getString(if (ok) R.string.msg_backup_exported else R.string.msg_backup_failed))
-    }
-
-    val importBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val text = runCatching {
-            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-        }.getOrNull()
-        val ok = text != null && viewModel.repository.importBackupJson(text)
-        showMessage(appResources.getString(if (ok) R.string.msg_backup_imported else R.string.msg_backup_failed))
-    }
+    val backupLaunchers = com.krillion.core.designsystem.components.rememberKrillionJsonBackupLaunchers(
+        onExportJson = { viewModel.repository.exportSanitizedJson() },
+        onImportJson = { text -> viewModel.repository.importBackupJson(text) },
+        onExportFinished = { ok ->
+            showMessage(appResources.getString(if (ok) R.string.msg_backup_exported else R.string.msg_backup_failed))
+        },
+        onImportFinished = { ok ->
+            showMessage(appResources.getString(if (ok) R.string.msg_backup_imported else R.string.msg_backup_failed))
+        },
+    )
 
     BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
     com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
@@ -407,8 +395,8 @@ fun VpnApp(
                                         context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
                                     }
                                 },
-                                onExportBackup = { exportBackupLauncher.launch("krillion-vpn-backup.json") },
-                                onImportBackup = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
+                                onExportBackup = { backupLaunchers.launchExport("krillion-vpn-backup.json") },
+                                onImportBackup = { backupLaunchers.launchImport() },
                                 modifier = contentModifier,
                             )
                         }

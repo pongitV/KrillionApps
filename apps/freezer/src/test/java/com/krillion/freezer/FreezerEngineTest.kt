@@ -86,4 +86,26 @@ class FreezerEngineTest {
         assertEquals(null, FreezerJsonCodec.decode(""))
         assertEquals(null, FreezerJsonCodec.decode("   "))
     }
+
+    @Test
+    fun rejectsShellInjectionPackageNames() {
+        val badPkg = "com.evil;reboot"
+        var threw = false
+        try {
+            FreezerEngine.buildFreezeCommand(badPkg, FreezeMode.DISABLE)
+        } catch (_: IllegalArgumentException) {
+            threw = true
+        }
+        assertTrue(threw)
+
+        val script = FreezerEngine.buildBatchScript(
+            packages = listOf(badPkg, "com.legit.app", "bad pkg"),
+            mode = FreezeMode.DISABLE,
+            freeze = true,
+            whitelist = emptySet(),
+        )
+        assertTrue(script.contains("com.legit.app"))
+        assertFalse(script.contains("reboot"))
+        assertFalse(script.contains("bad pkg"))
+    }
 }

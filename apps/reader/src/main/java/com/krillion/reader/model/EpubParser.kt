@@ -16,13 +16,29 @@ object EpubParser {
 
     fun parseEpubBytes(bytes: ByteArray, fallbackTitle: String): ParsedBook {
         val entries = LinkedHashMap<String, ByteArray>()
+        val maxEntryBytes = 8L * 1024L * 1024L
+        val maxTotalBytes = 48L * 1024L * 1024L
+        var totalBytes = 0L
         ZipInputStream(ByteArrayInputStream(bytes)).use { zis ->
             var entry = zis.nextEntry
             while (entry != null) {
                 if (!entry.isDirectory) {
                     val norm = normalizeZipPath(entry.name)
                     if (norm.isNotEmpty() && !norm.contains("..")) {
-                        entries[norm] = zis.readBytes()
+                        val out = java.io.ByteArrayOutputStream()
+                        val buf = ByteArray(16 * 1024)
+                        var entryBytes = 0L
+                        while (true) {
+                            val read = zis.read(buf)
+                            if (read <= 0) break
+                            entryBytes += read
+                            totalBytes += read
+                            if (entryBytes > maxEntryBytes || totalBytes > maxTotalBytes) {
+                                return ParsedBook(fallbackTitle, "", emptyList())
+                            }
+                            out.write(buf, 0, read)
+                        }
+                        entries[norm] = out.toByteArray()
                     }
                 }
                 entry = zis.nextEntry

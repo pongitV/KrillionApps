@@ -613,6 +613,24 @@ fun KrillionManagerApp(
                     KrillionShizukuSettingsCard(
                         benefitDescription = appString(R.string.shizuku_manager_benefit),
                     )
+                    var highRefresh120Hz by remember(appState.suiteAppearance) {
+                        mutableStateOf(KrillionSuiteThemeStore.load(context).highRefreshRate120Hz)
+                    }
+                    KrillionSettingsGroupRows(title = appString(R.string.pref_high_refresh_120hz_title)) {
+                        KrillionSwitchRow(
+                            title = appString(R.string.pref_high_refresh_120hz_title),
+                            subtitle = appString(
+                                if (highRefresh120Hz) R.string.pref_high_refresh_120hz_on_sub
+                                else R.string.pref_high_refresh_120hz_off_sub,
+                            ),
+                            checked = highRefresh120Hz,
+                            onCheckedChange = { enabled ->
+                                highRefresh120Hz = enabled
+                                val current = KrillionSuiteThemeStore.load(context)
+                                KrillionSuiteThemeStore.save(context, current.copy(highRefreshRate120Hz = enabled))
+                            },
+                        )
+                    }
                     var bgUpdatesEnabled by remember { mutableStateOf(UpdateScheduler.isScheduled(context)) }
                     KrillionSettingsGroupRows(title = appString(R.string.section_updates)) {
                         KrillionPreferenceRow(

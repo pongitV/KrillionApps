@@ -62,6 +62,8 @@ class RecorderRepository private constructor(context: Context) {
 
     fun hasEntry(id: String): Boolean = _database.value.entries.any { it.id == id }
 
+    fun isCallRecordingDismissed(id: String): Boolean = id in _database.value.dismissedCallRecordingIds
+
     fun addEntry(entry: RecordingEntry) {
         val current = _database.value
         save(current.copy(entries = listOf(entry) + current.entries))
@@ -98,7 +100,7 @@ class RecorderRepository private constructor(context: Context) {
 
                 while (cursor.moveToNext()) {
                     val id = if (idCol >= 0) cursor.getString(idCol).orEmpty() else ""
-                    if (id.isBlank() || hasEntry(id)) continue
+                    if (id.isBlank() || hasEntry(id) || isCallRecordingDismissed(id)) continue
                     val title = if (titleCol >= 0) cursor.getString(titleCol).orEmpty().ifBlank { "Call recording" } else "Call recording"
                     val rawFile = if (fileCol >= 0) cursor.getString(fileCol).orEmpty() else ""
                     val safeName = rawFile.substringAfterLast('/').substringAfterLast('\\').ifBlank { "call_$id.m4a" }
@@ -186,15 +188,30 @@ class RecorderRepository private constructor(context: Context) {
         if (target != null) {
             runCatching { fileFor(target).delete() }
         }
-        save(current.copy(entries = current.entries.filterNot { it.id == id }))
+        val nextDismissed = if (target?.isCallRecording == true) {
+            (current.dismissedCallRecordingIds + id).distinct()
+        } else {
+            current.dismissedCallRecordingIds
+        }
+        save(
+            current.copy(
+                entries = current.entries.filterNot { it.id == id },
+                dismissedCallRecordingIds = nextDismissed,
+            ),
+        )
     }
 
     fun emptyTrash() {
         val current = _database.value
-        current.entries.filter { it.trashedAtMillis != null }.forEach {
-            runCatching { fileFor(it).delete() }
-        }
-        save(current.copy(entries = current.entries.filter { it.trashedAtMillis == null }))
+        val trashed = current.entries.filter { it.trashedAtMillis != null }
+        trashed.forEach { runCatching { fileFor(it).delete() } }
+        val newlyDismissed = trashed.filter { it.isCallRecording }.map { it.id }
+        save(
+            current.copy(
+                entries = current.entries.filter { it.trashedAtMillis == null },
+                dismissedCallRecordingIds = (current.dismissedCallRecordingIds + newlyDismissed).distinct(),
+            ),
+        )
     }
 
     fun purgeExpiredTrash(nowMillis: Long = System.currentTimeMillis()) {

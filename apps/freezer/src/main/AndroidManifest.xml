@@ -15,7 +15,8 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="false" />
+            android:exported="true"
+            android:launchMode="singleTop" />
 
         <activity-alias
             android:name=".LauncherDark"
@@ -51,6 +52,10 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".widget.FreezerActionReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".widget.FreezerWidgetProvider"

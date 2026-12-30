@@ -42,6 +42,35 @@ data class ExtensionInstallResult(
 class TachiyomiExtensionLoader(private val context: Context) {
     private val appContext = context.applicationContext
     private val privateExtDir = File(appContext.filesDir, "exts").apply { mkdirs() }
+    private val trustedSigsFile = File(appContext.filesDir, "trusted_ext_sigs.json")
+
+    private fun loadTrustedSignatures(): MutableMap<String, String> = runCatching {
+        if (!trustedSigsFile.exists()) return@runCatching LinkedHashMap()
+        val root = com.krillion.core.common.KrillionJson.parseObject(trustedSigsFile.readText(Charsets.UTF_8))
+            ?: return@runCatching LinkedHashMap()
+        val out = LinkedHashMap<String, String>()
+        root.forEach { (k, v) ->
+            val pkg = k as? String ?: return@forEach
+            val sig = v as? String ?: return@forEach
+            if (pkg.isNotBlank() && sig.length == 64) out[pkg] = sig.lowercase()
+        }
+        out
+    }.getOrDefault(LinkedHashMap())
+
+    private fun trustSignature(pkgName: String, sha256Hex: String) {
+        if (pkgName.isBlank() || sha256Hex.length != 64) return
+        val map = loadTrustedSignatures()
+        map[pkgName] = sha256Hex.lowercase()
+        val sb = StringBuilder("{")
+        map.entries.forEachIndexed { idx, (k, v) ->
+            if (idx > 0) sb.append(',')
+            com.krillion.core.common.KrillionJson.appendQuoted(sb, k)
+            sb.append(':')
+            com.krillion.core.common.KrillionJson.appendQuoted(sb, v)
+        }
+        sb.append('}')
+        com.krillion.core.common.AtomicFileStore.writeTextAtomic(trustedSigsFile, sb.toString())
+    }
 
     private val _installed = MutableStateFlow<List<InstalledExtension>>(emptyList())
     val installed: StateFlow<List<InstalledExtension>> = _installed.asStateFlow()
@@ -134,6 +163,11 @@ class TachiyomiExtensionLoader(private val context: Context) {
         val sourceDir = appInfo.sourceDir ?: return null
         val apkFile = File(sourceDir)
         if (!apkFile.exists()) return null
+        val actualSig = firstSignatureSha256(pkgInfo)
+        val trusted = loadTrustedSignatures()[pkgInfo.packageName]
+        if (actualSig.length != 64 || trusted == null || !actualSig.equals(trusted, ignoreCase = true)) {
+            error("Extension signature not trusted")
+        }
         if (isPrivate) {
             runCatching { apkFile.setReadOnly() }
         }
@@ -187,6 +221,9 @@ class TachiyomiExtensionLoader(private val context: Context) {
     ): Result<ExtensionInstallResult> = withContext(Dispatchers.IO) {
         runCatching {
             val client = Injekt.get<NetworkHelper>().client
+            require(info.apkUrl.startsWith("https://", ignoreCase = true)) {
+                "Only HTTPS extension URLs are allowed"
+            }
             val req = Request.Builder().url(info.apkUrl).build()
             val extApkDir = File(appContext.cacheDir, "ext_apks").apply { mkdirs() }
             val safeName = info.pkgName.replace(Regex("[^A-Za-z0-9._-]"), "_")
@@ -206,14 +243,15 @@ class TachiyomiExtensionLoader(private val context: Context) {
                 if (!isExtensionPackage(pkgInfo)) error("APK is not a valid extension")
 
                 val actualSig = firstSignatureSha256(pkgInfo)
+                if (actualSig.length != 64) {
+                    error("Extension APK signature could not be verified")
+                }
                 if (info.repoFingerprint.isNotBlank() &&
-                    actualSig.isNotBlank() &&
                     !actualSig.equals(info.repoFingerprint, ignoreCase = true)
                 ) {
-                    if (info.repoFingerprint.length == 64 && actualSig.length == 64) {
-                        error("Extension signature mismatch")
-                    }
+                    error("Extension signature mismatch")
                 }
+                trustSignature(pkgInfo.packageName, actualSig)
 
                 if (preferShizuku && KrillionShizukuBridge.isReady()) {
                     val shizukuRes = KrillionShizukuBridge.installApkSilently(

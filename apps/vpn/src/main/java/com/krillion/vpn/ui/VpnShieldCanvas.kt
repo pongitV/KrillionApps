@@ -62,25 +62,16 @@ internal fun VpnProtectionButton(
         label = "vpn_accent",
     )
 
-    val inf = rememberInfiniteTransition(label = "vpn_pulse")
-    val pulse by inf.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = if (state == VpnConnectionState.CONNECTING) 1050 else 2200,
-                easing = LinearEasing,
-            ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "vpn_pulse_progress",
-    )
+    val isAnimating = state == VpnConnectionState.CONNECTED || state == VpnConnectionState.CONNECTING
+    val periodMs = if (state == VpnConnectionState.CONNECTING) 1050f else 2200f
+    val clockMsState = com.krillion.core.designsystem.components.rememberKrillionFrameClock(active = isAnimating)
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.size(196.dp),
     ) {
         Canvas(modifier = Modifier.fillMaxSize().krillionCanvasSemantics("VPN shield status", state.name)) {
+            val pulse = if (isAnimating) (clockMsState.value % periodMs.toLong()) / periodMs else 0f
             val center = Offset(size.width / 2f, size.height / 2f)
             val baseRadius = size.minDimension * 0.34f
             if (state == VpnConnectionState.CONNECTED || state == VpnConnectionState.CONNECTING) {

@@ -18,21 +18,6 @@ import com.krillion.vpn.model.VpnConnectionMode
 import com.krillion.vpn.model.VpnConnectionState
 
 class VpnWidgetProvider : AppWidgetProvider() {
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        if (intent.action == ACTION_TOGGLE_VPN) {
-            val controller = VpnController.getInstance(context)
-            if (controller.prepareVpnIntent(context) == null) {
-                controller.toggleQuickConnect()
-            } else {
-                context.startActivity(
-                    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }
-            requestUpdate(context)
-        }
-    }
-
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         appWidgetIds.forEach { id ->
             val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "vpn")
@@ -95,7 +80,7 @@ class VpnWidgetProvider : AppWidgetProvider() {
             val togglePi = PendingIntent.getBroadcast(
                 context,
                 502,
-                Intent(context, VpnWidgetProvider::class.java).apply { action = ACTION_TOGGLE_VPN },
+                Intent(context, VpnToggleReceiver::class.java).apply { action = ACTION_TOGGLE_VPN },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             KrillionWidgetRemoteHelper.renderMetricWidget(

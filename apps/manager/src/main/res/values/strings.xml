@@ -327,4 +327,7 @@
     <string name="history_filter_all">All</string>
     <string name="hint_search_history">Search commits, apps, or tags…</string>
     <string name="history_assets_fmt">%1$d APK(s)</string>
+    <string name="pref_high_refresh_120hz_title">120Hz fluid animations</string>
+    <string name="pref_high_refresh_120hz_on_sub">120Hz ultra-fluid animations across all Krillion apps</string>
+    <string name="pref_high_refresh_120hz_off_sub">24fps cinema/battery-saver animation mode (default)</string>
 </resources>

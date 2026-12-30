@@ -164,8 +164,8 @@ fun KrillionGlideNavigationBar(
     val movingRight = visualSelectedIndex >= lastIndex
     LaunchedEffect(visualSelectedIndex) { lastIndex = visualSelectedIndex }
 
-    val fastSpec = if (reducedMotion) snap<Float>() else spring(dampingRatio = 0.80f, stiffness = 620f)
-    val slowSpec = if (reducedMotion) snap<Float>() else spring(dampingRatio = 0.82f, stiffness = 320f)
+    val fastSpec = if (reducedMotion) snap<Float>() else krillionSpring(dampingRatio = 0.80f, stiffness = 620f, fallbackDurationMillis = 160)
+    val slowSpec = if (reducedMotion) snap<Float>() else krillionSpring(dampingRatio = 0.82f, stiffness = 320f, fallbackDurationMillis = 250)
 
     val leftEdgeState = animateFloatAsState(
         targetValue = visualSelectedIndex.toFloat(),
@@ -470,8 +470,8 @@ fun KrillionGlideTabRow(
     val movingRight = safeIndex >= lastIndex
     LaunchedEffect(safeIndex) { lastIndex = safeIndex }
 
-    val fastSpec = if (reducedMotion) snap<Float>() else spring(dampingRatio = 0.80f, stiffness = 620f)
-    val slowSpec = if (reducedMotion) snap<Float>() else spring(dampingRatio = 0.82f, stiffness = 320f)
+    val fastSpec = if (reducedMotion) snap<Float>() else krillionSpring(dampingRatio = 0.80f, stiffness = 620f, fallbackDurationMillis = 160)
+    val slowSpec = if (reducedMotion) snap<Float>() else krillionSpring(dampingRatio = 0.82f, stiffness = 320f, fallbackDurationMillis = 250)
 
     val leftEdgeState = animateFloatAsState(
         targetValue = safeIndex.toFloat(),

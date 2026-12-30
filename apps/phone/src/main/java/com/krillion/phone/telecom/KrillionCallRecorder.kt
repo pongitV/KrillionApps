@@ -405,6 +405,13 @@ object KrillionCallRecorder {
 
     private fun notifyRecorderApp(context: Context, audioFile: File, meta: CallRecordingMeta) {
         runCatching {
+            val sigMatch = context.packageManager.checkSignatures(
+                KrillionCallRecorderContract.RECORDER_PACKAGE,
+                context.packageName,
+            )
+            if (sigMatch != android.content.pm.PackageManager.SIGNATURE_MATCH) {
+                return@runCatching
+            }
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", audioFile)
             context.grantUriPermission(
                 KrillionCallRecorderContract.RECORDER_PACKAGE,

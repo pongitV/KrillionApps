@@ -52,7 +52,18 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
         if (!s.clipboardHistoryEnabled || s.incognitoMode || isPasswordField) return@OnPrimaryClipChangedListener
         runCatching {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            val text = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+            val clip = cm?.primaryClip ?: return@runCatching
+            val extras = clip.description?.extras
+            val isSensitive = extras?.getBoolean(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    android.content.ClipDescription.EXTRA_IS_SENSITIVE
+                } else {
+                    com.krillion.core.common.KrillionClipboard.EXTRA_IS_SENSITIVE_COMPAT
+                },
+                false,
+            ) == true || extras?.getBoolean(com.krillion.core.common.KrillionClipboard.EXTRA_IS_SENSITIVE_COMPAT, false) == true
+            if (isSensitive) return@runCatching
+            val text = clip.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
             if (text.isNotBlank()) {
                 repository.pushClipboardSnippet(text)
                 syncView()
@@ -136,6 +147,10 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
 
     private fun seedComposingBufferFromCursor() {
         composingWord.setLength(0)
+        if (isPasswordField || repository.database.value.settings.incognitoMode) {
+            lastCommittedChar = null
+            return
+        }
         val before = currentInputConnection?.getTextBeforeCursor(40, 0)?.toString().orEmpty()
         lastCommittedChar = before.lastOrNull()
         val trailing = KeyboardSuggestionEngine.extractTrailingWord(before)

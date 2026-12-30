@@ -20,6 +20,8 @@ import com.krillion.core.common.ThemeMode
 val LocalKrillionIsDark = compositionLocalOf { true }
 val LocalKrillionSemanticColors = compositionLocalOf { KrillionDarkSemanticColors }
 val LocalKrillionSuiteAppearance = compositionLocalOf { KrillionSuiteAppearance.Default }
+val LocalKrillionHighRefreshRate = compositionLocalOf { false }
+val LocalKrillionReducedMotion = compositionLocalOf { false }
 
 /**
  * Shared Material 3 theme for all Krillion apps.
@@ -32,6 +34,7 @@ fun KrillionTheme(
     dynamicColor: Boolean = false,
     applySystemBars: Boolean = true,
     suiteAppearance: KrillionSuiteAppearance = KrillionSuiteAppearance.Default,
+    reducedMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     KrillionTheme(
@@ -39,6 +42,7 @@ fun KrillionTheme(
         dynamicColor = dynamicColor,
         applySystemBars = applySystemBars,
         suiteAppearance = suiteAppearance,
+        reducedMotion = reducedMotion,
         content = content,
     )
 }
@@ -49,6 +53,7 @@ fun KrillionTheme(
     dynamicColor: Boolean = false,
     applySystemBars: Boolean = true,
     suiteAppearance: KrillionSuiteAppearance = KrillionSuiteAppearance.Default,
+    reducedMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -100,6 +105,8 @@ fun KrillionTheme(
         LocalKrillionIsDark provides isDarkTheme,
         LocalKrillionSemanticColors provides semanticColors,
         LocalKrillionSuiteAppearance provides suiteAppearance,
+        LocalKrillionHighRefreshRate provides suiteAppearance.highRefreshRate120Hz,
+        LocalKrillionReducedMotion provides reducedMotion,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

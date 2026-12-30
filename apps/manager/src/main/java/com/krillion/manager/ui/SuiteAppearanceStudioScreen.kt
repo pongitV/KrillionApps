@@ -1022,6 +1022,18 @@ internal fun SuiteAppearanceStudioScreen(
                             onCheckedChange = { draft = draft.copy(highContrast = it) },
                             onReset = { draft = draft.copy(highContrast = false) },
                         )
+                        SwitchParameterRow(
+                            title = appString(R.string.pref_high_refresh_120hz_title),
+                            subtitle = appString(
+                                if (draft.highRefreshRate120Hz) R.string.pref_high_refresh_120hz_on_sub
+                                else R.string.pref_high_refresh_120hz_off_sub,
+                            ),
+                            checked = draft.highRefreshRate120Hz,
+                            isModified = draft.highRefreshRate120Hz,
+                            resetContentDescription = resetParamCd,
+                            onCheckedChange = { draft = draft.copy(highRefreshRate120Hz = it) },
+                            onReset = { draft = draft.copy(highRefreshRate120Hz = false) },
+                        )
                     }
                 }
             }

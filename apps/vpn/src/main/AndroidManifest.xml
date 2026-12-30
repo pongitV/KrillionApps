@@ -84,6 +84,10 @@
         </activity>
 
         <receiver
+            android:name=".widget.VpnToggleReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".widget.VpnWidgetProvider"
             android:exported="true"
             android:label="@string/widget_vpn_label">

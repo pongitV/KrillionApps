@@ -262,12 +262,29 @@ object KrillionSuiteBackupArchive {
         var manifest: SuiteBackupManifest? = null
         val snapshots = mutableListOf<AppBackupSnapshot>()
 
+        var totalDecompressed = 0L
+        val maxEntryBytes = 16L * 1024L * 1024L
+        val maxTotalBytes = 64L * 1024L * 1024L
+
         ZipInputStream(ByteArrayInputStream(zipBytes)).use { zis ->
             while (true) {
                 val entry = zis.nextEntry ?: break
                 val name = entry.name
                 if (!entry.isDirectory && isSafeRelativePath(name)) {
-                    val content = zis.readBytes().toString(Charsets.UTF_8)
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(16 * 1024)
+                    var entryBytes = 0L
+                    while (true) {
+                        val read = zis.read(buf)
+                        if (read <= 0) break
+                        entryBytes += read
+                        totalDecompressed += read
+                        require(entryBytes <= maxEntryBytes && totalDecompressed <= maxTotalBytes) {
+                            "Archive exceeds safe decompression limit"
+                        }
+                        out.write(buf, 0, read)
+                    }
+                    val content = out.toByteArray().toString(Charsets.UTF_8)
                     when {
                         name == "manifest.json" -> manifest = decodeManifest(content)
                         name.startsWith("apps/") && name.endsWith(".json") -> {
@@ -285,9 +302,13 @@ object KrillionSuiteBackupArchive {
 
     private fun deriveKey(passphrase: String, salt: ByteArray): SecretKeySpec {
         val spec = PBEKeySpec(passphrase.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_BITS)
-        val secretBytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-            .generateSecret(spec)
-            .encoded
-        return SecretKeySpec(secretBytes, "AES")
+        return try {
+            val secretBytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec)
+                .encoded
+            SecretKeySpec(secretBytes, "AES")
+        } finally {
+            spec.clearPassword()
+        }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.krillion.core.common.KrillionSuiteAppearance
 import com.krillion.core.common.KrillionThemePalette
+import com.krillion.core.designsystem.components.stepped24fpsEasing
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
@@ -202,6 +204,7 @@ fun KrillionWaterThemeHost(
     state: ThemeWaterTransitionState,
     dynamicColor: Boolean = false,
     suiteAppearance: KrillionSuiteAppearance = KrillionSuiteAppearance.Default,
+    reducedMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val graphicsLayer = rememberGraphicsLayer()
@@ -244,11 +247,17 @@ fun KrillionWaterThemeHost(
         try {
             // Allow one frame for the live new theme underneath to compose before peeling the snapshot
             withFrameNanos {}
+            val durationMs = if (reducedMotion) 0 else 1400
+            val easing = if (suiteAppearance.highRefreshRate120Hz || reducedMotion) {
+                FastOutSlowInEasing
+            } else {
+                stepped24fpsEasing(durationMs, FastOutSlowInEasing)
+            }
             animatable.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(
-                    durationMillis = 1400,
-                    easing = FastOutSlowInEasing,
+                    durationMillis = durationMs,
+                    easing = easing,
                 ),
             ) {
                 state.progress = value
@@ -266,7 +275,9 @@ fun KrillionWaterThemeHost(
         }
     }
 
-    val switchBarsToTarget = !state.isTransitioning || state.progress >= 0.72f
+    val switchBarsToTarget by remember(state) {
+        derivedStateOf { !state.isTransitioning || state.progress >= 0.72f }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Live content rendered ONCE - preserves exact scroll/navigation/focus state!
@@ -289,6 +300,7 @@ fun KrillionWaterThemeHost(
                 dynamicColor = dynamicColor,
                 applySystemBars = switchBarsToTarget,
                 suiteAppearance = suiteAppearance,
+                reducedMotion = reducedMotion,
             ) {
                 content()
             }

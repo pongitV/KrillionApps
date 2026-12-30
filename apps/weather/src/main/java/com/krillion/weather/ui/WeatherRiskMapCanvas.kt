@@ -2,12 +2,7 @@ package com.krillion.weather.ui
 
 import android.graphics.Paint
 import android.graphics.Typeface
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -117,13 +112,6 @@ fun WeatherRiskMapCanvas(
         label = "weather_map_zoom",
     )
 
-    val pulse by rememberInfiniteTransition(label = "risk_map_pulse").animateFloat(
-        initialValue = 0.2f,
-        targetValue = 0.65f,
-        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Reverse),
-        label = "pulse_alpha",
-    )
-
     var tileRevision by remember { mutableIntStateOf(0) }
     var radarFrame by remember { mutableStateOf<RainRadarFrame?>(null) }
 
@@ -157,6 +145,8 @@ fun WeatherRiskMapCanvas(
         snap.weatherCode in 51..64 || snap.weatherCode in 80..81 || snap.uvIndex >= 8f -> 1
         else -> 0
     }
+
+    val pulseClock = com.krillion.core.designsystem.components.rememberKrillionFrameClock(active = alerts.isNotEmpty() || localRiskLevel > 0)
 
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -454,6 +444,9 @@ fun WeatherRiskMapCanvas(
                 )
 
                 // 6. Marcador pulsante da localização
+                val cycle = (pulseClock.value % 4400L) / 2200f
+                val pulseT = if (cycle <= 1f) cycle else 2f - cycle
+                val pulse = 0.2f + 0.45f * pulseT
                 drawCircle(color = pinColor.copy(alpha = 0.18f + pulse * 0.20f), radius = 17.dp.toPx(), center = center)
                 drawCircle(color = Color.White, radius = 8.dp.toPx(), center = center)
                 drawCircle(color = pinColor, radius = 5.5.dp.toPx(), center = center)

@@ -108,6 +108,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -1196,8 +1197,10 @@ private fun SmartGroupsScreen(
                                 horizontalAlignment = if (group.kind == SmartGroupKind.PEOPLE) Alignment.CenterHorizontally else Alignment.Start,
                             ) {
                                 if (group.kind == SmartGroupKind.PEOPLE && !group.avatarPath.isNullOrBlank()) {
-                                    val avatarBmp = remember(group.avatarPath) {
-                                        runCatching { android.graphics.BitmapFactory.decodeFile(group.avatarPath) }.getOrNull()
+                                    val avatarBmp by produceState<android.graphics.Bitmap?>(initialValue = null, key1 = group.avatarPath) {
+                                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            runCatching { android.graphics.BitmapFactory.decodeFile(group.avatarPath) }.getOrNull()
+                                        }
                                     }
                                     Box(
                                         modifier = Modifier
@@ -1207,9 +1210,10 @@ private fun SmartGroupsScreen(
                                             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        if (avatarBmp != null) {
+                                        val bmp = avatarBmp
+                                        if (bmp != null) {
                                             Image(
-                                                bitmap = avatarBmp.asImageBitmap(),
+                                                bitmap = bmp.asImageBitmap(),
                                                 contentDescription = group.title,
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier.fillMaxSize(),

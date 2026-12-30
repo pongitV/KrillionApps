@@ -96,10 +96,21 @@ fun SourceWebViewDialog(
                             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            settings.allowFileAccess = false
+                            settings.allowContentAccess = false
+                            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                             if (!userAgent.isNullOrBlank()) {
                                 settings.userAgentString = userAgent
                             }
                             webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView?,
+                                    request: android.webkit.WebResourceRequest?,
+                                ): Boolean {
+                                    val scheme = request?.url?.scheme?.lowercase().orEmpty()
+                                    return scheme != "https" && scheme != "http"
+                                }
+
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     if (url != null) currentUrl = url
                                     CookieManager.getInstance().flush()
@@ -110,7 +121,11 @@ fun SourceWebViewDialog(
                                     progress = newProgress
                                 }
                             }
-                            loadUrl(initialUrl)
+                            if (initialUrl.startsWith("https://", ignoreCase = true) ||
+                                initialUrl.startsWith("http://", ignoreCase = true)
+                            ) {
+                                loadUrl(initialUrl)
+                            }
                         }
                     },
                 )

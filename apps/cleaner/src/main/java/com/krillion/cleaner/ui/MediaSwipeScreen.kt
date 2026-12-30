@@ -99,6 +99,7 @@ import com.krillion.cleaner.model.SwipeMediaItem
 import com.krillion.cleaner.model.SwipeMonthGroup
 import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.designsystem.R as DesignR
+import com.krillion.core.designsystem.components.KrillionConfirmDialog
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
 import com.krillion.core.designsystem.components.KrillionLoadingSpinner
@@ -400,30 +401,16 @@ fun MediaSwipeScreen(
     if (showTrashConfirm && pendingTrashUris.isNotEmpty()) {
         val trashItems = allMedia.filter { it.uriString in pendingTrashUris }
         val totalBytes = trashItems.sumOf { it.sizeBytes }
-        AlertDialog(
-            onDismissRequest = { showTrashConfirm = false },
-            title = { Text(appString(R.string.confirm_clean_title)) },
-            text = {
-                Text(
-                    appResources.getString(
-                        R.string.confirm_clean_msg,
-                        trashItems.size,
-                        CleanerRulesEngine.formatBytes(totalBytes),
-                    ),
-                )
-            },
-            confirmButton = {
-                KrillionHoldToConfirmButton(
-                    label = appString(R.string.swiper_delete),
-                    onConfirmed = ::executeEmptyTrash,
-                    icon = Icons.Outlined.DeleteOutline,
-                )
-            },
-            dismissButton = {
-                TextButton(onClick = { showTrashConfirm = false }) {
-                    Text(appString(DesignR.string.krillion_btn_cancel))
-                }
-            },
+        KrillionConfirmDialog(
+            title = appString(R.string.confirm_clean_title),
+            message = appResources.getString(
+                R.string.confirm_clean_msg,
+                trashItems.size,
+                CleanerRulesEngine.formatBytes(totalBytes),
+            ),
+            confirmLabel = appString(R.string.swiper_delete),
+            onConfirm = ::executeEmptyTrash,
+            onDismiss = { showTrashConfirm = false },
         )
     }
 }

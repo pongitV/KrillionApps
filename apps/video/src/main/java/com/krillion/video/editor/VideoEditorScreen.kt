@@ -424,16 +424,15 @@ fun VideoEditorScreen(
         audioPreviewPlayers.values.forEach { runCatching { it.pause() } }
     }
 
-    LaunchedEffect(exoPlayer, project.clips) {
+    LaunchedEffect(exoPlayer, project.clips, isPlaying) {
+        if (!isPlaying) return@LaunchedEffect
         while (true) {
+            val idx = runCatching { exoPlayer.currentMediaItemIndex }.getOrDefault(0)
+            val local = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(0L)
+            val spd = project.clips.getOrNull(idx)?.speed ?: 1.0f
+            val scaledLocal = (local.toDouble() / spd.coerceIn(0.25f, 4.0f)).toLong()
+            playheadMs = VideoEditorTimelineEngine.clipToGlobalPosition(project.clips, idx, scaledLocal)
             delay(100L)
-            if (isPlaying) {
-                val idx = runCatching { exoPlayer.currentMediaItemIndex }.getOrDefault(0)
-                val local = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(0L)
-                val spd = project.clips.getOrNull(idx)?.speed ?: 1.0f
-                val scaledLocal = (local.toDouble() / spd.coerceIn(0.25f, 4.0f)).toLong()
-                playheadMs = VideoEditorTimelineEngine.clipToGlobalPosition(project.clips, idx, scaledLocal)
-            }
         }
     }
 

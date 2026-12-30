@@ -126,7 +126,8 @@ object ExtensionRepoCodec {
                     baseUrl = (sm["baseUrl"] as? String).orEmpty(),
                 )
             }.orEmpty()
-            val apkUrl = if (apk.startsWith("http")) apk else "$baseDir/apk/$apk"
+            val apkUrl = if (apk.startsWith("http", ignoreCase = true)) apk else "$baseDir/apk/$apk"
+            if (!apkUrl.startsWith("https://", ignoreCase = true)) return@mapNotNull null
             val iconUrl = "$baseDir/icon/$pkg.png"
             RepoExtensionInfo(
                 name = name,

@@ -354,29 +354,13 @@ internal fun TextPromptDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-    var text by remember { mutableStateOf(initialValue) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                label = { Text(label) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            Button(onClick = { onConfirm(text.trim()) }, enabled = text.isNotBlank()) {
-                Text(appString(R.string.btn_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(appString(DesignR.string.krillion_btn_cancel))
-            }
-        },
+    com.krillion.core.designsystem.components.KrillionTextInputDialog(
+        title = title,
+        label = label,
+        initialValue = initialValue,
+        confirmLabel = appString(R.string.btn_ok),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
 

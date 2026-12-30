@@ -51,6 +51,7 @@ object FreezerJsonCodec {
             val appGroups = buildMap<String, List<String>> {
                 rawMap?.forEach { (k, v) ->
                     val pkg = k as? String ?: return@forEach
+                    if (!com.krillion.core.common.KrillionSanitizer.isValidPackageName(pkg)) return@forEach
                     val list = (v as? List<*>)?.mapNotNull { it as? String }.orEmpty()
                     if (list.isNotEmpty()) put(pkg, list)
                 }

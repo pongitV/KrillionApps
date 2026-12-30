@@ -1484,5 +1484,5 @@ private fun MailReaderDialog(
 
 private fun formatMailDate(millis: Long): String {
     if (millis <= 0L) return ""
-    return SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(millis))
+    return com.krillion.core.common.KrillionFormatters.formatShortDateTime(millis)
 }

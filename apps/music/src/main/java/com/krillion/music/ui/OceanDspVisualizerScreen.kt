@@ -1,14 +1,9 @@
 package com.krillion.music.ui
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import com.krillion.core.designsystem.components.krillionCanvasSemantics
+import com.krillion.core.designsystem.components.rememberKrillionFrameClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -233,13 +228,8 @@ fun OceanDspVisualizerScreen(
     )
 
     var selectedIdx by remember { mutableIntStateOf(0) }
-    val animProgress by rememberInfiniteTransition(label = "dsp_signal_flow").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
-        label = "signal_t",
-    )
-    val flowProgress = if (isPlaying) animProgress else 0f
+    val animClock = rememberKrillionFrameClock(active = isPlaying)
+    val flowProgress = if (isPlaying) (animClock.value % 4200L) / 4200f else 0f
 
     val currentStageIdx = when {
         !isPlaying -> -1

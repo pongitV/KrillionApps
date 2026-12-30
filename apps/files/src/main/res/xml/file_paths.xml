@@ -6,13 +6,13 @@
     <external-files-path
         name="external_files"
         path="." />
+    <external-cache-path
+        name="external_cache"
+        path="." />
     <files-path
         name="workspace"
         path="workspace/" />
     <cache-path
-        name="cache"
-        path="." />
-    <root-path
-        name="root"
-        path="." />
+        name="share"
+        path="share/" />
 </paths>

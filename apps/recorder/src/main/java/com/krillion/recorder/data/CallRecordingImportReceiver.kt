@@ -45,11 +45,27 @@ class CallRecordingImportReceiver : BroadcastReceiver() {
                     @Suppress("DEPRECATION")
                     intent.getParcelableExtra(KrillionCallRecorderContract.EXTRA_AUDIO_URI)
                 }
+                if (audioUri != null && (audioUri.scheme != "content" || audioUri.authority != "com.krillion.phone.fileprovider")) {
+                    return@launch
+                }
+
+                val sigMatch = appContext.packageManager.checkSignatures(
+                    KrillionCallRecorderContract.PHONE_PACKAGE,
+                    appContext.packageName,
+                )
+                if (sigMatch != android.content.pm.PackageManager.SIGNATURE_MATCH) {
+                    return@launch
+                }
 
                 val repo = RecorderRepository.getInstance(appContext)
-                if (repo.hasEntry(id)) return@launch
+                if (repo.hasEntry(id) || repo.isCallRecordingDismissed(id)) return@launch
 
-                val targetFile = File(repo.recordingsDir, safeFileName)
+                val baseFile = File(repo.recordingsDir, safeFileName)
+                val targetFile = if (baseFile.exists()) {
+                    File(repo.recordingsDir, "${baseFile.nameWithoutExtension}_${id.take(6)}.${baseFile.extension.ifBlank { "m4a" }}")
+                } else {
+                    baseFile
+                }
                 val copied = if (audioUri != null) {
                     runCatching {
                         appContext.contentResolver.openInputStream(audioUri)?.use { input ->

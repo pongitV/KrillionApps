@@ -21,8 +21,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -125,6 +128,7 @@ fun Modifier.krillionScrollVelocityTilt(maxDegrees: Float = 2.8f): Modifier = co
 
     val scope = rememberCoroutineScope()
     val tilt = remember { Animatable(0f) }
+    var settleJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val connection = remember(maxDegrees) {
         object : NestedScrollConnection {
             override fun onPostScroll(
@@ -133,22 +137,19 @@ fun Modifier.krillionScrollVelocityTilt(maxDegrees: Float = 2.8f): Modifier = co
                 source: NestedScrollSource,
             ): Offset {
                 val target = KrillionMotionMath.velocityTiltDegrees(consumed.y * 12f, maxDegrees)
+                settleJob?.cancel()
                 scope.launch { tilt.snapTo(target) }
+                settleJob = scope.launch {
+                    delay(90L)
+                    tilt.animateTo(0f, spring(dampingRatio = 0.72f, stiffness = 320f))
+                }
                 return Offset.Zero
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                settleJob?.cancel()
                 tilt.animateTo(0f, spring(dampingRatio = 0.68f, stiffness = 360f))
                 return Velocity.Zero
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(90L)
-            if (abs(tilt.value) > 0.05f && !tilt.isRunning) {
-                tilt.animateTo(0f, spring(dampingRatio = 0.72f, stiffness = 320f))
             }
         }
     }

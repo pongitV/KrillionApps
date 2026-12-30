@@ -468,7 +468,20 @@ class KrillionWifiChatEngine private constructor(context: Context) {
                 s.soTimeout = 8_000
                 val senderIp = s.inetAddress?.hostAddress.orEmpty()
                 val reader = BufferedReader(InputStreamReader(s.getInputStream(), Charsets.UTF_8))
-                val line = reader.readLine() ?: return
+                val lineBuf = StringBuilder()
+                var totalRead = 0
+                val maxLineChars = 12 * 1024 * 1024
+                while (true) {
+                    val ch = reader.read()
+                    if (ch == -1 || ch == '\n'.code) break
+                    if (ch != '\r'.code) {
+                        totalRead++
+                        if (totalRead > maxLineChars) return
+                        lineBuf.append(ch.toChar())
+                    }
+                }
+                val line = lineBuf.toString()
+                if (line.isBlank()) return
                 val root = KrillionJson.parseObject(line) ?: return
                 val type = (root["type"] as? String).orEmpty()
                 val fromId = (root["from"] as? String).orEmpty()
@@ -482,13 +495,21 @@ class KrillionWifiChatEngine private constructor(context: Context) {
                     ?: DEFAULT_TCP_PORT
 
                 val existingPeer = _store.value.peers.firstOrNull { it.peerId == fromId }
+                // TOFU key pinning: reject mismatched public key for an already pinned peer
+                if (existingPeer != null &&
+                    existingPeer.publicKeyBase64.isNotBlank() &&
+                    pubKey.isNotBlank() &&
+                    existingPeer.publicKeyBase64 != pubKey
+                ) {
+                    return
+                }
                 val updatedPeer = WifiPeer(
                     peerId = fromId,
                     displayName = alias.ifBlank { existingPeer?.displayName ?: senderIp },
                     phoneNumber = phone.ifBlank { existingPeer?.phoneNumber.orEmpty() },
                     ip = senderIp.ifBlank { existingPeer?.ip.orEmpty() },
                     port = port,
-                    publicKeyBase64 = pubKey.ifBlank { existingPeer?.publicKeyBase64.orEmpty() },
+                    publicKeyBase64 = existingPeer?.publicKeyBase64?.takeIf { it.isNotBlank() } ?: pubKey,
                     lastSeenMillis = System.currentTimeMillis(),
                     isManual = existingPeer?.isManual ?: false,
                 )
@@ -616,7 +637,6 @@ class KrillionWifiChatEngine private constructor(context: Context) {
             "type" to "BEACON",
             "from" to myDeviceId,
             "alias" to _store.value.alias.ifBlank { "Krillion ${Build.MODEL}".trim() },
-            "phone" to _store.value.myPhone,
             "port" to _runtime.value.localPort.toString(),
             "pubKey" to myKeys.publicKeyBase64,
         )
@@ -662,10 +682,26 @@ class KrillionWifiChatEngine private constructor(context: Context) {
     private fun upsertPeer(peer: WifiPeer) {
         updateStore { s ->
             val existing = s.peers.firstOrNull { it.peerId == peer.peerId }
+            if (existing != null &&
+                existing.publicKeyBase64.isNotBlank() &&
+                peer.publicKeyBase64.isNotBlank() &&
+                existing.publicKeyBase64 != peer.publicKeyBase64
+            ) {
+                return@updateStore s
+            }
             val next = if (existing == null) {
                 s.peers + peer
             } else {
-                s.peers.map { if (it.peerId == peer.peerId) peer.copy(isManual = existing.isManual || peer.isManual) else it }
+                s.peers.map {
+                    if (it.peerId == peer.peerId) {
+                        peer.copy(
+                            publicKeyBase64 = existing.publicKeyBase64.ifBlank { peer.publicKeyBase64 },
+                            isManual = existing.isManual || peer.isManual,
+                        )
+                    } else {
+                        it
+                    }
+                }
             }
             s.copy(peers = next)
         }
@@ -714,17 +750,31 @@ class KrillionWifiChatEngine private constructor(context: Context) {
             val map = KrillionJson.parseObject(raw)
             val id = map?.get("deviceId") as? String
             val pub = map?.get("publicKeyBase64") as? String
-            val priv = map?.get("privateKeyBase64") as? String
-            if (!id.isNullOrBlank() && !pub.isNullOrBlank() && !priv.isNullOrBlank()) {
-                return id to WifiIdentityKeys(pub, priv)
+            val storedPriv = map?.get("privateKeyBase64") as? String
+            if (!id.isNullOrBlank() && !pub.isNullOrBlank() && !storedPriv.isNullOrBlank()) {
+                val priv = com.krillion.core.common.KrillionSecretBox.decrypt(storedPriv)
+                if (priv.isNotBlank()) {
+                    if (!com.krillion.core.common.KrillionSecretBox.isEncrypted(storedPriv)) {
+                        val encPriv = runCatching { com.krillion.core.common.KrillionSecretBox.encrypt(priv) }.getOrDefault(priv)
+                        val migrated = buildJsonPacket(
+                            "deviceId" to id,
+                            "publicKeyBase64" to pub,
+                            "privateKeyBase64" to encPriv,
+                        )
+                        AtomicFileStore.writeTextAtomic(identityFile, migrated)
+                    }
+                    return id to WifiIdentityKeys(pub, priv)
+                }
             }
         }
         val id = UUID.randomUUID().toString()
         val keys = KrillionWifiCrypto.generateKeyPair()
+        val encPriv = runCatching { com.krillion.core.common.KrillionSecretBox.encrypt(keys.privateKeyBase64) }
+            .getOrDefault(keys.privateKeyBase64)
         val json = buildJsonPacket(
             "deviceId" to id,
             "publicKeyBase64" to keys.publicKeyBase64,
-            "privateKeyBase64" to keys.privateKeyBase64,
+            "privateKeyBase64" to encPriv,
         )
         AtomicFileStore.writeTextAtomic(identityFile, json)
         return id to keys

@@ -26,7 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.reader.R
 import com.krillion.reader.data.ChapterDownloadManager
@@ -149,7 +150,7 @@ fun MangaChapterViewerScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         when {
-            isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            isLoading -> KrillionLoadingSpinner(modifier = Modifier.align(Alignment.Center))
             loadError != null -> Text(
                 text = loadError!!,
                 color = Color.White,
@@ -157,10 +158,11 @@ fun MangaChapterViewerScreen(
             )
             pages.isNotEmpty() && mode == MangaReadingMode.WEBTOON -> {
                 val listState = rememberLazyListState(initialFirstVisibleItemIndex = startPage)
-                LaunchedEffect(listState.firstVisibleItemIndex) {
-                    val idx = listState.firstVisibleItemIndex
-                    val done = idx >= pages.lastIndex - 1
-                    onProgressChanged(idx, pages.size, done)
+                LaunchedEffect(listState, pages.size) {
+                    snapshotFlow { listState.firstVisibleItemIndex }.collect { idx ->
+                        val done = idx >= pages.lastIndex - 1
+                        onProgressChanged(idx, pages.size, done)
+                    }
                 }
                 LazyColumn(
                     state = listState,
@@ -168,7 +170,16 @@ fun MangaChapterViewerScreen(
                         .fillMaxSize()
                         .clickable { hudVisible = !hudVisible },
                 ) {
-                    itemsIndexed(pages) { _, item ->
+                    itemsIndexed(
+                        items = pages,
+                        key = { idx, item ->
+                            when (item) {
+                                is ChapterPageItem.LocalFile -> "f:${item.file.absolutePath}"
+                                is ChapterPageItem.CbzEntry -> "z:${item.zipFile.absolutePath}:${item.entryName}"
+                                is ChapterPageItem.RemotePage -> "r:${item.page.index}:$idx"
+                            }
+                        },
+                    ) { _, item ->
                         ChapterPageImage(
                             item = item,
                             source = source,
@@ -417,7 +428,7 @@ private fun ChapterPageImage(
             if (failed) {
                 Text(appString(R.string.msg_load_error), color = Color.White)
             } else {
-                CircularProgressIndicator()
+                KrillionLoadingSpinner()
             }
         }
     }

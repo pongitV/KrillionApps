@@ -1,28 +1,116 @@
 package com.krillion.core.designsystem.components
 
-import android.provider.Settings
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.withFrameNanos
+import com.krillion.core.designsystem.theme.LocalKrillionHighRefreshRate
+import com.krillion.core.designsystem.theme.LocalKrillionReducedMotion
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.sin
 
+const val KRILLION_24FPS_FRAME_NANOS = 41_666_667L
+
 /**
- * Detects whether the system reduced-motion setting (`ANIMATOR_DURATION_SCALE == 0`) is enabled.
+ * Returns the cached suite reduced-motion flag provided once by [KrillionActivity]/[KrillionTheme].
+ * Zero per-component Settings.Global binder IPC calls.
  */
 @Composable
-fun rememberReducedMotion(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) == 0f
-        }.getOrDefault(false)
+fun rememberReducedMotion(): Boolean = LocalKrillionReducedMotion.current
+
+/**
+ * Returns whether the user enabled 120Hz ultra-fluid animations in Krillion Manager (false = 24fps mode).
+ */
+@Composable
+fun rememberHighRefreshRate(): Boolean = LocalKrillionHighRefreshRate.current
+
+/**
+ * Lifecycle-aware, zero-recomposition frame clock (milliseconds elapsed) honoring:
+ * - **120Hz mode** (enabled in Manager): updates every VSync frame.
+ * - **24fps mode** (default): throttles emissions to 41.67 ms (exact 24fps), cutting draw work ~5x.
+ * - **Reduced Motion / inactive**: suspends completely at zero CPU cost.
+ *
+ * Read `.value` strictly inside `Canvas`, `drawBehind`, `drawWithContent`, or `graphicsLayer`.
+ */
+@Composable
+fun rememberKrillionFrameClock(active: Boolean = true): State<Long> {
+    val highRefresh = LocalKrillionHighRefreshRate.current
+    val reducedMotion = LocalKrillionReducedMotion.current
+    val elapsedMs = remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(active, highRefresh, reducedMotion) {
+        if (!active || reducedMotion) return@LaunchedEffect
+        val startNanos = withFrameNanos { it }
+        var lastEmitNanos = startNanos
+        while (true) {
+            val nowNanos = withFrameNanos { it }
+            if (highRefresh || (nowNanos - lastEmitNanos) >= KRILLION_24FPS_FRAME_NANOS) {
+                lastEmitNanos = nowNanos
+                elapsedMs.longValue = (nowNanos - startNanos) / 1_000_000L
+            }
+        }
+    }
+    return elapsedMs
+}
+
+/**
+ * Wraps an [Easing] to step cleanly at 24fps when 120Hz mode is disabled in Krillion Manager.
+ */
+fun stepped24fpsEasing(durationMillis: Int, base: Easing = FastOutSlowInEasing): Easing {
+    val steps = ((durationMillis * 24f) / 1000f).coerceAtLeast(1f)
+    return Easing { t ->
+        if (t >= 1f) 1f
+        else if (t <= 0f) 0f
+        else base.transform(floor(t * steps) / steps)
+    }
+}
+
+/**
+ * Suite-wide [TweenSpec] respecting Manager's 120Hz (smooth) vs 24fps (stepped) setting.
+ */
+@Composable
+fun <T> krillionTween(
+    durationMillis: Int,
+    delayMillis: Int = 0,
+    easing: Easing = FastOutSlowInEasing,
+): TweenSpec<T> {
+    val highRefresh = LocalKrillionHighRefreshRate.current
+    val reducedMotion = LocalKrillionReducedMotion.current
+    val effectiveDuration = if (reducedMotion) 0 else durationMillis
+    val effectiveEasing = if (highRefresh || reducedMotion) easing else stepped24fpsEasing(effectiveDuration, easing)
+    return tween(durationMillis = effectiveDuration, delayMillis = delayMillis, easing = effectiveEasing)
+}
+
+/**
+ * Suite-wide [AnimationSpec] respecting Manager's 120Hz (native spring) vs 24fps (stepped tween) setting.
+ */
+@Composable
+fun <T> krillionSpring(
+    dampingRatio: Float = Spring.DampingRatioNoBouncy,
+    stiffness: Float = Spring.StiffnessMediumLow,
+    fallbackDurationMillis: Int = 220,
+): AnimationSpec<T> {
+    val highRefresh = LocalKrillionHighRefreshRate.current
+    val reducedMotion = LocalKrillionReducedMotion.current
+    return when {
+        reducedMotion -> tween(durationMillis = 0)
+        highRefresh -> spring(dampingRatio = dampingRatio, stiffness = stiffness)
+        else -> tween(
+            durationMillis = fallbackDurationMillis,
+            easing = stepped24fpsEasing(fallbackDurationMillis, FastOutSlowInEasing),
+        )
     }
 }
 

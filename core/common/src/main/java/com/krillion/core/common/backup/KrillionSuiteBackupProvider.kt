@@ -97,6 +97,7 @@ class KrillionSuiteBackupProvider : ContentProvider() {
                 if (entry.name.lowercase() in SKIPPED_DIRS) continue
                 walkSnapshotFiles(rootDir, entry, depth + 1, out)
             } else if (entry.isFile && entry.length() in 1..MAX_SINGLE_FILE_BYTES) {
+                if (entry.name.lowercase() in EXCLUDED_FILES) continue
                 val ext = entry.extension.lowercase()
                 if (ext !in ALLOWED_EXTENSIONS) continue
                 val rel = entry.relativeTo(rootDir).path.replace('\\', '/')
@@ -150,6 +151,7 @@ class KrillionSuiteBackupProvider : ContentProvider() {
         private const val MAX_FILES = 64
         private const val MAX_SINGLE_FILE_BYTES = 4L * 1024L * 1024L
         private val SKIPPED_DIRS = setOf("backups", "apks", "smart_faces", "vault", "cache", "clean_share", "recordings", "books")
+        private val EXCLUDED_FILES = setOf("wifi_identity.json", "krillion_vpn_db.fallback.json", "trusted_ext_sigs.json")
         private val ALLOWED_EXTENSIONS = setOf("json", "txt", "lrc", "cfg", "conf", "md", "ics")
     }
 }

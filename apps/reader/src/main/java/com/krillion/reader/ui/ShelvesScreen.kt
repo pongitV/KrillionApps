@@ -1090,29 +1090,13 @@ private fun ShelfNameDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var name by remember { mutableStateOf(initialName) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                singleLine = true,
-                label = { Text(appString(R.string.label_shelf_name)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            TextButton(
-                enabled = name.trim().isNotEmpty(),
-                onClick = { onConfirm(name.trim()) },
-            ) {
-                Text(appString(R.string.btn_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(appString(R.string.btn_close)) }
-        },
+    com.krillion.core.designsystem.components.KrillionTextInputDialog(
+        title = title,
+        label = appString(R.string.label_shelf_name),
+        initialValue = initialName,
+        confirmLabel = appString(R.string.btn_save),
+        cancelLabel = appString(R.string.btn_close),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }

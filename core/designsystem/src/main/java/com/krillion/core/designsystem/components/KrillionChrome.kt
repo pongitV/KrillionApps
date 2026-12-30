@@ -589,17 +589,81 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 @Composable
 fun KrillionSecureScreenEffect(enabled: Boolean) {
     val context = LocalContext.current
-    DisposableEffect(context, enabled) {
-        val window = context.findActivity()?.window
-        if (enabled && window != null) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(context, view, enabled) {
+        val activityWindow = context.findActivity()?.window
+        val dialogWindow = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        val windows = listOfNotNull(activityWindow, dialogWindow).distinct()
+        if (enabled) {
+            windows.forEach { it.addFlags(WindowManager.LayoutParams.FLAG_SECURE) }
         }
         onDispose {
-            if (enabled && window != null) {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            if (enabled) {
+                windows.forEach { it.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
             }
         }
     }
+}
+
+/**
+ * Shared SAF text writer running stream I/O off the main thread.
+ */
+@Composable
+fun rememberKrillionTextDocumentWriter(
+    mimeType: String,
+    onProvideContent: suspend () -> String,
+    onFinished: (Boolean) -> Unit = {},
+): (suggestedFileName: String) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(mimeType),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val content = onProvideContent()
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(content.toByteArray(Charsets.UTF_8))
+                    } ?: error("Cannot open output stream")
+                }.isSuccess
+            }
+            onFinished(ok)
+        }
+    }
+    return { fileName -> launcher.launch(fileName) }
+}
+
+/**
+ * Shared SAF text reader running stream I/O off the main thread.
+ */
+@Composable
+fun rememberKrillionTextDocumentReader(
+    onReadContent: suspend (String) -> Boolean,
+    onFinished: (Boolean) -> Unit = {},
+    mimeTypes: Array<String> = arrayOf("*/*"),
+): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val raw = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)
+                        ?.bufferedReader(Charsets.UTF_8)
+                        ?.use { it.readText() }
+                        .orEmpty()
+                }.getOrDefault("")
+            }
+            val ok = raw.isNotBlank() && runCatching { onReadContent(raw) }.getOrDefault(false)
+            onFinished(ok)
+        }
+    }
+    return { launcher.launch(mimeTypes) }
 }
 
 /**
@@ -617,43 +681,18 @@ fun rememberKrillionJsonBackupLaunchers(
     onExportFinished: (Boolean) -> Unit = {},
     onImportFinished: (Boolean) -> Unit = {},
 ): KrillionJsonBackupLaunchers {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    val json = onExportJson()
-                    context.contentResolver.openOutputStream(uri)?.use { out ->
-                        out.write(json.toByteArray(Charsets.UTF_8))
-                    } ?: error("Cannot open output stream")
-                }.isSuccess
-            }
-            onExportFinished(ok)
-        }
-    }
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val raw = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)
-                        ?.bufferedReader(Charsets.UTF_8)
-                        ?.use { it.readText() }
-                        .orEmpty()
-                }.getOrDefault("")
-            }
-            val ok = raw.isNotBlank() && runCatching { onImportJson(raw) }.getOrDefault(false)
-            onImportFinished(ok)
-        }
-    }
+    val exportFn = rememberKrillionTextDocumentWriter(
+        mimeType = "application/json",
+        onProvideContent = onExportJson,
+        onFinished = onExportFinished,
+    )
+    val importFn = rememberKrillionTextDocumentReader(
+        onReadContent = onImportJson,
+        onFinished = onImportFinished,
+        mimeTypes = arrayOf("*/*"),
+    )
     return KrillionJsonBackupLaunchers(
-        launchExport = { fileName -> exportLauncher.launch(fileName) },
-        launchImport = { importLauncher.launch(arrayOf("*/*")) },
+        launchExport = exportFn,
+        launchImport = importFn,
     )
 }

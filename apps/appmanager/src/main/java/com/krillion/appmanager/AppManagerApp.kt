@@ -353,10 +353,13 @@ fun AppManagerApp(
                         val currentSnaps = remember(packages) {
                             packages.map { PackageSnapshot(it.packageName, it.versionCode, it.requestedPermissions) }
                         }
-                        val diffCount = remember(currentSnaps) {
-                            val raw = AtomicFileStore.readTextOrNull(snapshotFile).orEmpty()
-                            val prev = PackageDiffEngine.decodeSnapshots(raw)
-                            if (prev.isEmpty()) 0 else PackageDiffEngine.diffSnapshots(prev, currentSnaps).size
+                        var diffCount by remember { mutableIntStateOf(0) }
+                        LaunchedEffect(currentSnaps) {
+                            diffCount = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                val raw = AtomicFileStore.readTextOrNull(snapshotFile).orEmpty()
+                                val prev = PackageDiffEngine.decodeSnapshots(raw)
+                                if (prev.isEmpty()) 0 else PackageDiffEngine.diffSnapshots(prev, currentSnaps).size
+                            }
                         }
                         KrillionSettingsGroup(title = appString(R.string.tab_packages)) {
                             Text(
@@ -366,11 +369,16 @@ fun AppManagerApp(
                             )
                             OutlinedButton(
                                 onClick = {
-                                    AtomicFileStore.writeTextAtomic(
-                                        snapshotFile,
-                                        PackageDiffEngine.encodeSnapshots(currentSnaps),
-                                    )
-                                    showMessage(appResources.getString(R.string.msg_snapshot_saved, currentSnaps.size))
+                                    scope.launch {
+                                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            AtomicFileStore.writeTextAtomic(
+                                                snapshotFile,
+                                                PackageDiffEngine.encodeSnapshots(currentSnaps),
+                                            )
+                                        }
+                                        diffCount = 0
+                                        showMessage(appResources.getString(R.string.msg_snapshot_saved, currentSnaps.size))
+                                    }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {

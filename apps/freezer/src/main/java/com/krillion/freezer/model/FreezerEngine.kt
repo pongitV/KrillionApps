@@ -1,6 +1,7 @@
 package com.krillion.freezer.model
 
 import com.krillion.core.common.KrillionFilterItem
+import com.krillion.core.common.KrillionSanitizer
 
 /**
  * Motor puro de regras de grupos editáveis e geração de scripts de congelamento/descongelamento.
@@ -32,16 +33,29 @@ object FreezerEngine {
         }
     }
 
-    fun buildFreezeCommand(packageName: String, mode: FreezeMode): String = when (mode) {
-        FreezeMode.DISABLE -> "pm disable-user --user 0 $packageName"
-        FreezeMode.SUSPEND -> "cmd package suspend $packageName"
-        FreezeMode.HIDE -> "pm hide $packageName"
+    private fun requireSafePkg(packageName: String): String {
+        require(KrillionSanitizer.isValidPackageName(packageName)) {
+            "Invalid Android package name: $packageName"
+        }
+        return packageName
     }
 
-    fun buildUnfreezeCommand(packageName: String, mode: FreezeMode): String = when (mode) {
-        FreezeMode.DISABLE -> "pm enable $packageName"
-        FreezeMode.SUSPEND -> "cmd package unsuspend $packageName"
-        FreezeMode.HIDE -> "pm unhide $packageName"
+    fun buildFreezeCommand(packageName: String, mode: FreezeMode): String {
+        val safe = requireSafePkg(packageName)
+        return when (mode) {
+            FreezeMode.DISABLE -> "pm disable-user --user 0 $safe"
+            FreezeMode.SUSPEND -> "cmd package suspend $safe"
+            FreezeMode.HIDE -> "pm hide $safe"
+        }
+    }
+
+    fun buildUnfreezeCommand(packageName: String, mode: FreezeMode): String {
+        val safe = requireSafePkg(packageName)
+        return when (mode) {
+            FreezeMode.DISABLE -> "pm enable $safe"
+            FreezeMode.SUSPEND -> "cmd package unsuspend $safe"
+            FreezeMode.HIDE -> "pm unhide $safe"
+        }
     }
 
     fun buildBatchScript(
@@ -51,6 +65,7 @@ object FreezerEngine {
         whitelist: Set<String>,
     ): String {
         val targets = packages
+            .filter { KrillionSanitizer.isValidPackageName(it) }
             .distinct()
             .filter { !freeze || it !in whitelist }
             .sorted()

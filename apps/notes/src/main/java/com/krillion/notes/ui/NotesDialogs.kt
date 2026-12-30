@@ -188,30 +188,14 @@ internal fun SingleNameDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var name by remember(initialName) { mutableStateOf(initialName) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                singleLine = true,
-                label = { Text(label) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = { if (name.isNotBlank()) onConfirm(name.trim()) },
-                enabled = name.isNotBlank(),
-            ) {
-                Text(appString(R.string.btn_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(appString(R.string.btn_cancel)) }
-        },
+    com.krillion.core.designsystem.components.KrillionTextInputDialog(
+        title = title,
+        label = label,
+        initialValue = initialName,
+        confirmLabel = appString(R.string.btn_save),
+        cancelLabel = appString(R.string.btn_cancel),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
 
@@ -246,7 +230,10 @@ internal fun UnlockPinDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(appString(R.string.dialog_enter_pin_title)) },
+        title = {
+            com.krillion.core.designsystem.components.KrillionSecureScreenEffect(enabled = true)
+            Text(appString(R.string.dialog_enter_pin_title))
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(

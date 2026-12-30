@@ -2,11 +2,6 @@ package com.krillion.launcher.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -209,28 +204,7 @@ internal fun WavingShrimpMascot(
     val reducedMotion = rememberReducedMotion()
     val a11yTitle = appString(R.string.shrimp_default_title)
 
-    val transition = rememberInfiniteTransition(label = "shrimp_banner_mascot")
-    val phaseRaw by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2.0 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(2200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "shrimp_banner_phase",
-    )
-    val blinkCycleRaw by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3400, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "shrimp_banner_blink",
-    )
-
-    val phase = if (reducedMotion) 0f else phaseRaw
-    val isBlinking = !reducedMotion && blinkCycleRaw > 0.93f
+    val frameClock = com.krillion.core.designsystem.components.rememberKrillionFrameClock(active = true)
 
     val bodyColor = if (isDarkTheme) Color(0xFFFF7043) else Color(0xFF5A5E66)
     val shadeColor = if (isDarkTheme) Color(0xFFE64A19) else Color(0xFF3E4147)
@@ -246,6 +220,9 @@ internal fun WavingShrimpMascot(
     Canvas(modifier = modifier.krillionCanvasSemantics(a11yTitle)) {
         val w = size.width
         val h = size.height
+        val elapsedMs = frameClock.value
+        val phase = if (reducedMotion) 0f else ((elapsedMs % 2200L) / 2200f) * (2.0 * PI).toFloat()
+        val isBlinking = !reducedMotion && ((elapsedMs % 3400L) / 3400f) > 0.93f
         val u = minOf(w, h) * 0.30f
         val bobY = sin(phase) * (u * 0.12f)
         val tiltDeg = sin(phase) * 5f

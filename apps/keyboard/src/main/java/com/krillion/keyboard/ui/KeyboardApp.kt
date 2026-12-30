@@ -1128,6 +1128,8 @@ private fun LiveKeyboardStudioPreview(
     }
 }
 
+private val HEX_COLOR_REGEX = Regex("^#[0-9A-Fa-f]{6}$")
+
 @Composable
 private fun HexField(
     label: String,
@@ -1154,7 +1156,7 @@ private fun HexField(
             onValueChange = { next ->
                 draft = next
                 val clean = next.trim()
-                if (Regex("^#[0-9A-Fa-f]{6}$").matches(clean)) {
+                if (HEX_COLOR_REGEX.matches(clean)) {
                     onValidHex(clean.uppercase())
                 }
             },

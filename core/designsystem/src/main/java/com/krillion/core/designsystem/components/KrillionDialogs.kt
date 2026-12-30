@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
@@ -26,15 +27,22 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.krillion.core.designsystem.R
 import com.krillion.core.designsystem.locale.appString
@@ -217,4 +225,60 @@ fun KrillionModalSheet(
             )
         }
     }
+}
+
+/**
+ * Diálogo reutilizável com um único campo de texto (criar, renomear, tags, senha/PIN).
+ * Quando [isSecret] = true, aplica `FLAG_SECURE` via [KrillionSecureScreenEffect] e mascara a entrada.
+ */
+@Composable
+fun KrillionTextInputDialog(
+    title: String,
+    label: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    initialValue: String = "",
+    placeholder: String? = null,
+    confirmLabel: String = appString(R.string.krillion_btn_save),
+    cancelLabel: String = appString(R.string.krillion_btn_cancel),
+    singleLine: Boolean = true,
+    isSecret: Boolean = false,
+    allowBlank: Boolean = false,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    supportingText: String? = null,
+) {
+    var value by remember(initialValue) { mutableStateOf(initialValue) }
+    if (isSecret) {
+        KrillionSecureScreenEffect(enabled = true)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = title, fontWeight = FontWeight.SemiBold) },
+        text = {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { value = it },
+                label = { Text(label) },
+                placeholder = placeholder?.let { p -> { Text(p) } },
+                supportingText = supportingText?.let { s -> { Text(s) } },
+                singleLine = singleLine,
+                visualTransformation = if (isSecret) PasswordVisualTransformation() else VisualTransformation.None,
+                keyboardOptions = keyboardOptions,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            Button(
+                enabled = allowBlank || value.isNotBlank(),
+                onClick = { onConfirm(if (isSecret) value else value.trim()) },
+            ) {
+                Text(confirmLabel)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(cancelLabel)
+            }
+        },
+    )
 }

@@ -302,7 +302,10 @@ internal fun PassphraseDialog(
     var pass by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = {
+            com.krillion.core.designsystem.components.KrillionSecureScreenEffect(enabled = true)
+            Text(title)
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(

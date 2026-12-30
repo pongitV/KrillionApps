@@ -283,37 +283,29 @@ fun MessagesApp(
         }
     }
 
-    val exportBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { out ->
-                out.write(repository.exportJson().toByteArray(Charsets.UTF_8))
-            }
-            Toast.makeText(context, R.string.backup_saved_msg, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    val importBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val text = runCatching {
-            context.contentResolver.openInputStream(uri)?.use { it.bufferedReader().readText() }
-        }.getOrNull().orEmpty()
-        val ok = repository.importJson(text)
-        Toast.makeText(
-            context,
-            if (ok) R.string.backup_restored_msg else R.string.backup_invalid_msg,
-            Toast.LENGTH_SHORT,
-        ).show()
-    }
+    val backupLaunchers = com.krillion.core.designsystem.components.rememberKrillionJsonBackupLaunchers(
+        onExportJson = { repository.exportJson() },
+        onImportJson = { text -> repository.importJson(text) },
+        onExportFinished = { ok ->
+            if (ok) Toast.makeText(context, R.string.backup_saved_msg, Toast.LENGTH_SHORT).show()
+        },
+        onImportFinished = { ok ->
+            Toast.makeText(
+                context,
+                if (ok) R.string.backup_restored_msg else R.string.backup_invalid_msg,
+                Toast.LENGTH_SHORT,
+            ).show()
+        },
+    )
 
     fun copyOtpToClipboard(code: String) {
-        val cb = context.getSystemService(ClipboardManager::class.java)
-        cb?.setPrimaryClip(ClipData.newPlainText("OTP", code))
-        Toast.makeText(context, context.getString(R.string.otp_copied_msg, code), Toast.LENGTH_SHORT).show()
+        com.krillion.core.common.KrillionClipboard.copyText(
+            context = context,
+            label = "OTP",
+            text = code,
+            toastMessage = context.getString(R.string.otp_copied_msg, code),
+            sensitive = true,
+        )
     }
 
     @Composable
@@ -622,8 +614,8 @@ fun MessagesApp(
                                 benefitDescription = appString(R.string.shizuku_messages_benefit),
                             )
                             KrillionBackupSection(
-                                onExportClick = { exportBackupLauncher.launch("krillion-messages-rules.json") },
-                                onImportClick = { importBackupLauncher.launch(arrayOf("application/json", "text/*")) },
+                                onExportClick = { backupLaunchers.launchExport("krillion-messages-rules.json") },
+                                onImportClick = { backupLaunchers.launchImport() },
                             )
                         },
                     )
@@ -2210,9 +2202,13 @@ private fun ThreadDetailScreen(
                                 val text = messages.filter { it.id in selectedMessageIds }
                                     .sortedBy { it.dateMillis }
                                     .joinToString("\n") { it.body }
-                                val cb = context.getSystemService(ClipboardManager::class.java)
-                                cb?.setPrimaryClip(ClipData.newPlainText("SMS", text))
-                                Toast.makeText(context, R.string.copied_selected_msg, Toast.LENGTH_SHORT).show()
+                                com.krillion.core.common.KrillionClipboard.copyText(
+                                    context = context,
+                                    label = "SMS",
+                                    text = text,
+                                    toastResId = R.string.copied_selected_msg,
+                                    sensitive = true,
+                                )
                                 selectedMessageIds = emptySet()
                             },
                         ) {
@@ -2459,5 +2455,5 @@ private fun ThreadDetailScreen(
 
 private fun formatSmsDate(millis: Long): String {
     if (millis <= 0L) return ""
-    return SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(millis))
+    return com.krillion.core.common.KrillionFormatters.formatShortDateTime(millis)
 }

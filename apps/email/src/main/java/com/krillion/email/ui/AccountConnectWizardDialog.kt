@@ -172,6 +172,7 @@ fun AccountConnectWizardDialog(
     AlertDialog(
         onDismissRequest = { if (!verifying) onDismiss() },
         title = {
+            com.krillion.core.designsystem.components.KrillionSecureScreenEffect(enabled = true)
             Text(
                 text = appString(R.string.wizard_title),
                 fontWeight = FontWeight.Bold,

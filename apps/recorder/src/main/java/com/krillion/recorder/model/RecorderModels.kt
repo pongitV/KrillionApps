@@ -52,6 +52,7 @@ data class RecorderSettings(
 data class RecorderDatabase(
     val entries: List<RecordingEntry> = emptyList(),
     val settings: RecorderSettings = RecorderSettings(),
+    val dismissedCallRecordingIds: List<String> = emptyList(),
 )
 
 data class LiveRecordingState(

@@ -1,7 +1,10 @@
 package com.krillion.freezer
 
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,6 +27,16 @@ import kotlinx.coroutines.launch
  * Activity principal do Krillion App Freezer com grupos editáveis, whitelist e modos Disable/Suspend/Hide.
  */
 class MainActivity : KrillionActivity() {
+    private var pendingShortcutPkg by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(FreezerShortcutHelper.EXTRA_LAUNCH_PACKAGE)?.takeIf { it.isNotBlank() }?.let {
+            pendingShortcutPkg = it
+            intent.removeExtra(FreezerShortcutHelper.EXTRA_LAUNCH_PACKAGE)
+        }
+    }
+
     @Composable
     override fun KrillionContent(
         appState: KrillionAppState,
@@ -45,6 +58,13 @@ class MainActivity : KrillionActivity() {
         val rootAvailable = remember { FreezerController.isRootAvailable() }
         LaunchedEffect(Unit) {
             KrillionShizukuBridge.init(applicationContext)
+            intent?.getStringExtra(FreezerShortcutHelper.EXTRA_LAUNCH_PACKAGE)?.takeIf { it.isNotBlank() }?.let {
+                pendingShortcutPkg = it
+                intent?.removeExtra(FreezerShortcutHelper.EXTRA_LAUNCH_PACKAGE)
+            }
+        }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            KrillionShizukuBridge.refresh(applicationContext)
         }
         val privilegedAvailable = shizukuState.isReady || rootAvailable
 
@@ -53,15 +73,13 @@ class MainActivity : KrillionActivity() {
             FreezerWidgetProvider.requestUpdate(applicationContext)
         }
 
-        val shortcutPkg = remember { intent?.getStringExtra(FreezerShortcutHelper.EXTRA_LAUNCH_PACKAGE) }
-        LaunchedEffect(shortcutPkg) {
-            if (!shortcutPkg.isNullOrBlank()) {
-                intent?.removeExtra(FreezerShortcutHelper.EXTRA_LAUNCH_PACKAGE)
-                if (privilegedAvailable) {
-                    FreezerController.executeSingle(applicationContext, shortcutPkg, db.freezeMode, freeze = false)
-                }
-                FreezerController.launchApp(applicationContext, shortcutPkg)
+        LaunchedEffect(pendingShortcutPkg, privilegedAvailable) {
+            val shortcutPkg = pendingShortcutPkg ?: return@LaunchedEffect
+            if (privilegedAvailable) {
+                FreezerController.executeSingle(applicationContext, shortcutPkg, db.freezeMode, freeze = false)
             }
+            pendingShortcutPkg = null
+            FreezerController.launchApp(applicationContext, shortcutPkg)
         }
 
         hostContent {

@@ -335,7 +335,7 @@ fun FreezerApp(
 onImportClick = { backupLaunchers.launchImport() },
                     )
                     val targetPkgs = remember(apps, database.appGroups) {
-                        val grouped = database.appGroups.values.flatten()
+                        val grouped = database.appGroups.keys
                         val frozen = apps.orEmpty().filter { it.isFrozen }.map { it.packageName }
                         (frozen + grouped).distinct()
                     }

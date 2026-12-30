@@ -40,16 +40,11 @@ class VpnSecretVault(context: Context) {
     }
 
     fun write(json: String) {
-        val encrypted = runCatching { encrypt(json) }.getOrNull()
-        if (encrypted != null) {
-            isHardwareEncrypted = true
-            AtomicFileStore.writeTextAtomic(encFile, encrypted)
-            if (plainFallbackFile.exists()) {
-                runCatching { plainFallbackFile.delete() }
-            }
-        } else {
-            isHardwareEncrypted = false
-            AtomicFileStore.writeTextAtomic(plainFallbackFile, json)
+        val encrypted = encrypt(json)
+        isHardwareEncrypted = true
+        AtomicFileStore.writeTextAtomic(encFile, encrypted)
+        if (plainFallbackFile.exists()) {
+            runCatching { plainFallbackFile.delete() }
         }
     }
 

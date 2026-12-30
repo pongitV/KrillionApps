@@ -1,16 +1,8 @@
 package com.krillion.core.designsystem.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -53,18 +45,10 @@ fun KrillionLoadingSpinner(
     val darkColor = lerp(shrimpColor, Color.Black, 0.34f)
     val highlightColor = lerp(shrimpColor, Color.White, 0.38f)
 
-    val infiniteTransition = rememberInfiniteTransition(label = "krillion_shrimp_spin")
-    val angle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1250, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "shrimp_orbit_angle",
-    )
+    val clockMsState = rememberKrillionFrameClock(active = true)
 
     Canvas(modifier = modifier.size(size)) {
+        val angle = ((clockMsState.value % 1250L) / 1250f) * 360f
         val minDim = this.size.minDimension
         val center = Offset(this.size.width / 2f, this.size.height / 2f)
         val badgeRadius = minDim * 0.445f

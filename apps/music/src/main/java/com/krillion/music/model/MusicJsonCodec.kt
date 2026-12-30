@@ -2,6 +2,7 @@ package com.krillion.music.model
 
 import com.krillion.core.common.KrillionFilterJson
 import com.krillion.core.common.KrillionJson
+import com.krillion.core.common.KrillionSecretBox
 import com.krillion.music.dsp.ParametricBand
 import com.krillion.music.dsp.ParametricFilterType
 
@@ -36,7 +37,7 @@ object MusicJsonCodec {
         sb.append("]")
         sb.append(",\n  \"subsonicUrl\": "); KrillionJson.appendQuoted(sb, db.subsonicUrl)
         sb.append(",\n  \"subsonicUser\": "); KrillionJson.appendQuoted(sb, db.subsonicUser)
-        sb.append(",\n  \"subsonicPass\": "); KrillionJson.appendQuoted(sb, db.subsonicPass)
+        sb.append(",\n  \"subsonicPass\": "); KrillionJson.appendQuoted(sb, db.subsonicPass.takeIf { it.isNotEmpty() }?.let { KrillionSecretBox.encrypt(it) }.orEmpty())
         sb.append(",\n  \"scannedReplayGainDb\": {\n")
         val rgEntries = db.scannedReplayGainDb.entries.toList()
         rgEntries.forEachIndexed { idx, (k, v) ->
@@ -261,7 +262,7 @@ object MusicJsonCodec {
                 },
                 subsonicUrl = (root["subsonicUrl"] as? String).orEmpty(),
                 subsonicUser = (root["subsonicUser"] as? String).orEmpty(),
-                subsonicPass = (root["subsonicPass"] as? String).orEmpty(),
+                subsonicPass = (root["subsonicPass"] as? String).orEmpty().takeIf { it.isNotEmpty() }?.let { KrillionSecretBox.decrypt(it) }.orEmpty(),
                 dopOutputEnabled = (root["dopOutputEnabled"] as? Boolean) ?: true,
                 autoFetchLyricsOnline = (root["autoFetchLyricsOnline"] as? Boolean) ?: true,
                 audioDefaultsVersion = (root["audioDefaultsVersion"] as? Number)?.toInt() ?: 0,

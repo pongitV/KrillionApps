@@ -18,12 +18,20 @@ object SubsonicClient {
     private const val API_VERSION = "1.16.1"
     private const val CLIENT_NAME = "KrillionMusic"
 
+    private val saltRng = java.security.SecureRandom()
+
+    fun generateSalt(): String {
+        val bytes = ByteArray(8)
+        saltRng.nextBytes(bytes)
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
     fun md5Hex(input: String): String {
         val digest = MessageDigest.getInstance("MD5").digest(input.toByteArray(Charsets.UTF_8))
         return digest.joinToString("") { "%02x".format(it) }
     }
 
-    fun buildAuthParams(user: String, pass: String, salt: String = "krillion"): String {
+    fun buildAuthParams(user: String, pass: String, salt: String = generateSalt()): String {
         val token = md5Hex(pass + salt)
         val u = URLEncoder.encode(user, "UTF-8")
         val s = URLEncoder.encode(salt, "UTF-8")
@@ -35,7 +43,7 @@ object SubsonicClient {
         user: String,
         pass: String,
         songId: String,
-        salt: String = "krillion",
+        salt: String = generateSalt(),
     ): String {
         val base = serverUrl.trim().trimEnd('/')
         val sid = URLEncoder.encode(songId, "UTF-8")

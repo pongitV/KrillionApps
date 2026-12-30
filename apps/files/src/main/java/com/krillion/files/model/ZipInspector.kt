@@ -38,12 +38,20 @@ object ZipInspector {
     fun extractAll(input: InputStream, destDir: File): Int {
         if (!destDir.exists()) destDir.mkdirs()
         val destCanonical = destDir.canonicalPath + File.separator
+        val maxEntries = 2000
+        val maxTotalBytes = 512L * 1024L * 1024L
         var extractedCount = 0
+        var totalEntries = 0
+        var totalBytes = 0L
 
         ZipInputStream(input).use { zis ->
             val buffer = ByteArray(16 * 1024)
             var entry = zis.nextEntry
             while (entry != null) {
+                totalEntries++
+                if (totalEntries > maxEntries) {
+                    throw SecurityException("Zip archive exceeds maximum entry limit ($maxEntries)")
+                }
                 val outFile = File(destDir, entry.name)
                 val outCanonical = outFile.canonicalPath
                 if (!outCanonical.startsWith(destCanonical) && outCanonical != destDir.canonicalPath) {
@@ -56,6 +64,10 @@ object ZipInspector {
                     outFile.outputStream().use { fos ->
                         var read = zis.read(buffer)
                         while (read > 0) {
+                            totalBytes += read
+                            if (totalBytes > maxTotalBytes) {
+                                throw SecurityException("Zip archive exceeds maximum uncompressed size")
+                            }
                             fos.write(buffer, 0, read)
                             read = zis.read(buffer)
                         }

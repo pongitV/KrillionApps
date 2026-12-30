@@ -1189,30 +1189,16 @@ fun CleanerApp(
         val total = targets.sumOf { path ->
             knownSizes[path] ?: findStorageTreeSize(scanResult.storageTreeRoot, path)
         }
-        AlertDialog(
-            onDismissRequest = { pendingConfirmDelete = null },
-            title = { Text(appString(R.string.confirm_clean_title)) },
-            text = {
-                Text(
-                    appResources.getString(
-                        R.string.confirm_clean_msg,
-                        targets.size,
-                        CleanerRulesEngine.formatBytes(total),
-                    ),
-                )
-            },
-            confirmButton = {
-                KrillionHoldToConfirmButton(
-                    label = appString(R.string.swiper_delete),
-                    onConfirmed = { executeDelete(targets) },
-                    icon = Icons.Outlined.DeleteOutline,
-                )
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingConfirmDelete = null }) {
-                    Text(appString(DesignR.string.krillion_btn_cancel))
-                }
-            },
+        KrillionConfirmDialog(
+            title = appString(R.string.confirm_clean_title),
+            message = appResources.getString(
+                R.string.confirm_clean_msg,
+                targets.size,
+                CleanerRulesEngine.formatBytes(total),
+            ),
+            confirmLabel = appString(R.string.swiper_delete),
+            onConfirm = { executeDelete(targets) },
+            onDismiss = { pendingConfirmDelete = null },
         )
     }
 

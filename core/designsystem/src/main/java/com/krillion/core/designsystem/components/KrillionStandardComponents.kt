@@ -148,6 +148,7 @@ fun KrillionBadge(
     modifier: Modifier = Modifier,
     accentColor: Color? = null,
     showDot: Boolean = false,
+    icon: ImageVector? = null,
 ) {
     val resolvedAccent = accentColor ?: if (highlighted) MaterialTheme.colorScheme.primary else null
     val bgColor = when {
@@ -169,7 +170,14 @@ fun KrillionBadge(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            if (showDot) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = fgColor,
+                    modifier = Modifier.size(12.dp),
+                )
+            } else if (showDot) {
                 Box(
                     modifier = Modifier
                         .size(6.dp)

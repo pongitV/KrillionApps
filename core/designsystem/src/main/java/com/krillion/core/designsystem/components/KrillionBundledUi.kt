@@ -395,6 +395,9 @@ fun <T> KrillionTabTransition(
     content: @Composable (T) -> Unit,
 ) {
     val reducedMotion = rememberReducedMotion()
+    val fadeInSpec = krillionTween<Float>(200, easing = FastOutSlowInEasing)
+    val scaleInSpec = krillionTween<Float>(220, easing = FastOutSlowInEasing)
+    val fadeOutSpec = krillionTween<Float>(130)
     AnimatedContent(
         targetState = targetState,
         modifier = modifier,
@@ -402,9 +405,9 @@ fun <T> KrillionTabTransition(
             if (reducedMotion) {
                 fadeIn(tween(100)) togetherWith fadeOut(tween(80))
             } else {
-                (fadeIn(tween(200, easing = FastOutSlowInEasing)) +
-                    scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.975f)) togetherWith
-                    fadeOut(tween(130))
+                (fadeIn(fadeInSpec) +
+                    scaleIn(scaleInSpec, initialScale = 0.975f)) togetherWith
+                    fadeOut(fadeOutSpec)
             }
         },
         label = label,

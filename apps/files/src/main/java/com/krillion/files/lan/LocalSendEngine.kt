@@ -330,7 +330,8 @@ class LocalSendEngine(
 
                 method == "POST" && path == "/api/localsend/v2/prepare-upload" -> {
                     val cur = _state.value
-                    if (cur.pin.isNotEmpty() && queryParams["pin"] != cur.pin) {
+                    val providedPin = queryParams["pin"].orEmpty()
+                    if (cur.pin.isNotEmpty() && !java.security.MessageDigest.isEqual(providedPin.toByteArray(), cur.pin.toByteArray())) {
                         readExactBytes(input, contentLength.toInt().coerceAtMost(262_144))
                         writeHttpJson(output, 401, "Unauthorized", "{\"error\":\"Invalid PIN\"}")
                         return
@@ -381,9 +382,28 @@ class LocalSendEngine(
                         writeHttpJson(output, 403, "Forbidden", "{\"error\":\"Invalid session or token\"}")
                         return
                     }
+                    val maxUploadBytes = 512L * 1024L * 1024L
+                    if (contentLength > maxUploadBytes) {
+                        writeHttpJson(output, 413, "Payload Too Large", "{\"error\":\"File too large\"}")
+                        return
+                    }
                     val dest = uniqueTargetFile(receivedDir, meta.fileName)
                     dest.outputStream().use { out ->
                         copyExactBytes(input, out, contentLength)
+                    }
+                    if (!meta.sha256.isNullOrBlank()) {
+                        val actual = com.krillion.core.common.KrillionDigest.sha256Hex(dest).orEmpty()
+                        if (!actual.equals(meta.sha256, ignoreCase = true)) {
+                            runCatching { dest.delete() }
+                            writeHttpJson(output, 400, "Bad Request", "{\"error\":\"SHA-256 mismatch\"}")
+                            return
+                        }
+                    }
+                    val remaining = session.tokensToMeta.toMutableMap().apply { remove(token) }
+                    if (remaining.isEmpty()) {
+                        activeSessions.remove(sessionId)
+                    } else {
+                        activeSessions[sessionId] = session.copy(tokensToMeta = remaining)
                     }
                     onFilesChanged()
                     _state.update { it.copy(lastEventMessage = "Received ${dest.name}") }
@@ -391,12 +411,24 @@ class LocalSendEngine(
                 }
 
                 method == "GET" && (path == "/" || path == "/index.html") -> {
-                    writeHttpHtml(output, buildWebShareHtml())
+                    val cur = _state.value
+                    val providedPin = queryParams["pin"].orEmpty()
+                    if (cur.pin.isNotEmpty() && !java.security.MessageDigest.isEqual(providedPin.toByteArray(), cur.pin.toByteArray())) {
+                        writeHttpHtml(output, buildWebSharePinHtml(invalid = providedPin.isNotEmpty()))
+                    } else {
+                        writeHttpHtml(output, buildWebShareHtml(pin = providedPin))
+                    }
                 }
 
                 method == "GET" && path.startsWith("/download/") -> {
+                    val cur = _state.value
+                    val providedPin = queryParams["pin"].orEmpty()
+                    if (cur.pin.isNotEmpty() && !java.security.MessageDigest.isEqual(providedPin.toByteArray(), cur.pin.toByteArray())) {
+                        writeHttpText(output, 401, "Unauthorized", "Invalid PIN")
+                        return
+                    }
                     val idx = path.removePrefix("/download/").toIntOrNull()
-                    val file = idx?.let { _state.value.stagedFiles.getOrNull(it) }
+                    val file = idx?.let { cur.stagedFiles.getOrNull(it) }
                     if (file == null || !file.exists() || !file.isFile) {
                         writeHttpText(output, 404, "Not Found", "File not found")
                     } else {
@@ -412,6 +444,16 @@ class LocalSendEngine(
                 }
 
                 method == "POST" && path == "/web-upload" -> {
+                    val cur = _state.value
+                    val providedPin = queryParams["pin"].orEmpty()
+                    if (cur.pin.isNotEmpty() && !java.security.MessageDigest.isEqual(providedPin.toByteArray(), cur.pin.toByteArray())) {
+                        writeHttpText(output, 401, "Unauthorized", "Invalid PIN")
+                        return
+                    }
+                    if (!cur.quickSave && cur.pin.isEmpty()) {
+                        writeHttpText(output, 403, "Forbidden", "Enable Quick Save or set a PIN to allow Web Upload")
+                        return
+                    }
                     val contentType = headers["content-type"].orEmpty()
                     val boundary = contentType.substringAfter("boundary=", "").trim().trim('"')
                     val savedName = if (boundary.isNotEmpty() && contentLength in 1..64_000_000L) {
@@ -422,9 +464,9 @@ class LocalSendEngine(
                     if (savedName != null) {
                         onFilesChanged()
                         _state.update { it.copy(lastEventMessage = "Web upload: $savedName") }
-                        writeHttpHtml(output, buildWebShareHtml(banner = "Uploaded: $savedName"))
+                        writeHttpHtml(output, buildWebShareHtml(banner = "Uploaded: $savedName", pin = providedPin))
                     } else {
-                        writeHttpHtml(output, buildWebShareHtml(banner = "Upload failed"))
+                        writeHttpHtml(output, buildWebShareHtml(banner = "Upload failed", pin = providedPin))
                     }
                 }
 
@@ -460,18 +502,51 @@ class LocalSendEngine(
         return dest.name
     }
 
-    private fun buildWebShareHtml(banner: String? = null): String {
+    private fun buildWebSharePinHtml(invalid: Boolean): String {
+        val err = if (invalid) "<p style='color:#ff6b6b'>Invalid PIN. Please try again.</p>" else ""
+        return """
+            <!doctype html>
+            <html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+            <title>Krillion Files - Web Share PIN</title>
+            <style>
+              body{background:#000;color:#fff;font-family:system-ui,sans-serif;max-width:420px;margin:48px auto;padding:0 16px}
+              h2{color:#ff6d1a}.card{background:#121212;border:1px solid #2b2b2b;border-radius:14px;padding:16px}
+              input{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#1e1e1e;color:#fff;margin:8px 0 12px;box-sizing:border-box}
+              .btn{background:#ff6d1a;color:#000;padding:8px 16px;border-radius:8px;font-weight:600;border:none;cursor:pointer}
+            </style></head><body>
+              <h2>Krillion Files</h2>
+              <div class='card'><h3>Enter PIN to continue</h3>$err
+                <form method='GET' action='/'>
+                  <input type='password' name='pin' placeholder='PIN' required/>
+                  <button class='btn' type='submit'>Unlock</button>
+                </form>
+              </div>
+            </body></html>
+        """.trimIndent()
+    }
+
+    private fun buildWebShareHtml(banner: String? = null, pin: String = ""): String {
         val cur = _state.value
+        val pinQuery = if (cur.pin.isNotEmpty() && pin.isNotEmpty()) {
+            "?pin=" + java.net.URLEncoder.encode(pin, "UTF-8")
+        } else {
+            ""
+        }
+        val escAlias = com.krillion.core.common.KrillionSanitizer.escapeHtml(cur.alias)
         val itemsHtml = if (cur.stagedFiles.isEmpty()) {
             "<p style='color:#9e9e9e'>No shared files staged right now.</p>"
         } else {
             cur.stagedFiles.mapIndexed { idx, file ->
-                val escName = file.name.replace("&", "&amp;").replace("<", "&lt;")
+                val escName = com.krillion.core.common.KrillionSanitizer.escapeHtml(file.name)
                 "<div class='row'><span>$escName (${FilesEngine.formatSize(file.length())})</span>" +
-                    "<a class='btn' href='/download/$idx'>Download</a></div>"
+                    "<a class='btn' href='/download/$idx$pinQuery'>Download</a></div>"
             }.joinToString("\n")
         }
-        val bannerHtml = if (banner != null) "<div class='banner'>$banner</div>" else ""
+        val bannerHtml = if (banner != null) {
+            "<div class='banner'>${com.krillion.core.common.KrillionSanitizer.escapeHtml(banner)}</div>"
+        } else {
+            ""
+        }
         return """
             <!doctype html>
             <html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
@@ -484,11 +559,11 @@ class LocalSendEngine(
               .banner{background:#1f2e1f;border:1px solid #3a6b3a;padding:10px;border-radius:8px;margin-bottom:12px}
             </style></head><body>
               <h2>Krillion Files - Web Share</h2>
-              <p style='color:#b0b0b0'>Device: ${cur.alias} (${cur.localIp}:${cur.port})</p>
+              <p style='color:#b0b0b0'>Device: $escAlias (${cur.localIp}:${cur.port})</p>
               $bannerHtml
               <div class='card'><h3>Files to Download</h3>$itemsHtml</div>
               <div class='card'><h3>Send File to Phone</h3>
-                <form method='POST' action='/web-upload' enctype='multipart/form-data'>
+                <form method='POST' action='/web-upload$pinQuery' enctype='multipart/form-data'>
                   <input type='file' name='file' required style='margin-bottom:12px;display:block;color:#fff'/>
                   <button class='btn' type='submit'>Upload to Phone</button>
                 </form>
@@ -638,9 +713,14 @@ class LocalSendEngine(
     }
 
     private fun openLanConnection(urlStr: String): HttpURLConnection {
-        val conn = URL(urlStr).openConnection() as HttpURLConnection
+        val url = URL(urlStr)
+        val hostAddr = InetAddress.getByName(url.host)
+        require(hostAddr.isSiteLocalAddress || hostAddr.isLinkLocalAddress || hostAddr.isLoopbackAddress) {
+            "LocalSend only connects to private LAN addresses"
+        }
+        val conn = url.openConnection() as HttpURLConnection
         if (conn is HttpsURLConnection) {
-            // Aceita certificado autoassinado de pares LocalSend exclusivamente na LAN privada
+            // Aceita certificado autoassinado de pares LocalSend exclusivamente na LAN privada validada acima
             val trustLocal = arrayOf<TrustManager>(
                 object : X509TrustManager {
                     override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = Unit

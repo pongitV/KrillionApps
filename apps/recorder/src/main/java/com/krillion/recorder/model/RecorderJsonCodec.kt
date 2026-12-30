@@ -45,7 +45,9 @@ object RecorderJsonCodec {
             }
             sb.append("]}")
         }
-        sb.append("]}")
+        sb.append("],\"dismissedCallRecordingIds\":")
+        KrillionJson.appendStringList(sb, db.dismissedCallRecordingIds)
+        sb.append('}')
         return sb.toString()
     }
 
@@ -92,6 +94,10 @@ object RecorderJsonCodec {
                 isCallRecording = (m["isCallRecording"] as? Boolean) ?: false,
             )
         }
+        val dismissedIds = (root["dismissedCallRecordingIds"] as? List<*>)
+            ?.mapNotNull { it as? String }
+            ?.distinct()
+            .orEmpty()
         return RecorderDatabase(
             entries = entries,
             settings = RecorderSettings(
@@ -100,6 +106,7 @@ object RecorderJsonCodec {
                 gainMultiplier = gain,
                 playbackSpeed = speed,
             ),
+            dismissedCallRecordingIds = dismissedIds,
         )
     }
 

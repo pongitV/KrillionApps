@@ -212,6 +212,7 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
             KrillionNavItem("Apps", Icons.Outlined.Apps, Icons.Rounded.Apps),
             KrillionNavItem("Appearance", Icons.Outlined.Palette, Icons.Rounded.Palette),
             KrillionNavItem("Backups", Icons.Outlined.Backup, Icons.Rounded.Backup),
+            KrillionNavItem("History", Icons.Outlined.History, Icons.Rounded.History),
         ),
         hasSearchFab = true,
     ),
@@ -233,7 +234,8 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
         tabs = listOf(
             KrillionNavItem("Packages", Icons.Outlined.Apps, Icons.Rounded.Apps),
             KrillionNavItem("Debloat", Icons.Outlined.CleaningServices, Icons.Rounded.CleaningServices),
-            KrillionNavItem("AppOps", Icons.Outlined.Shield, Icons.Rounded.Shield),
+            KrillionNavItem("Scripts", Icons.Outlined.Description, Icons.Rounded.Description),
+            KrillionNavItem("Background", Icons.Outlined.Shield, Icons.Rounded.Shield),
         ),
         hasSearchFab = true,
     ),
@@ -271,7 +273,7 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
         label = "Cleaner",
         tabs = listOf(
             KrillionNavItem("Overview", Icons.Outlined.Dashboard, Icons.Rounded.Dashboard),
-            KrillionNavItem("Junk", Icons.Outlined.DeleteOutline, Icons.Rounded.DeleteOutline),
+            KrillionNavItem("Media", Icons.Outlined.PhotoLibrary, Icons.Rounded.PhotoLibrary),
             KrillionNavItem("Duplicates", Icons.Outlined.FileCopy, Icons.Rounded.FileCopy),
             KrillionNavItem("Storage", Icons.Outlined.PieChart, Icons.Rounded.PieChart),
         ),
@@ -293,8 +295,8 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
         packageName = "com.krillion.email",
         label = "Email",
         tabs = listOf(
-            KrillionNavItem("Mail", Icons.Outlined.Email, Icons.Rounded.Email),
             KrillionNavItem("Accounts", Icons.Outlined.ManageAccounts, Icons.Rounded.ManageAccounts),
+            KrillionNavItem("Spam", Icons.Outlined.Block, Icons.Rounded.Block),
             KrillionNavItem("Privacy", Icons.Outlined.Shield, Icons.Rounded.Shield),
         ),
         hasFab = true,
@@ -321,7 +323,7 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
         tabs = listOf(
             KrillionNavItem("Timeline", Icons.Outlined.PhotoLibrary, Icons.Rounded.PhotoLibrary),
             KrillionNavItem("Albums", Icons.Outlined.Collections, Icons.Rounded.Collections),
-            KrillionNavItem("Vault", Icons.Outlined.Lock, Icons.Rounded.Lock),
+            KrillionNavItem("Groups", Icons.Outlined.Contacts, Icons.Rounded.Contacts),
         ),
         hasSearchFab = true,
     ),
@@ -333,11 +335,33 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
         hasSearchFab = true,
     ),
     SuitePreviewAppSpec(
+        id = "keyboard",
+        packageName = "com.krillion.keyboard",
+        label = "Keyboard",
+        tabs = listOf(
+            KrillionNavItem("Setup", Icons.Outlined.Tune, Icons.Rounded.Tune),
+            KrillionNavItem("Theme", Icons.Outlined.Palette, Icons.Rounded.Palette),
+            KrillionNavItem("Typing", Icons.Outlined.Edit, Icons.Outlined.Edit),
+            KrillionNavItem("Data", Icons.Outlined.Storage, Icons.Rounded.Storage),
+        ),
+    ),
+    SuitePreviewAppSpec(
+        id = "maps",
+        packageName = "com.krillion.maps",
+        label = "Maps",
+        tabs = listOf(
+            KrillionNavItem("Map", Icons.Outlined.Map, Icons.Rounded.Map),
+            KrillionNavItem("Saved", Icons.Outlined.BookmarkBorder, Icons.Rounded.Bookmark),
+            KrillionNavItem("Markers", Icons.Outlined.LocationOn, Icons.Rounded.LocationOn),
+        ),
+    ),
+    SuitePreviewAppSpec(
         id = "messages",
         packageName = "com.krillion.messages",
         label = "Messages",
         tabs = listOf(
             KrillionNavItem("Inbox", Icons.Outlined.ChatBubbleOutline, Icons.Rounded.ChatBubble),
+            KrillionNavItem("Wi-Fi", Icons.Outlined.WifiTethering, Icons.Rounded.WifiTethering),
             KrillionNavItem("Scheduled", Icons.Outlined.Schedule, Icons.Rounded.Schedule),
             KrillionNavItem("Spam", Icons.Outlined.Shield, Icons.Rounded.Shield),
         ),
@@ -363,12 +387,34 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
         label = "Notes",
         tabs = listOf(
             KrillionNavItem("Notes", Icons.Outlined.Description, Icons.Rounded.Description),
-            KrillionNavItem("Books", Icons.AutoMirrored.Outlined.MenuBook, Icons.AutoMirrored.Rounded.MenuBook),
+            KrillionNavItem("Folders", Icons.AutoMirrored.Outlined.MenuBook, Icons.AutoMirrored.Rounded.MenuBook),
             KrillionNavItem("Graph", Icons.Outlined.AccountTree, Icons.Outlined.AccountTree),
             KrillionNavItem("Trash", Icons.Outlined.DeleteOutline, Icons.Rounded.Delete),
         ),
         hasFab = true,
         hasSearchFab = true,
+    ),
+    SuitePreviewAppSpec(
+        id = "reader",
+        packageName = "com.krillion.reader",
+        label = "Reader",
+        tabs = listOf(
+            KrillionNavItem("Library", Icons.AutoMirrored.Outlined.MenuBook, Icons.AutoMirrored.Rounded.MenuBook),
+            KrillionNavItem("Shelves", Icons.Outlined.Collections, Icons.Rounded.Collections),
+            KrillionNavItem("Browse", Icons.Outlined.Public, Icons.Rounded.Public),
+            KrillionNavItem("History", Icons.Outlined.History, Icons.Rounded.History),
+        ),
+        hasSearchFab = true,
+    ),
+    SuitePreviewAppSpec(
+        id = "recorder",
+        packageName = "com.krillion.recorder",
+        label = "Recorder",
+        tabs = listOf(
+            KrillionNavItem("Record", Icons.Outlined.PlayArrow, Icons.Rounded.PlayArrow),
+            KrillionNavItem("Recordings", Icons.Outlined.LibraryMusic, Icons.Rounded.LibraryMusic),
+            KrillionNavItem("Trash", Icons.Outlined.DeleteOutline, Icons.Rounded.Delete),
+        ),
     ),
     SuitePreviewAppSpec(
         id = "phone",
