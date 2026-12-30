@@ -33,11 +33,13 @@ object DeviceCalendarWriter {
     suspend fun insertEvent(
         context: Context,
         event: CalendarEvent,
+        preferredCalendarId: Long? = null,
         disabledAccountKeys: Set<String> = DeviceCalendarReader.readDisabledAccountKeys(context),
         disabledCalendarIds: Set<Long> = DeviceCalendarReader.readDisabledCalendarIds(context),
     ): DeviceWriteResult? = withContext(Dispatchers.IO) {
         runCatching {
-            val target = findPrimaryWritableCalendar(context, disabledAccountKeys, disabledCalendarIds)
+            val target = (preferredCalendarId?.let { findWritableCalendarById(context, it) })
+                ?: findPrimaryWritableCalendar(context, disabledAccountKeys, disabledCalendarIds)
                 ?: return@runCatching null
             val values = buildEventContentValues(event, includeCalendarId = target.first)
             val uri = context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
@@ -161,6 +163,31 @@ object DeviceCalendarWriter {
                 val access = if (c.isNull(2)) 0 else c.getInt(2)
                 val writable = access >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR
                 if (n.isNotBlank() && t.isNotBlank()) Triple(n, t, writable) else null
+            } else null
+        }
+    }
+
+    private fun findWritableCalendarById(
+        context: Context,
+        calendarId: Long,
+    ): Triple<Long, String, String>? {
+        val proj = arrayOf(
+            CalendarContract.Calendars._ID,
+            CalendarContract.Calendars.ACCOUNT_NAME,
+            CalendarContract.Calendars.ACCOUNT_TYPE,
+        )
+        return context.contentResolver.query(
+            CalendarContract.Calendars.CONTENT_URI,
+            proj,
+            "${CalendarContract.Calendars._ID} = ? AND ${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL} >= ?",
+            arrayOf(calendarId.toString(), CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR.toString()),
+            null,
+        )?.use { c ->
+            if (c.moveToFirst()) {
+                val id = c.getLong(0)
+                val accName = c.getString(1).orEmpty().trim()
+                val accType = c.getString(2).orEmpty().trim()
+                Triple(id, accName, accType)
             } else null
         }
     }

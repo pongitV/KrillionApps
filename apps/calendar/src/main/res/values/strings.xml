@@ -50,6 +50,10 @@
     <string name="msg_event_delete_failed">Could not delete this event.</string>
     <string name="msg_event_readonly_calendar">This calendar is read-only. You can hide it in Settings > Calendar Accounts.</string>
     <string name="msg_write_perm_needed_delete">Calendar write permission is required to modify or delete Google events.</string>
+    <string name="field_calendar_target">Calendar</string>
+    <string name="calendar_target_local">Local (Offline)</string>
+    <string name="field_custom_days">Repeat every (days)</string>
+    <string name="msg_event_save_failed">Could not save event to selected calendar.</string>
     <string name="label_task_badge">Task</string>
     <string name="msg_task_event_hint">Manage this task in Krillion Tasks</string>
     <string name="all_day_label">All day</string>

@@ -189,4 +189,58 @@ class CalendarEngineTest {
             ),
         )
     }
+
+    @Test
+    fun formatsCalendarTargetsAndResolvesDefaultTarget() {
+        assertEquals(
+            "Personal (user@gmail.com)",
+            com.krillion.calendar.data.DeviceCalendarReader.formatCalendarTargetLabel("Personal", "user@gmail.com"),
+        )
+        assertEquals(
+            "user@gmail.com",
+            com.krillion.calendar.data.DeviceCalendarReader.formatCalendarTargetLabel("user@gmail.com", "user@gmail.com"),
+        )
+        assertEquals(
+            "user@gmail.com",
+            com.krillion.calendar.data.DeviceCalendarReader.formatCalendarTargetLabel("", "user@gmail.com"),
+        )
+
+        val writable = listOf(10L, 20L, 30L)
+        assertEquals(
+            null,
+            com.krillion.calendar.data.DeviceCalendarReader.resolveDefaultTargetCalendarId(
+                savedTargetCalendarId = -1L,
+                defaultToDeviceCalendar = true,
+                writableCalendarIds = writable,
+                disabledCalendarIds = emptySet(),
+            ),
+        )
+        assertEquals(
+            20L,
+            com.krillion.calendar.data.DeviceCalendarReader.resolveDefaultTargetCalendarId(
+                savedTargetCalendarId = 20L,
+                defaultToDeviceCalendar = false,
+                writableCalendarIds = writable,
+                disabledCalendarIds = emptySet(),
+            ),
+        )
+        assertEquals(
+            20L,
+            com.krillion.calendar.data.DeviceCalendarReader.resolveDefaultTargetCalendarId(
+                savedTargetCalendarId = 999L,
+                defaultToDeviceCalendar = true,
+                writableCalendarIds = writable,
+                disabledCalendarIds = setOf(10L),
+            ),
+        )
+        assertEquals(
+            null,
+            com.krillion.calendar.data.DeviceCalendarReader.resolveDefaultTargetCalendarId(
+                savedTargetCalendarId = Long.MIN_VALUE,
+                defaultToDeviceCalendar = false,
+                writableCalendarIds = writable,
+                disabledCalendarIds = emptySet(),
+            ),
+        )
+    }
 }

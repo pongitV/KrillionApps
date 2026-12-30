@@ -147,12 +147,10 @@ class MainActivity : KrillionActivity() {
                 pendingPrefillEvent = pendingPrefillEvent,
                 onConsumePendingPrefillEvent = { pendingPrefillEvent = null },
                 onUpsertEvent = { event ->
-                    val prefs = getSharedPreferences("krillion_calendar_prefs", MODE_PRIVATE)
                     val hasWrite = androidx.core.content.ContextCompat.checkSelfPermission(
                         applicationContext,
                         android.Manifest.permission.WRITE_CALENDAR,
                     ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                    val writeEnabled = prefs.getBoolean("write_device_calendar", false)
 
                     if (event.id.startsWith("gcal_")) {
                         if (!hasWrite || event.deviceEventId == null) {
@@ -162,25 +160,42 @@ class MainActivity : KrillionActivity() {
                             com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(applicationContext)
                             ok
                         }
-                    } else if (hasWrite && writeEnabled) {
-                        val updatedEvent = if (event.deviceEventId != null) {
+                    } else if (event.deviceCalendarId != null) {
+                        if (!hasWrite) {
+                            false
+                        } else if (event.deviceEventId != null) {
                             DeviceCalendarWriter.updateEvent(applicationContext, event.deviceEventId, event)
-                            event
+                            repository.upsertEvent(event)
+                            com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(applicationContext)
+                            true
                         } else {
-                            val res = DeviceCalendarWriter.insertEvent(applicationContext, event)
-                            if (res != null) {
-                                event.copy(
-                                    deviceEventId = res.eventId,
-                                    deviceCalendarId = res.calendarId,
-                                    sourceAccountKey = "${res.accountType}|${res.accountName}",
+                            val res = DeviceCalendarWriter.insertEvent(
+                                context = applicationContext,
+                                event = event,
+                                preferredCalendarId = event.deviceCalendarId,
+                            )
+                            if (res == null) {
+                                false
+                            } else {
+                                repository.upsertEvent(
+                                    event.copy(
+                                        deviceEventId = res.eventId,
+                                        deviceCalendarId = res.calendarId,
+                                        sourceAccountKey = "${res.accountType}|${res.accountName}",
+                                    ),
                                 )
-                            } else event
+                                com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(applicationContext)
+                                true
+                            }
                         }
-                        repository.upsertEvent(updatedEvent)
-                        com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(applicationContext)
-                        true
                     } else {
-                        repository.upsertEvent(event)
+                        repository.upsertEvent(
+                            event.copy(
+                                deviceEventId = null,
+                                deviceCalendarId = null,
+                                sourceAccountKey = "",
+                            ),
+                        )
                         com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(applicationContext)
                         true
                     }

@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.krillion.calendar.data.DeviceCalendarAccountInfo
+import com.krillion.calendar.data.DeviceCalendarInfo
 import com.krillion.calendar.data.DeviceCalendarReader
 import com.krillion.calendar.data.KrillionTasksCalendarReader
 import com.krillion.calendar.model.WorldHolidayEngine
@@ -47,6 +48,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,15 +61,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.FormatListNumbered
+import androidx.compose.material.icons.outlined.Label
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ViewAgenda
+import androidx.compose.material.icons.outlined.ViewDay
 import androidx.compose.material.icons.outlined.ViewWeek
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ViewAgenda
@@ -298,6 +306,18 @@ fun CalendarApp(
         }
     }
 
+    var allCalAccounts by remember { mutableStateOf<List<DeviceCalendarAccountInfo>>(emptyList()) }
+    LaunchedEffect(hasCalendarPerm, deviceSyncTick) {
+        allCalAccounts = if (hasCalendarPerm) {
+            DeviceCalendarReader.queryAllAccounts(context)
+        } else {
+            emptyList()
+        }
+    }
+    val writableCalendars = remember(allCalAccounts) {
+        allCalAccounts.flatMap { it.calendars }.filter { it.isWritable }
+    }
+
     var googleEvents by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
     LaunchedEffect(hasCalendarPerm, visibleMonth, disabledAccounts, disabledCalendarIds, deviceSyncTick) {
         if (hasCalendarPerm) {
@@ -385,8 +405,11 @@ fun CalendarApp(
                     runDeleteEvent(deleteTarget)
                 }
                 if (saveTarget != null) {
-                    onUpsertEvent(saveTarget)
+                    val ok = onUpsertEvent(saveTarget)
                     deviceSyncTick++
+                    if (!ok) {
+                        showMessage(appResources.getString(R.string.msg_event_save_failed))
+                    }
                 }
             }
         } else if (deleteTarget != null || saveTarget != null) {
@@ -516,6 +539,13 @@ fun CalendarApp(
                 onBackFromSettings = { onShowSettingsScreen(false) },
                 actions = {
                     if (selectedTab == CalendarTab.MONTH) {
+                        IconButton(onClick = { threeDayView = !threeDayView }) {
+                            Icon(
+                                imageVector = Icons.Outlined.ViewDay,
+                                contentDescription = appString(if (threeDayView) R.string.view_month else R.string.view_three_day),
+                                tint = if (threeDayView) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                         IconButton(onClick = onToggleWeekNumbers) {
                             Icon(
                                 imageVector = Icons.Outlined.FormatListNumbered,
@@ -584,8 +614,6 @@ fun CalendarApp(
                             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
                         )
                     }
-                    var allCalAccounts by remember { mutableStateOf<List<DeviceCalendarAccountInfo>>(emptyList()) }
-                    var googleSyncTick by remember { mutableStateOf(0) }
                     val readCalPermLauncher = rememberLauncherForActivityResult(
                         contract = ActivityResultContracts.RequestMultiplePermissions(),
                     ) { result ->
@@ -599,15 +627,7 @@ fun CalendarApp(
                             writeDeviceCal = true
                             calPrefs.edit().putBoolean("write_device_calendar", true).apply()
                         }
-                        googleSyncTick++
                         deviceSyncTick++
-                    }
-                    LaunchedEffect(hasReadCal, googleSyncTick) {
-                        allCalAccounts = if (hasReadCal) {
-                            DeviceCalendarReader.queryAllAccounts(context)
-                        } else {
-                            emptyList()
-                        }
                     }
                     val googleCalAccounts = remember(allCalAccounts) {
                         allCalAccounts.filter { it.accountType == "com.google" }
@@ -728,7 +748,6 @@ fun CalendarApp(
                                             googleCalAccounts.filter { "com.google|${it.accountName}" !in disabledAccounts }.forEach { acc ->
                                                 DeviceCalendarReader.requestGoogleCalendarSync(acc.accountName, acc.accountType)
                                             }
-                                            googleSyncTick++
                                             deviceSyncTick++
                                             com.krillion.calendar.widget.CalendarWidgetProvider.requestUpdate(context)
                                             showMessage(appResources.getString(R.string.msg_google_sync_requested))
@@ -789,30 +808,49 @@ fun CalendarApp(
                             },
                         )
                         if (showBuiltinHolidays) {
-                            KrillionDropdownSelector(
-                                items = WorldHolidayEngine.SUPPORTED_COUNTRIES,
-                                selectedItem = WorldHolidayEngine.SUPPORTED_COUNTRIES.firstOrNull { it.first == holidayCountry }
-                                    ?: WorldHolidayEngine.SUPPORTED_COUNTRIES.first(),
-                                itemLabel = { "${it.second} (${it.first})" },
-                                onSelect = {
-                                    holidayCountry = it.first
-                                    viewPrefsRepo.putString("holiday_country", it.first)
-                                },
-                                prefixLabel = appString(R.string.label_holiday_country),
-                                fillWidth = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
                             if (holidayCountry == "BR") {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    KrillionDropdownSelector(
+                                        items = WorldHolidayEngine.SUPPORTED_COUNTRIES,
+                                        selectedItem = WorldHolidayEngine.SUPPORTED_COUNTRIES.firstOrNull { it.first == holidayCountry }
+                                            ?: WorldHolidayEngine.SUPPORTED_COUNTRIES.first(),
+                                        itemLabel = { "${it.second} (${it.first})" },
+                                        onSelect = {
+                                            holidayCountry = it.first
+                                            viewPrefsRepo.putString("holiday_country", it.first)
+                                        },
+                                        prefixLabel = appString(R.string.label_holiday_country),
+                                        fillWidth = true,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    KrillionDropdownSelector(
+                                        items = WorldHolidayEngine.BRAZIL_STATES,
+                                        selectedItem = WorldHolidayEngine.BRAZIL_STATES.firstOrNull { it.first == holidayBrState }
+                                            ?: WorldHolidayEngine.BRAZIL_STATES.first(),
+                                        itemLabel = { "${it.second} (${it.first})" },
+                                        onSelect = {
+                                            holidayBrState = it.first
+                                            viewPrefsRepo.putString("holiday_br_state", it.first)
+                                        },
+                                        prefixLabel = appString(R.string.label_holiday_state),
+                                        fillWidth = true,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            } else {
                                 KrillionDropdownSelector(
-                                    items = WorldHolidayEngine.BRAZIL_STATES,
-                                    selectedItem = WorldHolidayEngine.BRAZIL_STATES.firstOrNull { it.first == holidayBrState }
-                                        ?: WorldHolidayEngine.BRAZIL_STATES.first(),
+                                    items = WorldHolidayEngine.SUPPORTED_COUNTRIES,
+                                    selectedItem = WorldHolidayEngine.SUPPORTED_COUNTRIES.firstOrNull { it.first == holidayCountry }
+                                        ?: WorldHolidayEngine.SUPPORTED_COUNTRIES.first(),
                                     itemLabel = { "${it.second} (${it.first})" },
                                     onSelect = {
-                                        holidayBrState = it.first
-                                        viewPrefsRepo.putString("holiday_br_state", it.first)
+                                        holidayCountry = it.first
+                                        viewPrefsRepo.putString("holiday_country", it.first)
                                     },
-                                    prefixLabel = appString(R.string.label_holiday_state),
+                                    prefixLabel = appString(R.string.label_holiday_country),
                                     fillWidth = true,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
@@ -964,49 +1002,39 @@ fun CalendarApp(
                             }
                         }
                     } else {
-                        Column(modifier = tabModifier) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.End,
-                            ) {
-                                TextButton(onClick = { threeDayView = true }) {
-                                    Text(appString(R.string.view_three_day))
-                                }
-                            }
-                            MonthTab(
-                                events = filteredEvents,
-                                categories = database.filters,
-                                visibleMonth = visibleMonth,
-                                selectedDate = selectedDate,
-                                showWeekNumbers = showWeekNumbers,
-                                onChangeMonth = onChangeMonth,
-                                onSelectDate = onSelectDate,
-                                onEditEvent = { ev ->
-                                    if (ev.id.startsWith("task_")) {
-                                        val launch = context.packageManager.getLaunchIntentForPackage(KrillionTasksCalendarContract.TASKS_PACKAGE)
-                                        if (launch != null) {
-                                            context.startActivity(launch)
-                                        } else {
-                                            showMessage(appResources.getString(R.string.msg_task_event_hint))
-                                        }
-                                    } else if (ev.isReadOnly) {
-                                        showMessage(appResources.getString(R.string.msg_event_readonly_calendar))
-                                    } else if (!ev.id.startsWith("holiday_")) {
-                                        editingEvent = ev
+                        MonthTab(
+                            events = filteredEvents,
+                            categories = database.filters,
+                            visibleMonth = visibleMonth,
+                            selectedDate = selectedDate,
+                            showWeekNumbers = showWeekNumbers,
+                            onChangeMonth = onChangeMonth,
+                            onSelectDate = onSelectDate,
+                            onEditEvent = { ev ->
+                                if (ev.id.startsWith("task_")) {
+                                    val launch = context.packageManager.getLaunchIntentForPackage(KrillionTasksCalendarContract.TASKS_PACKAGE)
+                                    if (launch != null) {
+                                        context.startActivity(launch)
+                                    } else {
+                                        showMessage(appResources.getString(R.string.msg_task_event_hint))
                                     }
-                                },
-                                onShareEvent = { event ->
-                                    KrillionShareHelper.sharePlainText(
-                                        context = context,
-                                        title = event.title,
-                                        body = CalendarEngine.toMarkdown(event, appResources.getString(R.string.all_day_label)),
-                                        chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
-                                    )
-                                },
-                                onRequestDelete = { pendingDeleteEvent = it },
-                                modifier = Modifier.fillMaxWidth().weight(1f),
-                            )
-                        }
+                                } else if (ev.isReadOnly) {
+                                    showMessage(appResources.getString(R.string.msg_event_readonly_calendar))
+                                } else if (!ev.id.startsWith("holiday_")) {
+                                    editingEvent = ev
+                                }
+                            },
+                            onShareEvent = { event ->
+                                KrillionShareHelper.sharePlainText(
+                                    context = context,
+                                    title = event.title,
+                                    body = CalendarEngine.toMarkdown(event, appResources.getString(R.string.all_day_label)),
+                                    chooserTitle = appResources.getString(DesignR.string.krillion_cd_share),
+                                )
+                            },
+                            onRequestDelete = { pendingDeleteEvent = it },
+                            modifier = tabModifier,
+                        )
                     }
 
                     CalendarTab.WEEK -> WeekTab(
@@ -1080,25 +1108,51 @@ fun CalendarApp(
     }
 
     editingEvent?.let { event ->
+        val isNewEvent = !event.id.startsWith("gcal_") && database.events.none { it.id == event.id }
+        val defaultTargetCalId = remember(writableCalendars, disabledCalendarIds, deviceSyncTick) {
+            DeviceCalendarReader.resolveDefaultTargetCalendarId(
+                savedTargetCalendarId = calPrefs.getLong("last_event_target_calendar_id", Long.MIN_VALUE),
+                defaultToDeviceCalendar = calPrefs.getBoolean("write_device_calendar", false),
+                writableCalendarIds = writableCalendars.map { it.id },
+                disabledCalendarIds = disabledCalendarIds,
+            )
+        }
         EventEditorDialog(
             initialEvent = event,
             categories = database.filters,
-            isNew = !event.id.startsWith("gcal_") && database.events.none { it.id == event.id },
+            writableCalendars = writableCalendars,
+            defaultTargetCalendarId = defaultTargetCalId,
+            isNew = isNewEvent,
             onDismiss = { editingEvent = null },
             onSave = { saved ->
+                if (isNewEvent) {
+                    calPrefs.edit().putLong("last_event_target_calendar_id", saved.deviceCalendarId ?: -1L).apply()
+                }
+                if (saved.deviceCalendarId != null) {
+                    DeviceCalendarReader.setCalendarEnabled(context, saved.deviceCalendarId, true)
+                    if (saved.sourceAccountKey.isNotBlank()) {
+                        DeviceCalendarReader.setAccountEnabled(context, saved.sourceAccountKey, true)
+                    }
+                    disabledAccounts = DeviceCalendarReader.readDisabledAccountKeys(context)
+                    disabledCalendarIds = DeviceCalendarReader.readDisabledCalendarIds(context)
+                }
                 val hasWrite = ContextCompat.checkSelfPermission(
                     context,
                     Manifest.permission.WRITE_CALENDAR,
                 ) == PackageManager.PERMISSION_GRANTED
-                if (saved.id.startsWith("gcal_") && !hasWrite) {
+                val needsWrite = saved.id.startsWith("gcal_") || saved.deviceCalendarId != null
+                if (needsWrite && !hasWrite) {
                     pendingSaveAfterPerm = saved
                     editingEvent = null
                     writePermForActionLauncher.launch(Manifest.permission.WRITE_CALENDAR)
                 } else {
                     editingEvent = null
                     coroutineScope.launch {
-                        onUpsertEvent(saved)
+                        val ok = onUpsertEvent(saved)
                         deviceSyncTick++
+                        if (!ok) {
+                            showMessage(appResources.getString(R.string.msg_event_save_failed))
+                        }
                     }
                 }
             },
@@ -1710,6 +1764,8 @@ private fun EventCard(
 private fun EventEditorDialog(
     initialEvent: CalendarEvent,
     categories: List<KrillionFilterItem>,
+    writableCalendars: List<DeviceCalendarInfo>,
+    defaultTargetCalendarId: Long?,
     isNew: Boolean,
     onDismiss: () -> Unit,
     onSave: (CalendarEvent) -> Unit,
@@ -1723,9 +1779,26 @@ private fun EventEditorDialog(
     var startText by remember { mutableStateOf(CalendarEngine.formatMinutes(initialEvent.startMinute)) }
     var endText by remember { mutableStateOf(CalendarEngine.formatMinutes(initialEvent.endMinute)) }
     var recurrence by remember { mutableStateOf(initialEvent.recurrence) }
+    var customDaysText by remember { mutableStateOf(initialEvent.customRecurrenceDays.coerceAtLeast(1).toString()) }
     var categoryId by remember { mutableStateOf(initialEvent.categoryId) }
     var reminderMinutes by remember { mutableStateOf(initialEvent.reminderMinutesBefore) }
     var timeZoneId by remember { mutableStateOf(initialEvent.timeZoneId) }
+
+    val canChooseTarget = isNew || initialEvent.deviceEventId == null
+    val targetOptions = remember(writableCalendars) {
+        buildList<DeviceCalendarInfo?> {
+            add(null)
+            addAll(writableCalendars)
+        }
+    }
+    val initialTargetId = when {
+        initialEvent.deviceCalendarId != null -> initialEvent.deviceCalendarId
+        isNew -> defaultTargetCalendarId
+        else -> null
+    }
+    var targetCalendarId by remember { mutableStateOf(initialTargetId) }
+    val localTargetLabel = appString(R.string.calendar_target_local)
+    val localTzLabel = appString(R.string.tz_local)
 
     fun parseMinutes(text: String, fallback: Int): Int {
         val parts = text.trim().split(":")
@@ -1746,6 +1819,7 @@ private fun EventEditorDialog(
                     val startMin = parseMinutes(startText, 9 * 60)
                     val endMin = parseMinutes(endText, (startMin + 60).coerceAtMost(23 * 60 + 59))
                         .coerceAtLeast(startMin)
+                    val chosenCal = writableCalendars.firstOrNull { it.id == targetCalendarId }
                     onSave(
                         initialEvent.copy(
                             title = title.trim(),
@@ -1756,9 +1830,12 @@ private fun EventEditorDialog(
                             startMinute = startMin,
                             endMinute = endMin,
                             recurrence = recurrence,
+                            customRecurrenceDays = customDaysText.toIntOrNull()?.coerceIn(1, 365) ?: 1,
                             categoryId = categoryId,
                             reminderMinutesBefore = reminderMinutes,
                             timeZoneId = timeZoneId,
+                            deviceCalendarId = if (canChooseTarget) chosenCal?.id else initialEvent.deviceCalendarId,
+                            sourceAccountKey = if (canChooseTarget) chosenCal?.accountKey.orEmpty() else initialEvent.sourceAccountKey,
                         ),
                     )
                 },
@@ -1768,48 +1845,136 @@ private fun EventEditorDialog(
             }
         },
     ) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text(appString(R.string.field_title)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = location,
-                    onValueChange = { location = it },
-                    label = { Text(appString(R.string.field_location)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = { Text(appString(R.string.field_description)) },
-                    minLines = 2,
-                    maxLines = 3,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedButton(
-                    onClick = { showDatePicker = true },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Outlined.Event, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(
-                        text = "${appString(R.string.field_date)}: ${LocalDate.ofEpochDay(dateEpochDay).format(DateTimeFormatter.ISO_LOCAL_DATE)}",
-                        modifier = Modifier.padding(start = 8.dp),
+        OutlinedTextField(
+            value = title,
+            onValueChange = { title = it },
+            label = { Text(appString(R.string.field_title)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (canChooseTarget) {
+                    KrillionDropdownSelector(
+                        items = targetOptions,
+                        selectedItem = targetOptions.firstOrNull { it?.id == targetCalendarId },
+                        itemLabel = { cal ->
+                            if (cal == null) {
+                                localTargetLabel
+                            } else {
+                                DeviceCalendarReader.formatCalendarTargetLabel(cal.displayName, cal.accountName)
+                            }
+                        },
+                        onSelect = { targetCalendarId = it?.id },
+                        leadingIcon = Icons.Outlined.AccountCircle,
+                        prefixLabel = appString(R.string.field_calendar_target),
+                        fillWidth = true,
+                        modifier = Modifier.fillMaxWidth(),
                     )
+                } else {
+                    val syncedCal = writableCalendars.firstOrNull { it.id == initialEvent.deviceCalendarId }
+                    val syncedLabel = if (syncedCal != null) {
+                        DeviceCalendarReader.formatCalendarTargetLabel(syncedCal.displayName, syncedCal.accountName)
+                    } else {
+                        initialEvent.sourceAccountKey.substringAfter('|').ifBlank { localTargetLabel }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AccountCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "${appString(R.string.field_calendar_target)}: $syncedLabel",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(appString(R.string.field_all_day))
-                    KrillionSwitch(checked = allDay, onCheckedChange = { allDay = it })
+                    Surface(
+                        onClick = { showDatePicker = true },
+                        shape = RoundedCornerShape(999.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 42.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Event,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = LocalDate.ofEpochDay(dateEpochDay).format(DateTimeFormatter.ISO_LOCAL_DATE),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = { allDay = !allDay },
+                        shape = RoundedCornerShape(999.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.heightIn(min = 42.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = appString(R.string.field_all_day),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                            )
+                            KrillionSwitch(checked = allDay, onCheckedChange = { allDay = it })
+                        }
+                    }
                 }
+
                 if (!allDay) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         OutlinedTextField(
                             value = startText,
                             onValueChange = { if (it.length <= 5) startText = it },
@@ -1826,85 +1991,104 @@ private fun EventEditorDialog(
                         )
                     }
                 }
-                Text(
-                    text = appString(R.string.field_recurrence),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                val recurrenceOptions = remember(initialEvent.recurrence) {
-                    buildList {
-                        add(EventRecurrence.NONE)
-                        add(EventRecurrence.DAILY)
-                        add(EventRecurrence.WEEKLY)
-                        add(EventRecurrence.MONTHLY)
-                        add(EventRecurrence.YEARLY)
-                        if (initialEvent.recurrence == EventRecurrence.CUSTOM_DAYS) add(EventRecurrence.CUSTOM_DAYS)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    KrillionDropdownSelector(
+                        items = EventRecurrence.entries,
+                        selectedItem = recurrence,
+                        itemLabel = { rec ->
+                            val res = when (rec) {
+                                EventRecurrence.NONE -> R.string.recurrence_none
+                                EventRecurrence.DAILY -> R.string.recurrence_daily
+                                EventRecurrence.WEEKLY -> R.string.recurrence_weekly
+                                EventRecurrence.MONTHLY -> R.string.recurrence_monthly
+                                EventRecurrence.YEARLY -> R.string.recurrence_yearly
+                                EventRecurrence.CUSTOM_DAYS -> R.string.recurrence_custom_days
+                            }
+                            appString(res)
+                        },
+                        onSelect = { recurrence = it },
+                        leadingIcon = Icons.Outlined.Repeat,
+                        fillWidth = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (categories.isNotEmpty()) {
+                        val selectedCat = categories.firstOrNull { it.id == categoryId } ?: categories.first()
+                        KrillionDropdownSelector(
+                            items = categories,
+                            selectedItem = selectedCat,
+                            itemLabel = { it.label },
+                            onSelect = { categoryId = it.id },
+                            leadingIcon = Icons.Outlined.Label,
+                            fillWidth = true,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
-                KrillionDropdownSelector(
-                    items = recurrenceOptions,
-                    selectedItem = recurrence,
-                    itemLabel = { rec ->
-                        val res = when (rec) {
-                            EventRecurrence.NONE -> R.string.recurrence_none
-                            EventRecurrence.DAILY -> R.string.recurrence_daily
-                            EventRecurrence.WEEKLY -> R.string.recurrence_weekly
-                            EventRecurrence.MONTHLY -> R.string.recurrence_monthly
-                            EventRecurrence.YEARLY -> R.string.recurrence_yearly
-                            EventRecurrence.CUSTOM_DAYS -> R.string.recurrence_custom_days
-                        }
-                        appString(res)
-                    },
-                    onSelect = { recurrence = it },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (categories.isNotEmpty()) {
-                    Text(
-                        text = appString(R.string.field_category),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    val selectedCat = categories.firstOrNull { it.id == categoryId } ?: categories.first()
-                    KrillionDropdownSelector(
-                        items = categories,
-                        selectedItem = selectedCat,
-                        itemLabel = { it.label },
-                        onSelect = { categoryId = it.id },
+
+                if (recurrence == EventRecurrence.CUSTOM_DAYS) {
+                    OutlinedTextField(
+                        value = customDaysText,
+                        onValueChange = { next -> customDaysText = next.filter { it.isDigit() }.take(3) },
+                        label = { Text(appString(R.string.field_custom_days)) },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                Text(
-                    text = appString(R.string.field_reminder),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
+
                 val reminderOptions = listOf<Int?>(null, 0, 10, 30, 60)
-                KrillionDropdownSelector(
-                    items = reminderOptions,
-                    selectedItem = reminderMinutes,
-                    itemLabel = { mins ->
-                        when (mins) {
-                            null -> appString(R.string.reminder_none)
-                            0 -> appString(R.string.reminder_at_time)
-                            else -> appString(R.string.reminder_min_before, mins)
-                        }
-                    },
-                    onSelect = { reminderMinutes = it },
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    text = appString(R.string.field_timezone),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                val localTzLabel = appString(R.string.tz_local)
-                KrillionDropdownSelector(
-                    items = TimelineGridEngine.commonTimeZones,
-                    selectedItem = timeZoneId,
-                    itemLabel = { tz -> if (tz.isBlank()) localTzLabel else tz.replace('_', ' ') },
-                    onSelect = { timeZoneId = it },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    KrillionDropdownSelector(
+                        items = reminderOptions,
+                        selectedItem = reminderMinutes,
+                        itemLabel = { mins ->
+                            when (mins) {
+                                null -> appString(R.string.reminder_none)
+                                0 -> appString(R.string.reminder_at_time)
+                                else -> appString(R.string.reminder_min_before, mins)
+                            }
+                        },
+                        onSelect = { reminderMinutes = it },
+                        leadingIcon = Icons.Outlined.NotificationsNone,
+                        fillWidth = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    KrillionDropdownSelector(
+                        items = TimelineGridEngine.commonTimeZones,
+                        selectedItem = timeZoneId,
+                        itemLabel = { tz -> if (tz.isBlank()) localTzLabel else tz.substringAfter('/').replace('_', ' ') },
+                        onSelect = { timeZoneId = it },
+                        leadingIcon = Icons.Outlined.Public,
+                        fillWidth = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+
+        OutlinedTextField(
+            value = location,
+            onValueChange = { location = it },
+            label = { Text(appString(R.string.field_location)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = description,
+            onValueChange = { description = it },
+            label = { Text(appString(R.string.field_description)) },
+            minLines = 3,
+            maxLines = 5,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 
     if (showDatePicker) {

@@ -50,6 +50,10 @@
     <string name="msg_event_delete_failed">Não foi possível excluir este evento.</string>
     <string name="msg_event_readonly_calendar">Esta agenda é somente leitura. Você pode ocultá-la em Configurações > Contas do Calendário.</string>
     <string name="msg_write_perm_needed_delete">É necessário permitir gravação no calendário para editar ou excluir eventos do Google.</string>
+    <string name="field_calendar_target">Agenda</string>
+    <string name="calendar_target_local">Local (Offline)</string>
+    <string name="field_custom_days">Repetir a cada (dias)</string>
+    <string name="msg_event_save_failed">Não foi possível salvar o evento na agenda selecionada.</string>
     <string name="label_task_badge">Tarefa</string>
     <string name="msg_task_event_hint">Gerencie esta tarefa no Krillion Tasks</string>
     <string name="all_day_label">Dia inteiro</string>

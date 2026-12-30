@@ -86,6 +86,33 @@ object DeviceCalendarReader {
         return true
     }
 
+    fun formatCalendarTargetLabel(displayName: String, accountName: String): String {
+        val cleanDisplay = displayName.trim()
+        val cleanAccount = accountName.trim()
+        return when {
+            cleanDisplay.isEmpty() -> cleanAccount
+            cleanAccount.isEmpty() || cleanDisplay.equals(cleanAccount, ignoreCase = true) -> cleanDisplay
+            else -> "$cleanDisplay ($cleanAccount)"
+        }
+    }
+
+    fun resolveDefaultTargetCalendarId(
+        savedTargetCalendarId: Long,
+        defaultToDeviceCalendar: Boolean,
+        writableCalendarIds: List<Long>,
+        disabledCalendarIds: Set<Long>,
+    ): Long? {
+        if (savedTargetCalendarId == -1L) return null
+        if (savedTargetCalendarId > 0L && savedTargetCalendarId in writableCalendarIds) {
+            return savedTargetCalendarId
+        }
+        if (defaultToDeviceCalendar) {
+            return writableCalendarIds.firstOrNull { it !in disabledCalendarIds }
+                ?: writableCalendarIds.firstOrNull()
+        }
+        return null
+    }
+
     fun readCalendarMetaMap(context: Context): Map<Long, DeviceCalendarInfo> = runCatching {
         val map = LinkedHashMap<Long, DeviceCalendarInfo>()
         context.contentResolver.query(
