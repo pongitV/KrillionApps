@@ -1,5 +1,20 @@
 [
   {
+    "tag_name": "v0.3.5-READER-1",
+    "name": "Krillion Reader v0.3.5-READER-1",
+    "published_at": "12/30/2026 22:48:59",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.5-READER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.5...v0.3.5-READER-1",
+    "assets": [
+      {
+        "name": "reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.5-READER-1/reader-release.apk",
+        "size": 6829908
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.5",
     "name": "KrillionApps v0.3.5",
     "published_at": "12/30/2026 22:28:07",
