@@ -330,6 +330,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.2-KEYBOARD-7",
+    "name": "Krillion Keyboard v0.3.2-KEYBOARD-7",
+    "published_at": "12/30/2026 20:04:41",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-7",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-RECORDER-2...v0.3.2-KEYBOARD-7",
+    "assets": [
+      {
+        "name": "krillion-keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-KEYBOARD-7/krillion-keyboard-release.apk",
+        "size": 1892671
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.2-KEYBOARD-6",
     "name": "Krillion Keyboard v0.3.2-KEYBOARD-6",
     "published_at": "12/30/2026 16:37:06",
