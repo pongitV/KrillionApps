@@ -390,6 +390,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.2-CLEANER-2",
+    "name": "Krillion Cleaner v0.3.2-CLEANER-2",
+    "published_at": "12/30/2026 17:03:59",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CLEANER-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MANAGER-4...v0.3.2-CLEANER-2",
+    "assets": [
+      {
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CLEANER-2/krillion-cleaner-release.apk",
+        "size": 1982255
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.2-CLEANER-1",
     "name": "Krillion Cleaner v0.3.2-CLEANER-1",
     "published_at": "12/30/2026 16:48:25",
