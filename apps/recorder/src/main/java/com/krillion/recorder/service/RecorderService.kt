@@ -101,7 +101,7 @@ class RecorderService : Service() {
         } else {
             requestedFormat
         }
-        activeSampleRate = if (activeFormat == RecordingFormat.THREE_GP) 16000 else settings.sampleRateHz
+        activeSampleRate = settings.sampleRateHz
         activeGain = settings.gainMultiplier
         activeFile = repository.newOutputFile(activeFormat)
         isPausedFlag = false
@@ -235,12 +235,6 @@ class RecorderService : Service() {
                     mr.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
                     mr.setAudioSamplingRate(activeSampleRate)
                     mr.setAudioEncodingBitRate(if (activeSampleRate >= 44100) 128000 else 64000)
-                }
-                RecordingFormat.THREE_GP -> {
-                    mr.setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP)
-                    mr.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_WB)
-                    mr.setAudioSamplingRate(16000)
-                    mr.setAudioEncodingBitRate(23850)
                 }
                 else -> {
                     mr.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)

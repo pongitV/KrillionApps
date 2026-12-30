@@ -74,13 +74,13 @@ class RecorderEngineTest {
     fun supportsAllFormatsWithApiGateAndJsonRoundTrip() {
         val api28 = RecordingFormat.availableFormats(28)
         assertFalse(api28.contains(RecordingFormat.OGG))
-        assertEquals(4, api28.size)
+        assertEquals(3, api28.size)
 
         val api29 = RecordingFormat.availableFormats(29)
         assertTrue(api29.contains(RecordingFormat.OGG))
-        assertEquals(5, api29.size)
+        assertEquals(4, api29.size)
 
-        listOf(RecordingFormat.OGG, RecordingFormat.AAC, RecordingFormat.THREE_GP).forEach { fmt ->
+        listOf(RecordingFormat.OGG, RecordingFormat.AAC).forEach { fmt ->
             val db = RecorderDatabase(
                 entries = listOf(
                     RecordingEntry(

@@ -1198,5 +1198,4 @@ private fun formatDescRes(format: RecordingFormat): Int = when (format) {
     RecordingFormat.M4A -> R.string.format_desc_m4a
     RecordingFormat.OGG -> R.string.format_desc_ogg
     RecordingFormat.AAC -> R.string.format_desc_aac
-    RecordingFormat.THREE_GP -> R.string.format_desc_3gp
 }
