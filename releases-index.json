@@ -30,6 +30,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.2-VIDEO-1",
+    "name": "Krillion Video v0.3.2-VIDEO-1",
+    "published_at": "12/30/2026 17:30:38",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-VIDEO-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-EMAIL-1...v0.3.2-VIDEO-1",
+    "assets": [
+      {
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-VIDEO-1/krillion-video-release.apk",
+        "size": 3061791
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.2-TASKS-2",
     "name": "Krillion Tasks v0.3.2-TASKS-2",
     "published_at": "12/30/2026 16:17:24",
@@ -56,6 +71,21 @@
         "name": "krillion-tasks-release.apk",
         "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-TASKS-1/krillion-tasks-release.apk",
         "size": 2185123
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-RECORDER-1",
+    "name": "Krillion Recorder v0.3.2-RECORDER-1",
+    "published_at": "12/30/2026 17:33:49",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-RECORDER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-VIDEO-1...v0.3.2-RECORDER-1",
+    "assets": [
+      {
+        "name": "krillion-recorder-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-RECORDER-1/krillion-recorder-release.apk",
+        "size": 1873539
       }
     ]
   },
