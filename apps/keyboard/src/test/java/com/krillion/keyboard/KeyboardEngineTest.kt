@@ -327,12 +327,14 @@ class KeyboardEngineTest {
     }
 
     @Test
-    fun circumflexIsFirstAccentForVowels() {
-        assertEquals("â", KeyboardLayoutEngine.accentMap["a"]?.first())
-        assertEquals("ê", KeyboardLayoutEngine.accentMap["e"]?.first())
-        assertEquals("î", KeyboardLayoutEngine.accentMap["i"]?.first())
-        assertEquals("ô", KeyboardLayoutEngine.accentMap["o"]?.first())
-        assertEquals("û", KeyboardLayoutEngine.accentMap["u"]?.first())
+    fun acuteIsFirstAccentForVowels() {
+        assertEquals("á", KeyboardLayoutEngine.accentMap["a"]?.first())
+        assertEquals("é", KeyboardLayoutEngine.accentMap["e"]?.first())
+        assertEquals("í", KeyboardLayoutEngine.accentMap["i"]?.first())
+        assertEquals("ó", KeyboardLayoutEngine.accentMap["o"]?.first())
+        assertEquals("ú", KeyboardLayoutEngine.accentMap["u"]?.first())
+        assertEquals("ý", KeyboardLayoutEngine.accentMap["y"]?.first())
+        assertEquals("ś", KeyboardLayoutEngine.accentMap["s"]?.first())
         assertEquals("ç", KeyboardLayoutEngine.accentMap["c"]?.first())
     }
 

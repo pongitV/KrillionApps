@@ -397,8 +397,14 @@ class ReaderRepository private constructor(context: Context) {
     val database: StateFlow<ReaderDatabase> = _database.asStateFlow()
 
     init {
-        ioScope.launch { extensionLoader.reloadExtensions() }
+        ioScope.launch { extensionLoader.reloadExtensions(repoFingerprints()) }
     }
+
+    private fun repoFingerprints(db: ReaderDatabase = _database.value): Set<String> =
+        db.extensionRepos
+            .map { it.signingKeyFingerprint.trim().lowercase() }
+            .filter { it.length == 64 }
+            .toSet()
 
     private fun loadDatabase(): ReaderDatabase {
         if (!dbFile.exists()) return ReaderDatabase()
@@ -805,6 +811,7 @@ class ReaderRepository private constructor(context: Context) {
                 it.baseUrl.trimEnd('/') == clean || it.baseUrl == finalRepo.baseUrl
             } + finalRepo
             save(current.copy(extensionRepos = updated))
+            extensionLoader.reloadExtensions(repoFingerprints())
             finalRepo
         }
     }
@@ -901,6 +908,7 @@ class ReaderRepository private constructor(context: Context) {
         )
         _database.value = nextDb
         persistNow(nextDb)
+        extensionLoader.reloadExtensions(repoFingerprints(nextDb))
         summary
     }
 
@@ -923,6 +931,7 @@ class ReaderRepository private constructor(context: Context) {
         val decoded = ReaderJsonCodec.decode(raw) ?: return@withContext false
         _database.value = decoded
         persistNow(decoded)
+        extensionLoader.reloadExtensions(repoFingerprints(decoded))
         true
     }
 

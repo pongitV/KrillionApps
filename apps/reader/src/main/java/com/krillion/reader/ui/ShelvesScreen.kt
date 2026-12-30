@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -105,7 +106,7 @@ import kotlin.math.sign
  * Aba "Prateleiras": exibe estantes fisicas de madeira com capas levemente inclinadas e
  * sobrepostas como volumes apoiados lado a lado. Ao deslizar o dedo sobre uma prateleira,
  * ela entra em foco (escurece o restante da tela), amplia a capa sob o dedo de forma fluida,
- * faz wrap-around suave ao final voltando ao inicio, e deslizar para cima abre a obra.
+ * aceita fling com inercia respeitando os limites da estante, e deslizar para cima abre a obra.
  *
  * Implementada sem subcomposicoes aninhadas (`BoxWithConstraints` / `AnimatedVisibility`)
  * dentro de itens do `LazyColumn` para garantir estabilidade total no Compose runtime.
@@ -563,6 +564,8 @@ private fun PhysicalBookshelfItem(
                                 var startedFocused = latestIsFocused
                                 val downX = down.position.x
                                 var pointerUp = false
+                                val velocityTracker = VelocityTracker()
+                                velocityTracker.addPosition(down.uptimeMillis, down.position)
 
                                 while (!pointerUp) {
                                     val event = awaitPointerEvent()
@@ -592,12 +595,16 @@ private fun PhysicalBookshelfItem(
 
                                     if (mode == 1) {
                                         change.consume()
-                                        val rawNext = scrubIndex.value - (delta.x / focusedStepPx)
-                                        val bounded = if (currentWorks.size == 1) {
-                                            rawNext.coerceIn(-0.25f, 0.25f)
+                                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                        val cur = scrubIndex.value
+                                        val stepDelta = delta.x / focusedStepPx
+                                        val maxIdx = currentWorks.lastIndex.toFloat()
+                                        val effectiveDelta = if ((cur < 0f && stepDelta > 0f) || (cur > maxIdx && stepDelta < 0f)) {
+                                            stepDelta * 0.35f
                                         } else {
-                                            rawNext.coerceIn(-0.75f, currentWorks.lastIndex + 0.75f)
+                                            stepDelta
                                         }
+                                        val bounded = (cur - effectiveDelta).coerceIn(-0.28f, maxIdx + 0.28f)
                                         scope.launch { scrubIndex.snapTo(bounded) }
                                     } else if (mode == 2) {
                                         change.consume()
@@ -612,20 +619,27 @@ private fun PhysicalBookshelfItem(
 
                                 when (mode) {
                                     1 -> {
-                                        val cur = scrubIndex.value
-                                        val target = when {
-                                            currentWorks.size == 1 -> 0f
-                                            cur > currentWorks.lastIndex + 0.35f -> 0f
-                                            cur < -0.35f -> currentWorks.lastIndex.toFloat()
-                                            else -> cur.roundToInt().coerceIn(0, currentWorks.lastIndex).toFloat()
-                                        }
-                                        if (currentWorks.size > 1 && (cur > currentWorks.lastIndex + 0.35f || cur < -0.35f)) {
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        val vxPxPerSec = velocityTracker.calculateVelocity().x
+                                        val itemsPerSec = -vxPxPerSec / focusedStepPx
+                                        val flingDelta = if (abs(itemsPerSec) > 1.2f) itemsPerSec * 0.45f else 0f
+                                        val maxIdx = currentWorks.lastIndex.toFloat()
+                                        val target = (scrubIndex.value + flingDelta)
+                                            .roundToInt()
+                                            .coerceIn(0, currentWorks.lastIndex)
+                                            .toFloat()
+                                        val initVel = if ((target == 0f && itemsPerSec < 0f) || (target == maxIdx && itemsPerSec > 0f)) {
+                                            itemsPerSec.coerceIn(-10f, 10f)
+                                        } else {
+                                            itemsPerSec.coerceIn(-36f, 36f)
                                         }
                                         scope.launch {
                                             scrubIndex.animateTo(
                                                 targetValue = target,
-                                                animationSpec = spring(dampingRatio = 0.76f, stiffness = 280f),
+                                                animationSpec = spring(
+                                                    dampingRatio = 0.84f,
+                                                    stiffness = if (abs(target - scrubIndex.value) > 2f) 140f else 260f,
+                                                ),
+                                                initialVelocity = initVel,
                                             )
                                         }
                                     }
@@ -677,17 +691,13 @@ private fun PhysicalBookshelfItem(
                                             if (abs(downX - centerX) <= hitHalfW) {
                                                 latestOnOpenWork(currentWorks[activeIdx])
                                             } else {
-                                                val deltaIdx = if (downX > centerX) 1f else -1f
-                                                val rawTarget = scrubIndex.value.roundToInt() + deltaIdx
-                                                val wrapped = when {
-                                                    currentWorks.size == 1 -> 0f
-                                                    rawTarget > currentWorks.lastIndex -> 0f
-                                                    rawTarget < 0 -> currentWorks.lastIndex.toFloat()
-                                                    else -> rawTarget
-                                                }
+                                                val deltaIdx = if (downX > centerX) 1 else -1
+                                                val target = (scrubIndex.value.roundToInt() + deltaIdx)
+                                                    .coerceIn(0, currentWorks.lastIndex)
+                                                    .toFloat()
                                                 scope.launch {
                                                     scrubIndex.animateTo(
-                                                        wrapped,
+                                                        target,
                                                         spring(dampingRatio = 0.76f, stiffness = 300f),
                                                     )
                                                 }
@@ -706,9 +716,7 @@ private fun PhysicalBookshelfItem(
                         } else if (works.size <= 12) {
                             works.indices.toList()
                         } else {
-                            (-4..4).map { delta ->
-                                ((activeIndex + delta) % works.size + works.size) % works.size
-                            }.distinct()
+                            ((activeIndex - 4).coerceAtLeast(0)..(activeIndex + 4).coerceAtMost(works.lastIndex)).toList()
                         }
                     }
 
@@ -716,12 +724,7 @@ private fun PhysicalBookshelfItem(
                         val work = works[idx]
                         key(work.id) {
                             val unreadCount = remember(work.id, work.chapters) { work.unreadCount }
-                            var signedDist = idx - centerScrub
-                            if (isFocused && works.size > 3) {
-                                val half = works.size / 2f
-                                if (signedDist > half) signedDist -= works.size
-                                if (signedDist < -half) signedDist += works.size
-                            }
+                            val signedDist = idx - centerScrub
                             val absDist = abs(signedDist)
                             val focusFactor = (1f - absDist).coerceIn(0f, 1f)
 

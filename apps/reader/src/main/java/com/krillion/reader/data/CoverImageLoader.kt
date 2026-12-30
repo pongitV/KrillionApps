@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -24,7 +25,7 @@ import java.util.zip.ZipFile
  * Sempre decodifica com downsampling seguro (`inSampleSize`) e protege contra OOM e bitmaps reciclados.
  */
 object CoverImageLoader {
-    private val remoteSemaphore = Semaphore(permits = 4)
+    private val remoteSemaphore = Semaphore(permits = 6)
 
     private val memoryCache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int =
@@ -115,15 +116,45 @@ object CoverImageLoader {
                     memoryCache.put(memKey, bmp!!)
                     return@withPermit bmp
                 }
+                runCatching { diskFile.delete() }
             }
             try {
                 val client = source?.client ?: Injekt.get<NetworkHelper>().client
-                val reqBuilder = Request.Builder().url(url)
-                source?.headers?.let { reqBuilder.headers(it) }
-                client.newCall(reqBuilder.build()).execute().use { resp ->
-                    if (!resp.isSuccessful) return@use null
-                    val bytes = resp.body.bytes()
-                    if (bytes.isEmpty()) return@use null
+                val parsedUrl = url.toHttpUrlOrNull()
+                val fallbackReferer = if (source == null && parsedUrl != null) {
+                    "${parsedUrl.scheme}://${parsedUrl.host}/"
+                } else {
+                    null
+                }
+
+                fun fetchBytes(includeReferer: Boolean): Pair<Int, ByteArray?> {
+                    val reqBuilder = Request.Builder().url(url)
+                    if (source != null) {
+                        reqBuilder.headers(source.headers)
+                    } else {
+                        reqBuilder.header("Accept", "image/webp,image/apng,image/*,*/*;q=0.8")
+                        if (includeReferer && fallbackReferer != null) {
+                            reqBuilder.header("Referer", fallbackReferer)
+                        }
+                    }
+                    return client.newCall(reqBuilder.build()).execute().use { resp ->
+                        if (!resp.isSuccessful) {
+                            resp.code to null
+                        } else {
+                            resp.code to resp.body.bytes()
+                        }
+                    }
+                }
+
+                var (code, bytes) = fetchBytes(includeReferer = true)
+                if ((code == 403 || code == 401) && source == null && fallbackReferer != null) {
+                    val retry = fetchBytes(includeReferer = false)
+                    bytes = retry.second
+                }
+                if (bytes == null || bytes.isEmpty()) return@withPermit null
+
+                val decoded = decodeSampled(bytes, reqWidth = safeReqW, reqHeight = (safeReqW * 1.6f).toInt())
+                if (isUsable(decoded)) {
                     val tmp = File(dir, "$baseKey.${Thread.currentThread().id}.tmp")
                     try {
                         tmp.writeBytes(bytes)
@@ -134,13 +165,10 @@ object CoverImageLoader {
                     } catch (_: Throwable) {
                         runCatching { tmp.delete() }
                     }
-                    val decoded = decodeSampled(bytes, reqWidth = safeReqW, reqHeight = (safeReqW * 1.6f).toInt())
-                    if (isUsable(decoded)) {
-                        memoryCache.put(memKey, decoded!!)
-                        decoded
-                    } else {
-                        null
-                    }
+                    memoryCache.put(memKey, decoded!!)
+                    decoded
+                } else {
+                    null
                 }
             } catch (_: Throwable) {
                 null

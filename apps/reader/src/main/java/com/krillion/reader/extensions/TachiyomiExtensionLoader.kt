@@ -43,6 +43,8 @@ class TachiyomiExtensionLoader(private val context: Context) {
     private val appContext = context.applicationContext
     private val privateExtDir = File(appContext.filesDir, "exts").apply { mkdirs() }
     private val trustedSigsFile = File(appContext.filesDir, "trusted_ext_sigs.json")
+    @Volatile
+    private var extraTrustedFingerprints: Set<String> = emptySet()
 
     private fun loadTrustedSignatures(): MutableMap<String, String> = runCatching {
         if (!trustedSigsFile.exists()) return@runCatching LinkedHashMap()
@@ -85,7 +87,13 @@ class TachiyomiExtensionLoader(private val context: Context) {
             PackageManager.GET_SIGNATURES or
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else 0)
 
-    suspend fun reloadExtensions(): List<InstalledExtension> = withContext(Dispatchers.IO) {
+    suspend fun reloadExtensions(repoFingerprints: Set<String>? = null): List<InstalledExtension> = withContext(Dispatchers.IO) {
+        if (repoFingerprints != null) {
+            extraTrustedFingerprints = repoFingerprints
+                .map { it.trim().lowercase() }
+                .filter { it.length == 64 }
+                .toSet()
+        }
         runCatching {
             val pm = appContext.packageManager
             val candidates = LinkedHashMap<String, Pair<PackageInfo, Boolean>>()
@@ -170,7 +178,9 @@ class TachiyomiExtensionLoader(private val context: Context) {
         if (!apkFile.exists()) return null
         val actualSig = firstSignatureSha256(pkgInfo)
         val trusted = loadTrustedSignatures()[pkgInfo.packageName]
-        if (actualSig.length != 64 || trusted == null || !actualSig.equals(trusted, ignoreCase = true)) {
+        val trustedByPkg = trusted != null && actualSig.equals(trusted, ignoreCase = true)
+        val trustedByRepo = actualSig.lowercase() in extraTrustedFingerprints
+        if (actualSig.length != 64 || (!trustedByPkg && !trustedByRepo)) {
             error("Extension signature not trusted")
         }
         if (isPrivate) {
