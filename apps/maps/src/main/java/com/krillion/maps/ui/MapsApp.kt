@@ -2,10 +2,12 @@ package com.krillion.maps.ui
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,10 +23,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -108,11 +112,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.krillion.core.common.KrillionShareHelper
@@ -185,10 +195,27 @@ fun MapsApp(
     onConsumeIncomingGeoUri: () -> Unit,
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
     val appResources = LocalAppResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val ptBr = remember { Locale.getDefault().language.startsWith("pt") }
+
+    fun isKeyboardOpenNow(): Boolean =
+        imeVisible || (ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == true)
+
+    fun hideKeyboard() {
+        keyboardController?.hide()
+        focusManager.clearFocus(force = true)
+        runCatching {
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.hideSoftInputFromWindow(view.windowToken, 0)
+        }
+    }
 
     val tracker = remember { MapsLocationTracker(context) }
     val location by tracker.state.collectAsState()
@@ -581,7 +608,11 @@ fun MapsApp(
         },
     )
 
-    BackHandler(enabled = showSettingsScreen || mapPickTarget != null || isNavigating || showRoutePlanner || activeRoute != null || selectedPlace != null) {
+    BackHandler(enabled = imeVisible || showSettingsScreen || mapPickTarget != null || isNavigating || showRoutePlanner || activeRoute != null || selectedPlace != null) {
+        if (isKeyboardOpenNow()) {
+            hideKeyboard()
+            return@BackHandler
+        }
         when {
             showSettingsScreen -> onShowSettingsScreen(false)
             mapPickTarget != null -> {
@@ -593,6 +624,7 @@ fun MapsApp(
                 followMode = CameraFollowMode.NONE
             }
             showRoutePlanner -> {
+                hideKeyboard()
                 showRoutePlanner = false
                 activePlannerField = null
                 plannerSearchResults = emptyList()
@@ -605,7 +637,7 @@ fun MapsApp(
     KrillionTabBackStackHandler(
         currentTab = selectedTab,
         onNavigateToTab = onSelectTab,
-        enabled = !showSettingsScreen && mapPickTarget == null && !isNavigating && !showRoutePlanner && activeRoute == null && selectedPlace == null,
+        enabled = !imeVisible && !showSettingsScreen && mapPickTarget == null && !isNavigating && !showRoutePlanner && activeRoute == null && selectedPlace == null,
     )
 
     val navItems = MapsTab.entries.map { tab ->
@@ -937,6 +969,7 @@ fun MapsApp(
                                             ) {
                                                 IconButton(
                                                     onClick = {
+                                                        hideKeyboard()
                                                         showRoutePlanner = false
                                                         activePlannerField = null
                                                         plannerSearchResults = emptyList()
@@ -1085,6 +1118,7 @@ fun MapsApp(
                                                             destQuery = myLocLabel
                                                         }
                                                         if (!requestGpsOrPrompt()) return@FilterChip
+                                                        hideKeyboard()
                                                         tracker.requestImmediateFix()
                                                         activePlannerField = null
                                                         if (location.hasFix &&
@@ -1102,6 +1136,7 @@ fun MapsApp(
                                                 FilterChip(
                                                     selected = false,
                                                     onClick = {
+                                                        hideKeyboard()
                                                         mapPickTarget = activePlannerField ?: if (routeOrigin == null) 0 else 1
                                                         activePlannerField = null
                                                         plannerSearchResults = emptyList()
@@ -1112,7 +1147,10 @@ fun MapsApp(
                                             }
                                             if (canCalc || isCalculatingRoute) {
                                                 Button(
-                                                    onClick = { calculateCurrentRoute() },
+                                                    onClick = {
+                                                        hideKeyboard()
+                                                        calculateCurrentRoute()
+                                                    },
                                                     enabled = !isCalculatingRoute,
                                                     modifier = Modifier.fillMaxWidth(),
                                                 ) {
@@ -1179,6 +1217,7 @@ fun MapsApp(
                                                                 if (MapsRoutingEngine.resolveEndpoint(nextO, location) != null &&
                                                                     MapsRoutingEngine.resolveEndpoint(nextD, location) != null
                                                                 ) {
+                                                                    hideKeyboard()
                                                                     calculateCurrentRoute(originOverride = nextO, destOverride = nextD)
                                                                 }
                                                             }
@@ -1227,6 +1266,7 @@ fun MapsApp(
                                                                 if (MapsRoutingEngine.resolveEndpoint(nextO, location) != null &&
                                                                     MapsRoutingEngine.resolveEndpoint(nextD, location) != null
                                                                 ) {
+                                                                    hideKeyboard()
                                                                     calculateCurrentRoute(originOverride = nextO, destOverride = nextD)
                                                                 }
                                                             }
@@ -1308,6 +1348,7 @@ fun MapsApp(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
                                                             .clickable {
+                                                                hideKeyboard()
                                                                 searchQuery = ""
                                                                 searchResults = emptyList()
                                                                 selectedPlace = res

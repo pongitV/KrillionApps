@@ -8,8 +8,8 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.maps"
-        versionCode = 3
-        versionName = "0.3.2-MAPS-3"
+        versionCode = 4
+        versionName = "0.3.2-MAPS-4"
     }
 }
 
