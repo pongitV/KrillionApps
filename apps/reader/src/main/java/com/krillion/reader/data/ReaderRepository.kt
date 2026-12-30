@@ -25,7 +25,9 @@ import com.krillion.reader.model.ReaderWork
 import eu.kanade.tachiyomi.network.NetworkHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -389,6 +391,7 @@ class ReaderRepository private constructor(context: Context) {
     val extensionLoader = TachiyomiExtensionLoader(appContext)
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val saveMutex = Mutex()
+    private var pendingSaveJob: Job? = null
 
     private val _database = MutableStateFlow(loadDatabase())
     val database: StateFlow<ReaderDatabase> = _database.asStateFlow()
@@ -406,8 +409,10 @@ class ReaderRepository private constructor(context: Context) {
 
     private fun save(next: ReaderDatabase) {
         _database.value = next
-        ioScope.launch {
-            persistNow(next)
+        pendingSaveJob?.cancel()
+        pendingSaveJob = ioScope.launch {
+            delay(250L)
+            persistNow(_database.value)
         }
     }
 
@@ -616,7 +621,9 @@ class ReaderRepository private constructor(context: Context) {
 
     fun updateSettings(transform: (ReaderSettings) -> ReaderSettings) {
         val current = _database.value
-        save(current.copy(settings = transform(current.settings)))
+        val nextSettings = transform(current.settings)
+        if (nextSettings == current.settings) return
+        save(current.copy(settings = nextSettings))
     }
 
     fun updateProgress(workId: String, currentUnit: Int, totalUnits: Int? = null) {

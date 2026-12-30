@@ -2,16 +2,25 @@ package com.krillion.calendar
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.database.ContentObserver
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.krillion.calendar.data.DeviceCalendarAccountInfo
 import com.krillion.calendar.data.DeviceCalendarReader
+import com.krillion.calendar.data.KrillionTasksCalendarReader
 import com.krillion.calendar.model.WorldHolidayEngine
+import com.krillion.core.common.KrillionTasksCalendarContract
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
 import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
@@ -185,7 +194,7 @@ fun CalendarApp(
     pendingPrefillEvent: CalendarEvent? = null,
     onConsumePendingPrefillEvent: () -> Unit = {},
     onUpsertEvent: (CalendarEvent) -> Unit,
-    onDeleteEvent: (String) -> Unit,
+    onDeleteEvent: (CalendarEvent) -> Unit,
     onCreateFilter: (String, String) -> Unit,
     onUpdateFilter: (String, String, String) -> Unit,
     onDeleteFilter: (String) -> Unit,
@@ -227,22 +236,69 @@ fun CalendarApp(
     var holidayCountry by remember { mutableStateOf(viewPrefsRepo.getString("holiday_country", "BR").ifBlank { "BR" }) }
     var holidayBrState by remember { mutableStateOf(viewPrefsRepo.getString("holiday_br_state", "ALL").ifBlank { "ALL" }) }
 
+    val calPrefs = remember { context.getSharedPreferences("krillion_calendar_prefs", android.content.Context.MODE_PRIVATE) }
+    var disabledAccounts by remember { mutableStateOf(DeviceCalendarReader.readDisabledAccountKeys(context)) }
+    var deviceSyncTick by remember { mutableStateOf(0) }
+    var tasksSyncTick by remember { mutableStateOf(0) }
+
     var hasCalendarPerm by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
         )
     }
     val calendarPermLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted -> hasCalendarPerm = granted }
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { result ->
+        val readOk = result[Manifest.permission.READ_CALENDAR] == true ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+        val writeOk = result[Manifest.permission.WRITE_CALENDAR] == true ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
+        hasCalendarPerm = readOk
+        if (writeOk && !calPrefs.getBoolean("write_device_calendar_user_set", false)) {
+            calPrefs.edit().putBoolean("write_device_calendar", true).apply()
+        }
+        deviceSyncTick++
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        hasCalendarPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+        disabledAccounts = DeviceCalendarReader.readDisabledAccountKeys(context)
+        deviceSyncTick++
+        tasksSyncTick++
+    }
+
+    DisposableEffect(context) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                tasksSyncTick++
+            }
+        }
+        runCatching {
+            context.contentResolver.registerContentObserver(
+                KrillionTasksCalendarContract.CONTENT_URI,
+                true,
+                observer,
+            )
+        }
+        onDispose {
+            runCatching { context.contentResolver.unregisterContentObserver(observer) }
+        }
+    }
 
     var googleEvents by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
-    LaunchedEffect(hasCalendarPerm, visibleMonth) {
+    LaunchedEffect(hasCalendarPerm, visibleMonth, disabledAccounts, deviceSyncTick) {
         if (hasCalendarPerm) {
             val start = visibleMonth.minusMonths(1).atDay(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
             val end = visibleMonth.plusMonths(2).atEndOfMonth().atTime(23, 59).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-            googleEvents = DeviceCalendarReader.readInstances(context, start, end)
+            googleEvents = DeviceCalendarReader.readInstances(context, start, end, disabledAccounts)
+        } else {
+            googleEvents = emptyList()
         }
+    }
+
+    var taskEvents by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
+    LaunchedEffect(tasksSyncTick) {
+        taskEvents = KrillionTasksCalendarReader.readScheduledTasks(context)
     }
 
     val holidayEvents = remember(visibleMonth.year, holidayCountry, holidayBrState) {
@@ -258,8 +314,10 @@ fun CalendarApp(
         }
     }
 
-    val allEvents = remember(database.events, googleEvents, holidayEvents) {
-        database.events + googleEvents + holidayEvents
+    val allEvents = remember(database.events, googleEvents, taskEvents, holidayEvents) {
+        val linkedDeviceIds = database.events.mapNotNull { it.deviceEventId }.toSet()
+        val visibleGoogle = googleEvents.filterNot { it.deviceEventId != null && it.deviceEventId in linkedDeviceIds }
+        database.events + visibleGoogle + taskEvents + holidayEvents
     }
 
     val filteredEvents = remember(allEvents, selectedCategoryId) {
@@ -399,15 +457,6 @@ fun CalendarApp(
                             )
                         }
                     }
-                    TextButton(
-                        onClick = {
-                            val today = LocalDate.now()
-                            onSelectDate(today)
-                            onChangeMonth(YearMonth.of(today.year, today.monthValue))
-                        },
-                    ) {
-                        Text(appString(R.string.btn_today))
-                    }
                 },
             )
         },
@@ -456,29 +505,41 @@ fun CalendarApp(
                 modifier = Modifier.padding(innerPadding),
                 showBatteryOptimizationOption = true,
                 extraSections = {
-                    val calPrefs = remember { context.getSharedPreferences("krillion_calendar_prefs", android.content.Context.MODE_PRIVATE) }
                     var writeDeviceCal by remember { mutableStateOf(calPrefs.getBoolean("write_device_calendar", false)) }
                     var hasReadCal by remember {
                         mutableStateOf(
                             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
                         )
                     }
-                    var googleCalAccounts by remember { mutableStateOf<List<com.krillion.calendar.data.GoogleCalendarAccountInfo>>(emptyList()) }
+                    var allCalAccounts by remember { mutableStateOf<List<DeviceCalendarAccountInfo>>(emptyList()) }
                     var googleSyncTick by remember { mutableStateOf(0) }
                     val readCalPermLauncher = rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.RequestPermission(),
-                    ) { granted ->
+                        contract = ActivityResultContracts.RequestMultiplePermissions(),
+                    ) { result ->
+                        val granted = result[Manifest.permission.READ_CALENDAR] == true ||
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+                        val writeGranted = result[Manifest.permission.WRITE_CALENDAR] == true ||
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
                         hasReadCal = granted
+                        hasCalendarPerm = granted
+                        if (writeGranted && !calPrefs.getBoolean("write_device_calendar_user_set", false)) {
+                            writeDeviceCal = true
+                            calPrefs.edit().putBoolean("write_device_calendar", true).apply()
+                        }
                         googleSyncTick++
+                        deviceSyncTick++
                     }
                     LaunchedEffect(hasReadCal, googleSyncTick) {
-                        googleCalAccounts = if (hasReadCal) {
-                            com.krillion.calendar.data.DeviceCalendarReader.queryGoogleAccounts(context)
+                        allCalAccounts = if (hasReadCal) {
+                            DeviceCalendarReader.queryAllAccounts(context)
                         } else {
                             emptyList()
                         }
                     }
-                    KrillionSettingsGroup(title = appString(R.string.section_google_account)) {
+                    val googleCalAccounts = remember(allCalAccounts) {
+                        allCalAccounts.filter { it.accountType == "com.google" }
+                    }
+                    KrillionSettingsGroup(title = appString(R.string.section_calendar_accounts)) {
                         Text(
                             text = appString(R.string.google_cal_title),
                             style = MaterialTheme.typography.titleSmall,
@@ -492,7 +553,7 @@ fun CalendarApp(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                googleCalAccounts.isEmpty() -> {
+                                allCalAccounts.isEmpty() -> {
                                     Text(
                                         text = appString(R.string.google_cal_not_linked),
                                         style = MaterialTheme.typography.bodySmall,
@@ -500,11 +561,23 @@ fun CalendarApp(
                                     )
                                 }
                                 else -> {
-                                    googleCalAccounts.forEach { acc ->
-                                        Text(
-                                            text = appString(R.string.google_cal_linked_fmt, acc.accountName, acc.calendarCount),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary,
+                                    Text(
+                                        text = appString(R.string.calendar_accounts_sub),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    allCalAccounts.forEach { acc ->
+                                        val enabled = acc.key !in disabledAccounts
+                                        KrillionToggleRow(
+                                            label = acc.accountName,
+                                            subtitle = appString(R.string.google_cal_linked_fmt, acc.accountType.substringAfterLast('.'), acc.calendarCount),
+                                            checked = enabled,
+                                            onCheckedChange = { checked ->
+                                                DeviceCalendarReader.setAccountEnabled(context, acc.key, checked)
+                                                disabledAccounts = DeviceCalendarReader.readDisabledAccountKeys(context)
+                                                deviceSyncTick++
+                                                com.krillion.calendar.widget.CalendarWidgetUpdater.updateAll(context)
+                                            },
                                         )
                                     }
                                 }
@@ -513,7 +586,9 @@ fun CalendarApp(
                                 Button(
                                     onClick = {
                                         if (!hasReadCal) {
-                                            readCalPermLauncher.launch(Manifest.permission.READ_CALENDAR)
+                                            readCalPermLauncher.launch(
+                                                arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR),
+                                            )
                                         } else {
                                             runCatching {
                                                 context.startActivity(
@@ -539,10 +614,11 @@ fun CalendarApp(
                                 if (googleCalAccounts.isNotEmpty()) {
                                     OutlinedButton(
                                         onClick = {
-                                            googleCalAccounts.forEach { acc ->
-                                                com.krillion.calendar.data.DeviceCalendarReader.requestGoogleCalendarSync(acc.accountName)
+                                            googleCalAccounts.filter { "com.google|${it.accountName}" !in disabledAccounts }.forEach { acc ->
+                                                DeviceCalendarReader.requestGoogleCalendarSync(acc.accountName, acc.accountType)
                                             }
                                             googleSyncTick++
+                                            deviceSyncTick++
                                             com.krillion.calendar.widget.CalendarWidgetProvider.requestUpdate(context)
                                             showMessage(appResources.getString(R.string.msg_google_sync_requested))
                                         },
@@ -556,7 +632,10 @@ fun CalendarApp(
                         contract = ActivityResultContracts.RequestPermission(),
                     ) { granted ->
                         writeDeviceCal = granted
-                        calPrefs.edit().putBoolean("write_device_calendar", granted).apply()
+                        calPrefs.edit()
+                            .putBoolean("write_device_calendar", granted)
+                            .putBoolean("write_device_calendar_user_set", true)
+                            .apply()
                     }
                     KrillionSettingsGroup(title = appString(R.string.pref_write_device_cal_title)) {
                         KrillionToggleRow(
@@ -566,7 +645,10 @@ fun CalendarApp(
                             onCheckedChange = { enable ->
                                 if (!enable) {
                                     writeDeviceCal = false
-                                    calPrefs.edit().putBoolean("write_device_calendar", false).apply()
+                                    calPrefs.edit()
+                                        .putBoolean("write_device_calendar", false)
+                                        .putBoolean("write_device_calendar_user_set", true)
+                                        .apply()
                                 } else {
                                     val hasWrite = ContextCompat.checkSelfPermission(
                                         context,
@@ -574,7 +656,10 @@ fun CalendarApp(
                                     ) == PackageManager.PERMISSION_GRANTED
                                     if (hasWrite) {
                                         writeDeviceCal = true
-                                        calPrefs.edit().putBoolean("write_device_calendar", true).apply()
+                                        calPrefs.edit()
+                                            .putBoolean("write_device_calendar", true)
+                                            .putBoolean("write_device_calendar_user_set", true)
+                                            .apply()
                                     } else {
                                         writeCalPermLauncher.launch(Manifest.permission.WRITE_CALENDAR)
                                     }
@@ -638,9 +723,13 @@ fun CalendarApp(
                 if (!hasCalendarPerm) {
                     KrillionPermissionCard(
                         title = "Sync Google Calendar & Birthdays",
-                        subtitle = "Allow calendar access to display your Google events and birthdays alongside local events.",
+                        subtitle = "Allow calendar access to display and edit your Google events alongside local events.",
                         buttonLabel = "Allow Calendar Access",
-                        onRequestPermission = { calendarPermLauncher.launch(Manifest.permission.READ_CALENDAR) },
+                        onRequestPermission = {
+                            calendarPermLauncher.launch(
+                                arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR),
+                            )
+                        },
                     )
                 }
 
@@ -764,7 +853,18 @@ fun CalendarApp(
                                 showWeekNumbers = showWeekNumbers,
                                 onChangeMonth = onChangeMonth,
                                 onSelectDate = onSelectDate,
-                                onEditEvent = { editingEvent = it },
+                                onEditEvent = { ev ->
+                                    if (ev.id.startsWith("task_")) {
+                                        val launch = context.packageManager.getLaunchIntentForPackage(KrillionTasksCalendarContract.TASKS_PACKAGE)
+                                        if (launch != null) {
+                                            context.startActivity(launch)
+                                        } else {
+                                            showMessage(appResources.getString(R.string.msg_task_event_hint))
+                                        }
+                                    } else if (!ev.id.startsWith("holiday_")) {
+                                        editingEvent = ev
+                                    }
+                                },
                                 onShareEvent = { event ->
                                     KrillionShareHelper.sharePlainText(
                                         context = context,
@@ -784,7 +884,18 @@ fun CalendarApp(
                         categories = database.filters,
                         selectedDate = selectedDate,
                         onSelectDate = onSelectDate,
-                        onEditEvent = { editingEvent = it },
+                        onEditEvent = { ev ->
+                            if (ev.id.startsWith("task_")) {
+                                val launch = context.packageManager.getLaunchIntentForPackage(KrillionTasksCalendarContract.TASKS_PACKAGE)
+                                if (launch != null) {
+                                    context.startActivity(launch)
+                                } else {
+                                    showMessage(appResources.getString(R.string.msg_task_event_hint))
+                                }
+                            } else if (!ev.id.startsWith("holiday_")) {
+                                editingEvent = ev
+                            }
+                        },
                         onShareEvent = { event ->
                             KrillionShareHelper.sharePlainText(
                                 context = context,
@@ -804,7 +915,18 @@ fun CalendarApp(
                         onQueryChange = onAgendaQueryChange,
                         searchExpanded = searchExpanded,
                         onSearchExpandedChange = { searchExpanded = it },
-                        onEditEvent = { editingEvent = it },
+                        onEditEvent = { ev ->
+                            if (ev.id.startsWith("task_")) {
+                                val launch = context.packageManager.getLaunchIntentForPackage(KrillionTasksCalendarContract.TASKS_PACKAGE)
+                                if (launch != null) {
+                                    context.startActivity(launch)
+                                } else {
+                                    showMessage(appResources.getString(R.string.msg_task_event_hint))
+                                }
+                            } else if (!ev.id.startsWith("holiday_")) {
+                                editingEvent = ev
+                            }
+                        },
                         onShareEvent = { event ->
                             KrillionShareHelper.sharePlainText(
                                 context = context,
@@ -827,10 +949,11 @@ fun CalendarApp(
         EventEditorDialog(
             initialEvent = event,
             categories = database.filters,
-            isNew = database.events.none { it.id == event.id },
+            isNew = !event.id.startsWith("gcal_") && database.events.none { it.id == event.id },
             onDismiss = { editingEvent = null },
             onSave = { saved ->
                 onUpsertEvent(saved)
+                deviceSyncTick++
                 editingEvent = null
             },
         )
@@ -841,7 +964,8 @@ fun CalendarApp(
             title = appString(R.string.confirm_delete_event_title),
             message = appString(R.string.confirm_delete_event_msg),
             onConfirm = {
-                onDeleteEvent(event.id)
+                onDeleteEvent(event)
+                deviceSyncTick++
                 pendingDeleteEvent = null
             },
             onDismiss = { pendingDeleteEvent = null },
@@ -1037,7 +1161,10 @@ private fun MonthTab(
             }
         } else {
             items(items = dayEvents, key = { it.id }) { event ->
-                val catLabel = categories.firstOrNull { it.id == event.categoryId }?.label
+                val catLabel = when {
+                    event.id.startsWith("task_") -> appString(R.string.label_task_badge)
+                    else -> categories.firstOrNull { it.id == event.categoryId }?.label
+                }
                 EventCard(
                     event = event,
                     dateBadge = null,
@@ -1150,7 +1277,10 @@ private fun WeekTab(
             }
         } else {
             items(items = dayEvents, key = { it.id }) { event ->
-                val catLabel = categories.firstOrNull { it.id == event.categoryId }?.label
+                val catLabel = when {
+                    event.id.startsWith("task_") -> appString(R.string.label_task_badge)
+                    else -> categories.firstOrNull { it.id == event.categoryId }?.label
+                }
                 EventCard(
                     event = event,
                     dateBadge = null,
@@ -1251,7 +1381,10 @@ private fun AgendaTab(
                         1 -> appString(R.string.countdown_tomorrow)
                         else -> appString(R.string.countdown_in_days, delta)
                     }
-                    val catLabel = categories.firstOrNull { it.id == occ.event.categoryId }?.label
+                    val catLabel = when {
+                        occ.event.id.startsWith("task_") -> appString(R.string.label_task_badge)
+                        else -> categories.firstOrNull { it.id == occ.event.categoryId }?.label
+                    }
                     EventCard(
                         event = occ.event,
                         dateBadge = occ.date.format(DateTimeFormatter.ISO_LOCAL_DATE),
@@ -1297,6 +1430,7 @@ private fun EventCard(
     }
     val header = listOfNotNull(dateBadge, timeText, countdownBadge, categoryLabel).joinToString(" • ")
 
+    val isReadOnly = event.id.startsWith("task_") || event.id.startsWith("holiday_")
     KrillionBundledCard(
         onClick = onClick,
         accentStripeColor = MaterialTheme.colorScheme.primary,
@@ -1336,12 +1470,14 @@ private fun EventCard(
                     modifier = Modifier.size(20.dp),
                 )
             }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Outlined.DeleteOutline,
-                    contentDescription = appString(R.string.cd_delete),
-                    modifier = Modifier.size(20.dp),
-                )
+            if (!isReadOnly) {
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Outlined.DeleteOutline,
+                        contentDescription = appString(R.string.cd_delete),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }
@@ -1473,8 +1609,18 @@ private fun EventEditorDialog(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
+                val recurrenceOptions = remember(initialEvent.recurrence) {
+                    buildList {
+                        add(EventRecurrence.NONE)
+                        add(EventRecurrence.DAILY)
+                        add(EventRecurrence.WEEKLY)
+                        add(EventRecurrence.MONTHLY)
+                        add(EventRecurrence.YEARLY)
+                        if (initialEvent.recurrence == EventRecurrence.CUSTOM_DAYS) add(EventRecurrence.CUSTOM_DAYS)
+                    }
+                }
                 KrillionDropdownSelector(
-                    items = EventRecurrence.entries,
+                    items = recurrenceOptions,
                     selectedItem = recurrence,
                     itemLabel = { rec ->
                         val res = when (rec) {
@@ -1483,6 +1629,7 @@ private fun EventEditorDialog(
                             EventRecurrence.WEEKLY -> R.string.recurrence_weekly
                             EventRecurrence.MONTHLY -> R.string.recurrence_monthly
                             EventRecurrence.YEARLY -> R.string.recurrence_yearly
+                            EventRecurrence.CUSTOM_DAYS -> R.string.recurrence_custom_days
                         }
                         appString(res)
                     },

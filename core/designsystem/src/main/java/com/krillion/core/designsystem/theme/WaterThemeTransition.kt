@@ -210,6 +210,8 @@ fun KrillionWaterThemeHost(
         if (state.captureRequestId == 0) return@LaunchedEffect
         val targetDark = state.targetIsDark
         val snapshot = try {
+            // Dois frames garantem que a passagem de draw com state.isCapturing == true gravou na layer
+            withFrameNanos {}
             withFrameNanos {}
             runCatching { graphicsLayer.toImageBitmap() }.getOrNull()
         } catch (_: Throwable) {
@@ -272,10 +274,14 @@ fun KrillionWaterThemeHost(
             modifier = Modifier
                 .fillMaxSize()
                 .drawWithContent {
-                    graphicsLayer.record {
-                        this@drawWithContent.drawContent()
+                    if (state.isCapturing) {
+                        graphicsLayer.record {
+                            this@drawWithContent.drawContent()
+                        }
+                        drawLayer(graphicsLayer)
+                    } else {
+                        drawContent()
                     }
-                    drawLayer(graphicsLayer)
                 },
         ) {
             KrillionTheme(

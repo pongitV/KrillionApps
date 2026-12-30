@@ -152,6 +152,11 @@
     <string name="msg_batch_ext_done">%1$d extensão(ões) instalada(s) (%2$d falha(s))</string>
     <string name="msg_ext_installed_shizuku">Instalado via Shizuku: %1$s</string>
 
+    <string name="section_diagnostics">Diagnóstico de Falha</string>
+    <string name="btn_copy_log">Copiar log</string>
+    <string name="btn_clear_log">Limpar</string>
+    <string name="msg_log_copied">Log de falha copiado</string>
+
     <string name="widget_reader_label">Krillion Reader</string>
     <string name="widget_reader_desc">Progresso de leitura e acesso rápido</string>
     <string name="widget_reader_badge">LER</string>

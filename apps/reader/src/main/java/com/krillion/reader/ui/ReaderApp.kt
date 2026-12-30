@@ -96,6 +96,7 @@ import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.reader.BuildConfig
 import com.krillion.reader.R
+import com.krillion.reader.ReaderCrashLog
 import com.krillion.reader.data.ChapterDownloadManager
 import com.krillion.reader.data.ReaderRepository
 import com.krillion.reader.extensions.ExtensionInstallMethod
@@ -917,7 +918,12 @@ fun ReaderApp(
                                     Text(appString(R.string.label_grid_columns, database.settings.gridColumns))
                                     Slider(
                                         value = database.settings.gridColumns.toFloat(),
-                                        onValueChange = { v -> repository.updateSettings { it.copy(gridColumns = v.toInt().coerceIn(2, 5)) } },
+                                        onValueChange = { v ->
+                                            val next = kotlin.math.round(v).toInt().coerceIn(2, 5)
+                                            if (next != database.settings.gridColumns) {
+                                                repository.updateSettings { it.copy(gridColumns = next) }
+                                            }
+                                        },
                                         valueRange = 2f..5f,
                                         steps = 2,
                                     )
@@ -948,6 +954,37 @@ fun ReaderApp(
                                 onExportClick = { jsonBackupLaunchers.launchExport("krillion-reader-backup.json") },
                                 onImportClick = { jsonBackupLaunchers.launchImport() },
                             )
+                            var crashLogText by remember { mutableStateOf(ReaderCrashLog.read(context)) }
+                            crashLogText?.let { logText ->
+                                KrillionSettingsGroup(title = appString(R.string.section_diagnostics)) {
+                                    Text(
+                                        text = logText.take(600),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 10,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(
+                                            onClick = {
+                                                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                                cm?.setPrimaryClip(android.content.ClipData.newPlainText("Krillion Reader Crash Log", logText))
+                                                showMessage(appResources.getString(R.string.msg_log_copied))
+                                            },
+                                        ) {
+                                            Text(appString(R.string.btn_copy_log))
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                ReaderCrashLog.clear(context)
+                                                crashLogText = null
+                                            },
+                                        ) {
+                                            Text(appString(R.string.btn_clear_log))
+                                        }
+                                    }
+                                }
+                            }
                         },
                     )
                 } else {

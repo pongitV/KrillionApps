@@ -31,8 +31,11 @@ object CoverImageLoader {
             if (value.isRecycled) 1 else value.allocationByteCount.coerceAtLeast(1)
     }
 
+    private const val MAX_BITMAP_BYTES = 8 * 1024 * 1024
+
     private fun isUsable(bitmap: Bitmap?): Boolean =
-        bitmap != null && !bitmap.isRecycled && bitmap.width > 0 && bitmap.height > 0
+        bitmap != null && !bitmap.isRecycled && bitmap.width > 0 && bitmap.height > 0 &&
+            bitmap.allocationByteCount <= MAX_BITMAP_BYTES
 
     private fun coversDir(context: Context): File =
         File(context.filesDir, "covers").apply { mkdirs() }
@@ -148,21 +151,23 @@ object CoverImageLoader {
     private fun decodeSampledFile(
         file: File,
         reqWidth: Int,
-        reqHeight: Int = (reqWidth * 1.6f).toInt(),
+        reqHeight: Int = reqWidth,
     ): Bitmap? = try {
+        val maxDim = maxOf(reqWidth, reqHeight).coerceIn(120, 640)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
-        while (bounds.outWidth / (sample * 2) >= reqWidth && bounds.outHeight / (sample * 2) >= reqHeight) {
+        while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
             sample *= 2
         }
         val opts = BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.RGB_565
         }
-        val decoded = BitmapFactory.decodeFile(file.absolutePath, opts)
-        decoded?.takeIf { isUsable(it) }
+        val decoded = BitmapFactory.decodeFile(file.absolutePath, opts) ?: return null
+        val bounded = downsampleBox(decoded, maxDim)
+        bounded.takeIf { isUsable(it) }
     } catch (_: Throwable) {
         null
     }
@@ -189,23 +194,35 @@ object CoverImageLoader {
     private fun decodeSampled(
         bytes: ByteArray,
         reqWidth: Int,
-        reqHeight: Int = (reqWidth * 1.6f).toInt(),
+        reqHeight: Int = reqWidth,
     ): Bitmap? = try {
+        val maxDim = maxOf(reqWidth, reqHeight).coerceIn(120, 640)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
-        while (bounds.outWidth / (sample * 2) >= reqWidth && bounds.outHeight / (sample * 2) >= reqHeight) {
+        while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
             sample *= 2
         }
         val opts = BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.RGB_565
         }
-        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
-        decoded?.takeIf { isUsable(it) }
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: return null
+        val bounded = downsampleBox(decoded, maxDim)
+        bounded.takeIf { isUsable(it) }
     } catch (_: Throwable) {
         null
+    }
+
+    private fun downsampleBox(src: Bitmap, maxDim: Int): Bitmap {
+        if (src.width <= maxDim && src.height <= maxDim) return src
+        val ratio = minOf(maxDim.toFloat() / src.width.toFloat(), maxDim.toFloat() / src.height.toFloat())
+        val w = (src.width * ratio).toInt().coerceAtLeast(1)
+        val h = (src.height * ratio).toInt().coerceAtLeast(1)
+        val scaled = Bitmap.createScaledBitmap(src, w, h, true)
+        if (scaled !== src && !src.isRecycled) src.recycle()
+        return scaled
     }
 
     private fun downsample(src: Bitmap, maxWidth: Int): Bitmap {

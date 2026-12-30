@@ -1,5 +1,6 @@
 package com.krillion.calendar.data
 
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.provider.CalendarContract
@@ -9,13 +10,60 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
+data class DeviceWriteResult(
+    val eventId: Long,
+    val calendarId: Long,
+    val accountName: String,
+    val accountType: String,
+)
+
 /**
- * Gravação opcional de eventos criados no Krillion Calendar diretamente no calendário primário
- * gravável do dispositivo (`CalendarContract.Events`).
+ * Gravacao, edicao e exclusao bidirecional de eventos no calendario do dispositivo / Google Calendar
+ * (`CalendarContract.Events`).
  */
 object DeviceCalendarWriter {
-    fun insertEvent(context: Context, event: CalendarEvent): Long? = runCatching {
-        val calendarId = findPrimaryWritableCalendarId(context) ?: return@runCatching null
+    fun insertEvent(
+        context: Context,
+        event: CalendarEvent,
+        disabledAccountKeys: Set<String> = DeviceCalendarReader.readDisabledAccountKeys(context),
+    ): DeviceWriteResult? = runCatching {
+        val target = findPrimaryWritableCalendar(context, disabledAccountKeys) ?: return@runCatching null
+        val values = buildEventContentValues(event, includeCalendarId = target.first)
+        val uri = context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
+        val eventId = uri?.lastPathSegment?.toLongOrNull() ?: return@runCatching null
+        if (target.third == "com.google") {
+            DeviceCalendarReader.requestGoogleCalendarSync(target.second, target.third)
+        }
+        DeviceWriteResult(
+            eventId = eventId,
+            calendarId = target.first,
+            accountName = target.second,
+            accountType = target.third,
+        )
+    }.getOrNull()
+
+    fun updateEvent(context: Context, deviceEventId: Long, event: CalendarEvent): Boolean = runCatching {
+        val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, deviceEventId)
+        val values = buildEventContentValues(event, includeCalendarId = null)
+        val account = lookupEventAccount(context, deviceEventId)
+        val rows = context.contentResolver.update(uri, values, null, null)
+        if (rows > 0 && account != null && account.second == "com.google") {
+            DeviceCalendarReader.requestGoogleCalendarSync(account.first, account.second)
+        }
+        rows > 0
+    }.getOrDefault(false)
+
+    fun deleteEvent(context: Context, deviceEventId: Long): Boolean = runCatching {
+        val account = lookupEventAccount(context, deviceEventId)
+        val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, deviceEventId)
+        val rows = context.contentResolver.delete(uri, null, null)
+        if (rows > 0 && account != null && account.second == "com.google") {
+            DeviceCalendarReader.requestGoogleCalendarSync(account.first, account.second)
+        }
+        rows > 0
+    }.getOrDefault(false)
+
+    private fun buildEventContentValues(event: CalendarEvent, includeCalendarId: Long?): ContentValues {
         val zone = event.timeZoneId.takeIf { it.isNotBlank() }
             ?.let { runCatching { ZoneId.of(it) }.getOrNull() }
             ?: ZoneId.systemDefault()
@@ -38,9 +86,10 @@ object DeviceCalendarWriter {
             EventRecurrence.WEEKLY -> "FREQ=WEEKLY"
             EventRecurrence.MONTHLY -> "FREQ=MONTHLY"
             EventRecurrence.YEARLY -> "FREQ=YEARLY"
+            EventRecurrence.CUSTOM_DAYS -> "FREQ=DAILY;INTERVAL=${event.customRecurrenceDays.coerceAtLeast(1)}"
         }
-        val values = ContentValues().apply {
-            put(CalendarContract.Events.CALENDAR_ID, calendarId)
+        return ContentValues().apply {
+            if (includeCalendarId != null) put(CalendarContract.Events.CALENDAR_ID, includeCalendarId)
             put(CalendarContract.Events.TITLE, event.title)
             put(CalendarContract.Events.DESCRIPTION, event.description)
             put(CalendarContract.Events.EVENT_LOCATION, event.location)
@@ -48,19 +97,48 @@ object DeviceCalendarWriter {
             put(CalendarContract.Events.DTEND, endMs)
             put(CalendarContract.Events.ALL_DAY, if (event.allDay) 1 else 0)
             put(CalendarContract.Events.EVENT_TIMEZONE, if (event.allDay) "UTC" else zone.id)
-            if (rrule != null) put(CalendarContract.Events.RRULE, rrule)
+            if (rrule != null) put(CalendarContract.Events.RRULE, rrule) else putNull(CalendarContract.Events.RRULE)
         }
-        val uri = context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
-        uri?.lastPathSegment?.toLongOrNull()
-    }.getOrNull()
+    }
 
-    private fun findPrimaryWritableCalendarId(context: Context): Long? {
+    private fun lookupEventAccount(context: Context, deviceEventId: Long): Pair<String, String>? {
+        val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, deviceEventId)
+        val calId = context.contentResolver.query(
+            uri,
+            arrayOf(CalendarContract.Events.CALENDAR_ID),
+            null,
+            null,
+            null,
+        )?.use { c -> if (c.moveToFirst()) c.getLong(0) else null } ?: return null
+        val calUri = ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, calId)
+        return context.contentResolver.query(
+            calUri,
+            arrayOf(CalendarContract.Calendars.ACCOUNT_NAME, CalendarContract.Calendars.ACCOUNT_TYPE),
+            null,
+            null,
+            null,
+        )?.use { c ->
+            if (c.moveToFirst()) {
+                val n = c.getString(0).orEmpty()
+                val t = c.getString(1).orEmpty()
+                if (n.isNotBlank() && t.isNotBlank()) n to t else null
+            } else null
+        }
+    }
+
+    private fun findPrimaryWritableCalendar(
+        context: Context,
+        disabledAccountKeys: Set<String>,
+    ): Triple<Long, String, String>? {
         val proj = arrayOf(
             CalendarContract.Calendars._ID,
             CalendarContract.Calendars.IS_PRIMARY,
-            CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
+            CalendarContract.Calendars.ACCOUNT_NAME,
+            CalendarContract.Calendars.ACCOUNT_TYPE,
         )
-        var fallbackId: Long? = null
+        var primaryGoogle: Triple<Long, String, String>? = null
+        var anyGoogle: Triple<Long, String, String>? = null
+        var fallback: Triple<Long, String, String>? = null
         context.contentResolver.query(
             CalendarContract.Calendars.CONTENT_URI,
             proj,
@@ -71,10 +149,19 @@ object DeviceCalendarWriter {
             while (c.moveToNext()) {
                 val id = c.getLong(0)
                 val isPrimary = c.getInt(1) == 1
-                if (isPrimary) return id
-                if (fallbackId == null) fallbackId = id
+                val accName = c.getString(2).orEmpty().trim()
+                val accType = c.getString(3).orEmpty().trim()
+                val key = "$accType|$accName"
+                if (accName.isNotBlank() && accType.isNotBlank() && key in disabledAccountKeys) continue
+                val triple = Triple(id, accName, accType)
+                if (accType == "com.google") {
+                    if (isPrimary && primaryGoogle == null) primaryGoogle = triple
+                    if (anyGoogle == null) anyGoogle = triple
+                }
+                if (isPrimary && fallback == null) fallback = triple
+                if (fallback == null) fallback = triple
             }
         }
-        return fallbackId
+        return primaryGoogle ?: anyGoogle ?: fallback
     }
 }

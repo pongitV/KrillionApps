@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.calendar"
-        versionCode = 21
-        versionName = "0.3.2"
+        versionCode = 22
+        versionName = "0.3.2-CALENDAR-1"
     }
 }

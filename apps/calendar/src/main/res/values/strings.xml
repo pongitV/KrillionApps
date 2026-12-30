@@ -36,6 +36,11 @@
     <string name="recurrence_weekly">Weekly</string>
     <string name="recurrence_monthly">Monthly</string>
     <string name="recurrence_yearly">Yearly</string>
+    <string name="recurrence_custom_days">Custom days</string>
+    <string name="section_calendar_accounts">Calendar Accounts</string>
+    <string name="calendar_accounts_sub">Choose which accounts to check for events in Calendar and widgets.</string>
+    <string name="label_task_badge">Task</string>
+    <string name="msg_task_event_hint">Manage this task in Krillion Tasks</string>
     <string name="all_day_label">All day</string>
     <string name="btn_save">Save</string>
 

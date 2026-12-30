@@ -1,6 +1,7 @@
 package com.krillion.tasks.data
 
 import android.content.Context
+import android.content.Intent
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -8,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionFilterMutations
+import com.krillion.core.common.KrillionTasksCalendarContract
 import com.krillion.tasks.alarm.TaskReminderScheduler
 import com.krillion.tasks.model.TaskItem
 import com.krillion.tasks.model.TaskList
@@ -72,6 +74,15 @@ class TasksRepository(context: Context) {
             }
             TasksWidgetProvider.requestUpdate(appContext)
             TaskReminderScheduler.rescheduleAll(appContext, _database.value.tasks)
+            runCatching {
+                appContext.contentResolver.notifyChange(KrillionTasksCalendarContract.CONTENT_URI, null)
+            }
+            runCatching {
+                appContext.sendBroadcast(
+                    Intent(KrillionTasksCalendarContract.ACTION_TASKS_CHANGED)
+                        .setPackage(KrillionTasksCalendarContract.CALENDAR_PACKAGE),
+                )
+            }
         }
     }
 

@@ -112,4 +112,34 @@ class CalendarEngineTest {
         assertEquals(7, CalendarEngine.buildWeekDays(LocalDate.of(2026, 12, 10)).size)
         assertEquals(3L, CalendarEngine.daysUntil(baseDay + 3, baseDay))
     }
+
+    @Test
+    fun supportsCustomDaysRecurrenceAndDeviceSyncFields() {
+        val baseDay = LocalDate.of(2026, 12, 1).toEpochDay()
+        val ev = CalendarEvent(
+            id = "sync-1",
+            title = "Every 3 Days",
+            dateEpochDay = baseDay,
+            recurrence = EventRecurrence.CUSTOM_DAYS,
+            customRecurrenceDays = 3,
+            deviceEventId = 4201L,
+            deviceCalendarId = 7L,
+            sourceAccountKey = "com.google|user@example.com",
+        )
+        assertTrue(CalendarEngine.occursOnDate(ev, LocalDate.of(2026, 12, 1)))
+        assertFalse(CalendarEngine.occursOnDate(ev, LocalDate.of(2026, 12, 2)))
+        assertFalse(CalendarEngine.occursOnDate(ev, LocalDate.of(2026, 12, 3)))
+        assertTrue(CalendarEngine.occursOnDate(ev, LocalDate.of(2026, 12, 4)))
+
+        val decoded = CalendarJsonCodec.decode(CalendarJsonCodec.encode(CalendarDatabase(events = listOf(ev))))
+        val roundTripped = decoded.events.first()
+        assertEquals(EventRecurrence.CUSTOM_DAYS, roundTripped.recurrence)
+        assertEquals(3, roundTripped.customRecurrenceDays)
+        assertEquals(4201L, roundTripped.deviceEventId)
+        assertEquals(7L, roundTripped.deviceCalendarId)
+        assertEquals("com.google|user@example.com", roundTripped.sourceAccountKey)
+
+        val ics = IcsCodec.exportToIcs(listOf(ev))
+        assertTrue(ics.contains("RRULE:FREQ=DAILY;INTERVAL=3"))
+    }
 }

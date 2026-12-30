@@ -36,6 +36,11 @@
     <string name="recurrence_weekly">Semanal</string>
     <string name="recurrence_monthly">Mensal</string>
     <string name="recurrence_yearly">Anual</string>
+    <string name="recurrence_custom_days">Dias personalizados</string>
+    <string name="section_calendar_accounts">Contas do Calendário</string>
+    <string name="calendar_accounts_sub">Escolha quais contas verificar para exibir eventos no app e nos widgets.</string>
+    <string name="label_task_badge">Tarefa</string>
+    <string name="msg_task_event_hint">Gerencie esta tarefa no Krillion Tasks</string>
     <string name="all_day_label">Dia inteiro</string>
     <string name="btn_save">Salvar</string>
 

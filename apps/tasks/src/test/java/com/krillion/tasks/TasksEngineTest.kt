@@ -1,6 +1,7 @@
 package com.krillion.tasks
 
 import com.krillion.core.common.KrillionFilterItem
+import com.krillion.tasks.data.KrillionTasksCalendarFilter
 import com.krillion.tasks.model.TaskItem
 import com.krillion.tasks.model.TaskList
 import com.krillion.tasks.model.TaskPriority
@@ -141,5 +142,20 @@ class TasksEngineTest {
         assertTrue(md.contains("# Ship FOSS release"))
         assertTrue(md.contains("- [x] Run tests"))
         assertTrue(md.contains("#release"))
+    }
+
+    @Test
+    fun calendarBridgeIncludesOnlyActiveScheduledOrRepeatingTasks() {
+        val today = LocalDate.of(2026, 12, 30).toEpochDay()
+        val tasks = listOf(
+            TaskItem(id = "due", title = "Dentist", dueDateEpochDay = today, completed = false),
+            TaskItem(id = "rep", title = "Stretch", recurrence = TaskRecurrence.DAILY, completed = false),
+            TaskItem(id = "rep-custom", title = "Water", recurrence = TaskRecurrence.CUSTOM_DAYS, customRecurrenceDays = 3, dueDateEpochDay = today),
+            TaskItem(id = "done", title = "Done task", dueDateEpochDay = today, completed = true),
+            TaskItem(id = "plain", title = "Unscheduled note", dueDateEpochDay = null, recurrence = TaskRecurrence.NONE, completed = false),
+        )
+        val exported = KrillionTasksCalendarFilter.extractScheduledActiveTasks(tasks)
+        assertEquals(setOf("due", "rep", "rep-custom"), exported.map { it.id }.toSet())
+        assertEquals(3, exported.first { it.id == "rep-custom" }.customRecurrenceDays)
     }
 }

@@ -11,58 +11,125 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 data class GoogleCalendarAccountInfo(
     val accountName: String,
     val calendarCount: Int,
 )
 
+data class DeviceCalendarAccountInfo(
+    val accountName: String,
+    val accountType: String,
+    val calendarCount: Int,
+) {
+    val key: String get() = "$accountType|$accountName"
+}
+
 /**
- * Leitor local somente leitura dos calendários sincronizados no Android (incluindo Google Calendar
- * e aniversários de contatos) via `CalendarContract`.
+ * Leitor local dos calendarios sincronizados no Android (incluindo Google Calendar
+ * e contas locais/CalDAV) via `CalendarContract`, respeitando as contas selecionadas pelo usuario.
  */
 object DeviceCalendarReader {
-    suspend fun queryGoogleAccounts(context: Context): List<GoogleCalendarAccountInfo> = withContext(Dispatchers.IO) {
+    private const val PREFS_NAME = "krillion_calendar_prefs"
+    private const val KEY_DISABLED_ACCOUNTS = "disabled_calendar_accounts"
+
+    fun readDisabledAccountKeys(context: Context): Set<String> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getStringSet(KEY_DISABLED_ACCOUNTS, emptySet())?.toSet().orEmpty()
+    }
+
+    fun setAccountEnabled(context: Context, accountKey: String, enabled: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val current = prefs.getStringSet(KEY_DISABLED_ACCOUNTS, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (enabled) current.remove(accountKey) else current.add(accountKey)
+        prefs.edit().putStringSet(KEY_DISABLED_ACCOUNTS, current).apply()
+    }
+
+    suspend fun queryAllAccounts(context: Context): List<DeviceCalendarAccountInfo> = withContext(Dispatchers.IO) {
         runCatching {
-            val counts = LinkedHashMap<String, Int>()
+            val counts = LinkedHashMap<Pair<String, String>, Int>()
             context.contentResolver.query(
                 CalendarContract.Calendars.CONTENT_URI,
                 arrayOf(
                     CalendarContract.Calendars.ACCOUNT_NAME,
                     CalendarContract.Calendars.ACCOUNT_TYPE,
                 ),
-                "${CalendarContract.Calendars.ACCOUNT_TYPE} = ?",
-                arrayOf("com.google"),
+                null,
+                null,
                 null,
             )?.use { c ->
                 while (c.moveToNext()) {
                     val name = c.getString(0).orEmpty().trim()
-                    if (name.isNotBlank()) {
-                        counts[name] = (counts[name] ?: 0) + 1
+                    val type = c.getString(1).orEmpty().trim()
+                    if (name.isNotBlank() && type.isNotBlank()) {
+                        val k = type to name
+                        counts[k] = (counts[k] ?: 0) + 1
                     }
                 }
             }
-            counts.map { (name, count) -> GoogleCalendarAccountInfo(name, count) }
+            counts.map { (k, count) ->
+                DeviceCalendarAccountInfo(
+                    accountName = k.second,
+                    accountType = k.first,
+                    calendarCount = count,
+                )
+            }.sortedWith(
+                compareByDescending<DeviceCalendarAccountInfo> { it.accountType == "com.google" }
+                    .thenBy { it.accountName.lowercase() },
+            )
         }.getOrDefault(emptyList())
     }
 
-    fun requestGoogleCalendarSync(accountName: String) {
-        if (accountName.isBlank()) return
+    suspend fun queryGoogleAccounts(context: Context): List<GoogleCalendarAccountInfo> =
+        queryAllAccounts(context)
+            .filter { it.accountType == "com.google" }
+            .map { GoogleCalendarAccountInfo(it.accountName, it.calendarCount) }
+
+    fun requestGoogleCalendarSync(accountName: String, accountType: String = "com.google") {
+        if (accountName.isBlank() || accountType.isBlank()) return
         runCatching {
             val extras = Bundle().apply {
                 putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true)
                 putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true)
             }
-            ContentResolver.requestSync(Account(accountName, "com.google"), CalendarContract.AUTHORITY, extras)
+            ContentResolver.requestSync(Account(accountName, accountType), CalendarContract.AUTHORITY, extras)
         }
     }
+
+    fun readCalendarAccountMap(context: Context): Map<Long, String> = runCatching {
+        val map = HashMap<Long, String>()
+        context.contentResolver.query(
+            CalendarContract.Calendars.CONTENT_URI,
+            arrayOf(
+                CalendarContract.Calendars._ID,
+                CalendarContract.Calendars.ACCOUNT_NAME,
+                CalendarContract.Calendars.ACCOUNT_TYPE,
+            ),
+            null,
+            null,
+            null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val id = c.getLong(0)
+                val name = c.getString(1).orEmpty().trim()
+                val type = c.getString(2).orEmpty().trim()
+                if (name.isNotBlank() && type.isNotBlank()) {
+                    map[id] = "$type|$name"
+                }
+            }
+        }
+        map
+    }.getOrDefault(emptyMap())
 
     suspend fun readInstances(
         context: Context,
         startMillis: Long,
         endMillis: Long,
+        disabledAccountKeys: Set<String> = readDisabledAccountKeys(context),
     ): List<CalendarEvent> = withContext(Dispatchers.IO) {
         runCatching {
+            val calAccountMap = readCalendarAccountMap(context)
             val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
             ContentUris.appendId(builder, startMillis)
             ContentUris.appendId(builder, endMillis)
@@ -75,6 +142,7 @@ object DeviceCalendarReader {
                 CalendarContract.Instances.ALL_DAY,
                 CalendarContract.Instances.EVENT_LOCATION,
                 CalendarContract.Instances.CALENDAR_DISPLAY_NAME,
+                CalendarContract.Instances.CALENDAR_ID,
             )
             val zone = ZoneId.systemDefault()
             val out = mutableListOf<CalendarEvent>()
@@ -93,8 +161,13 @@ object DeviceCalendarReader {
                 val allDayCol = c.getColumnIndex(CalendarContract.Instances.ALL_DAY)
                 val locCol = c.getColumnIndex(CalendarContract.Instances.EVENT_LOCATION)
                 val calNameCol = c.getColumnIndex(CalendarContract.Instances.CALENDAR_DISPLAY_NAME)
+                val calIdCol = c.getColumnIndex(CalendarContract.Instances.CALENDAR_ID)
                 var count = 0
                 while (c.moveToNext() && count < 400) {
+                    val calId = if (calIdCol >= 0) c.getLong(calIdCol) else null
+                    val accKey = calId?.let { calAccountMap[it] }.orEmpty()
+                    if (accKey.isNotEmpty() && accKey in disabledAccountKeys) continue
+
                     val eventId = if (idCol >= 0) c.getLong(idCol) else count.toLong()
                     val title = (if (titleCol >= 0) c.getString(titleCol) else null).orEmpty().ifBlank { "Event" }
                     val begin = if (beginCol >= 0) c.getLong(beginCol) else continue
@@ -103,8 +176,8 @@ object DeviceCalendarReader {
                     val desc = (if (descCol >= 0) c.getString(descCol) else null).orEmpty()
                     val loc = (if (locCol >= 0) c.getString(locCol) else null).orEmpty()
                     val calName = (if (calNameCol >= 0) c.getString(calNameCol) else null).orEmpty()
-                    val startZdt = Instant.ofEpochMilli(begin).atZone(if (allDay) java.time.ZoneOffset.UTC else zone)
-                    val endZdt = Instant.ofEpochMilli(end).atZone(if (allDay) java.time.ZoneOffset.UTC else zone)
+                    val startZdt = Instant.ofEpochMilli(begin).atZone(if (allDay) ZoneOffset.UTC else zone)
+                    val endZdt = Instant.ofEpochMilli(end).atZone(if (allDay) ZoneOffset.UTC else zone)
                     val note = listOfNotNull(
                         calName.takeIf { it.isNotBlank() }?.let { "[$it]" },
                         desc.takeIf { it.isNotBlank() },
@@ -119,6 +192,9 @@ object DeviceCalendarReader {
                         startMinute = startZdt.hour * 60 + startZdt.minute,
                         endMinute = (endZdt.hour * 60 + endZdt.minute).coerceAtLeast(startZdt.hour * 60 + startZdt.minute),
                         categoryId = "personal",
+                        deviceEventId = eventId,
+                        deviceCalendarId = calId,
+                        sourceAccountKey = accKey,
                     )
                     count++
                 }

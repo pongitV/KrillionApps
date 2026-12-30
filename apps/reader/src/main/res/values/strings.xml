@@ -152,6 +152,11 @@
     <string name="msg_batch_ext_done">Installed %1$d extension(s) (%2$d failed)</string>
     <string name="msg_ext_installed_shizuku">Installed via Shizuku: %1$s</string>
 
+    <string name="section_diagnostics">Crash Diagnostics</string>
+    <string name="btn_copy_log">Copy log</string>
+    <string name="btn_clear_log">Clear</string>
+    <string name="msg_log_copied">Crash log copied</string>
+
     <string name="widget_reader_label">Krillion Reader</string>
     <string name="widget_reader_desc">Reading progress and quick open</string>
     <string name="widget_reader_badge">READ</string>

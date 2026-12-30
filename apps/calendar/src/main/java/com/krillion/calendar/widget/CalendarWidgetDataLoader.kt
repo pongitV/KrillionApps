@@ -10,6 +10,8 @@ import android.graphics.Color
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
 import com.krillion.calendar.R
+import com.krillion.calendar.data.DeviceCalendarReader
+import com.krillion.calendar.data.KrillionTasksCalendarReader
 import com.krillion.calendar.model.CalendarDatabase
 import com.krillion.calendar.model.CalendarEngine
 import com.krillion.calendar.model.CalendarEvent
@@ -68,9 +70,10 @@ object CalendarWidgetDataLoader {
     ): List<CalendarWidgetEvent> {
         if (endDate.isBefore(startDate)) return emptyList()
         val db = loadLocalDatabase(context)
+        val taskEvents = KrillionTasksCalendarReader.readScheduledTasksSync(context)
         val systemEvents = loadSystemEventsInRange(context, startDate, endDate, limit)
         return expandAndMergeEvents(
-            localEvents = db.events,
+            localEvents = db.events + taskEvents,
             systemEvents = systemEvents,
             startDate = startDate,
             endDate = endDate,
@@ -133,6 +136,8 @@ object CalendarWidgetDataLoader {
             val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
             ContentUris.appendId(builder, startMs)
             ContentUris.appendId(builder, endMs)
+            val disabledKeys = DeviceCalendarReader.readDisabledAccountKeys(context)
+            val calAccountMap = DeviceCalendarReader.readCalendarAccountMap(context)
             val projection = arrayOf(
                 CalendarContract.Instances.EVENT_ID,
                 CalendarContract.Instances.TITLE,
@@ -140,6 +145,7 @@ object CalendarWidgetDataLoader {
                 CalendarContract.Instances.END,
                 CalendarContract.Instances.ALL_DAY,
                 CalendarContract.Instances.EVENT_LOCATION,
+                CalendarContract.Instances.CALENDAR_ID,
             )
             val results = mutableListOf<CalendarWidgetEvent>()
             context.contentResolver.query(
@@ -151,6 +157,10 @@ object CalendarWidgetDataLoader {
             )?.use { c ->
                 var idx = 0
                 while (c.moveToNext() && idx < limit) {
+                    val calId = c.getLong(6)
+                    val accKey = calAccountMap[calId].orEmpty()
+                    if (accKey.isNotEmpty() && accKey in disabledKeys) continue
+
                     val eventId = c.getLong(0)
                     val title = c.getString(1).orEmpty().ifBlank { "Event" }
                     val beginMs = c.getLong(2)

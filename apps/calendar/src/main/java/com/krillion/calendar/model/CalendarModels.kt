@@ -12,6 +12,7 @@ enum class EventRecurrence {
     WEEKLY,
     MONTHLY,
     YEARLY,
+    CUSTOM_DAYS,
 }
 
 /**
@@ -27,10 +28,14 @@ data class CalendarEvent(
     val endMinute: Int = 10 * 60,
     val allDay: Boolean = false,
     val recurrence: EventRecurrence = EventRecurrence.NONE,
+    val customRecurrenceDays: Int = 1,
     val categoryId: String = "personal",
     val reminderMinutesBefore: Int? = null,
     val colorIndex: Int = 0,
     val timeZoneId: String = "",
+    val deviceEventId: Long? = null,
+    val deviceCalendarId: Long? = null,
+    val sourceAccountKey: String = "",
     val createdAt: Long = System.currentTimeMillis(),
 )
 

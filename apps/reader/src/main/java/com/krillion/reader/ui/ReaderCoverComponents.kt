@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,9 +40,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -202,20 +205,24 @@ fun WorkCollectionView(
         }
     } else {
         val safeCols = columns.coerceIn(2, 5)
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(safeCols),
-            modifier = modifier.fillMaxSize(),
-            contentPadding = krillionListPaddingWithDock(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(uniqueWorks, key = { it.id }) { work ->
-                WorkGridCard(
-                    work = work,
-                    displayMode = displayMode,
-                    source = sourceProvider(work.sourceId),
-                    onClick = { onOpenWork(work) },
-                )
+        key(safeCols) {
+            val gridState = rememberLazyGridState()
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(safeCols),
+                state = gridState,
+                modifier = modifier.fillMaxSize(),
+                contentPadding = krillionListPaddingWithDock(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(uniqueWorks, key = { it.id }) { work ->
+                    WorkGridCard(
+                        work = work,
+                        displayMode = displayMode,
+                        source = sourceProvider(work.sourceId),
+                        onClick = { onOpenWork(work) },
+                    )
+                }
             }
         }
     }
@@ -428,7 +435,10 @@ fun DisplayModeSortDialog(
                     Text(appString(R.string.label_grid_columns, columns))
                     Slider(
                         value = columns.toFloat(),
-                        onValueChange = { onColumnsChange(it.toInt().coerceIn(2, 5)) },
+                        onValueChange = { raw ->
+                            val next = raw.roundToInt().coerceIn(2, 5)
+                            if (next != columns) onColumnsChange(next)
+                        },
                         valueRange = 2f..5f,
                         steps = 2,
                     )

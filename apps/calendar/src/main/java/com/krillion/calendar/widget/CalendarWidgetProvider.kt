@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.widget.RemoteViews
 import com.krillion.calendar.MainActivity
 import com.krillion.calendar.R
+import com.krillion.core.common.KrillionTasksCalendarContract
 import com.krillion.core.common.KrillionWidgetConfig
 import com.krillion.core.common.KrillionWidgetConfigStore
 import com.krillion.core.designsystem.widget.KrillionWidgetRemoteHelper
@@ -18,6 +19,14 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 class CalendarWidgetProvider : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == KrillionTasksCalendarContract.ACTION_TASKS_CHANGED) {
+            CalendarWidgetUpdater.updateAll(context)
+            return
+        }
+        super.onReceive(context, intent)
+    }
+
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         appWidgetIds.forEach { id ->
             val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "week")

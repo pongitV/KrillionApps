@@ -43,6 +43,7 @@ object IcsCodec {
                 EventRecurrence.WEEKLY -> appendLine("RRULE:FREQ=WEEKLY")
                 EventRecurrence.MONTHLY -> appendLine("RRULE:FREQ=MONTHLY")
                 EventRecurrence.YEARLY -> appendLine("RRULE:FREQ=YEARLY")
+                EventRecurrence.CUSTOM_DAYS -> appendLine("RRULE:FREQ=DAILY;INTERVAL=${event.customRecurrenceDays.coerceAtLeast(1)}")
             }
             appendLine("END:VEVENT")
         }

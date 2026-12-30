@@ -49,6 +49,10 @@ object CalendarEngine {
                 date.month == startDate.month &&
                     date.dayOfMonth == startDate.dayOfMonth.coerceAtMost(date.lengthOfMonth())
             }
+            EventRecurrence.CUSTOM_DAYS -> {
+                val interval = event.customRecurrenceDays.coerceAtLeast(1).toLong()
+                ((date.toEpochDay() - startDate.toEpochDay()) % interval) == 0L
+            }
         }
     }
 

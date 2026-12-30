@@ -21,10 +21,16 @@ object CalendarJsonCodec {
             append(",\"endMinute\":").append(event.endMinute)
             append(",\"allDay\":").append(event.allDay)
             append(",\"recurrence\":"); KrillionJson.appendQuoted(this, event.recurrence.name)
+            if (event.customRecurrenceDays != 1) append(",\"customRecurrenceDays\":").append(event.customRecurrenceDays)
             append(",\"categoryId\":"); KrillionJson.appendQuoted(this, event.categoryId)
             append(",\"reminderMinutesBefore\":").append(event.reminderMinutesBefore ?: "null")
             append(",\"colorIndex\":").append(event.colorIndex)
             append(",\"timeZoneId\":"); KrillionJson.appendQuoted(this, event.timeZoneId)
+            if (event.deviceEventId != null) append(",\"deviceEventId\":").append(event.deviceEventId)
+            if (event.deviceCalendarId != null) append(",\"deviceCalendarId\":").append(event.deviceCalendarId)
+            if (event.sourceAccountKey.isNotBlank()) {
+                append(",\"sourceAccountKey\":"); KrillionJson.appendQuoted(this, event.sourceAccountKey)
+            }
             append(",\"createdAt\":").append(event.createdAt)
             append('}')
         }
@@ -51,10 +57,14 @@ object CalendarJsonCodec {
                 recurrence = runCatching {
                     EventRecurrence.valueOf(obj["recurrence"] as? String ?: EventRecurrence.NONE.name)
                 }.getOrDefault(EventRecurrence.NONE),
+                customRecurrenceDays = ((obj["customRecurrenceDays"] as? Number)?.toInt() ?: 1).coerceAtLeast(1),
                 categoryId = (obj["categoryId"] as? String)?.trim()?.takeIf(String::isNotEmpty) ?: "personal",
                 reminderMinutesBefore = (obj["reminderMinutesBefore"] as? Number)?.toInt(),
                 colorIndex = (obj["colorIndex"] as? Number)?.toInt() ?: 0,
                 timeZoneId = obj["timeZoneId"] as? String ?: "",
+                deviceEventId = (obj["deviceEventId"] as? Number)?.toLong(),
+                deviceCalendarId = (obj["deviceCalendarId"] as? Number)?.toLong(),
+                sourceAccountKey = obj["sourceAccountKey"] as? String ?: "",
                 createdAt = (obj["createdAt"] as? Number)?.toLong() ?: System.currentTimeMillis(),
             )
         } ?: emptyList()
