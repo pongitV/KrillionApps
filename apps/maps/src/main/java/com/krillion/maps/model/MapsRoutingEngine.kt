@@ -248,6 +248,43 @@ object MapsRoutingEngine {
         }
     }.getOrDefault(emptyList())
 
+    data class CameraTargetSpec(
+        val zoom: Double,
+        val tilt: Double,
+        val bearing: Double,
+    )
+
+    fun resolveFollowCameraTarget(
+        isNavigating: Boolean,
+        navPovMode: NavigationPovMode,
+        followMode: CameraFollowMode,
+        is3dCamera: Boolean,
+        locationBearingDeg: Float,
+        currentZoom: Double,
+        currentTilt: Double,
+        currentBearing: Double,
+    ): CameraTargetSpec {
+        val normalizedBearing = ((locationBearingDeg.toDouble() % 360.0) + 360.0) % 360.0
+        if (isNavigating) {
+            return when (navPovMode) {
+                NavigationPovMode.FOLLOW_HEADING -> CameraTargetSpec(
+                    zoom = 17.2,
+                    tilt = 54.0,
+                    bearing = normalizedBearing,
+                )
+                NavigationPovMode.NEUTRAL_NORTH -> CameraTargetSpec(
+                    zoom = 16.4,
+                    tilt = if (is3dCamera) 45.0 else 0.0,
+                    bearing = 0.0,
+                )
+            }
+        }
+        val targetTilt = if (is3dCamera) 54.0 else currentTilt
+        val targetZoom = maxOf(currentZoom, 15.0)
+        val targetBearing = if (followMode == CameraFollowMode.HEADING) normalizedBearing else currentBearing
+        return CameraTargetSpec(zoom = targetZoom, tilt = targetTilt, bearing = targetBearing)
+    }
+
     fun parseNominatimSearchJson(rawJson: String): List<SearchPlaceResult> = runCatching {
         val wrapper = KrillionJson.parseObject("{\"items\":$rawJson}") ?: return@runCatching emptyList()
         val items = wrapper["items"] as? List<*> ?: return@runCatching emptyList()

@@ -46,7 +46,9 @@ class MapsLocationTracker(context: Context) {
     private val activeSignals = mutableListOf<CancellationSignal>()
 
     private val rotationMatrix = FloatArray(9)
+    private val remappedRotationMatrix = FloatArray(9)
     private val orientationAngles = FloatArray(3)
+    private var isPhoneUpright = false
     private var lastGpsBearing: Float? = null
     private var lastGpsSpeedMs: Float = 0f
     private var lastFixTimeMs: Long = 0L
@@ -90,6 +92,21 @@ class MapsLocationTracker(context: Context) {
             if (lastGpsSpeedMs > 1.4f && lastGpsBearing != null) return
             SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
             SensorManager.getOrientation(rotationMatrix, orientationAngles)
+            val pitchDeg = abs(Math.toDegrees(orientationAngles[1].toDouble()))
+            if (pitchDeg > 55.0) {
+                isPhoneUpright = true
+            } else if (pitchDeg < 40.0) {
+                isPhoneUpright = false
+            }
+            if (isPhoneUpright) {
+                SensorManager.remapCoordinateSystem(
+                    rotationMatrix,
+                    SensorManager.AXIS_X,
+                    SensorManager.AXIS_Z,
+                    remappedRotationMatrix,
+                )
+                SensorManager.getOrientation(remappedRotationMatrix, orientationAngles)
+            }
             val azimuthDeg = ((Math.toDegrees(orientationAngles[0].toDouble()).toFloat()) + 360f) % 360f
             val cur = _state.value
             val delta = shortestAngleDelta(cur.bearingDeg, azimuthDeg)

@@ -149,6 +149,7 @@ import com.krillion.maps.model.MapsDatabase
 import com.krillion.maps.model.MapsRoutingEngine
 import com.krillion.maps.model.MapsStyleEngine
 import com.krillion.maps.model.MarkerDimension
+import com.krillion.maps.model.NavigationPovMode
 import com.krillion.maps.model.RouteEndpoint
 import com.krillion.maps.model.SavedPlace
 import com.krillion.maps.model.SearchPlaceResult
@@ -289,6 +290,37 @@ fun MapsApp(
     fun speakIfEnabled(text: String) {
         if (database.settings.voiceGuidance && text.isNotBlank()) {
             runCatching { tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "krillion_nav") }
+        }
+    }
+
+    fun setNavigationPov(mode: NavigationPovMode) {
+        repository.updateSettings { it.copy(navPovMode = mode) }
+        if (isNavigating) {
+            followMode = if (mode == NavigationPovMode.FOLLOW_HEADING) {
+                CameraFollowMode.HEADING
+            } else {
+                CameraFollowMode.CENTER
+            }
+            if (location.hasFix) {
+                val spec = MapsRoutingEngine.resolveFollowCameraTarget(
+                    isNavigating = true,
+                    navPovMode = mode,
+                    followMode = followMode,
+                    is3dCamera = database.settings.is3dCamera,
+                    locationBearingDeg = location.bearingDeg,
+                    currentZoom = 16.4,
+                    currentTilt = 0.0,
+                    currentBearing = 0.0,
+                )
+                mapController.flyTo(
+                    lat = location.lat,
+                    lon = location.lon,
+                    zoom = spec.zoom,
+                    pitch = spec.tilt,
+                    bearing = spec.bearing,
+                    durationMs = 420,
+                )
+            }
         }
     }
 
@@ -671,6 +703,26 @@ fun MapsApp(
                                     checked = database.settings.keepScreenOnNav,
                                     onCheckedChange = { c -> repository.updateSettings { it.copy(keepScreenOnNav = c) } },
                                 )
+                                Text(
+                                    text = appString(R.string.pref_nav_pov),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(
+                                        selected = database.settings.navPovMode == NavigationPovMode.NEUTRAL_NORTH,
+                                        onClick = { setNavigationPov(NavigationPovMode.NEUTRAL_NORTH) },
+                                        leadingIcon = { Icon(Icons.Outlined.Explore, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                                        label = { Text(appString(R.string.pov_neutral)) },
+                                    )
+                                    FilterChip(
+                                        selected = database.settings.navPovMode == NavigationPovMode.FOLLOW_HEADING,
+                                        onClick = { setNavigationPov(NavigationPovMode.FOLLOW_HEADING) },
+                                        leadingIcon = { Icon(Icons.Outlined.Navigation, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                                        label = { Text(appString(R.string.pov_follow_heading)) },
+                                    )
+                                }
                             }
                             KrillionBackupSection(
                                 onExportClick = { backupLaunchers.launchExport("krillion-maps-backup.json") },
@@ -686,6 +738,7 @@ fun MapsApp(
                                 mapStyle = database.settings.mapStyle,
                                 is3dCamera = database.settings.is3dCamera,
                                 isNavigating = isNavigating,
+                                navPovMode = database.settings.navPovMode,
                                 followMode = followMode,
                                 userMarker = database.settings.userMarker,
                                 markerAccentHex = database.settings.markerAccentHex,
@@ -1320,10 +1373,10 @@ fun MapsApp(
                             }
 
                             // Botoes flutuantes a direita (Camadas, 2D/3D, Norte, Zoom, GPS)
-                            val rightControlsBottom = if (isNavigating || activeRoute != null || selectedPlace != null) {
-                                dockReserve + 188.dp
-                            } else {
-                                dockReserve + 20.dp
+                            val rightControlsBottom = when {
+                                isNavigating -> 164.dp
+                                activeRoute != null || selectedPlace != null -> dockReserve + 188.dp
+                                else -> dockReserve + 20.dp
                             }
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1367,6 +1420,19 @@ fun MapsApp(
                                     onClick = {
                                         if (!requestGpsOrPrompt()) return@Surface
                                         tracker.requestImmediateFix()
+                                        if (isNavigating) {
+                                            if (followMode == CameraFollowMode.NONE) {
+                                                setNavigationPov(database.settings.navPovMode)
+                                            } else {
+                                                val nextPov = if (database.settings.navPovMode == NavigationPovMode.FOLLOW_HEADING) {
+                                                    NavigationPovMode.NEUTRAL_NORTH
+                                                } else {
+                                                    NavigationPovMode.FOLLOW_HEADING
+                                                }
+                                                setNavigationPov(nextPov)
+                                            }
+                                            return@Surface
+                                        }
                                         followMode = when (followMode) {
                                             CameraFollowMode.NONE -> CameraFollowMode.CENTER
                                             CameraFollowMode.CENTER -> CameraFollowMode.HEADING
@@ -1410,7 +1476,7 @@ fun MapsApp(
                                     border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)
-                                        .padding(start = 14.dp, bottom = 104.dp)
+                                        .padding(start = 14.dp, bottom = 148.dp)
                                         .size(64.dp),
                                 ) {
                                     Column(
@@ -1456,40 +1522,135 @@ fun MapsApp(
                                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
                                         modifier = bottomCardModifier,
                                     ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                                         ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = "${MapsRoutingEngine.formatDuration(route.totalDurationSeconds)} • ${MapsRoutingEngine.formatDistance(remaining, database.settings.useMiles)}",
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = Color.White,
-                                                )
-                                                Text(
-                                                    text = route.destinationName,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = Color(0xFFCBD5E1),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                            }
-                                            IconButton(
-                                                onClick = { repository.updateSettings { it.copy(voiceGuidance = !it.voiceGuidance) } },
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                             ) {
-                                                Icon(
-                                                    imageVector = if (database.settings.voiceGuidance) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
-                                                    contentDescription = "Voice",
-                                                    tint = Color.White,
-                                                )
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = "${MapsRoutingEngine.formatDuration(route.totalDurationSeconds)} • ${MapsRoutingEngine.formatDistance(remaining, database.settings.useMiles)}",
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color.White,
+                                                    )
+                                                    Text(
+                                                        text = route.destinationName,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = Color(0xFFCBD5E1),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = { repository.updateSettings { it.copy(voiceGuidance = !it.voiceGuidance) } },
+                                                ) {
+                                                    Icon(
+                                                        imageVector = if (database.settings.voiceGuidance) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
+                                                        contentDescription = "Voice",
+                                                        tint = Color.White,
+                                                    )
+                                                }
+                                                Button(onClick = {
+                                                    isNavigating = false
+                                                    followMode = CameraFollowMode.NONE
+                                                }) {
+                                                    Text(appString(R.string.btn_stop_nav))
+                                                }
                                             }
-                                            Button(onClick = {
-                                                isNavigating = false
-                                                followMode = CameraFollowMode.NONE
-                                            }) {
-                                                Text(appString(R.string.btn_stop_nav))
+
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                val isNeutral = database.settings.navPovMode == NavigationPovMode.NEUTRAL_NORTH
+                                                val isHeading = database.settings.navPovMode == NavigationPovMode.FOLLOW_HEADING
+                                                Surface(
+                                                    onClick = { setNavigationPov(NavigationPovMode.NEUTRAL_NORTH) },
+                                                    shape = RoundedCornerShape(999.dp),
+                                                    color = if (isNeutral) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.08f),
+                                                    border = BorderStroke(
+                                                        1.dp,
+                                                        if (isNeutral) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.16f),
+                                                    ),
+                                                    modifier = Modifier.weight(1f).heightIn(min = 36.dp),
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.Center,
+                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Outlined.Explore,
+                                                            contentDescription = null,
+                                                            tint = if (isNeutral) MaterialTheme.colorScheme.onPrimary else Color.White,
+                                                            modifier = Modifier.size(16.dp),
+                                                        )
+                                                        Spacer(Modifier.width(6.dp))
+                                                        Text(
+                                                            text = appString(R.string.pov_neutral),
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = if (isNeutral) MaterialTheme.colorScheme.onPrimary else Color.White,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    }
+                                                }
+                                                Surface(
+                                                    onClick = { setNavigationPov(NavigationPovMode.FOLLOW_HEADING) },
+                                                    shape = RoundedCornerShape(999.dp),
+                                                    color = if (isHeading) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.08f),
+                                                    border = BorderStroke(
+                                                        1.dp,
+                                                        if (isHeading) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.16f),
+                                                    ),
+                                                    modifier = Modifier.weight(1f).heightIn(min = 36.dp),
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.Center,
+                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Outlined.Navigation,
+                                                            contentDescription = null,
+                                                            tint = if (isHeading) MaterialTheme.colorScheme.onPrimary else Color.White,
+                                                            modifier = Modifier.size(16.dp),
+                                                        )
+                                                        Spacer(Modifier.width(6.dp))
+                                                        Text(
+                                                            text = appString(R.string.pov_follow_heading),
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = if (isHeading) MaterialTheme.colorScheme.onPrimary else Color.White,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    }
+                                                }
+                                                if (followMode == CameraFollowMode.NONE) {
+                                                    Surface(
+                                                        onClick = { setNavigationPov(database.settings.navPovMode) },
+                                                        shape = CircleShape,
+                                                        color = Color.White.copy(alpha = 0.12f),
+                                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
+                                                        modifier = Modifier.size(36.dp),
+                                                    ) {
+                                                        Box(contentAlignment = Alignment.Center) {
+                                                            Icon(
+                                                                imageVector = Icons.Outlined.MyLocation,
+                                                                contentDescription = appString(R.string.btn_recenter),
+                                                                tint = Color.White,
+                                                                modifier = Modifier.size(18.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -1564,7 +1725,11 @@ fun MapsApp(
                                                     onClick = {
                                                         if (!requestGpsOrPrompt()) return@Button
                                                         isNavigating = true
-                                                        followMode = CameraFollowMode.HEADING
+                                                        followMode = if (database.settings.navPovMode == NavigationPovMode.FOLLOW_HEADING) {
+                                                            CameraFollowMode.HEADING
+                                                        } else {
+                                                            CameraFollowMode.CENTER
+                                                        }
                                                         currentStepIndex = 0
                                                         lastSpokenStep = -1
                                                     },

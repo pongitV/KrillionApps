@@ -1,5 +1,6 @@
 package com.krillion.maps
 
+import com.krillion.maps.model.CameraFollowMode
 import com.krillion.maps.model.GeoPoint
 import com.krillion.maps.model.LiveLocationState
 import com.krillion.maps.model.MapStyleSpec
@@ -9,6 +10,7 @@ import com.krillion.maps.model.MapsJsonCodec
 import com.krillion.maps.model.MapsRoutingEngine
 import com.krillion.maps.model.MapsSettings
 import com.krillion.maps.model.MapsStyleEngine
+import com.krillion.maps.model.NavigationPovMode
 import com.krillion.maps.model.RouteEndpoint
 import com.krillion.maps.model.SavedPlace
 import com.krillion.maps.model.SearchPlaceResult
@@ -36,6 +38,7 @@ class MapsEngineTest {
                 userMarker = UserMarkerStyle.SHRIMP_3D,
                 markerAccentHex = "#0EA5E9",
                 travelMode = TravelMode.CYCLING,
+                navPovMode = NavigationPovMode.NEUTRAL_NORTH,
                 voiceGuidance = false,
                 useMiles = true,
                 keepScreenOnNav = false,
@@ -52,6 +55,7 @@ class MapsEngineTest {
         assertEquals(MapViewStyle.TERRAIN_3D, decoded.settings.mapStyle)
         assertEquals(UserMarkerStyle.SHRIMP_3D, decoded.settings.userMarker)
         assertEquals(TravelMode.CYCLING, decoded.settings.travelMode)
+        assertEquals(NavigationPovMode.NEUTRAL_NORTH, decoded.settings.navPovMode)
         assertTrue(decoded.settings.is3dCamera)
         assertTrue(decoded.settings.useMiles)
         assertEquals("#0EA5E9", decoded.settings.markerAccentHex)
@@ -173,5 +177,78 @@ class MapsEngineTest {
         val nRes = MapsRoutingEngine.parseNominatimSearchJson(nomJson)
         assertEquals(1, nRes.size)
         assertEquals("Ibirapuera", nRes.first().name)
+    }
+
+    @Test
+    fun resolvesNavigationPovCameraTargets() {
+        val followNav = MapsRoutingEngine.resolveFollowCameraTarget(
+            isNavigating = true,
+            navPovMode = NavigationPovMode.FOLLOW_HEADING,
+            followMode = CameraFollowMode.HEADING,
+            is3dCamera = false,
+            locationBearingDeg = -30f,
+            currentZoom = 14.0,
+            currentTilt = 0.0,
+            currentBearing = 12.0,
+        )
+        assertEquals(17.2, followNav.zoom, 0.001)
+        assertEquals(54.0, followNav.tilt, 0.001)
+        assertEquals(330.0, followNav.bearing, 0.001)
+
+        val neutral2d = MapsRoutingEngine.resolveFollowCameraTarget(
+            isNavigating = true,
+            navPovMode = NavigationPovMode.NEUTRAL_NORTH,
+            followMode = CameraFollowMode.CENTER,
+            is3dCamera = false,
+            locationBearingDeg = 145f,
+            currentZoom = 17.2,
+            currentTilt = 54.0,
+            currentBearing = 145.0,
+        )
+        assertEquals(16.4, neutral2d.zoom, 0.001)
+        assertEquals(0.0, neutral2d.tilt, 0.001)
+        assertEquals(0.0, neutral2d.bearing, 0.001)
+
+        val neutral3d = MapsRoutingEngine.resolveFollowCameraTarget(
+            isNavigating = true,
+            navPovMode = NavigationPovMode.NEUTRAL_NORTH,
+            followMode = CameraFollowMode.CENTER,
+            is3dCamera = true,
+            locationBearingDeg = 90f,
+            currentZoom = 15.0,
+            currentTilt = 0.0,
+            currentBearing = 90.0,
+        )
+        assertEquals(16.4, neutral3d.zoom, 0.001)
+        assertEquals(45.0, neutral3d.tilt, 0.001)
+        assertEquals(0.0, neutral3d.bearing, 0.001)
+
+        val browseCenter = MapsRoutingEngine.resolveFollowCameraTarget(
+            isNavigating = false,
+            navPovMode = NavigationPovMode.FOLLOW_HEADING,
+            followMode = CameraFollowMode.CENTER,
+            is3dCamera = false,
+            locationBearingDeg = 200f,
+            currentZoom = 13.0,
+            currentTilt = 10.0,
+            currentBearing = 42.0,
+        )
+        assertEquals(15.0, browseCenter.zoom, 0.001)
+        assertEquals(10.0, browseCenter.tilt, 0.001)
+        assertEquals(42.0, browseCenter.bearing, 0.001)
+
+        val browseHeading = MapsRoutingEngine.resolveFollowCameraTarget(
+            isNavigating = false,
+            navPovMode = NavigationPovMode.NEUTRAL_NORTH,
+            followMode = CameraFollowMode.HEADING,
+            is3dCamera = false,
+            locationBearingDeg = 200f,
+            currentZoom = 16.0,
+            currentTilt = 0.0,
+            currentBearing = 0.0,
+        )
+        assertEquals(16.0, browseHeading.zoom, 0.001)
+        assertEquals(0.0, browseHeading.tilt, 0.001)
+        assertEquals(200.0, browseHeading.bearing, 0.001)
     }
 }

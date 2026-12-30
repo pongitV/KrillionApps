@@ -21,7 +21,9 @@ import com.krillion.maps.model.GeoPoint
 import com.krillion.maps.model.LiveLocationState
 import com.krillion.maps.model.MapStyleSpec
 import com.krillion.maps.model.MapViewStyle
+import com.krillion.maps.model.MapsRoutingEngine
 import com.krillion.maps.model.MapsStyleEngine
+import com.krillion.maps.model.NavigationPovMode
 import com.krillion.maps.model.UserMarkerStyle
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -106,6 +108,7 @@ fun MapLibreCanvasView(
     mapStyle: MapViewStyle,
     is3dCamera: Boolean,
     isNavigating: Boolean,
+    navPovMode: NavigationPovMode = NavigationPovMode.FOLLOW_HEADING,
     followMode: CameraFollowMode,
     userMarker: UserMarkerStyle,
     markerAccentHex: String,
@@ -133,6 +136,7 @@ fun MapLibreCanvasView(
     val currentAccent by rememberUpdatedState(markerAccentHex)
     val currentIs3d by rememberUpdatedState(is3dCamera)
     val currentNavigating by rememberUpdatedState(isNavigating)
+    val currentNavPov by rememberUpdatedState(navPovMode)
     val currentOnMapClick by rememberUpdatedState(onMapClick)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnUserDrag by rememberUpdatedState(onUserDragMap)
@@ -179,7 +183,7 @@ fun MapLibreCanvasView(
                 style = style,
                 marker = currentMarker,
                 accentHex = currentAccent,
-                is3d = currentIs3d || currentNavigating,
+                is3d = currentIs3d || (currentNavigating && currentNavPov == NavigationPovMode.FOLLOW_HEADING),
                 location = currentLocation,
                 originPin = currentOriginPin,
                 selectedPin = currentPin,
@@ -203,7 +207,7 @@ fun MapLibreCanvasView(
     }
 
     // Atualiza posicao do usuario + camera de seguimento
-    LaunchedEffect(loadedStyle, location, followMode, isNavigating) {
+    LaunchedEffect(loadedStyle, location, followMode, isNavigating, navPovMode, is3dCamera) {
         val s = loadedStyle ?: return@LaunchedEffect
         if (!s.isFullyLoaded) return@LaunchedEffect
         if (location.hasFix) {
@@ -212,32 +216,42 @@ fun MapLibreCanvasView(
             )
             val m = mapRef
             if (m != null && followMode != CameraFollowMode.NONE) {
-                val targetPitch = if (isNavigating || is3dCamera) 54.0 else m.cameraPosition.tilt
-                val targetZoom = if (isNavigating) 17.2 else maxOf(m.cameraPosition.zoom, 15.0)
-                val targetBearing = if (followMode == CameraFollowMode.HEADING || isNavigating) {
-                    location.bearingDeg.toDouble()
-                } else {
-                    m.cameraPosition.bearing
-                }
+                val spec = MapsRoutingEngine.resolveFollowCameraTarget(
+                    isNavigating = isNavigating,
+                    navPovMode = navPovMode,
+                    followMode = followMode,
+                    is3dCamera = is3dCamera,
+                    locationBearingDeg = location.bearingDeg,
+                    currentZoom = m.cameraPosition.zoom,
+                    currentTilt = m.cameraPosition.tilt,
+                    currentBearing = m.cameraPosition.bearing,
+                )
                 val cam = CameraPosition.Builder(m.cameraPosition)
                     .target(LatLng(location.lat, location.lon))
-                    .zoom(targetZoom)
-                    .tilt(targetPitch)
-                    .bearing(targetBearing)
+                    .zoom(spec.zoom)
+                    .tilt(spec.tilt)
+                    .bearing(spec.bearing)
                     .build()
-                m.animateCamera(CameraUpdateFactory.newCameraPosition(cam), 480)
+                m.animateCamera(CameraUpdateFactory.newCameraPosition(cam), 420)
             }
         }
     }
 
-    // Atualiza pitch 2D/3D e visibilidade dos predios 3D
-    LaunchedEffect(loadedStyle, is3dCamera, isNavigating) {
+    // Atualiza pitch 2D/3D, norte neutro e visibilidade dos predios 3D
+    LaunchedEffect(loadedStyle, is3dCamera, isNavigating, navPovMode) {
         val s = loadedStyle ?: return@LaunchedEffect
         val m = mapRef ?: return@LaunchedEffect
-        val want3d = is3dCamera || isNavigating
-        val nextTilt = if (want3d) 54.0 else 0.0
-        val cam = CameraPosition.Builder(m.cameraPosition).tilt(nextTilt).build()
-        m.animateCamera(CameraUpdateFactory.newCameraPosition(cam), 420)
+        val want3d = is3dCamera || (isNavigating && navPovMode == NavigationPovMode.FOLLOW_HEADING)
+        val nextTilt = if (want3d) {
+            if (isNavigating && navPovMode == NavigationPovMode.NEUTRAL_NORTH) 45.0 else 54.0
+        } else {
+            0.0
+        }
+        val camBuilder = CameraPosition.Builder(m.cameraPosition).tilt(nextTilt)
+        if (isNavigating && navPovMode == NavigationPovMode.NEUTRAL_NORTH) {
+            camBuilder.bearing(0.0)
+        }
+        m.animateCamera(CameraUpdateFactory.newCameraPosition(camBuilder.build()), 420)
         if (s.isFullyLoaded) {
             s.getLayerAs<FillExtrusionLayer>(LYR_3D_BUILDINGS)?.setProperties(
                 PropertyFactory.visibility(if (want3d) Property.VISIBLE else Property.NONE),

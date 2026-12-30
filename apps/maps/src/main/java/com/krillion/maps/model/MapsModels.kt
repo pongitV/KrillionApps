@@ -42,6 +42,11 @@ enum class CameraFollowMode {
     HEADING,
 }
 
+enum class NavigationPovMode {
+    FOLLOW_HEADING,
+    NEUTRAL_NORTH,
+}
+
 data class GeoPoint(
     val lat: Double,
     val lon: Double,
@@ -109,6 +114,7 @@ data class MapsSettings(
     val userMarker: UserMarkerStyle = UserMarkerStyle.ARROW_3D,
     val markerAccentHex: String = "#FF6D1A",
     val travelMode: TravelMode = TravelMode.DRIVING,
+    val navPovMode: NavigationPovMode = NavigationPovMode.FOLLOW_HEADING,
     val voiceGuidance: Boolean = true,
     val useMiles: Boolean = false,
     val keepScreenOnNav: Boolean = true,

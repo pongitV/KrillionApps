@@ -98,6 +98,10 @@
     <string name="pref_voice_guidance">Voice turn instructions (TTS)</string>
     <string name="pref_use_miles">Use miles instead of km</string>
     <string name="pref_keep_screen_on">Keep screen awake while navigating</string>
+    <string name="pov_neutral">Neutral view</string>
+    <string name="pov_follow_heading">Follow heading</string>
+    <string name="pref_nav_pov">Navigation camera POV</string>
+    <string name="btn_recenter">Recenter</string>
 
     <string name="msg_place_saved">Place saved</string>
     <string name="msg_backup_saved">Maps backup saved</string>

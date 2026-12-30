@@ -14,6 +14,7 @@ object MapsJsonCodec {
         sb.append(",\"userMarker\":"); KrillionJson.appendQuoted(sb, db.settings.userMarker.name)
         sb.append(",\"markerAccentHex\":"); KrillionJson.appendQuoted(sb, db.settings.markerAccentHex)
         sb.append(",\"travelMode\":"); KrillionJson.appendQuoted(sb, db.settings.travelMode.name)
+        sb.append(",\"navPovMode\":"); KrillionJson.appendQuoted(sb, db.settings.navPovMode.name)
         sb.append(",\"voiceGuidance\":").append(db.settings.voiceGuidance)
         sb.append(",\"useMiles\":").append(db.settings.useMiles)
         sb.append(",\"keepScreenOnNav\":").append(db.settings.keepScreenOnNav)
@@ -55,6 +56,8 @@ object MapsJsonCodec {
                 ?: "#FF6D1A",
             travelMode = TravelMode.entries.firstOrNull { it.name == sm?.get("travelMode") as? String }
                 ?: TravelMode.DRIVING,
+            navPovMode = NavigationPovMode.entries.firstOrNull { it.name == sm?.get("navPovMode") as? String }
+                ?: NavigationPovMode.FOLLOW_HEADING,
             voiceGuidance = sm?.get("voiceGuidance") as? Boolean ?: true,
             useMiles = sm?.get("useMiles") as? Boolean ?: false,
             keepScreenOnNav = sm?.get("keepScreenOnNav") as? Boolean ?: true,
