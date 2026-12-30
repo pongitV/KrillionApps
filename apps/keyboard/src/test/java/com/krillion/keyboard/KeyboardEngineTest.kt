@@ -245,4 +245,45 @@ class KeyboardEngineTest {
         assertTrue(KeyboardLayoutEngine.accentMap["a"].orEmpty().contains("ã"))
         assertTrue(KeyboardLayoutEngine.accentMap["c"].orEmpty().contains("ç"))
     }
+
+    @Test
+    fun longPressEnterResolvesExplicitActionOrFallsBackToSend() {
+        val mask = 0xFF
+        val none = 1
+        val unspec = 0
+        val send = 4
+        val search = 3
+        val flagNoEnter = 0x40000000
+
+        assertEquals(
+            search,
+            KeyboardLayoutEngine.resolveLongPressEnterAction(
+                imeOptions = search or flagNoEnter,
+                imeMaskAction = mask,
+                imeActionNone = none,
+                imeActionUnspecified = unspec,
+                imeActionSend = send,
+            ),
+        )
+        assertEquals(
+            send,
+            KeyboardLayoutEngine.resolveLongPressEnterAction(
+                imeOptions = none,
+                imeMaskAction = mask,
+                imeActionNone = none,
+                imeActionUnspecified = unspec,
+                imeActionSend = send,
+            ),
+        )
+        assertEquals(
+            send,
+            KeyboardLayoutEngine.resolveLongPressEnterAction(
+                imeOptions = unspec,
+                imeMaskAction = mask,
+                imeActionNone = none,
+                imeActionUnspecified = unspec,
+                imeActionSend = send,
+            ),
+        )
+    }
 }

@@ -27,6 +27,7 @@ import kotlin.math.sin
 interface KeyboardListener {
     fun onKeyDownFeedback() {}
     fun onKeyPressed(key: KeySpec)
+    fun onEnterLongPressed() {}
     fun onCharCommitted(text: String)
     fun onCursorMove(deltaChars: Int)
     fun onDeletePreviousWord()
@@ -113,6 +114,7 @@ class KrillionKeyboardView(
     private var backspaceSwiped = false
     private var backspaceRepeating = false
     private var backspaceRepeatCount = 0
+    private var enterLongPressArmed = false
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val longPressRunnable = Runnable {
@@ -121,6 +123,10 @@ class KrillionKeyboardView(
             backspaceRepeating = true
             backspaceRepeatCount = 0
             mainHandler.post(backspaceRepeatRunnable)
+        } else if (pk.key.action == KeyAction.ENTER) {
+            enterLongPressArmed = true
+            listener?.onKeyDownFeedback()
+            invalidate()
         } else if (pk.key.popupChars.isNotEmpty()) {
             activeAccentKey = pk
             selectedAccentChar = pk.key.popupChars.first()
@@ -172,6 +178,7 @@ class KrillionKeyboardView(
             selectedAccentChar = null
             accentRects.clear()
             backspaceRepeating = false
+            enterLongPressArmed = false
             activePointerId = MotionEvent.INVALID_POINTER_ID
             shiftPointerId = MotionEvent.INVALID_POINTER_ID
             shiftChordUsed = false
@@ -548,21 +555,22 @@ class KrillionKeyboardView(
                 canvas.drawRoundRect(scratchRect, radius, radius, shadowPaint)
             }
 
+            val isEnterSendArmed = spec.action == KeyAction.ENTER && isPressed && enterLongPressArmed
             val paint = when {
-                spec.isAccent -> accentPaint
+                spec.isAccent || isEnterSendArmed -> accentPaint
                 spec.isSpecial -> specialPaint
                 else -> keyPaint
             }
             canvas.drawRoundRect(rect, radius, radius, paint)
-            if (isPressed) {
+            if (isPressed && !isEnterSendArmed) {
                 popupPaint.color = 0x2EFFFFFF
                 canvas.drawRoundRect(rect, radius, radius, popupPaint)
             }
-            if (settings.showBorders && !spec.isAccent) {
+            if (settings.showBorders && !spec.isAccent && !isEnterSendArmed) {
                 canvas.drawRoundRect(rect, radius, radius, borderPaint)
             }
 
-            val fg = if (spec.isAccent) contrastText(accentColor) else textColor
+            val fg = if (spec.isAccent || isEnterSendArmed) contrastText(accentColor) else textColor
             if (settings.showKeyHints && spec.action == KeyAction.CHAR && spec.popupChars.isNotEmpty()) {
                 val hint = spec.popupChars.first()
                 hintPaint.color = (fg and 0x00FFFFFF) or (0x78 shl 24)
@@ -572,7 +580,7 @@ class KrillionKeyboardView(
             when (spec.action) {
                 KeyAction.SHIFT -> drawShiftIcon(canvas, rect.centerX(), rect.centerY(), dp(9.5f), fg, shiftState)
                 KeyAction.BACKSPACE -> drawVectorIcon(canvas, IconKind.BACKSPACE, rect.centerX(), rect.centerY(), dp(10f), fg)
-                KeyAction.ENTER -> drawVectorIcon(canvas, IconKind.ENTER, rect.centerX(), rect.centerY(), dp(9.5f), fg)
+                KeyAction.ENTER -> drawVectorIcon(canvas, if (isEnterSendArmed) IconKind.SEND else IconKind.ENTER, rect.centerX(), rect.centerY(), dp(9.5f), fg)
                 KeyAction.EMOJI -> drawVectorIcon(canvas, IconKind.SMILE, rect.centerX(), rect.centerY(), dp(9.5f), fg)
                 KeyAction.SWITCH_LANG -> drawVectorIcon(canvas, IconKind.GLOBE, rect.centerX(), rect.centerY(), dp(9.5f), fg)
                 else -> {
@@ -685,7 +693,7 @@ class KrillionKeyboardView(
         }
     }
 
-    private enum class IconKind { SMILE, CLIPBOARD, ONEHAND, SETTINGS, KEYBOARD, BACKSPACE, ENTER, GLOBE, SPARK, SYMBOL }
+    private enum class IconKind { SMILE, CLIPBOARD, ONEHAND, SETTINGS, KEYBOARD, BACKSPACE, ENTER, SEND, GLOBE, SPARK, SYMBOL }
 
     private fun drawVectorIcon(canvas: Canvas, kind: IconKind, cx: Float, cy: Float, r: Float, color: Int) {
         iconStrokePaint.color = color
@@ -768,6 +776,15 @@ class KrillionKeyboardView(
                 canvas.drawPath(iconPath, iconStrokePaint)
                 canvas.drawLine(cx - r * 0.68f, cy + r * 0.16f, cx - r * 0.28f, cy - r * 0.22f, iconStrokePaint)
                 canvas.drawLine(cx - r * 0.68f, cy + r * 0.16f, cx - r * 0.28f, cy + r * 0.54f, iconStrokePaint)
+            }
+            IconKind.SEND -> {
+                iconPath.reset()
+                iconPath.moveTo(cx - r * 0.85f, cy - r * 0.72f)
+                iconPath.lineTo(cx + r * 0.92f, cy)
+                iconPath.lineTo(cx - r * 0.85f, cy + r * 0.72f)
+                iconPath.lineTo(cx - r * 0.45f, cy)
+                iconPath.close()
+                canvas.drawPath(iconPath, iconFillPaint)
             }
             IconKind.GLOBE -> {
                 canvas.drawCircle(cx, cy, r * 0.86f, iconStrokePaint)
@@ -911,13 +928,17 @@ class KrillionKeyboardView(
         mainHandler.removeCallbacks(backspaceRepeatRunnable)
         val pk = pressedKey ?: return
         val accentChar = selectedAccentChar
+        val sendArmed = enterLongPressArmed && pk.key.action == KeyAction.ENTER
+        enterLongPressArmed = false
         releaseAnims += ReleaseAnim(RectF(pk.rect), SystemClock.uptimeMillis(), accentChar ?: pk.key.label, pk.key.action == KeyAction.CHAR)
         pressedKey = null
         activeAccentKey = null
         selectedAccentChar = null
         accentRects.clear()
         val skipShiftRelease = pk.key.action == KeyAction.SHIFT && shiftChordUsed
-        if (accentChar != null) {
+        if (sendArmed) {
+            listener?.onEnterLongPressed()
+        } else if (accentChar != null) {
             listener?.onCharCommitted(accentChar)
         } else if (!skipShiftRelease && !spaceSwiped && !backspaceSwiped && !backspaceRepeating) {
             listener?.onKeyPressed(pk.key)
@@ -931,6 +952,7 @@ class KrillionKeyboardView(
             MotionEvent.ACTION_DOWN -> {
                 shiftPointerId = MotionEvent.INVALID_POINTER_ID
                 shiftChordUsed = false
+                enterLongPressArmed = false
                 activePointerId = event.getPointerId(0)
                 return handlePointerPress(event.x, event.y)
             }
@@ -1041,6 +1063,7 @@ class KrillionKeyboardView(
                 selectedAccentChar = null
                 accentRects.clear()
                 backspaceRepeating = false
+                enterLongPressArmed = false
                 activePointerId = MotionEvent.INVALID_POINTER_ID
                 shiftPointerId = MotionEvent.INVALID_POINTER_ID
                 shiftChordUsed = false
@@ -1058,6 +1081,7 @@ class KrillionKeyboardView(
         spaceSwiped = false
         backspaceSwiped = false
         backspaceRepeating = false
+        enterLongPressArmed = false
         activeAccentKey = null
         selectedAccentChar = null
 

@@ -1087,6 +1087,9 @@ private fun LiveKeyboardStudioPreview(
                                         KeyAction.SWITCH_LANG -> Unit
                                     }
                                 }
+                                override fun onEnterLongPressed() {
+                                    previewTyped = ""
+                                }
                                 override fun onCharCommitted(text: String) {
                                     previewTyped = (previewTyped + text).takeLast(80)
                                 }

@@ -157,6 +157,21 @@ object KeyboardLayoutEngine {
         return false
     }
 
+    fun resolveLongPressEnterAction(
+        imeOptions: Int,
+        imeMaskAction: Int,
+        imeActionNone: Int,
+        imeActionUnspecified: Int,
+        imeActionSend: Int,
+    ): Int {
+        val actionId = imeOptions and imeMaskAction
+        return if (actionId != imeActionNone && actionId != imeActionUnspecified) {
+            actionId
+        } else {
+            imeActionSend
+        }
+    }
+
     fun splitRowIndex(row: List<KeySpec>): Int {
         val firstSpace = row.indexOfFirst { it.action == KeyAction.SPACE }
         val lastSpace = row.indexOfLast { it.action == KeyAction.SPACE }

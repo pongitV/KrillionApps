@@ -315,6 +315,30 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
         syncView()
     }
 
+    override fun onEnterLongPressed() {
+        val ic = currentInputConnection ?: return
+        val imeOptions = currentInputEditorInfo?.imeOptions ?: 0
+        val actionId = KeyboardLayoutEngine.resolveLongPressEnterAction(
+            imeOptions = imeOptions,
+            imeMaskAction = EditorInfo.IME_MASK_ACTION,
+            imeActionNone = EditorInfo.IME_ACTION_NONE,
+            imeActionUnspecified = EditorInfo.IME_ACTION_UNSPECIFIED,
+            imeActionSend = EditorInfo.IME_ACTION_SEND,
+        )
+        var handled = ic.performEditorAction(actionId)
+        if (!handled && actionId != EditorInfo.IME_ACTION_SEND) {
+            handled = ic.performEditorAction(EditorInfo.IME_ACTION_SEND)
+        }
+        if (!handled) {
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+        }
+        composingWord.setLength(0)
+        lastCommittedChar = null
+        updateAutoCap(forceFromConnection = true)
+        syncView()
+    }
+
     override fun onCharCommitted(text: String) {
         val ic = currentInputConnection ?: return
         ic.commitText(text, 1)
