@@ -142,4 +142,9 @@
     <string name="risk_moderate">Mod.</string>
     <string name="risk_high">Alto</string>
     <string name="risk_extreme">Crít.</string>
+    <string name="map_style_osm">OSM</string>
+    <string name="map_style_dark">Escuro</string>
+    <string name="map_style_satellite">Satélite</string>
+    <string name="map_style_topo">Relevo</string>
+    <string name="map_layer_radar">Radar de Chuva</string>
 </resources>

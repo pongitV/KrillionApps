@@ -254,6 +254,8 @@
     <string name="app_reader_desc">Leitor de documentos offline para PDF, EPUB, TXT, Markdown e CBZ com marcadores e temas.</string>
     <string name="app_keyboard_name">Teclado</string>
     <string name="app_keyboard_desc">Teclado offline super customizável com temas, acentos, gestos, emojis e histórico da área de transferência.</string>
+    <string name="app_maps_name">Mapas</string>
+    <string name="app_maps_desc">Navegação open-source com MapLibre, visões vetorial, satélite e relevo 3D, rotas GPS e avatares 2D/3D.</string>
     <string name="universal_backup_title">Backup Universal da Suíte</string>
     <string name="universal_backup_sub">Exporte ou restaure dados e configurações de todos os apps Krillion em um único .krillion-backup (criptografia AES-256-GCM opcional).</string>
     <string name="btn_universal_export">Exportar Suíte</string>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mapas</string>
+    <string name="privacy_summary">Navegação open-source com MapLibre usando OpenFreeMap, OpenStreetMap, Esri Satélite, relevo Terrarium, Photon, Nominatim e OSRM. Zero Play Services e zero telemetria.</string>
+
+    <string name="tab_map">Mapa</string>
+    <string name="tab_saved">Salvos</string>
+    <string name="tab_markers">Avatar</string>
+
+    <string name="hint_search_place">Buscar endereço, rua ou local</string>
+    <string name="btn_directions">Rotas</string>
+    <string name="btn_start_nav">Iniciar GPS</string>
+    <string name="btn_stop_nav">Parar</string>
+    <string name="btn_save_place">Salvar</string>
+    <string name="btn_saved_done">Salvo</string>
+    <string name="btn_share_place">Compartilhar</string>
+    <string name="btn_clear">Limpar</string>
+    <string name="btn_close">Fechar</string>
+    <string name="btn_go_map">Ver</string>
+    <string name="btn_remove">Remover</string>
+    <string name="btn_pick_marker">Personalizar avatar</string>
+
+    <string name="mode_driving">Carro</string>
+    <string name="mode_walking">A pé</string>
+    <string name="mode_cycling">Bike</string>
+
+    <string name="style_sheet_title">Visões e Camadas do Mapa</string>
+    <string name="style_vector_light">Vetorial Claro</string>
+    <string name="style_vector_light_sub">Desenho nítido OpenFreeMap com prédios 3D</string>
+    <string name="style_vector_dark">Vetorial Escuro</string>
+    <string name="style_vector_dark_sub">Ruas e rótulos vetoriais para modo noturno</string>
+    <string name="style_satellite">Satélite</string>
+    <string name="style_satellite_sub">Imagem realista Esri com nomes de vias</string>
+    <string name="style_terrain_3d">Relevo 3D</string>
+    <string name="style_terrain_3d_sub">Curvas OpenTopoMap com sombreado DEM</string>
+    <string name="style_osm_classic">OSM Clássico</string>
+    <string name="style_osm_classic_sub">Cartografia tradicional do OpenStreetMap</string>
+    <string name="pref_3d_camera">Câmera inclinada 3D</string>
+
+    <string name="section_saved_places">Locais Salvos</string>
+    <string name="section_recent_searches">Buscas Recentes</string>
+    <string name="empty_saved_title">Nenhum local salvo</string>
+    <string name="empty_saved_sub">Busque um endereço ou segure em qualquer ponto do mapa para fixar e salvar.</string>
+    <string name="label_dropped_pin">Ponto marcado</string>
+    <string name="label_calculating_route">Calculando rota...</string>
+    <string name="label_rerouting">Recalculando rota...</string>
+    <string name="label_arrived">Você chegou em %1$s</string>
+    <string name="label_route_error">Não foi possível calcular a rota</string>
+    <string name="label_location_needed">Permissão de localização necessária para o GPS</string>
+    <string name="btn_grant_location">Ativar GPS</string>
+    <string name="label_steps_title">Instruções passo a passo</string>
+    <string name="label_kmh">km/h</string>
+    <string name="label_mph">mph</string>
+
+    <string name="filter_all">Todos</string>
+    <string name="filter_2d">2D</string>
+    <string name="filter_3d">3D</string>
+    <string name="section_marker_studio">Seu Avatar no Mapa</string>
+    <string name="section_marker_color">Cor de Destaque</string>
+    <string name="section_gps_telemetry">Telemetria GPS ao Vivo</string>
+    <string name="label_gps_fix">Sinal</string>
+    <string name="label_gps_waiting">Aguardando GPS...</string>
+    <string name="label_gps_accuracy">Precisão</string>
+    <string name="label_gps_altitude">Altitude</string>
+    <string name="label_gps_heading">Direção</string>
+    <string name="label_gps_speed">Velocidade</string>
+
+    <string name="marker_nav_arrow_2d">Seta 2D</string>
+    <string name="marker_dot_pulse_2d">Ponto</string>
+    <string name="marker_car_2d">Carro 2D</string>
+    <string name="marker_moto_2d">Moto 2D</string>
+    <string name="marker_bike_2d">Bike 2D</string>
+    <string name="marker_walker_2d">Pedestre 2D</string>
+    <string name="marker_shrimp_2d">Camarão 2D</string>
+    <string name="marker_arrow_3d">Seta 3D</string>
+    <string name="marker_car_3d">Carro 3D</string>
+    <string name="marker_moto_3d">Moto 3D</string>
+    <string name="marker_plane_3d">Avião 3D</string>
+    <string name="marker_shrimp_3d">Camarão 3D</string>
+
+    <string name="section_settings_map">Padrões do Mapa</string>
+    <string name="section_settings_nav">Navegação e Voz</string>
+    <string name="pref_voice_guidance">Instruções por voz (TTS)</string>
+    <string name="pref_use_miles">Usar milhas em vez de km</string>
+    <string name="pref_keep_screen_on">Manter tela ligada durante navegação</string>
+
+    <string name="msg_place_saved">Local salvo</string>
+    <string name="msg_backup_saved">Backup do Mapas salvo</string>
+    <string name="msg_backup_restored">Backup do Mapas restaurado</string>
+    <string name="msg_backup_invalid">Arquivo de backup inválido</string>
+
+    <string name="widget_maps_label">Krillion Mapas</string>
+    <string name="widget_maps_desc">Acesso rápido aos locais salvos e GPS</string>
+    <string name="widget_maps_empty">Salve locais no Mapas para traçar rotas rápido</string>
+</resources>

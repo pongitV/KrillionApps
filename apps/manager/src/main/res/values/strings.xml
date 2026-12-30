@@ -254,6 +254,8 @@
     <string name="app_reader_desc">Offline document reader for PDF, EPUB, TXT, Markdown, and CBZ comics with bookmarks and themes.</string>
     <string name="app_keyboard_name">Keyboard</string>
     <string name="app_keyboard_desc">Fully customizable offline IME keyboard with themes, accents, gestures, emojis, and clipboard history.</string>
+    <string name="app_maps_name">Maps</string>
+    <string name="app_maps_desc">Open-source MapLibre navigation with vector, satellite, 3D relief views, GPS routing, and custom 2D/3D avatars.</string>
     <string name="universal_backup_title">Universal Suite Backup</string>
     <string name="universal_backup_sub">Export or restore settings and data from all installed Krillion apps into one .krillion-backup archive (optional AES-256-GCM encryption).</string>
     <string name="btn_universal_export">Export Suite</string>

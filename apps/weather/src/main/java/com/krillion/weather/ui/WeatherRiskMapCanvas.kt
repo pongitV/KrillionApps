@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -68,6 +69,8 @@ import com.krillion.core.designsystem.locale.appString
 import com.krillion.core.designsystem.theme.LocalKrillionIsDark
 import com.krillion.weather.R
 import com.krillion.weather.data.OfficialWeatherAlert
+import com.krillion.weather.data.RainRadarFrame
+import com.krillion.weather.data.WeatherMapStyle
 import com.krillion.weather.data.WeatherMapTileLoader
 import com.krillion.weather.model.WeatherLocation
 import kotlinx.coroutines.launch
@@ -95,10 +98,13 @@ fun WeatherRiskMapCanvas(
     onCameraChange: (newZoom: Float, newLat: Double, newLon: Double) -> Unit,
     onResetView: () -> Unit,
     modifier: Modifier = Modifier,
+    mapStyle: WeatherMapStyle? = null,
+    showRainRadar: Boolean = false,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val isDark = LocalKrillionIsDark.current
+    val resolvedStyle = mapStyle ?: if (isDark) WeatherMapStyle.DARK else WeatherMapStyle.STANDARD_OSM
 
     val currentZoom by rememberUpdatedState(zoom)
     val currentLat by rememberUpdatedState(centerLat)
@@ -119,6 +125,14 @@ fun WeatherRiskMapCanvas(
     )
 
     var tileRevision by remember { mutableIntStateOf(0) }
+    var radarFrame by remember { mutableStateOf<RainRadarFrame?>(null) }
+
+    LaunchedEffect(showRainRadar) {
+        if (showRainRadar && radarFrame == null) {
+            radarFrame = WeatherMapTileLoader.fetchLatestRainRadarFrame()
+            if (radarFrame != null) tileRevision++
+        }
+    }
 
     val oceanColor = if (isDark) Color(0xFF0E1B2A) else Color(0xFFCDE5F5)
     val stateFillColor = if (isDark) Color(0xFF1D2735) else Color(0xFFF3F6F9)
@@ -167,11 +181,37 @@ fun WeatherRiskMapCanvas(
             }
 
             // Carrega tiles FOSS assincronamente em cache de memória/disco
-            LaunchedEffect(visibleTiles, isDark) {
+            LaunchedEffect(visibleTiles, resolvedStyle) {
                 visibleTiles.forEach { coord ->
-                    if (WeatherMapTileLoader.getCachedSync(coord, isDark) == null) {
+                    if (WeatherMapTileLoader.getCachedSync(coord, resolvedStyle) == null) {
                         launch {
-                            val loaded = WeatherMapTileLoader.loadTile(context.applicationContext, coord, isDark)
+                            val loaded = WeatherMapTileLoader.loadTile(context.applicationContext, coord, resolvedStyle)
+                            if (loaded != null) {
+                                tileRevision++
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Carrega tiles de radar de chuva (RainViewer, max zoom 10 para economia/velocidade)
+            val activeRadarFrame = radarFrame
+            LaunchedEffect(visibleTiles, showRainRadar, activeRadarFrame) {
+                if (!showRainRadar || activeRadarFrame == null) return@LaunchedEffect
+                visibleTiles.forEach { rawCoord ->
+                    val radarCoord = if (rawCoord.z > 10) {
+                        val shift = rawCoord.z - 10
+                        MapTileCoord(10, rawCoord.x shr shift, rawCoord.y shr shift)
+                    } else {
+                        rawCoord
+                    }
+                    if (WeatherMapTileLoader.getCachedRadarSync(radarCoord, activeRadarFrame) == null) {
+                        launch {
+                            val loaded = WeatherMapTileLoader.loadRadarTile(
+                                context.applicationContext,
+                                radarCoord,
+                                activeRadarFrame,
+                            )
                             if (loaded != null) {
                                 tileRevision++
                             }
@@ -271,7 +311,7 @@ fun WeatherRiskMapCanvas(
                 var anyTileDrawn = false
 
                 drawTiles.forEach { coord ->
-                    val exact = WeatherMapTileLoader.getCachedSync(coord, isDark)
+                    val exact = WeatherMapTileLoader.getCachedSync(coord, resolvedStyle)
                     // Resolve posição contínuo em X mesmo cruzando antimeridiano
                     val rawTileLeft = coord.x * TILE_SIZE_PX
                     var dxWorld = rawTileLeft - tileCenterWx
@@ -291,7 +331,7 @@ fun WeatherRiskMapCanvas(
                             dstSize = IntSize(tileSizeInt, tileSizeInt),
                         )
                     } else {
-                        val fallback = WeatherMapTileLoader.findFallbackParentTile(coord, isDark)
+                        val fallback = WeatherMapTileLoader.findFallbackParentTile(coord, resolvedStyle)
                         if (fallback != null) {
                             anyTileDrawn = true
                             drawImage(
@@ -301,6 +341,45 @@ fun WeatherRiskMapCanvas(
                                 dstOffset = IntOffset(screenX, screenY),
                                 dstSize = IntSize(tileSizeInt, tileSizeInt),
                             )
+                        }
+                    }
+
+                    // Overlay de radar de chuva RainViewer (alpha 0.65)
+                    if (showRainRadar && activeRadarFrame != null) {
+                        if (coord.z <= 10) {
+                            val rExact = WeatherMapTileLoader.getCachedRadarSync(coord, activeRadarFrame)
+                            if (rExact != null) {
+                                drawImage(
+                                    image = rExact,
+                                    dstOffset = IntOffset(screenX, screenY),
+                                    dstSize = IntSize(tileSizeInt, tileSizeInt),
+                                    alpha = 0.65f,
+                                )
+                            } else {
+                                val rFallback = WeatherMapTileLoader.findFallbackRadarParentTile(coord, activeRadarFrame)
+                                if (rFallback != null) {
+                                    drawImage(
+                                        image = rFallback.bitmap,
+                                        srcOffset = IntOffset(rFallback.srcOffsetX, rFallback.srcOffsetY),
+                                        srcSize = IntSize(rFallback.srcSize, rFallback.srcSize),
+                                        dstOffset = IntOffset(screenX, screenY),
+                                        dstSize = IntSize(tileSizeInt, tileSizeInt),
+                                        alpha = 0.65f,
+                                    )
+                                }
+                            }
+                        } else {
+                            val rFallback = WeatherMapTileLoader.findFallbackRadarParentTile(coord, activeRadarFrame)
+                            if (rFallback != null) {
+                                drawImage(
+                                    image = rFallback.bitmap,
+                                    srcOffset = IntOffset(rFallback.srcOffsetX, rFallback.srcOffsetY),
+                                    srcSize = IntSize(rFallback.srcSize, rFallback.srcSize),
+                                    dstOffset = IntOffset(screenX, screenY),
+                                    dstSize = IntSize(tileSizeInt, tileSizeInt),
+                                    alpha = 0.65f,
+                                )
+                            }
                         }
                     }
                 }
@@ -488,7 +567,7 @@ fun WeatherRiskMapCanvas(
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = "© OSM",
+                            text = WeatherMapTileLoader.attributionFor(resolvedStyle, showRainRadar && activeRadarFrame != null),
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 9.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

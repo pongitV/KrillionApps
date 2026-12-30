@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -210,6 +211,14 @@ object KrillionAppCatalog {
             packageName = "com.krillion.keyboard",
             descriptionRes = R.string.app_keyboard_desc,
             icon = Icons.Outlined.Keyboard,
+        ),
+        KrillionAppSpec(
+            id = "maps",
+            nameRes = R.string.app_maps_name,
+            packageName = "com.krillion.maps",
+            descriptionRes = R.string.app_maps_desc,
+            icon = Icons.Outlined.Map,
+            requiresNetwork = true,
         ),
     )
 }

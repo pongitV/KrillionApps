@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.weather"
-        versionCode = 27
-        versionName = "0.3.2-WEATHER-1"
+        versionCode = 28
+        versionName = "0.3.2-WEATHER-2"
     }
 }

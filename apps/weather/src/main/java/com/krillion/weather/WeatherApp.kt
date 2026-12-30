@@ -1005,6 +1005,14 @@ private fun WeatherRiskMapScreen(
     var centerLat by remember(location.id) { mutableStateOf(location.latitude) }
     var centerLon by remember(location.id) { mutableStateOf(location.longitude) }
     var selectedAlert by remember { mutableStateOf<OfficialWeatherAlert?>(null) }
+    val isDarkTheme = com.krillion.core.designsystem.theme.LocalKrillionIsDark.current
+    var mapStyle by remember(isDarkTheme) {
+        mutableStateOf(
+            if (isDarkTheme) com.krillion.weather.data.WeatherMapStyle.DARK
+            else com.krillion.weather.data.WeatherMapStyle.STANDARD_OSM,
+        )
+    }
+    var showRainRadar by remember { mutableStateOf(true) }
     val radiusOptions = remember { listOf(15, 50, 150, 300, 500) }
 
     LaunchedEffect(location.id, location.latitude, location.longitude) {
@@ -1065,6 +1073,36 @@ private fun WeatherRiskMapScreen(
             }
         }
 
+        item(key = "map_style_selector") {
+            androidx.compose.foundation.lazy.LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                items(
+                    items = listOf(
+                        com.krillion.weather.data.WeatherMapStyle.STANDARD_OSM to R.string.map_style_osm,
+                        com.krillion.weather.data.WeatherMapStyle.DARK to R.string.map_style_dark,
+                        com.krillion.weather.data.WeatherMapStyle.SATELLITE to R.string.map_style_satellite,
+                        com.krillion.weather.data.WeatherMapStyle.TOPO to R.string.map_style_topo,
+                    ),
+                    key = { it.first.name },
+                ) { (style, labelRes) ->
+                    FilterChip(
+                        selected = mapStyle == style,
+                        onClick = { mapStyle = style },
+                        label = { Text(appString(labelRes)) },
+                    )
+                }
+                item(key = "rain_radar_toggle") {
+                    FilterChip(
+                        selected = showRainRadar,
+                        onClick = { showRainRadar = !showRainRadar },
+                        label = { Text(appString(R.string.map_layer_radar)) },
+                    )
+                }
+            }
+        }
+
         item(key = "risk_map_canvas") {
             com.krillion.weather.ui.WeatherRiskMapCanvas(
                 location = location,
@@ -1084,6 +1122,8 @@ private fun WeatherRiskMapScreen(
                     centerLat = location.latitude
                     centerLon = location.longitude
                 },
+                mapStyle = mapStyle,
+                showRainRadar = showRainRadar,
             )
         }
 

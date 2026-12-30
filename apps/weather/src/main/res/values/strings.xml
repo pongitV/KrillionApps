@@ -142,4 +142,9 @@
     <string name="risk_moderate">Mod</string>
     <string name="risk_high">High</string>
     <string name="risk_extreme">Crit</string>
+    <string name="map_style_osm">OSM</string>
+    <string name="map_style_dark">Dark</string>
+    <string name="map_style_satellite">Satellite</string>
+    <string name="map_style_topo">Relief</string>
+    <string name="map_layer_radar">Rain Radar</string>
 </resources>
