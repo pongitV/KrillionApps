@@ -1,5 +1,8 @@
 package com.krillion.video.editor
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -7,10 +10,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,7 +22,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,25 +41,27 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.RotateRight
 import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileCopy
 import androidx.compose.material.icons.outlined.Flip
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Title
 import androidx.compose.material.icons.outlined.Transform
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -65,7 +70,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -75,6 +79,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,11 +87,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -97,7 +105,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.AudioAttributes
@@ -110,9 +117,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.krillion.core.designsystem.R as DesignR
+import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.components.KrillionProgressButton
 import com.krillion.core.designsystem.components.KrillionSwitch
-import com.krillion.core.designsystem.components.KrillionDropdownSelector
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.video.R
@@ -123,13 +130,17 @@ import com.krillion.video.model.EditorAudioTrack
 import com.krillion.video.model.EditorClip
 import com.krillion.video.model.EditorColorPreset
 import com.krillion.video.model.EditorExportResolution
+import com.krillion.video.model.EditorMediaOverlayLayer
 import com.krillion.video.model.EditorProject
 import com.krillion.video.model.EditorTextLayer
 import com.krillion.video.model.EditorUndoStack
+import com.krillion.video.model.MediaOverlayType
 import com.krillion.video.model.VideoEditorTimelineEngine
 import com.krillion.video.model.VideoLibraryItem
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.abs
@@ -158,6 +169,7 @@ private val EDITOR_TEXT_COLORS = listOf(
 
 /**
  * Editor de vídeo multi-faixa estilo KineMaster usando AndroidX Media3 (ExoPlayer + Transformer).
+ * Suporta camadas de Vídeo, Imagem, Texto e Áudio com duração A-B e timeline empilhada sincronizada.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -191,6 +203,9 @@ fun VideoEditorScreen(
     var project by remember(initialItem.uriString) { mutableStateOf(initialProject) }
     var undoVersion by remember { mutableIntStateOf(0) }
     var selectedClipId by remember(initialItem.uriString) { mutableStateOf(initialProject.clips.first().id) }
+    var selectedItem by remember(initialItem.uriString) {
+        mutableStateOf<SelectedTimelineItem?>(SelectedTimelineItem(SelectedTimelineItemType.CLIP, initialProject.clips.first().id))
+    }
     var activeTool by remember { mutableStateOf(EditorTool.CLIP) }
 
     var playheadMs by remember { mutableLongStateOf(0L) }
@@ -211,6 +226,45 @@ fun VideoEditorScreen(
         project.clips.firstOrNull { it.id == selectedClipId } ?: project.clips.first()
     }
     val latestProject by rememberUpdatedState(project)
+
+    // Cache leve de bitmaps para camadas de imagem e frame atual de camadas de vídeo
+    val imageOverlayBitmaps = remember { mutableStateMapOf<String, Bitmap>() }
+    val videoOverlayFrames = remember { mutableStateMapOf<String, Bitmap>() }
+
+    LaunchedEffect(project.mediaLayers) {
+        val activeImageLayers = project.mediaLayers.filter { it.type == MediaOverlayType.IMAGE }
+        val activeIds = activeImageLayers.mapTo(hashSetOf()) { it.id }
+        imageOverlayBitmaps.keys.filter { it !in activeIds }.forEach { imageOverlayBitmaps.remove(it) }
+        activeImageLayers.forEach { layer ->
+            if (!imageOverlayBitmaps.containsKey(layer.id)) {
+                val bmp = withContext(Dispatchers.IO) {
+                    decodePreviewBitmap(context, Uri.parse(layer.uriString), 512)
+                }
+                if (bmp != null) imageOverlayBitmaps[layer.id] = bmp
+            }
+        }
+    }
+
+    LaunchedEffect(project.mediaLayers, playheadMs / 120L) {
+        val videoLayers = project.mediaLayers.filter {
+            it.type == MediaOverlayType.VIDEO && playheadMs in it.startMs..it.endMs
+        }
+        videoLayers.forEach { layer ->
+            val localMs = (layer.sourceTrimStartMs + (playheadMs - layer.startMs)).coerceAtLeast(0L)
+            val bmp = withContext(Dispatchers.IO) {
+                runCatching {
+                    val mmr = MediaMetadataRetriever()
+                    try {
+                        mmr.setDataSource(context, Uri.parse(layer.uriString))
+                        mmr.getFrameAtTime(localMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    } finally {
+                        runCatching { mmr.release() }
+                    }
+                }.getOrNull()
+            }
+            if (bmp != null) videoOverlayFrames[layer.id] = bmp
+        }
+    }
 
     fun commit(next: EditorProject) {
         undoStack.push(next)
@@ -236,6 +290,69 @@ fun VideoEditorScreen(
             )
             .setHandleAudioBecomingNoisy(true)
             .build()
+    }
+
+    // Reprodutores auxiliares sincronizados para prévia das faixas de áudio e camadas de vídeo com som
+    val audioPreviewPlayers = remember(initialItem.uriString) { mutableMapOf<String, ExoPlayer>() }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            audioPreviewPlayers.values.forEach { runCatching { it.release() } }
+            audioPreviewPlayers.clear()
+        }
+    }
+
+    LaunchedEffect(project.audioTracks, project.mediaLayers, isPlaying, playheadMs / 150L, project.muteAllAudio) {
+        val desiredKeys = hashSetOf<String>()
+        if (!project.muteAllAudio) {
+            project.audioTracks.forEach { track ->
+                val key = "aud:${track.id}"
+                desiredKeys += key
+                val tEnd = track.effectiveEndMs(totalDurationMs)
+                val player = audioPreviewPlayers.getOrPut(key) {
+                    ExoPlayer.Builder(context.applicationContext).build().apply {
+                        setMediaItem(MediaItem.fromUri(Uri.parse(track.uriString)))
+                        prepare()
+                    }
+                }
+                player.volume = if (track.muted) 0f else track.volume.coerceIn(0f, 1f)
+                val active = isPlaying && !track.muted && playheadMs in track.startMs..tEnd
+                if (active) {
+                    val targetPos = (track.sourceStartMs + (playheadMs - track.startMs)).coerceAtLeast(0L)
+                    if (abs(player.currentPosition - targetPos) > 350L) {
+                        runCatching { player.seekTo(targetPos) }
+                    }
+                    if (!player.isPlaying) runCatching { player.play() }
+                } else if (player.isPlaying) {
+                    runCatching { player.pause() }
+                }
+            }
+            project.mediaLayers.filter { it.type == MediaOverlayType.VIDEO }.forEach { layer ->
+                val key = "vid:${layer.id}"
+                desiredKeys += key
+                val player = audioPreviewPlayers.getOrPut(key) {
+                    ExoPlayer.Builder(context.applicationContext).build().apply {
+                        setMediaItem(MediaItem.fromUri(Uri.parse(layer.uriString)))
+                        prepare()
+                    }
+                }
+                player.volume = if (layer.muted) 0f else layer.volume.coerceIn(0f, 1f)
+                val active = isPlaying && !layer.muted && playheadMs in layer.startMs..layer.endMs
+                if (active) {
+                    val targetPos = (layer.sourceTrimStartMs + (playheadMs - layer.startMs)).coerceAtLeast(0L)
+                    if (abs(player.currentPosition - targetPos) > 350L) {
+                        runCatching { player.seekTo(targetPos) }
+                    }
+                    if (!player.isPlaying) runCatching { player.play() }
+                } else if (player.isPlaying) {
+                    runCatching { player.pause() }
+                }
+            }
+        }
+        val toRemove = audioPreviewPlayers.keys.filter { it !in desiredKeys }
+        toRemove.forEach { key ->
+            audioPreviewPlayers.remove(key)?.let { runCatching { it.release() } }
+        }
     }
 
     // Reconstroi a playlist do ExoPlayer apenas quando clipes, cortes ou velocidades mudam
@@ -304,6 +421,7 @@ fun VideoEditorScreen(
 
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         runCatching { exoPlayer.pause() }
+        audioPreviewPlayers.values.forEach { runCatching { it.pause() } }
     }
 
     LaunchedEffect(exoPlayer, project.clips) {
@@ -341,6 +459,7 @@ fun VideoEditorScreen(
         if (nextClips.size > project.clips.size) {
             commit(project.copy(clips = nextClips))
             selectedClipId = newId
+            selectedItem = SelectedTimelineItem(SelectedTimelineItemType.CLIP, newId)
         }
     }
 
@@ -369,6 +488,52 @@ fun VideoEditorScreen(
             )
             commit(project.copy(clips = project.clips + newClip))
             selectedClipId = newClip.id
+            selectedItem = SelectedTimelineItem(SelectedTimelineItemType.CLIP, newClip.id)
+        }
+    }
+
+    val addVideoLayerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val inspected = VideoLibraryLoader.inspectSafVideo(context, uri)
+            val srcDur = inspected.durationMs.coerceAtLeast(1000L)
+            val defaultLen = minOf(srcDur, 5000L)
+            val (s, e) = VideoEditorTimelineEngine.clampLayerRange(playheadMs, playheadMs + defaultLen, totalDurationMs)
+            val layer = EditorMediaOverlayLayer(
+                id = "vlay_${UUID.randomUUID().toString().take(8)}",
+                type = MediaOverlayType.VIDEO,
+                uriString = inspected.uriString,
+                title = inspected.title,
+                startMs = s,
+                endMs = e,
+                sourceDurationMs = srcDur,
+            )
+            commit(project.copy(mediaLayers = project.mediaLayers + layer))
+            selectedItem = SelectedTimelineItem(SelectedTimelineItemType.VIDEO_LAYER, layer.id)
+            activeTool = EditorTool.LAYERS
+        }
+    }
+
+    val addImageLayerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val name = VideoLibraryLoader.inspectSafDisplayName(context, uri, "Image")
+            val (s, e) = VideoEditorTimelineEngine.clampLayerRange(playheadMs, playheadMs + 3000L, totalDurationMs)
+            val layer = EditorMediaOverlayLayer(
+                id = "ilay_${UUID.randomUUID().toString().take(8)}",
+                type = MediaOverlayType.IMAGE,
+                uriString = uri.toString(),
+                title = name,
+                startMs = s,
+                endMs = e,
+            )
+            commit(project.copy(mediaLayers = project.mediaLayers + layer))
+            selectedItem = SelectedTimelineItem(SelectedTimelineItemType.IMAGE_LAYER, layer.id)
+            activeTool = EditorTool.LAYERS
         }
     }
 
@@ -378,14 +543,20 @@ fun VideoEditorScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val inspected = VideoLibraryLoader.inspectSafVideo(context, uri)
+            val srcDur = inspected.durationMs.coerceAtLeast(1000L)
+            val (s, e) = VideoEditorTimelineEngine.clampLayerRange(playheadMs, playheadMs + srcDur, totalDurationMs)
             val track = EditorAudioTrack(
                 id = "aud_${UUID.randomUUID().toString().take(8)}",
                 uriString = inspected.uriString,
                 title = inspected.title,
-                durationMs = inspected.durationMs,
+                offsetMs = s,
+                durationMs = srcDur,
+                endMs = e,
                 volume = 0.8f,
             )
             commit(project.copy(audioTracks = project.audioTracks + track))
+            selectedItem = SelectedTimelineItem(SelectedTimelineItemType.AUDIO_TRACK, track.id)
+            activeTool = EditorTool.AUDIO
         }
     }
 
@@ -454,7 +625,6 @@ fun VideoEditorScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                // Usa undoVersion para atualizar estado visual dos botões
                 val canUndo = undoVersion >= 0 && undoStack.canUndo
                 val canRedo = undoVersion >= 0 && undoStack.canRedo
                 IconButton(
@@ -490,11 +660,11 @@ fun VideoEditorScreen(
             }
         }
 
-        // Prévia de vídeo com camadas de texto arrastáveis
+        // Prévia de vídeo com camadas de vídeo, imagem e texto arrastáveis
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(0.36f)
+                .weight(0.34f)
                 .background(Color.Black),
         ) {
             val boxW = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
@@ -527,25 +697,132 @@ fun VideoEditorScreen(
                 Box(modifier = Modifier.fillMaxSize().background(colorTintOverlay))
             }
 
-            val activeLayers = remember(project.textLayers, playheadMs) {
+            // Camadas ativas de Imagem e Vídeo (PiP)
+            val activeMedia = remember(project.mediaLayers, playheadMs) {
+                VideoEditorTimelineEngine.activeMediaLayers(project.mediaLayers, playheadMs)
+            }
+            activeMedia.forEach { layer ->
+                val bmp = when (layer.type) {
+                    MediaOverlayType.IMAGE -> imageOverlayBitmaps[layer.id]
+                    MediaOverlayType.VIDEO -> videoOverlayFrames[layer.id]
+                }
+                val isSelectedOverlay = selectedItem?.id == layer.id &&
+                    (selectedItem?.type == SelectedTimelineItemType.VIDEO_LAYER || selectedItem?.type == SelectedTimelineItemType.IMAGE_LAYER)
+                val targetW = (boxW * layer.scale.coerceIn(0.12f, 0.95f)).coerceAtLeast(48f)
+                val aspect = if (bmp != null && bmp.width > 0) bmp.height.toFloat() / bmp.width.toFloat() else 0.75f
+                val targetH = (targetW * aspect).coerceIn(36f, boxH * 0.9f)
+                val xPx = (layer.posX.coerceIn(0.08f, 0.92f) * boxW - targetW / 2f).roundToInt()
+                val yPx = (layer.posY.coerceIn(0.08f, 0.92f) * boxH - targetH / 2f).roundToInt()
+                val accent = if (layer.type == MediaOverlayType.VIDEO) Color(0xFF00ACC1) else Color(0xFF43A047)
+
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                xPx.coerceIn(0, (boxW - targetW).toInt().coerceAtLeast(0)),
+                                yPx.coerceIn(0, (boxH - targetH).toInt().coerceAtLeast(0)),
+                            )
+                        }
+                        .width(with(density) { targetW.toDp() })
+                        .height(with(density) { targetH.toDp() })
+                        .alpha(layer.opacity.coerceIn(0.1f, 1f))
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .then(
+                            if (isSelectedOverlay) Modifier.border(2.dp, accent, RoundedCornerShape(6.dp)) else Modifier,
+                        )
+                        .pointerInput(layer.id) {
+                            detectDragGestures(
+                                onDragStart = {
+                                    selectedItem = SelectedTimelineItem(
+                                        if (layer.type == MediaOverlayType.VIDEO) SelectedTimelineItemType.VIDEO_LAYER else SelectedTimelineItemType.IMAGE_LAYER,
+                                        layer.id,
+                                    )
+                                    activeTool = EditorTool.LAYERS
+                                },
+                                onDragEnd = { commit(latestProject) },
+                            ) { change, dragAmount ->
+                                change.consume()
+                                val current = latestProject.mediaLayers.firstOrNull { it.id == layer.id } ?: return@detectDragGestures
+                                val nx = (current.posX + (dragAmount.x / boxW)).coerceIn(0.08f, 0.92f)
+                                val ny = (current.posY + (dragAmount.y / boxH)).coerceIn(0.08f, 0.92f)
+                                updatePreviewOnly(
+                                    latestProject.copy(
+                                        mediaLayers = latestProject.mediaLayers.map {
+                                            if (it.id == layer.id) it.copy(posX = nx, posY = ny) else it
+                                        },
+                                    ),
+                                )
+                            }
+                        }
+                        .clickable {
+                            selectedItem = SelectedTimelineItem(
+                                if (layer.type == MediaOverlayType.VIDEO) SelectedTimelineItemType.VIDEO_LAYER else SelectedTimelineItemType.IMAGE_LAYER,
+                                layer.id,
+                            )
+                            activeTool = EditorTool.LAYERS
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (bmp != null) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = layer.title,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (layer.type == MediaOverlayType.VIDEO) Icons.Outlined.Videocam else Icons.Outlined.Image,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    if (layer.type == MediaOverlayType.VIDEO) {
+                        Surface(
+                            modifier = Modifier.align(Alignment.TopStart).padding(4.dp),
+                            shape = RoundedCornerShape(4.dp),
+                            color = accent.copy(alpha = 0.85f),
+                        ) {
+                            Text(
+                                text = "PiP",
+                                fontSize = 8.sp,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Camadas ativas de texto
+            val activeTextLayers = remember(project.textLayers, playheadMs) {
                 VideoEditorTimelineEngine.activeTextLayers(project.textLayers, playheadMs)
             }
-            activeLayers.forEach { layer ->
+            activeTextLayers.forEach { layer ->
                 val xPx = (layer.posX.coerceIn(0.08f, 0.92f) * boxW).roundToInt()
                 val yPx = (layer.posY.coerceIn(0.08f, 0.92f) * boxH).roundToInt()
                 Box(
                     modifier = Modifier
-                        .offset { IntOffset((xPx - 100).coerceIn(0, (boxW - 60).toInt().coerceAtLeast(0)), (yPx - 28).coerceIn(0, (boxH - 40).toInt().coerceAtLeast(0))) }
+                        .offset {
+                            IntOffset(
+                                (xPx - 100).coerceIn(0, (boxW - 60).toInt().coerceAtLeast(0)),
+                                (yPx - 28).coerceIn(0, (boxH - 40).toInt().coerceAtLeast(0)),
+                            )
+                        }
                         .pointerInput(layer.id) {
                             detectDragGestures(
-                                onDragEnd = { commit(project) },
+                                onDragEnd = { commit(latestProject) },
                             ) { change, dragAmount ->
                                 change.consume()
-                                val nx = (layer.posX + (dragAmount.x / boxW)).coerceIn(0.08f, 0.92f)
-                                val ny = (layer.posY + (dragAmount.y / boxH)).coerceIn(0.08f, 0.92f)
+                                val current = latestProject.textLayers.firstOrNull { it.id == layer.id } ?: return@detectDragGestures
+                                val nx = (current.posX + (dragAmount.x / boxW)).coerceIn(0.08f, 0.92f)
+                                val ny = (current.posY + (dragAmount.y / boxH)).coerceIn(0.08f, 0.92f)
                                 updatePreviewOnly(
-                                    project.copy(
-                                        textLayers = project.textLayers.map {
+                                    latestProject.copy(
+                                        textLayers = latestProject.textLayers.map {
                                             if (it.id == layer.id) it.copy(posX = nx, posY = ny) else it
                                         },
                                     ),
@@ -554,7 +831,10 @@ fun VideoEditorScreen(
                         }
                         .clip(RoundedCornerShape(8.dp))
                         .background(if (layer.hasBackground) Color.Black.copy(alpha = 0.65f) else Color.Transparent)
-                        .clickable { editingTextLayer = layer }
+                        .clickable {
+                            selectedItem = SelectedTimelineItem(SelectedTimelineItemType.TEXT_LAYER, layer.id)
+                            editingTextLayer = layer
+                        }
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Text(
@@ -612,233 +892,100 @@ fun VideoEditorScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(0.64f)
+                .weight(0.66f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Scrub slider global
-            Slider(
-                value = (playheadMs.toFloat() / totalDurationMs.toFloat()).coerceIn(0f, 1f),
-                onValueChange = { frac -> seekGlobal((frac * totalDurationMs).toLong()) },
-            )
-
-            // Faixa de Vídeo com arrasto direto para reordenar e botões rápidos < / >
-            val selectedIdx = project.clips.indexOfFirst { it.id == selectedClip.id }.coerceAtLeast(0)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${appString(R.string.editor_track_video)} (${selectedIdx + 1}/${project.clips.size})",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (project.clips.size > 1) {
-                        Text(
-                            text = appString(R.string.editor_drag_reorder_hint),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+            EditorMultiTrackTimeline(
+                project = project,
+                totalDurationMs = totalDurationMs,
+                playheadMs = playheadMs,
+                selectedClipId = selectedClip.id,
+                selectedItem = selectedItem,
+                onSeek = ::seekGlobal,
+                onSelectClip = { id ->
+                    selectedClipId = id
+                    activeTool = EditorTool.CLIP
+                },
+                onReorderClipPreview = { nextClips ->
+                    updatePreviewOnly(latestProject.copy(clips = nextClips))
+                },
+                onReorderClipCommit = { clipId ->
+                    commit(latestProject)
+                    seekGlobal(VideoEditorTimelineEngine.clipStartGlobalMs(latestProject.clips, clipId))
+                },
+                onMoveSelectedClip = ::moveSelectedClip,
+                onSelectLayerItem = { item ->
+                    selectedItem = item
+                    activeTool = when (item.type) {
+                        SelectedTimelineItemType.CLIP -> EditorTool.CLIP
+                        SelectedTimelineItemType.AUDIO_TRACK -> EditorTool.AUDIO
+                        SelectedTimelineItemType.VIDEO_LAYER,
+                        SelectedTimelineItemType.IMAGE_LAYER,
+                        SelectedTimelineItemType.TEXT_LAYER,
+                        -> EditorTool.LAYERS
                     }
-                }
-                if (project.clips.size > 1) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            enabled = selectedIdx > 0,
-                            onClick = { moveSelectedClip(-1) },
-                            modifier = Modifier.size(34.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.ChevronLeft,
-                                contentDescription = appString(R.string.editor_move_left),
-                            )
-                        }
-                        IconButton(
-                            enabled = selectedIdx < project.clips.lastIndex,
-                            onClick = { moveSelectedClip(1) },
-                            modifier = Modifier.size(34.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.ChevronRight,
-                                contentDescription = appString(R.string.editor_move_right),
-                            )
-                        }
-                    }
-                }
-            }
-
-            var draggingClipId by remember { mutableStateOf<String?>(null) }
-            var dragOffsetPx by remember { mutableFloatStateOf(0f) }
-
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth().height(60.dp),
-            ) {
-                val trackWidthPx = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
-                val gapPx = with(density) { 4.dp.toPx() }
-                val totalGapPx = gapPx * (project.clips.size - 1).coerceAtLeast(0)
-                val usableWidthPx = (trackWidthPx - totalGapPx).coerceAtLeast(1f)
-                val rawWeights = project.clips.map {
-                    (it.effectiveDurationMs.toFloat() / totalDurationMs.toFloat()).coerceAtLeast(0.14f)
-                }
-                val weightSum = rawWeights.sum().coerceAtLeast(0.01f)
-                val widthsPx = rawWeights.map { (it / weightSum) * usableWidthPx }
-
-                var cursorXPx = 0f
-                project.clips.forEachIndexed { index, clip ->
-                    val clipStartX = cursorXPx
-                    val clipWidthPx = widthsPx[index]
-                    cursorXPx += clipWidthPx + gapPx
-                    val isSelected = clip.id == selectedClip.id
-                    val isDragging = draggingClipId == clip.id
-
-                    androidx.compose.runtime.key(clip.id) {
-                        Surface(
-                            modifier = Modifier
-                                .offset { IntOffset(clipStartX.roundToInt(), 0) }
-                                .width(with(density) { clipWidthPx.toDp() })
-                                .fillMaxHeight()
-                                .zIndex(if (isDragging) 10f else if (isSelected) 2f else 0f)
-                                .graphicsLayer {
-                                    if (isDragging) {
-                                        translationX = dragOffsetPx
-                                        scaleX = 1.04f
-                                        scaleY = 1.04f
-                                    }
-                                }
-                                .pointerInput(clip.id, trackWidthPx) {
-                                    detectHorizontalDragGestures(
-                                        onDragStart = {
-                                            selectedClipId = clip.id
-                                            draggingClipId = clip.id
-                                            dragOffsetPx = 0f
-                                        },
-                                        onHorizontalDrag = { change, dragAmount ->
-                                            val clipsNow = latestProject.clips
-                                            if (clipsNow.size <= 1) return@detectHorizontalDragGestures
-                                            change.consume()
-                                            dragOffsetPx += dragAmount
-                                            val curIdx = clipsNow.indexOfFirst { it.id == clip.id }
-                                            if (curIdx < 0) return@detectHorizontalDragGestures
-
-                                            val nowTotalDur = VideoEditorTimelineEngine.totalDurationMs(clipsNow).coerceAtLeast(100L).toFloat()
-                                            val nowGapTotal = gapPx * (clipsNow.size - 1).coerceAtLeast(0)
-                                            val nowUsable = (trackWidthPx - nowGapTotal).coerceAtLeast(1f)
-                                            val nowWeights = clipsNow.map { (it.effectiveDurationMs.toFloat() / nowTotalDur).coerceAtLeast(0.14f) }
-                                            val nowSum = nowWeights.sum().coerceAtLeast(0.01f)
-                                            val nowWidths = nowWeights.map { (it / nowSum) * nowUsable }
-
-                                            if (dragOffsetPx > 0f && curIdx < clipsNow.lastIndex) {
-                                                val neighborW = nowWidths[curIdx + 1]
-                                                if (dragOffsetPx > neighborW * 0.5f) {
-                                                    val swapped = VideoEditorTimelineEngine.reorderClip(clipsNow, curIdx, curIdx + 1)
-                                                    updatePreviewOnly(latestProject.copy(clips = swapped))
-                                                    dragOffsetPx -= (neighborW + gapPx)
-                                                }
-                                            } else if (dragOffsetPx < 0f && curIdx > 0) {
-                                                val neighborW = nowWidths[curIdx - 1]
-                                                if (-dragOffsetPx > neighborW * 0.5f) {
-                                                    val swapped = VideoEditorTimelineEngine.reorderClip(clipsNow, curIdx, curIdx - 1)
-                                                    updatePreviewOnly(latestProject.copy(clips = swapped))
-                                                    dragOffsetPx += (neighborW + gapPx)
-                                                }
-                                            }
-                                        },
-                                        onDragEnd = {
-                                            val finalClips = latestProject.clips
-                                            draggingClipId = null
-                                            dragOffsetPx = 0f
-                                            commit(latestProject)
-                                            seekGlobal(VideoEditorTimelineEngine.clipStartGlobalMs(finalClips, clip.id))
-                                        },
-                                        onDragCancel = {
-                                            draggingClipId = null
-                                            dragOffsetPx = 0f
-                                        },
-                                    )
-                                }
-                                .clickable {
-                                    selectedClipId = clip.id
-                                    seekGlobal(VideoEditorTimelineEngine.clipStartGlobalMs(project.clips, clip.id))
-                                },
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(
-                                width = if (isDragging || isSelected) 2.dp else 1.dp,
-                                color = if (isDragging || isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                },
+                onPreviewMediaRange = { id, s, e ->
+                    updatePreviewOnly(
+                        latestProject.copy(
+                            mediaLayers = VideoEditorTimelineEngine.updateMediaLayerRange(
+                                latestProject.mediaLayers, id, s, e, totalDurationMs,
                             ),
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 4.dp),
-                                verticalArrangement = Arrangement.Center,
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (project.clips.size > 1) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.DragIndicator,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(14.dp),
-                                        )
-                                    }
-                                    Text(
-                                        text = "#${index + 1} ${clip.title}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                Text(
-                                    text = "${formatEditorTime(clip.trimStartMs)}-${formatEditorTime(clip.trimEndMs)} (${clip.speed}x)",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Resumo visual de Faixa de Áudio e Texto
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Surface(
-                    modifier = Modifier.weight(1f).clickable { activeTool = EditorTool.AUDIO },
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Text(
-                        text = "${appString(R.string.editor_track_audio)}: ${project.audioTracks.size + if (project.muteAllAudio) 0 else 1}",
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        ),
                     )
-                }
-                Surface(
-                    modifier = Modifier.weight(1f).clickable { activeTool = EditorTool.LAYERS },
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Text(
-                        text = "${appString(R.string.editor_track_text)}: ${project.textLayers.size}",
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                },
+                onCommitMediaRange = { id, s, e ->
+                    commit(
+                        latestProject.copy(
+                            mediaLayers = VideoEditorTimelineEngine.updateMediaLayerRange(
+                                latestProject.mediaLayers, id, s, e, totalDurationMs,
+                            ),
+                        ),
                     )
-                }
-            }
+                },
+                onPreviewTextRange = { id, s, e ->
+                    updatePreviewOnly(
+                        latestProject.copy(
+                            textLayers = VideoEditorTimelineEngine.updateTextLayerRange(
+                                latestProject.textLayers, id, s, e, totalDurationMs,
+                            ),
+                        ),
+                    )
+                },
+                onCommitTextRange = { id, s, e ->
+                    commit(
+                        latestProject.copy(
+                            textLayers = VideoEditorTimelineEngine.updateTextLayerRange(
+                                latestProject.textLayers, id, s, e, totalDurationMs,
+                            ),
+                        ),
+                    )
+                },
+                onPreviewAudioRange = { id, s, e ->
+                    updatePreviewOnly(
+                        latestProject.copy(
+                            audioTracks = VideoEditorTimelineEngine.updateAudioTrackRange(
+                                latestProject.audioTracks, id, s, e, totalDurationMs,
+                            ),
+                        ),
+                    )
+                },
+                onCommitAudioRange = { id, s, e ->
+                    commit(
+                        latestProject.copy(
+                            audioTracks = VideoEditorTimelineEngine.updateAudioTrackRange(
+                                latestProject.audioTracks, id, s, e, totalDurationMs,
+                            ),
+                        ),
+                    )
+                },
+                onQuickAddVideoLayer = { addVideoLayerLauncher.launch(arrayOf("video/*")) },
+                onQuickAddImageLayer = { addImageLayerLauncher.launch(arrayOf("image/*")) },
+                onQuickAddTextLayer = { showNewTextDialog = true },
+                onQuickAddAudioTrack = { addAudioLauncher.launch(arrayOf("audio/*")) },
+            )
 
             // Inspetor da ferramenta ativa
             Surface(
@@ -899,16 +1046,37 @@ fun VideoEditorScreen(
                         )
 
                         EditorTool.LAYERS -> LayersInspectorPanel(
-                            layers = project.textLayers,
+                            project = project,
+                            totalDurationMs = totalDurationMs,
+                            playheadMs = playheadMs,
+                            selectedItem = selectedItem,
+                            onSelectItem = { selectedItem = it },
+                            onAddVideoLayer = { addVideoLayerLauncher.launch(arrayOf("video/*")) },
+                            onAddImageLayer = { addImageLayerLauncher.launch(arrayOf("image/*")) },
                             onAddText = { showNewTextDialog = true },
                             onEditText = { editingTextLayer = it },
                             onDeleteText = { id ->
                                 commit(project.copy(textLayers = project.textLayers.filterNot { it.id == id }))
                             },
+                            onUpdateMediaLayer = { updated ->
+                                commit(
+                                    project.copy(
+                                        mediaLayers = project.mediaLayers.map {
+                                            if (it.id == updated.id) updated else it
+                                        },
+                                    ),
+                                )
+                            },
+                            onDeleteMediaLayer = { id ->
+                                commit(project.copy(mediaLayers = project.mediaLayers.filterNot { it.id == id }))
+                                if (selectedItem?.id == id) selectedItem = null
+                            },
                         )
 
                         EditorTool.AUDIO -> AudioInspectorPanel(
                             project = project,
+                            totalDurationMs = totalDurationMs,
+                            playheadMs = playheadMs,
                             onChange = { commit(it) },
                             onAddAudio = { addAudioLauncher.launch(arrayOf("audio/*")) },
                             onDeleteTrack = { id ->
@@ -920,7 +1088,7 @@ fun VideoEditorScreen(
             }
         }
 
-        // Barra inferior com 5 ferramentas equilibradas (zero scroll horizontal)
+        // Barra inferior com 5 ferramentas equilibradas
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.fillMaxWidth(),
@@ -972,6 +1140,7 @@ fun VideoEditorScreen(
                 endMs = (playheadMs + 3000L).coerceAtMost(totalDurationMs.coerceAtLeast(playheadMs + 500L)),
             ),
             maxDurationMs = totalDurationMs,
+            playheadMs = playheadMs,
             onDismiss = {
                 showNewTextDialog = false
                 editingTextLayer = null
@@ -983,6 +1152,7 @@ fun VideoEditorScreen(
                     project.textLayers.map { if (it.id == updated.id) updated else it }
                 }
                 commit(project.copy(textLayers = nextLayers))
+                selectedItem = SelectedTimelineItem(SelectedTimelineItemType.TEXT_LAYER, updated.id)
                 showNewTextDialog = false
                 editingTextLayer = null
             },
@@ -1207,7 +1377,7 @@ private fun TransformInspectorPanel(
         ) {
             Icon(Icons.AutoMirrored.Outlined.RotateRight, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("${appString(R.string.editor_rotate_90)}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(appString(R.string.editor_rotate_90), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(
             onClick = { onChange(project.copy(flipHorizontal = !project.flipHorizontal)) },
@@ -1270,52 +1440,167 @@ private fun TransformInspectorPanel(
 
 @Composable
 private fun LayersInspectorPanel(
-    layers: List<EditorTextLayer>,
+    project: EditorProject,
+    totalDurationMs: Long,
+    playheadMs: Long,
+    selectedItem: SelectedTimelineItem?,
+    onSelectItem: (SelectedTimelineItem) -> Unit,
+    onAddVideoLayer: () -> Unit,
+    onAddImageLayer: () -> Unit,
     onAddText: () -> Unit,
     onEditText: (EditorTextLayer) -> Unit,
     onDeleteText: (String) -> Unit,
+    onUpdateMediaLayer: (EditorMediaOverlayLayer) -> Unit,
+    onDeleteMediaLayer: (String) -> Unit,
 ) {
     Text(
-        text = appString(R.string.editor_text_hint),
+        text = appString(R.string.editor_layers_hint),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Button(onClick = onAddText, modifier = Modifier.fillMaxWidth()) {
-        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(appString(R.string.editor_add_text))
+
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Button(onClick = onAddVideoLayer, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
+            Icon(Icons.Outlined.Videocam, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(appString(R.string.editor_quick_add_video), maxLines = 1, fontSize = 11.sp)
+        }
+        Button(onClick = onAddImageLayer, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
+            Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(appString(R.string.editor_quick_add_image), maxLines = 1, fontSize = 11.sp)
+        }
+        Button(onClick = onAddText, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
+            Icon(Icons.Outlined.Title, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(appString(R.string.editor_quick_add_text), maxLines = 1, fontSize = 11.sp)
+        }
     }
-    if (layers.isEmpty()) {
+
+    if (project.mediaLayers.isEmpty() && project.textLayers.isEmpty()) {
         Text(
             text = appString(R.string.editor_no_text_layers),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    } else {
-        layers.forEach { layer ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    }
+
+    project.mediaLayers.forEach { layer ->
+        val isVideo = layer.type == MediaOverlayType.VIDEO
+        val accent = if (isVideo) Color(0xFF00ACC1) else Color(0xFF43A047)
+        val isSel = selectedItem?.id == layer.id
+
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    onSelectItem(
+                        SelectedTimelineItem(
+                            if (isVideo) SelectedTimelineItemType.VIDEO_LAYER else SelectedTimelineItemType.IMAGE_LAYER,
+                            layer.id,
+                        ),
+                    )
+                },
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = if (isSel) BorderStroke(1.5.dp, accent) else null,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(accent))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(layer.text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(layer.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            text = "${formatEditorTime(layer.startMs)} - ${formatEditorTime(layer.endMs)}",
+                            text = "${appString(if (isVideo) R.string.editor_layer_video else R.string.editor_layer_image)}  •  ${formatEditorTime(layer.startMs)} - ${formatEditorTime(layer.endMs)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    IconButton(onClick = { onEditText(layer) }) {
-                        Icon(Icons.Outlined.Edit, contentDescription = appString(DesignR.string.krillion_cd_edit))
+                    if (isVideo) {
+                        IconButton(onClick = { onUpdateMediaLayer(layer.copy(muted = !layer.muted)) }) {
+                            Icon(
+                                if (layer.muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
+                                contentDescription = appString(R.string.editor_mute_all),
+                            )
+                        }
                     }
-                    IconButton(onClick = { onDeleteText(layer.id) }) {
+                    IconButton(onClick = { onDeleteMediaLayer(layer.id) }) {
                         Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_cd_delete))
                     }
+                }
+
+                // Controles A-B
+                LayerRangeControls(
+                    startMs = layer.startMs,
+                    endMs = layer.endMs,
+                    totalDurationMs = totalDurationMs,
+                    playheadMs = playheadMs,
+                    onApplyRange = { s, e ->
+                        val (cs, ce) = VideoEditorTimelineEngine.clampLayerRange(s, e, totalDurationMs)
+                        onUpdateMediaLayer(layer.copy(startMs = cs, endMs = ce))
+                    },
+                )
+
+                if (isSel) {
+                    HorizontalDivider()
+                    EditorSliderRow(
+                        label = "${appString(R.string.editor_layer_scale)}: ${(layer.scale * 100).roundToInt()}%",
+                        value = layer.scale,
+                        valueRange = 0.15f..0.95f,
+                        onValueChange = { onUpdateMediaLayer(layer.copy(scale = it)) },
+                    )
+                    EditorSliderRow(
+                        label = "${appString(R.string.editor_layer_opacity)}: ${(layer.opacity * 100).roundToInt()}%",
+                        value = layer.opacity,
+                        valueRange = 0.15f..1.0f,
+                        onValueChange = { onUpdateMediaLayer(layer.copy(opacity = it)) },
+                    )
+                    if (isVideo) {
+                        EditorSliderRow(
+                            label = "${appString(R.string.editor_layer_volume)}: ${(layer.volume * 100).roundToInt()}%",
+                            value = layer.volume,
+                            valueRange = 0f..1.5f,
+                            onValueChange = { onUpdateMediaLayer(layer.copy(volume = it)) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    project.textLayers.forEach { layer ->
+        val accent = Color(0xFFFB8C00)
+        val isSel = selectedItem?.id == layer.id && selectedItem.type == SelectedTimelineItemType.TEXT_LAYER
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onSelectItem(SelectedTimelineItem(SelectedTimelineItemType.TEXT_LAYER, layer.id)) },
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = if (isSel) BorderStroke(1.5.dp, accent) else null,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(accent))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(layer.text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = "${formatEditorTime(layer.startMs)} - ${formatEditorTime(layer.endMs)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { onEditText(layer) }) {
+                    Icon(Icons.Outlined.Edit, contentDescription = appString(DesignR.string.krillion_cd_edit))
+                }
+                IconButton(onClick = { onDeleteText(layer.id) }) {
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_cd_delete))
                 }
             }
         }
@@ -1325,6 +1610,8 @@ private fun LayersInspectorPanel(
 @Composable
 private fun AudioInspectorPanel(
     project: EditorProject,
+    totalDurationMs: Long,
+    playheadMs: Long,
     onChange: (EditorProject) -> Unit,
     onAddAudio: () -> Unit,
     onDeleteTrack: (String) -> Unit,
@@ -1359,26 +1646,68 @@ private fun AudioInspectorPanel(
         )
     } else {
         project.audioTracks.forEach { track ->
+            val tEnd = track.effectiveEndMs(totalDurationMs)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, Color(0xFF8E24AA).copy(alpha = 0.45f)),
             ) {
-                Column(modifier = Modifier.padding(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = track.title,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
+                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(Color(0xFF8E24AA)))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = track.title,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "${formatEditorTime(track.startMs)} - ${formatEditorTime(tEnd)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                onChange(
+                                    project.copy(
+                                        audioTracks = project.audioTracks.map {
+                                            if (it.id == track.id) it.copy(muted = !it.muted) else it
+                                        },
+                                    ),
+                                )
+                            },
+                        ) {
+                            Icon(
+                                if (track.muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
+                                contentDescription = appString(R.string.editor_mute_all),
+                            )
+                        }
                         IconButton(onClick = { onDeleteTrack(track.id) }) {
                             Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(DesignR.string.krillion_cd_delete))
                         }
                     }
+
+                    LayerRangeControls(
+                        startMs = track.startMs,
+                        endMs = tEnd,
+                        totalDurationMs = totalDurationMs,
+                        playheadMs = playheadMs,
+                        onApplyRange = { s, e ->
+                            onChange(
+                                project.copy(
+                                    audioTracks = VideoEditorTimelineEngine.updateAudioTrackRange(
+                                        project.audioTracks, track.id, s, e, totalDurationMs,
+                                    ),
+                                ),
+                            )
+                        },
+                    )
+
                     EditorSliderRow(
-                        label = "${(track.volume * 100).roundToInt()}%",
+                        label = "${appString(R.string.editor_layer_volume)}: ${(track.volume * 100).roundToInt()}%",
                         value = track.volume,
                         valueRange = 0f..2f,
                         onValueChange = { v ->
@@ -1392,6 +1721,73 @@ private fun AudioInspectorPanel(
                         },
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LayerRangeControls(
+    startMs: Long,
+    endMs: Long,
+    totalDurationMs: Long,
+    playheadMs: Long,
+    onApplyRange: (Long, Long) -> Unit,
+) {
+    var startText by remember(startMs) { mutableStateOf(String.format(Locale.US, "%.1f", startMs / 1000f)) }
+    var endText by remember(endMs) { mutableStateOf(String.format(Locale.US, "%.1f", endMs / 1000f)) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = startText,
+                onValueChange = { startText = it },
+                label = { Text(appString(R.string.editor_range_a_label)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = endText,
+                onValueChange = { endText = it },
+                label = { Text(appString(R.string.editor_range_b_label)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(
+                onClick = {
+                    val s = ((startText.replace(',', '.').toFloatOrNull() ?: (startMs / 1000f)) * 1000f).toLong()
+                    val e = ((endText.replace(',', '.').toFloatOrNull() ?: (endMs / 1000f)) * 1000f).toLong()
+                    onApplyRange(s, e)
+                },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            ) {
+                Text(appString(R.string.btn_apply))
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TextButton(
+                onClick = {
+                    val (cs, ce) = VideoEditorTimelineEngine.clampLayerRange(playheadMs, endMs, totalDurationMs)
+                    onApplyRange(cs, ce)
+                },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(appString(R.string.editor_set_a_playhead), maxLines = 1, fontSize = 11.sp)
+            }
+            TextButton(
+                onClick = {
+                    val (cs, ce) = VideoEditorTimelineEngine.clampLayerRange(startMs, playheadMs, totalDurationMs)
+                    onApplyRange(cs, ce)
+                },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(appString(R.string.editor_set_b_playhead), maxLines = 1, fontSize = 11.sp)
             }
         }
     }
@@ -1414,6 +1810,7 @@ private fun EditorSliderRow(
 private fun TextLayerDialog(
     initial: EditorTextLayer,
     maxDurationMs: Long,
+    playheadMs: Long,
     onDismiss: () -> Unit,
     onSave: (EditorTextLayer) -> Unit,
 ) {
@@ -1440,7 +1837,7 @@ private fun TextLayerDialog(
                     OutlinedTextField(
                         value = startSec,
                         onValueChange = { startSec = it },
-                        label = { Text(appString(R.string.editor_text_start)) },
+                        label = { Text(appString(R.string.editor_range_a_label)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
@@ -1448,11 +1845,25 @@ private fun TextLayerDialog(
                     OutlinedTextField(
                         value = endSec,
                         onValueChange = { endSec = it },
-                        label = { Text(appString(R.string.editor_text_end)) },
+                        label = { Text(appString(R.string.editor_range_b_label)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
                     )
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TextButton(
+                        onClick = { startSec = String.format(Locale.US, "%.1f", playheadMs / 1000f) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(appString(R.string.editor_set_a_playhead), maxLines = 1, fontSize = 11.sp)
+                    }
+                    TextButton(
+                        onClick = { endSec = String.format(Locale.US, "%.1f", playheadMs / 1000f) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(appString(R.string.editor_set_b_playhead), maxLines = 1, fontSize = 11.sp)
+                    }
                 }
                 OutlinedTextField(
                     value = sizeSp,
@@ -1488,8 +1899,9 @@ private fun TextLayerDialog(
             Button(
                 enabled = text.isNotBlank(),
                 onClick = {
-                    val sMs = ((startSec.replace(',', '.').toFloatOrNull() ?: 0f) * 1000f).toLong().coerceIn(0L, maxDurationMs)
-                    val eMs = ((endSec.replace(',', '.').toFloatOrNull() ?: (sMs / 1000f + 3f)) * 1000f).toLong().coerceAtLeast(sMs + 500L)
+                    val sRaw = ((startSec.replace(',', '.').toFloatOrNull() ?: 0f) * 1000f).toLong()
+                    val eRaw = ((endSec.replace(',', '.').toFloatOrNull() ?: (sRaw / 1000f + 3f)) * 1000f).toLong()
+                    val (sMs, eMs) = VideoEditorTimelineEngine.clampLayerRange(sRaw, eRaw, maxDurationMs)
                     val fontSp = (sizeSp.toFloatOrNull() ?: 24f).coerceIn(12f, 64f)
                     onSave(
                         initial.copy(
@@ -1594,6 +2006,18 @@ private fun ExportVideoDialog(
         },
     )
 }
+
+private fun decodePreviewBitmap(context: android.content.Context, uri: Uri, maxDim: Int): Bitmap? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sample = 1
+    while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
+        sample *= 2
+    }
+    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+}.getOrNull()
 
 @StringRes
 private fun presetLabelRes(preset: EditorColorPreset): Int = when (preset) {

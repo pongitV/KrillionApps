@@ -66,6 +66,26 @@ object VideoLibraryLoader {
         }.getOrDefault(emptyList())
     }
 
+    suspend fun inspectSafDisplayName(context: Context, uri: Uri, fallback: String = "Image"): String =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            var name = fallback
+            runCatching {
+                context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                    val nIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (c.moveToFirst() && nIdx >= 0 && !c.isNull(nIdx)) {
+                        name = c.getString(nIdx).orEmpty().ifBlank { fallback }
+                    }
+                }
+            }
+            name
+        }
+
     suspend fun inspectSafVideo(context: Context, uri: Uri): VideoLibraryItem = withContext(Dispatchers.IO) {
         runCatching {
             context.contentResolver.takePersistableUriPermission(

@@ -28,6 +28,11 @@ enum class EditorExportResolution(val targetHeight: Int?) {
     P480(480),
 }
 
+enum class MediaOverlayType {
+    IMAGE,
+    VIDEO,
+}
+
 data class EditorClip(
     val id: String,
     val uriString: String,
@@ -51,6 +56,25 @@ data class EditorClip(
         }
 }
 
+data class EditorMediaOverlayLayer(
+    val id: String,
+    val type: MediaOverlayType,
+    val uriString: String,
+    val title: String,
+    val startMs: Long,
+    val endMs: Long,
+    val sourceDurationMs: Long = 0L,
+    val sourceTrimStartMs: Long = 0L,
+    val posX: Float = 0.5f,
+    val posY: Float = 0.5f,
+    val scale: Float = 0.38f,
+    val opacity: Float = 1.0f,
+    val muted: Boolean = false,
+    val volume: Float = 0.8f,
+) {
+    val durationMs: Long get() = (endMs - startMs).coerceAtLeast(250L)
+}
+
 data class EditorTextLayer(
     val id: String,
     val text: String,
@@ -70,12 +94,27 @@ data class EditorAudioTrack(
     val title: String,
     val offsetMs: Long = 0L,
     val durationMs: Long = 0L,
+    val endMs: Long = 0L,
+    val sourceStartMs: Long = 0L,
     val volume: Float = 0.8f,
     val muted: Boolean = false,
-)
+) {
+    val startMs: Long get() = offsetMs.coerceAtLeast(0L)
+
+    fun effectiveEndMs(projectDurationMs: Long): Long {
+        val maxTarget = projectDurationMs.coerceAtLeast(startMs + VideoEditorTimelineEngine.MIN_CLIP_DURATION_MS)
+        val fallbackEnd = if (durationMs > 0L) startMs + durationMs else maxTarget
+        val raw = if (endMs > startMs) endMs else fallbackEnd
+        return raw.coerceIn(startMs + VideoEditorTimelineEngine.MIN_CLIP_DURATION_MS, maxTarget)
+    }
+
+    fun effectiveLengthMs(projectDurationMs: Long): Long =
+        (effectiveEndMs(projectDurationMs) - startMs).coerceAtLeast(VideoEditorTimelineEngine.MIN_CLIP_DURATION_MS)
+}
 
 data class EditorProject(
     val clips: List<EditorClip>,
+    val mediaLayers: List<EditorMediaOverlayLayer> = emptyList(),
     val audioTracks: List<EditorAudioTrack> = emptyList(),
     val textLayers: List<EditorTextLayer> = emptyList(),
     val brightness: Float = 0f,
@@ -95,7 +134,7 @@ data class EditorProject(
 )
 
 /**
- * Motor puro de timeline multi-clipe para o editor estilo KineMaster.
+ * Motor puro de timeline multi-clipe e camadas A-B para o editor estilo KineMaster.
  */
 object VideoEditorTimelineEngine {
     const val MIN_CLIP_DURATION_MS = 250L
@@ -220,8 +259,95 @@ object VideoEditorTimelineEngine {
         }
     }
 
+    fun clampLayerRange(
+        startMs: Long,
+        endMs: Long,
+        maxDurationMs: Long,
+        minLengthMs: Long = MIN_CLIP_DURATION_MS,
+    ): Pair<Long, Long> {
+        val safeMax = maxDurationMs.coerceAtLeast(minLengthMs)
+        val safeStart = startMs.coerceIn(0L, (safeMax - minLengthMs).coerceAtLeast(0L))
+        val safeEnd = endMs.coerceIn(safeStart + minLengthMs, safeMax)
+        return safeStart to safeEnd
+    }
+
+    fun shiftLayerRange(
+        startMs: Long,
+        endMs: Long,
+        deltaMs: Long,
+        maxDurationMs: Long,
+    ): Pair<Long, Long> {
+        val safeMax = maxDurationMs.coerceAtLeast(MIN_CLIP_DURATION_MS)
+        val length = (endMs - startMs).coerceIn(MIN_CLIP_DURATION_MS, safeMax)
+        val shiftedStart = (startMs + deltaMs).coerceIn(0L, (safeMax - length).coerceAtLeast(0L))
+        return shiftedStart to (shiftedStart + length)
+    }
+
     fun activeTextLayers(layers: List<EditorTextLayer>, globalMs: Long): List<EditorTextLayer> =
         layers.filter { globalMs in it.startMs..it.endMs }
+
+    fun activeMediaLayers(layers: List<EditorMediaOverlayLayer>, globalMs: Long): List<EditorMediaOverlayLayer> =
+        layers.filter { globalMs in it.startMs..it.endMs }
+
+    fun activeAudioTracks(
+        tracks: List<EditorAudioTrack>,
+        globalMs: Long,
+        projectDurationMs: Long,
+    ): List<EditorAudioTrack> =
+        tracks.filter { track ->
+            globalMs in track.startMs..track.effectiveEndMs(projectDurationMs)
+        }
+
+    fun updateMediaLayerRange(
+        layers: List<EditorMediaOverlayLayer>,
+        layerId: String,
+        startMs: Long,
+        endMs: Long,
+        maxDurationMs: Long,
+    ): List<EditorMediaOverlayLayer> {
+        val (safeStart, safeEnd) = clampLayerRange(startMs, endMs, maxDurationMs)
+        return layers.map { layer ->
+            if (layer.id == layerId) {
+                layer.copy(startMs = safeStart, endMs = safeEnd)
+            } else {
+                layer
+            }
+        }
+    }
+
+    fun updateAudioTrackRange(
+        tracks: List<EditorAudioTrack>,
+        trackId: String,
+        startMs: Long,
+        endMs: Long,
+        maxDurationMs: Long,
+    ): List<EditorAudioTrack> {
+        val (safeStart, safeEnd) = clampLayerRange(startMs, endMs, maxDurationMs)
+        return tracks.map { track ->
+            if (track.id == trackId) {
+                track.copy(offsetMs = safeStart, endMs = safeEnd)
+            } else {
+                track
+            }
+        }
+    }
+
+    fun updateTextLayerRange(
+        layers: List<EditorTextLayer>,
+        layerId: String,
+        startMs: Long,
+        endMs: Long,
+        maxDurationMs: Long,
+    ): List<EditorTextLayer> {
+        val (safeStart, safeEnd) = clampLayerRange(startMs, endMs, maxDurationMs)
+        return layers.map { layer ->
+            if (layer.id == layerId) {
+                layer.copy(startMs = safeStart, endMs = safeEnd)
+            } else {
+                layer
+            }
+        }
+    }
 }
 
 /**

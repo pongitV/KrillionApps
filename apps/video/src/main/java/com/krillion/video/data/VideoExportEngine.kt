@@ -3,12 +3,14 @@ package com.krillion.video.data
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -39,11 +41,11 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
-import com.krillion.video.model.EditorAspectRatio
 import com.krillion.video.model.EditorColorPreset
-import com.krillion.video.model.EditorExportResolution
+import com.krillion.video.model.EditorMediaOverlayLayer
 import com.krillion.video.model.EditorProject
 import com.krillion.video.model.EditorTextLayer
+import com.krillion.video.model.MediaOverlayType
 import com.krillion.video.model.VideoEditorTimelineEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -88,16 +90,19 @@ private class VolumeAudioProcessor(
 }
 
 /**
- * Overlay de bitmap reutilizável que desenha camadas de texto com tempo na exportação MP4.
+ * Overlay composto reutilizável que desenha camadas de imagem, vídeo (PiP) e texto com tempo A-B na exportação MP4.
  */
 @OptIn(UnstableApi::class)
-private class TimedTextBitmapOverlay(
-    private val layers: List<EditorTextLayer>,
+private class TimedCompositeBitmapOverlay(
+    private val context: Context?,
+    private val mediaLayers: List<EditorMediaOverlayLayer>,
+    private val textLayers: List<EditorTextLayer>,
     private val canvasW: Int = 1280,
     private val canvasH: Int = 720,
 ) : BitmapOverlay() {
     private val bitmap: Bitmap = Bitmap.createBitmap(canvasW, canvasH, Bitmap.Config.ARGB_8888)
     private val canvas: Canvas = Canvas(bitmap)
+    private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
     }
@@ -105,11 +110,40 @@ private class TimedTextBitmapOverlay(
         color = Color.argb(175, 0, 0, 0)
     }
 
+    private val imageCache: Map<String, Bitmap> = buildMap {
+        val ctx = context ?: return@buildMap
+        mediaLayers.filter { it.type == MediaOverlayType.IMAGE }.forEach { layer ->
+            decodeSampledBitmap(ctx, Uri.parse(layer.uriString), 1024)?.let { put(layer.id, it) }
+        }
+    }
+
+    private val videoRetrievers: Map<String, MediaMetadataRetriever> = buildMap {
+        val ctx = context ?: return@buildMap
+        mediaLayers.filter { it.type == MediaOverlayType.VIDEO }.forEach { layer ->
+            runCatching {
+                MediaMetadataRetriever().apply { setDataSource(ctx, Uri.parse(layer.uriString)) }
+            }.getOrNull()?.let { put(layer.id, it) }
+        }
+    }
+
+    private val lastVideoFrameBucket = mutableMapOf<String, Long>()
+    private val lastVideoFrameBitmap = mutableMapOf<String, Bitmap>()
+
     override fun getBitmap(presentationTimeUs: Long): Bitmap {
         canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
         val nowMs = presentationTimeUs / 1000L
-        val active = VideoEditorTimelineEngine.activeTextLayers(layers, nowMs)
-        for (layer in active) {
+
+        val activeMedia = VideoEditorTimelineEngine.activeMediaLayers(mediaLayers, nowMs)
+        for (layer in activeMedia) {
+            val drawBmp = when (layer.type) {
+                MediaOverlayType.IMAGE -> imageCache[layer.id]
+                MediaOverlayType.VIDEO -> resolveVideoFrame(layer, nowMs)
+            } ?: continue
+            drawOverlayBitmap(drawBmp, layer)
+        }
+
+        val activeText = VideoEditorTimelineEngine.activeTextLayers(textLayers, nowMs)
+        for (layer in activeText) {
             if (layer.text.isBlank()) continue
             textPaint.color = layer.colorArgb.toInt()
             textPaint.textSize = (layer.fontSizeSp * 2.2f).coerceIn(24f, 160f)
@@ -143,20 +177,73 @@ private class TimedTextBitmapOverlay(
         return bitmap
     }
 
+    private fun resolveVideoFrame(layer: EditorMediaOverlayLayer, nowMs: Long): Bitmap? {
+        val retriever = videoRetrievers[layer.id] ?: return null
+        val localMs = (layer.sourceTrimStartMs + (nowMs - layer.startMs)).coerceAtLeast(0L)
+        val bucket = localMs / 33L
+        if (lastVideoFrameBucket[layer.id] == bucket) {
+            return lastVideoFrameBitmap[layer.id]
+        }
+        val frame = runCatching {
+            retriever.getFrameAtTime(localMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+        }.getOrNull() ?: lastVideoFrameBitmap[layer.id]
+        if (frame != null) {
+            val prev = lastVideoFrameBitmap.put(layer.id, frame)
+            if (prev != null && prev !== frame && !prev.isRecycled) {
+                prev.recycle()
+            }
+            lastVideoFrameBucket[layer.id] = bucket
+        }
+        return frame
+    }
+
+    private fun drawOverlayBitmap(src: Bitmap, layer: EditorMediaOverlayLayer) {
+        if (src.isRecycled || src.width <= 0 || src.height <= 0) return
+        val targetW = (canvasW * layer.scale.coerceIn(0.1f, 1.0f))
+        val aspect = src.height.toFloat() / src.width.toFloat()
+        val targetH = targetW * aspect
+        val cx = layer.posX.coerceIn(0.05f, 0.95f) * canvasW
+        val cy = layer.posY.coerceIn(0.05f, 0.95f) * canvasH
+        val dest = RectF(
+            cx - targetW / 2f,
+            cy - targetH / 2f,
+            cx + targetW / 2f,
+            cy + targetH / 2f,
+        )
+        bitmapPaint.alpha = (layer.opacity.coerceIn(0f, 1f) * 255f).toInt()
+        canvas.drawBitmap(src, null, dest, bitmapPaint)
+    }
+
     override fun release() {
         super.release()
+        imageCache.values.forEach { if (!it.isRecycled) it.recycle() }
+        lastVideoFrameBitmap.values.forEach { if (!it.isRecycled) it.recycle() }
+        lastVideoFrameBitmap.clear()
+        videoRetrievers.values.forEach { runCatching { it.release() } }
         if (!bitmap.isRecycled) {
             bitmap.recycle()
         }
     }
+
+    private fun decodeSampledBitmap(ctx: Context, uri: Uri, maxDim: Int): Bitmap? = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+    }.getOrNull()
 }
 
 /**
- * Motor real de exportação de vídeo MP4 via AndroidX Media3 Transformer.
+ * Motor real de exportação de vídeo MP4 via AndroidX Media3 Transformer com camadas A-B.
  */
 @OptIn(UnstableApi::class)
 object VideoExportEngine {
-    fun buildVideoEffects(project: EditorProject): List<Effect> = buildList {
+    fun buildVideoEffects(project: EditorProject, context: Context? = null): List<Effect> = buildList {
         when (project.colorPreset) {
             EditorColorPreset.NONE -> Unit
             EditorColorPreset.VIVID -> {
@@ -221,8 +308,8 @@ object VideoExportEngine {
             add(Presentation.createForHeight(h))
         }
 
-        if (project.textLayers.isNotEmpty()) {
-            add(OverlayEffect(listOf(TimedTextBitmapOverlay(project.textLayers))))
+        if (project.textLayers.isNotEmpty() || project.mediaLayers.isNotEmpty()) {
+            add(OverlayEffect(listOf(TimedCompositeBitmapOverlay(context, project.mediaLayers, project.textLayers))))
         }
     }
 
@@ -239,7 +326,7 @@ object VideoExportEngine {
 
         return try {
             withContext(Dispatchers.Main) {
-                val baseEffects = buildVideoEffects(project)
+                val baseEffects = buildVideoEffects(project, appContext)
                 val videoItems = project.clips.map { clip ->
                     val mediaItem = MediaItem.Builder()
                         .setUri(Uri.parse(clip.uriString))
@@ -274,45 +361,90 @@ object VideoExportEngine {
                 }
 
                 val sequences = mutableListOf(EditedMediaItemSequence.Builder(videoItems).build())
-                val activeAudioTracks = if (project.muteAllAudio) {
-                    emptyList()
-                } else {
-                    project.audioTracks.filter { !it.muted && it.volume > 0.001f }
-                }
-                if (activeAudioTracks.isNotEmpty()) {
-                    val totalMs = VideoEditorTimelineEngine.totalDurationMs(project.clips)
-                    val extraAudioItems = activeAudioTracks.map { track ->
-                        val maxEnd = if (track.durationMs > 0L && totalMs > 0L) {
-                            minOf(track.durationMs, totalMs)
-                        } else if (track.durationMs > 0L) {
-                            track.durationMs
-                        } else {
-                            C.TIME_END_OF_SOURCE
-                        }
-                        val mediaItem = MediaItem.Builder()
-                            .setUri(Uri.parse(track.uriString))
-                            .apply {
-                                if (maxEnd != C.TIME_END_OF_SOURCE && maxEnd > 250L) {
-                                    setClippingConfiguration(
-                                        MediaItem.ClippingConfiguration.Builder()
-                                            .setStartPositionMs(0L)
-                                            .setEndPositionMs(maxEnd)
-                                            .build(),
-                                    )
-                                }
+                val totalMs = VideoEditorTimelineEngine.totalDurationMs(project.clips).coerceAtLeast(1000L)
+
+                if (!project.muteAllAudio) {
+                    project.audioTracks
+                        .filter { !it.muted && it.volume > 0.001f }
+                        .forEach { track ->
+                            val startMs = track.startMs.coerceIn(0L, totalMs)
+                            val endMs = track.effectiveEndMs(totalMs)
+                            val activeLenMs = (endMs - startMs).coerceAtLeast(250L)
+                            val clipStart = track.sourceStartMs.coerceAtLeast(0L)
+                            val maxSrcEnd = if (track.durationMs > 0L) {
+                                minOf(clipStart + activeLenMs, track.durationMs)
+                            } else {
+                                clipStart + activeLenMs
                             }
-                            .build()
-                        val audioProcs = if (abs(track.volume - 1.0f) > 0.01f) {
-                            listOf<AudioProcessor>(VolumeAudioProcessor(track.volume.coerceIn(0f, 2f)))
-                        } else {
-                            emptyList()
+                            if (maxSrcEnd <= clipStart + 50L) return@forEach
+
+                            val mediaItem = MediaItem.Builder()
+                                .setUri(Uri.parse(track.uriString))
+                                .setClippingConfiguration(
+                                    MediaItem.ClippingConfiguration.Builder()
+                                        .setStartPositionMs(clipStart)
+                                        .setEndPositionMs(maxSrcEnd)
+                                        .build(),
+                                )
+                                .build()
+                            val audioProcs = if (abs(track.volume - 1.0f) > 0.01f) {
+                                listOf<AudioProcessor>(VolumeAudioProcessor(track.volume.coerceIn(0f, 2f)))
+                            } else {
+                                emptyList()
+                            }
+                            val item = EditedMediaItem.Builder(mediaItem)
+                                .setRemoveVideo(true)
+                                .setEffects(Effects(audioProcs, emptyList()))
+                                .build()
+
+                            val seqBuilder = EditedMediaItemSequence.Builder()
+                            if (startMs > 0L) {
+                                seqBuilder.addGap(startMs * 1000L)
+                            }
+                            seqBuilder.addItem(item)
+                            sequences += seqBuilder.build()
                         }
-                        EditedMediaItem.Builder(mediaItem)
-                            .setRemoveVideo(true)
-                            .setEffects(Effects(audioProcs, emptyList()))
-                            .build()
-                    }
-                    sequences += EditedMediaItemSequence.Builder(extraAudioItems).build()
+
+                    project.mediaLayers
+                        .filter { it.type == MediaOverlayType.VIDEO && !it.muted && it.volume > 0.001f }
+                        .forEach { layer ->
+                            val startMs = layer.startMs.coerceIn(0L, totalMs)
+                            val endMs = layer.endMs.coerceIn(startMs + 250L, totalMs)
+                            val activeLenMs = (endMs - startMs).coerceAtLeast(250L)
+                            val clipStart = layer.sourceTrimStartMs.coerceAtLeast(0L)
+                            val maxSrcEnd = if (layer.sourceDurationMs > 0L) {
+                                minOf(clipStart + activeLenMs, layer.sourceDurationMs)
+                            } else {
+                                clipStart + activeLenMs
+                            }
+                            if (maxSrcEnd <= clipStart + 50L) return@forEach
+
+                            val mediaItem = MediaItem.Builder()
+                                .setUri(Uri.parse(layer.uriString))
+                                .setClippingConfiguration(
+                                    MediaItem.ClippingConfiguration.Builder()
+                                        .setStartPositionMs(clipStart)
+                                        .setEndPositionMs(maxSrcEnd)
+                                        .build(),
+                                )
+                                .build()
+                            val audioProcs = if (abs(layer.volume - 1.0f) > 0.01f) {
+                                listOf<AudioProcessor>(VolumeAudioProcessor(layer.volume.coerceIn(0f, 2f)))
+                            } else {
+                                emptyList()
+                            }
+                            val item = EditedMediaItem.Builder(mediaItem)
+                                .setRemoveVideo(true)
+                                .setEffects(Effects(audioProcs, emptyList()))
+                                .build()
+
+                            val seqBuilder = EditedMediaItemSequence.Builder()
+                            if (startMs > 0L) {
+                                seqBuilder.addGap(startMs * 1000L)
+                            }
+                            seqBuilder.addItem(item)
+                            sequences += seqBuilder.build()
+                        }
                 }
 
                 val composition = Composition.Builder(sequences).build()

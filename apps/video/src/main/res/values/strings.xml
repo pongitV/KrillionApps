@@ -107,4 +107,19 @@
     <string name="widget_video_label">Continue Watching</string>
     <string name="widget_video_desc">Videos with saved resume positions</string>
     <string name="widget_video_empty">No saved videos in progress</string>
+    <string name="editor_timeline_empty_layers">Add video, image, text, or audio layers below to stack them under the main track.</string>
+    <string name="editor_quick_add_video">Video</string>
+    <string name="editor_quick_add_image">Image</string>
+    <string name="editor_quick_add_text">Text</string>
+    <string name="editor_quick_add_audio">Audio</string>
+    <string name="editor_layers_hint">Drag overlays on preview to move, or drag A/B handles on the timeline to set duration.</string>
+    <string name="editor_layer_video">Video layer</string>
+    <string name="editor_layer_image">Image layer</string>
+    <string name="editor_layer_scale">Scale</string>
+    <string name="editor_layer_opacity">Opacity</string>
+    <string name="editor_layer_volume">Volume</string>
+    <string name="editor_range_a_label">Start A (s)</string>
+    <string name="editor_range_b_label">End B (s)</string>
+    <string name="editor_set_a_playhead">Set A = Playhead</string>
+    <string name="editor_set_b_playhead">Set B = Playhead</string>
 </resources>

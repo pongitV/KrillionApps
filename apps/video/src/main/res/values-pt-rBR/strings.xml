@@ -107,4 +107,19 @@
     <string name="widget_video_label">Continuar Assistindo</string>
     <string name="widget_video_desc">Vídeos com posição salva</string>
     <string name="widget_video_empty">Nenhum vídeo em andamento</string>
+    <string name="editor_timeline_empty_layers">Adicione camadas de vídeo, imagem, texto ou áudio abaixo para empilhar sob a faixa principal.</string>
+    <string name="editor_quick_add_video">Vídeo</string>
+    <string name="editor_quick_add_image">Imagem</string>
+    <string name="editor_quick_add_text">Texto</string>
+    <string name="editor_quick_add_audio">Áudio</string>
+    <string name="editor_layers_hint">Arraste camadas na prévia para mover ou arraste as alças A/B na timeline para ajustar a duração.</string>
+    <string name="editor_layer_video">Camada de vídeo</string>
+    <string name="editor_layer_image">Camada de imagem</string>
+    <string name="editor_layer_scale">Escala</string>
+    <string name="editor_layer_opacity">Opacidade</string>
+    <string name="editor_layer_volume">Volume</string>
+    <string name="editor_range_a_label">Início A (s)</string>
+    <string name="editor_range_b_label">Fim B (s)</string>
+    <string name="editor_set_a_playhead">A = Agulha</string>
+    <string name="editor_set_b_playhead">B = Agulha</string>
 </resources>
