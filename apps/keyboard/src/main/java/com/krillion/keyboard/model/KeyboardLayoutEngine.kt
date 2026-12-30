@@ -5,11 +5,11 @@ package com.krillion.keyboard.model
  */
 object KeyboardLayoutEngine {
     val accentMap: Map<String, List<String>> = mapOf(
-        "a" to listOf("á", "à", "â", "ã", "ä", "å"),
-        "e" to listOf("é", "è", "ê", "ë"),
-        "i" to listOf("í", "ì", "î", "ï"),
-        "o" to listOf("ó", "ò", "ô", "õ", "ö"),
-        "u" to listOf("ú", "ù", "û", "ü"),
+        "a" to listOf("â", "á", "ã", "à", "ä", "å"),
+        "e" to listOf("ê", "é", "è", "ë"),
+        "i" to listOf("î", "í", "ì", "ï"),
+        "o" to listOf("ô", "ó", "õ", "ò", "ö"),
+        "u" to listOf("û", "ú", "ù", "ü"),
         "c" to listOf("ç"),
         "n" to listOf("ñ"),
         "y" to listOf("ý", "ÿ"),

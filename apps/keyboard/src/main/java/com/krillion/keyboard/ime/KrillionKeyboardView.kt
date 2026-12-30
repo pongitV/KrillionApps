@@ -106,6 +106,7 @@ class KrillionKeyboardView(
     private var activeAccentKey: KeyRect? = null
     private var accentRects = mutableListOf<Pair<String, RectF>>()
     private var selectedAccentChar: String? = null
+    private var accentPopupDragged: Boolean = false
 
     private var touchDownX = 0f
     private var touchDownY = 0f
@@ -177,6 +178,7 @@ class KrillionKeyboardView(
             activeAccentKey = null
             selectedAccentChar = null
             accentRects.clear()
+            accentPopupDragged = false
             backspaceRepeating = false
             enterLongPressArmed = false
             activePointerId = MotionEvent.INVALID_POINTER_ID
@@ -843,13 +845,13 @@ class KrillionKeyboardView(
         val cellW = dp(40f)
         val cellH = dp(46f)
         val totalW = cellW * chars.size
-        val startX = (kr.rect.centerX() - totalW / 2f).coerceIn(dp(6f), (width - totalW - dp(6f)).coerceAtLeast(dp(6f)))
+        val startX = (kr.rect.centerX() - cellW / 2f).coerceIn(dp(6f), (width - totalW - dp(6f)).coerceAtLeast(dp(6f)))
         val topY = (kr.rect.top - cellH - dp(10f)).coerceAtLeast(dp(4f))
         chars.forEachIndexed { idx, ch ->
             accentRects += ch to RectF(startX + idx * cellW, topY, startX + (idx + 1) * cellW, topY + cellH)
         }
-        selectedAccentChar = accentRects.minByOrNull { abs(it.second.centerX() - touchDownX) }?.first
-            ?: chars.firstOrNull()
+        accentPopupDragged = false
+        selectedAccentChar = chars.firstOrNull()
     }
 
     private fun drawAccentPopup(
@@ -943,6 +945,7 @@ class KrillionKeyboardView(
         activeAccentKey = null
         selectedAccentChar = null
         accentRects.clear()
+        accentPopupDragged = false
         val skipShiftRelease = pk.key.action == KeyAction.SHIFT && shiftChordUsed
         if (sendArmed) {
             listener?.onEnterLongPressed()
@@ -961,6 +964,7 @@ class KrillionKeyboardView(
                 shiftPointerId = MotionEvent.INVALID_POINTER_ID
                 shiftChordUsed = false
                 enterLongPressArmed = false
+                accentPopupDragged = false
                 activePointerId = event.getPointerId(0)
                 return handlePointerPress(event.x, event.y)
             }
@@ -995,6 +999,13 @@ class KrillionKeyboardView(
                 val ey = event.getY(pIdx)
                 val pk = pressedKey ?: return true
                 if (activeAccentKey != null) {
+                    if (!accentPopupDragged) {
+                        if (abs(ex - touchDownX) > dp(12f)) {
+                            accentPopupDragged = true
+                        } else {
+                            return true
+                        }
+                    }
                     val found = accentRects.minByOrNull { abs(it.second.centerX() - ex) }
                     if (found != null && found.first != selectedAccentChar) {
                         selectedAccentChar = found.first
@@ -1070,6 +1081,7 @@ class KrillionKeyboardView(
                 activeAccentKey = null
                 selectedAccentChar = null
                 accentRects.clear()
+                accentPopupDragged = false
                 backspaceRepeating = false
                 enterLongPressArmed = false
                 activePointerId = MotionEvent.INVALID_POINTER_ID
@@ -1092,6 +1104,7 @@ class KrillionKeyboardView(
         enterLongPressArmed = false
         activeAccentKey = null
         selectedAccentChar = null
+        accentPopupDragged = false
 
         if (shouldShowToolbar() && ey <= toolbarHeightPx()) {
             toolbarRects.firstOrNull { it.rect.contains(ex, ey) }?.let { tb ->

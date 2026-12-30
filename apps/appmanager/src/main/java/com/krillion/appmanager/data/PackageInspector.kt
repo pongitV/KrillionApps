@@ -144,6 +144,7 @@ object PackageInspector {
                 debloatTier = debloat?.tier ?: DebloatTier.UNKNOWN,
                 debloatNote = debloat?.description.orEmpty(),
                 trackers = trackers,
+                uid = appInfo.uid,
             )
     }
 

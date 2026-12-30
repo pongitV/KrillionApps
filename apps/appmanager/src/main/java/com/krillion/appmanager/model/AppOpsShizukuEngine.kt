@@ -26,24 +26,35 @@ object AppOpsShizukuEngine {
         "android.permission.POST_NOTIFICATIONS" to "POST_NOTIFICATION",
         "android.permission.ACCESS_FINE_LOCATION" to "FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION" to "COARSE_LOCATION",
-        "android.permission.ACCESS_BACKGROUND_LOCATION" to "FINE_LOCATION",
         "android.permission.CAMERA" to "CAMERA",
         "android.permission.RECORD_AUDIO" to "RECORD_AUDIO",
         "android.permission.READ_CONTACTS" to "READ_CONTACTS",
         "android.permission.WRITE_CONTACTS" to "WRITE_CONTACTS",
+        "android.permission.READ_CALENDAR" to "READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR" to "WRITE_CALENDAR",
         "android.permission.READ_SMS" to "READ_SMS",
         "android.permission.SEND_SMS" to "SEND_SMS",
         "android.permission.RECEIVE_SMS" to "RECEIVE_SMS",
         "android.permission.READ_CALL_LOG" to "READ_CALL_LOG",
         "android.permission.WRITE_CALL_LOG" to "WRITE_CALL_LOG",
         "android.permission.READ_PHONE_STATE" to "READ_PHONE_STATE",
+        "android.permission.READ_PHONE_NUMBERS" to "READ_PHONE_NUMBERS",
+        "android.permission.ANSWER_PHONE_CALLS" to "ANSWER_PHONE_CALLS",
         "android.permission.CALL_PHONE" to "CALL_PHONE",
+        "android.permission.GET_ACCOUNTS" to "GET_ACCOUNTS",
+        "android.permission.ACTIVITY_RECOGNITION" to "ACTIVITY_RECOGNITION",
         "android.permission.BODY_SENSORS" to "BODY_SENSORS",
+        "android.permission.BLUETOOTH_CONNECT" to "BLUETOOTH_CONNECT",
+        "android.permission.BLUETOOTH_SCAN" to "BLUETOOTH_SCAN",
+        "android.permission.NEARBY_WIFI_DEVICES" to "NEARBY_WIFI_DEVICES",
+        "android.permission.ACCESS_MEDIA_LOCATION" to "ACCESS_MEDIA_LOCATION",
         "android.permission.READ_MEDIA_IMAGES" to "READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO" to "READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_AUDIO" to "READ_MEDIA_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE" to "READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE" to "WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECEIVE_BOOT_COMPLETED" to "BOOT_COMPLETED",
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" to "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
         "android.permission.WAKE_LOCK" to "WAKE_LOCK",
         "android.permission.VIBRATE" to "VIBRATE",
         "android.permission.RUN_IN_BACKGROUND" to "RUN_IN_BACKGROUND",
@@ -73,10 +84,28 @@ object AppOpsShizukuEngine {
         val appOp = mapPermissionToAppOp(perm)
         val appOpMode = if (allow) "allow" else "ignore"
         return if (appOp != null) {
-            "pm $pmAction --user current $pkg $perm || cmd appops set --user current $pkg $appOp $appOpMode"
+            "(pm $pmAction --user current $pkg $perm 2>/dev/null || true) && cmd appops set --user current $pkg $appOp $appOpMode"
         } else {
             "pm $pmAction --user current $pkg $perm"
         }
+    }
+
+    fun buildQueryOpBlockedPackagesCommand(opName: String): String? {
+        val op = opName.trim().uppercase(Locale.US)
+        if (!Regex("^[A-Z0-9_]+$").matches(op)) return null
+        return "cmd appops query-op --user current $op ignore 2>/dev/null || true\ncmd appops query-op --user current $op deny 2>/dev/null || true"
+    }
+
+    fun parseQueryOpPackagesOutput(raw: String): Set<String> {
+        val pkgs = LinkedHashSet<String>()
+        raw.lineSequence().forEach { line ->
+            line.trim().split(Regex("\\s+")).forEach { token ->
+                if (token.contains('.') && isSafeIdentifier(token)) {
+                    pkgs += token
+                }
+            }
+        }
+        return pkgs
     }
 
     fun buildAppOpSetCommand(

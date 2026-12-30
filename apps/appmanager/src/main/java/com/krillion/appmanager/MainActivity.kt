@@ -16,6 +16,9 @@ import com.krillion.appmanager.data.AppManagerPrefsRepository
 import com.krillion.appmanager.data.PackageInspector
 import com.krillion.appmanager.model.AppOpEntry
 import com.krillion.appmanager.model.AppOpsShizukuEngine
+import com.krillion.appmanager.model.BackgroundControlEngine
+import com.krillion.appmanager.model.BackgroundRunMode
+import com.krillion.appmanager.model.BackgroundSnapshot
 import com.krillion.appmanager.model.ManagedAppEntry
 import com.krillion.appmanager.model.PackageSortMode
 import com.krillion.core.common.shizuku.KrillionShizukuBridge
@@ -47,6 +50,9 @@ class MainActivity : KrillionActivity() {
 
         var packages by remember { mutableStateOf<List<ManagedAppEntry>?>(null) }
         var refreshNonce by remember { mutableIntStateOf(0) }
+        var backgroundSnapshot by remember { mutableStateOf(BackgroundSnapshot()) }
+        var backgroundLoading by remember { mutableStateOf(false) }
+        var bgRefreshNonce by remember { mutableIntStateOf(0) }
         val shizukuState by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { KrillionShizukuBridge.init(applicationContext) }
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -56,6 +62,19 @@ class MainActivity : KrillionActivity() {
 
         LaunchedEffect(refreshNonce) {
             packages = PackageInspector.inspectAll(applicationContext)
+        }
+        LaunchedEffect(rootAvailable, bgRefreshNonce) {
+            if (rootAvailable) {
+                backgroundLoading = true
+                val res = KrillionShizukuBridge.runPrivilegedCommand(
+                    applicationContext,
+                    BackgroundControlEngine.buildQueryAllStatesCommand(),
+                )
+                if (res.isSuccess) {
+                    backgroundSnapshot = BackgroundControlEngine.parseQueryAllStatesOutput(res.getOrNull().orEmpty())
+                }
+                backgroundLoading = false
+            }
         }
 
         hostContent {
@@ -98,7 +117,141 @@ class MainActivity : KrillionActivity() {
                 sessionHistory = sessionHistory,
                 showSettingsScreen = showSettingsScreen,
                 onShowSettingsScreen = { showSettingsScreen = it },
-                onRefresh = { refreshNonce++ },
+                onRefresh = {
+                    refreshNonce++
+                    if (rootAvailable) bgRefreshNonce++
+                },
+                backgroundSnapshot = backgroundSnapshot,
+                backgroundLoading = backgroundLoading,
+                onRefreshBackground = { bgRefreshNonce++ },
+                onSetBackgroundRunMode = { pkg, mode, onDone ->
+                    val cmd = BackgroundControlEngine.buildSetRunModeCommand(pkg, mode)
+                    if (cmd == null) {
+                        onDone(false, "Invalid package")
+                        return@AppManagerApp
+                    }
+                    scope.launch {
+                        val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, cmd)
+                        if (res.isSuccess) {
+                            backgroundSnapshot = when (mode) {
+                                BackgroundRunMode.RESTRICTED -> backgroundSnapshot.copy(
+                                    restrictedPackages = backgroundSnapshot.restrictedPackages + pkg,
+                                    unrestrictedPackages = backgroundSnapshot.unrestrictedPackages - pkg,
+                                )
+                                BackgroundRunMode.UNRESTRICTED -> backgroundSnapshot.copy(
+                                    restrictedPackages = backgroundSnapshot.restrictedPackages - pkg,
+                                    unrestrictedPackages = backgroundSnapshot.unrestrictedPackages + pkg,
+                                )
+                                BackgroundRunMode.OPTIMIZED -> backgroundSnapshot.copy(
+                                    restrictedPackages = backgroundSnapshot.restrictedPackages - pkg,
+                                    unrestrictedPackages = backgroundSnapshot.unrestrictedPackages - pkg,
+                                )
+                            }
+                            onDone(true, null)
+                        } else {
+                            onDone(false, res.exceptionOrNull()?.localizedMessage)
+                        }
+                    }
+                },
+                onSetBackgroundData = { uid, restrict, onDone ->
+                    val cmd = BackgroundControlEngine.buildSetBackgroundDataCommand(uid, restrict)
+                    if (cmd == null) {
+                        onDone(false, "Invalid UID")
+                        return@AppManagerApp
+                    }
+                    scope.launch {
+                        val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, cmd)
+                        if (res.isSuccess) {
+                            backgroundSnapshot = backgroundSnapshot.copy(
+                                restrictedDataUids = if (restrict) {
+                                    backgroundSnapshot.restrictedDataUids + uid
+                                } else {
+                                    backgroundSnapshot.restrictedDataUids - uid
+                                },
+                            )
+                            onDone(true, null)
+                        } else {
+                            onDone(false, res.exceptionOrNull()?.localizedMessage)
+                        }
+                    }
+                },
+                onForceStopPackage = { pkg, onDone ->
+                    val cmd = BackgroundControlEngine.buildForceStopCommand(pkg)
+                    if (cmd == null) {
+                        onDone(false, "Invalid package")
+                        return@AppManagerApp
+                    }
+                    scope.launch {
+                        val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, cmd)
+                        onDone(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+                    }
+                },
+                onToggleFreezePackage = { pkg, freeze, onDone ->
+                    val cmd = BackgroundControlEngine.buildFreezeToggleCommand(pkg, freeze)
+                    if (cmd == null) {
+                        onDone(false, "Invalid package")
+                        return@AppManagerApp
+                    }
+                    scope.launch {
+                        val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, cmd)
+                        if (res.isSuccess) {
+                            val updated = PackageInspector.inspectSingle(applicationContext, pkg)
+                            if (updated != null) {
+                                packages = packages?.map { if (it.packageName == pkg) updated else it }
+                            }
+                            onDone(true, null)
+                        } else {
+                            onDone(false, res.exceptionOrNull()?.localizedMessage)
+                        }
+                    }
+                },
+                onArchivePackage = { pkg, onDone ->
+                    val cmd = BackgroundControlEngine.buildArchiveCommand(pkg)
+                    if (cmd == null) {
+                        onDone(false, "Invalid package")
+                        return@AppManagerApp
+                    }
+                    scope.launch {
+                        val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, cmd)
+                        if (res.isSuccess) {
+                            refreshNonce++
+                            onDone(true, null)
+                        } else {
+                            onDone(false, res.exceptionOrNull()?.localizedMessage)
+                        }
+                    }
+                },
+                onBatchRestrictBackground = { targets, restrictData, forceStop, onDone ->
+                    val cmd = BackgroundControlEngine.buildBatchRestrictCommand(targets, restrictData, forceStop)
+                    if (cmd == null) {
+                        onDone(false, "No eligible apps")
+                        return@AppManagerApp
+                    }
+                    scope.launch {
+                        val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, cmd)
+                        if (res.isSuccess) {
+                            bgRefreshNonce++
+                            onDone(true, null)
+                        } else {
+                            onDone(false, res.exceptionOrNull()?.localizedMessage)
+                        }
+                    }
+                },
+                onLoadOpBlockedPackages = { opName, onLoaded ->
+                    val cmd = AppOpsShizukuEngine.buildQueryOpBlockedPackagesCommand(opName)
+                    if (cmd == null) {
+                        onLoaded(emptySet())
+                        return@AppManagerApp
+                    }
+                    scope.launch {
+                        val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, cmd)
+                        if (res.isSuccess) {
+                            onLoaded(AppOpsShizukuEngine.parseQueryOpPackagesOutput(res.getOrNull().orEmpty()))
+                        } else {
+                            onLoaded(emptySet())
+                        }
+                    }
+                },
                 onRunRootScript = { pkgs, script, onDone ->
                     scope.launch {
                         val res = KrillionShizukuBridge.runPrivilegedCommand(applicationContext, script)

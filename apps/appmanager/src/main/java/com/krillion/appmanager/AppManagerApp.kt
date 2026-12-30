@@ -3,6 +3,7 @@ package com.krillion.appmanager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.BatterySaver
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
@@ -40,11 +42,13 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Terminal
 import com.krillion.appmanager.data.CantaDebloatRepository
 import com.krillion.appmanager.data.CantaPackageEntry
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -87,6 +91,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.krillion.appmanager.data.PackageInspector
 import com.krillion.appmanager.model.AppManagerFilterEngine
+import com.krillion.appmanager.model.AppOpsShizukuEngine
+import com.krillion.appmanager.model.BackgroundControlEngine
+import com.krillion.appmanager.model.BackgroundRunMode
+import com.krillion.appmanager.model.BackgroundSnapshot
 import com.krillion.appmanager.model.DebloatScriptGenerator
 import com.krillion.appmanager.model.DebloatTier
 import com.krillion.appmanager.model.ManagedAppEntry
@@ -141,6 +149,22 @@ enum class AppManagerTab(
     PACKAGES(R.string.tab_packages, Icons.Rounded.Apps, Icons.Outlined.Apps),
     DEBLOAT(R.string.tab_debloat, Icons.Rounded.CleaningServices, Icons.Outlined.CleaningServices),
     SCRIPTS(R.string.tab_scripts, Icons.Rounded.Security, Icons.Outlined.Security),
+    BACKGROUND(R.string.tab_background, Icons.Rounded.BatterySaver, Icons.Outlined.BatterySaver),
+}
+
+private enum class DebloatSortMode(val labelRes: Int) {
+    TIER(R.string.debloat_sort_tier),
+    NAME(R.string.debloat_sort_name),
+    SIZE(R.string.debloat_sort_size),
+}
+
+private enum class BackgroundFilterMode(val labelRes: Int) {
+    ALL(R.string.bg_filter_all),
+    RESTRICTED(R.string.bg_filter_restricted),
+    OPTIMIZED(R.string.bg_filter_optimized),
+    UNRESTRICTED(R.string.bg_filter_unrestricted),
+    NO_DATA(R.string.bg_filter_no_data),
+    DISABLED(R.string.bg_filter_disabled),
 }
 
 /**
@@ -181,6 +205,16 @@ fun AppManagerApp(
     onLoadAppOps: (String, (List<com.krillion.appmanager.model.AppOpEntry>, String?) -> Unit) -> Unit = { _, cb -> cb(emptyList(), null) },
     onSetAppOp: (String, String, String, (Boolean, String?) -> Unit) -> Unit = { _, _, _, cb -> cb(false, null) },
     onToggleComponent: (String, String, Boolean, (Boolean, String?) -> Unit) -> Unit = { _, _, _, cb -> cb(false, null) },
+    backgroundSnapshot: BackgroundSnapshot = BackgroundSnapshot(),
+    backgroundLoading: Boolean = false,
+    onRefreshBackground: () -> Unit = {},
+    onSetBackgroundRunMode: (String, BackgroundRunMode, (Boolean, String?) -> Unit) -> Unit = { _, _, cb -> cb(false, null) },
+    onSetBackgroundData: (Int, Boolean, (Boolean, String?) -> Unit) -> Unit = { _, _, cb -> cb(false, null) },
+    onForceStopPackage: (String, (Boolean, String?) -> Unit) -> Unit = { _, cb -> cb(false, null) },
+    onToggleFreezePackage: (String, Boolean, (Boolean, String?) -> Unit) -> Unit = { _, _, cb -> cb(false, null) },
+    onArchivePackage: (String, (Boolean, String?) -> Unit) -> Unit = { _, cb -> cb(false, null) },
+    onBatchRestrictBackground: (List<Pair<String, Int>>, Boolean, Boolean, (Boolean, String?) -> Unit) -> Unit = { _, _, _, cb -> cb(false, null) },
+    onLoadOpBlockedPackages: (String, (Set<String>) -> Unit) -> Unit = { _, cb -> cb(emptySet()) },
 ) {
     val context = LocalContext.current
     val appResources = LocalAppResources.current
@@ -208,6 +242,18 @@ fun AppManagerApp(
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    fun requestPrivilegedAction(action: () -> Unit) {
+        com.krillion.core.common.shizuku.KrillionShizukuBridge.refresh(context)
+        if (rootAvailable || com.krillion.core.common.shizuku.KrillionShizukuBridge.isReady()) {
+            action()
+        } else if (shizukuState.status == com.krillion.core.common.shizuku.ShizukuStatus.PERMISSION_REQUIRED) {
+            com.krillion.core.common.shizuku.KrillionShizukuBridge.requestPermission()
+            showMessage(appResources.getString(R.string.msg_shizuku_authorize_retry))
+        } else {
+            showMessage(appResources.getString(R.string.msg_shizuku_start_required))
         }
     }
 
@@ -400,12 +446,94 @@ fun AppManagerApp(
                     rootAvailable = rootAvailable,
                     shizukuState = shizukuState,
                     onInspectPackage = { onInspectPackage(it.packageName) },
-                    onTogglePermission = { pkg, perm, allow ->
+                    onLoadOpBlockedPackages = onLoadOpBlockedPackages,
+                    onRequestPrivileged = { action -> requestPrivilegedAction(action) },
+                    onTogglePermission = { pkg, perm, allow, onDone ->
                         onTogglePermission(pkg, perm, allow) { ok, err ->
                             showMessage(
                                 if (ok) appResources.getString(R.string.msg_perm_updated)
                                 else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
                             )
+                            onDone(ok)
+                        }
+                    },
+                    modifier = contentModifier,
+                )
+
+                AppManagerTab.BACKGROUND -> BackgroundControlScreen(
+                    packages = packages,
+                    snapshot = backgroundSnapshot,
+                    loading = backgroundLoading,
+                    rootAvailable = rootAvailable,
+                    shizukuState = shizukuState,
+                    onInspectPackage = { onInspectPackage(it.packageName) },
+                    onRefresh = { requestPrivilegedAction { onRefreshBackground() } },
+                    onSetRunMode = { pkg, mode ->
+                        requestPrivilegedAction {
+                            onSetBackgroundRunMode(pkg, mode) { ok, err ->
+                                showMessage(
+                                    if (ok) appResources.getString(
+                                        R.string.msg_bg_updated,
+                                        appResources.getString(
+                                            when (mode) {
+                                                BackgroundRunMode.UNRESTRICTED -> R.string.bg_mode_unrestricted
+                                                BackgroundRunMode.OPTIMIZED -> R.string.bg_mode_optimized
+                                                BackgroundRunMode.RESTRICTED -> R.string.bg_mode_restricted
+                                            },
+                                        ),
+                                    ) else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
+                                )
+                            }
+                        }
+                    },
+                    onSetBackgroundData = { uid, restrict ->
+                        requestPrivilegedAction {
+                            onSetBackgroundData(uid, restrict) { ok, err ->
+                                showMessage(
+                                    if (ok) appResources.getString(R.string.msg_bg_data_updated)
+                                    else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
+                                )
+                            }
+                        }
+                    },
+                    onForceStop = { pkg ->
+                        requestPrivilegedAction {
+                            onForceStopPackage(pkg) { ok, err ->
+                                showMessage(
+                                    if (ok) appResources.getString(R.string.msg_force_stopped)
+                                    else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
+                                )
+                            }
+                        }
+                    },
+                    onToggleFreeze = { pkg, freeze ->
+                        requestPrivilegedAction {
+                            onToggleFreezePackage(pkg, freeze) { ok, err ->
+                                showMessage(
+                                    if (ok) appResources.getString(if (freeze) R.string.msg_frozen else R.string.msg_unfrozen)
+                                    else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
+                                )
+                            }
+                        }
+                    },
+                    onArchive = { pkg ->
+                        requestPrivilegedAction {
+                            onArchivePackage(pkg) { ok, err ->
+                                showMessage(
+                                    if (ok) appResources.getString(R.string.msg_archived)
+                                    else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
+                                )
+                            }
+                        }
+                    },
+                    onBatchRestrict = { targets, restrictData, forceStop ->
+                        requestPrivilegedAction {
+                            onBatchRestrictBackground(targets, restrictData, forceStop) { ok, err ->
+                                showMessage(
+                                    if (ok) appResources.getString(R.string.msg_batch_restricted, targets.size)
+                                    else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
+                                )
+                            }
                         }
                     },
                     modifier = contentModifier,
@@ -451,12 +579,15 @@ fun AppManagerApp(
             onToggleQueue = { onTogglePackageSelection(inspectedEntry.packageName) },
             onOpenApp = { PackageInspector.openApp(context, inspectedEntry.packageName) },
             onOpenAndroidInfo = { PackageInspector.openSystemSettings(context, inspectedEntry.packageName) },
+            onRequireShizuku = { requestPrivilegedAction {} },
             onTogglePermission = { perm, allow ->
-                onTogglePermission(inspectedEntry.packageName, perm, allow) { ok, err ->
-                    showMessage(
-                        if (ok) appResources.getString(R.string.msg_perm_updated)
-                        else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
-                    )
+                requestPrivilegedAction {
+                    onTogglePermission(inspectedEntry.packageName, perm, allow) { ok, err ->
+                        showMessage(
+                            if (ok) appResources.getString(R.string.msg_perm_updated)
+                            else appResources.getString(R.string.msg_perm_update_fail, err.orEmpty()),
+                        )
+                    }
                 }
             },
             onLoadAppOps = { cb -> onLoadAppOps(inspectedEntry.packageName, cb) },
@@ -733,120 +864,180 @@ private fun DebloatScreen(
     var fetchingCanta by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
+    var selectedSort by remember { mutableStateOf(DebloatSortMode.TIER) }
+    var debloatQuery by remember { mutableStateOf("") }
+    var showSearchDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         cantaMap = CantaDebloatRepository.loadCached(context)
     }
 
-    val enriched = remember(packages, cantaMap) {
-        packages.mapNotNull { entry ->
+    val enriched = remember(packages, cantaMap, selectedCategory, debloatQuery, selectedSort) {
+        val q = debloatQuery.trim().lowercase()
+        val filtered = packages.mapNotNull { entry ->
             val canta = cantaMap[entry.packageName]
             when {
                 canta != null -> Triple(entry, canta.removal, "[${canta.listCategory}] ${canta.description}")
                 entry.debloatTier != DebloatTier.UNKNOWN -> Triple(entry, entry.debloatTier.name, entry.debloatNote)
                 else -> null
             }
-        }.filter { (_, _, note) ->
-            selectedCategory == "All" || note.contains("[$selectedCategory]", ignoreCase = true)
+        }.filter { (entry, _, note) ->
+            val okCategory = selectedCategory == "All" || note.contains("[$selectedCategory]", ignoreCase = true)
+            val okQuery = q.isEmpty() ||
+                entry.label.lowercase().contains(q) ||
+                entry.packageName.lowercase().contains(q) ||
+                note.lowercase().contains(q)
+            okCategory && okQuery
+        }
+        when (selectedSort) {
+            DebloatSortMode.TIER -> filtered.sortedWith(
+                compareBy<Triple<ManagedAppEntry, String, String>>(
+                    { (_, removal, _) ->
+                        when (removal.trim().lowercase()) {
+                            "recommended" -> 0
+                            "advanced" -> 1
+                            "expert" -> 2
+                            "unsafe" -> 3
+                            else -> 4
+                        }
+                    },
+                    { (entry, _, _) -> entry.label.lowercase() },
+                ),
+            )
+            DebloatSortMode.NAME -> filtered.sortedBy { it.first.label.lowercase() }
+            DebloatSortMode.SIZE -> filtered.sortedByDescending { it.first.apkSizeBytes }
         }
     }
 
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            KrillionActiveSearchChip(
+                query = debloatQuery,
+                onOpenSearch = { showSearchDialog = true },
+                onClear = { debloatQuery = "" },
+            )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(appString(R.string.canta_db_title), fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = if (cantaMap.isNotEmpty()) {
-                            appString(R.string.canta_db_loaded_fmt, cantaMap.size)
-                        } else {
-                            appString(R.string.canta_db_fallback)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (statusText.isNotBlank()) {
-                        Text(statusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            enabled = !fetchingCanta,
-                            onClick = {
-                                fetchingCanta = true
-                                scope.launch {
-                                    val res = CantaDebloatRepository.fetchFromGitHub(context)
-                                    fetchingCanta = false
-                                    res.onSuccess {
-                                        cantaMap = it
-                                        statusText = "Synced ${it.size} entries from Canta GitHub"
-                                    }.onFailure { err ->
-                                        statusText = "Offline/Error: ${err.localizedMessage}"
-                                    }
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(if (fetchingCanta) "Syncing..." else "Sync Canta GitHub", maxLines = 1)
-                        }
-                    }
-                    if (privilegedAvailable && selectedPackages.isNotEmpty()) {
-                        OutlinedButton(
-                            onClick = { onRunDebloat(selectedPackages.toList()) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(appString(R.string.btn_run_debloat_privileged, selectedPackages.size))
-                        }
-                    }
-                    KrillionDropdownSelector(
-                        items = listOf("All", "Google", "OEM", "Carrier", "Misc", "Aosp"),
-                        selectedItem = selectedCategory,
-                        itemLabel = { it },
-                        onSelect = { selectedCategory = it },
-                        prefixLabel = "Category",
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-        items(items = enriched, key = { it.first.packageName }) { (entry, removal, note) ->
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { onInspect(entry) },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
-                        checked = entry.packageName in selectedPackages,
-                        enabled = !removal.equals("Unsafe", true),
-                        onCheckedChange = { onToggleSelect(entry.packageName) },
-                    )
-                    KrillionAppIcon(
-                        packageName = entry.packageName,
-                        contentDescription = entry.label,
-                        size = 38.dp,
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(entry.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            DebloatRemovalBadge(removal = removal)
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(appString(R.string.canta_db_title), fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = if (cantaMap.isNotEmpty()) {
+                                    appString(R.string.canta_db_loaded_fmt, cantaMap.size)
+                                } else {
+                                    appString(R.string.canta_db_fallback)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (statusText.isNotBlank()) {
+                                Text(statusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    enabled = !fetchingCanta,
+                                    onClick = {
+                                        fetchingCanta = true
+                                        scope.launch {
+                                            val res = CantaDebloatRepository.fetchFromGitHub(context)
+                                            fetchingCanta = false
+                                            res.onSuccess {
+                                                cantaMap = it
+                                                statusText = "Synced ${it.size} entries from Canta GitHub"
+                                            }.onFailure { err ->
+                                                statusText = "Offline/Error: ${err.localizedMessage}"
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(if (fetchingCanta) "Syncing..." else "Sync Canta GitHub", maxLines = 1)
+                                }
+                            }
+                            if (privilegedAvailable && selectedPackages.isNotEmpty()) {
+                                OutlinedButton(
+                                    onClick = { onRunDebloat(selectedPackages.toList()) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(appString(R.string.btn_run_debloat_privileged, selectedPackages.size))
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                KrillionDropdownSelector(
+                                    items = listOf("All", "Google", "OEM", "Carrier", "Misc", "Aosp"),
+                                    selectedItem = selectedCategory,
+                                    itemLabel = { it },
+                                    onSelect = { selectedCategory = it },
+                                    prefixLabel = appString(R.string.label_category),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                KrillionDropdownSelector(
+                                    items = DebloatSortMode.entries,
+                                    selectedItem = selectedSort,
+                                    itemLabel = { appString(it.labelRes) },
+                                    onSelect = { selectedSort = it },
+                                    prefixLabel = appString(R.string.label_sort),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                         }
-                        Text(entry.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (note.isNotBlank()) {
-                            Text(note, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                items(items = enriched, key = { it.first.packageName }) { (entry, removal, note) ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { onInspect(entry) },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = entry.packageName in selectedPackages,
+                                enabled = !removal.equals("Unsafe", true),
+                                onCheckedChange = { onToggleSelect(entry.packageName) },
+                            )
+                            KrillionAppIcon(
+                                packageName = entry.packageName,
+                                contentDescription = entry.label,
+                                size = 38.dp,
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(entry.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    DebloatRemovalBadge(removal = removal)
+                                }
+                                Text(entry.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (note.isNotBlank()) {
+                                    Text(note, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+        KrillionExpandableSearchFab(
+            expanded = showSearchDialog,
+            query = debloatQuery,
+            placeholder = appString(R.string.hint_search_debloat),
+            onExpandedChange = { showSearchDialog = it },
+            onQueryChange = { debloatQuery = it },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = if (showSearchDialog) 0.dp else 16.dp,
+                bottom = if (showSearchDialog) 0.dp else 16.dp,
+            ),
+        )
     }
 }
 
@@ -908,11 +1099,15 @@ private fun AppOpsExplorerScreen(
     rootAvailable: Boolean,
     shizukuState: com.krillion.core.common.shizuku.ShizukuState,
     onInspectPackage: (ManagedAppEntry) -> Unit,
-    onTogglePermission: (String, String, Boolean) -> Unit,
+    onLoadOpBlockedPackages: (String, (Set<String>) -> Unit) -> Unit,
+    onRequestPrivileged: (() -> Unit) -> Unit,
+    onTogglePermission: (String, String, Boolean, (Boolean) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     var selectedPermission by remember { mutableStateOf<String?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+    var showSearchDialog by remember { mutableStateOf(false) }
+    var blockedByAppOp by remember { mutableStateOf<Set<String>>(emptySet()) }
     val permGroups = remember(packages) {
         AppManagerFilterEngine.buildAppOpsPermissionGroups(packages)
     }
@@ -921,101 +1116,475 @@ private fun AppOpsExplorerScreen(
     val activeGroup = remember(permGroups, activePerm) {
         if (activePerm == null) null else permGroups.firstOrNull { it.fullPermission == activePerm }
     }
-    if (activeGroup != null) {
-        BackHandler { selectedPermission = null }
-        val users = activeGroup.apps
-        val fullPerm = activeGroup.fullPermission
-        Column(modifier = modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = { selectedPermission = null }) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = appString(DesignR.string.krillion_cd_back))
+    LaunchedEffect(activeGroup?.fullPermission, rootAvailable) {
+        val perm = activeGroup?.fullPermission
+        val opName = perm?.let { AppOpsShizukuEngine.mapPermissionToAppOp(it) }
+        if (opName != null && rootAvailable) {
+            onLoadOpBlockedPackages(opName) { blocked ->
+                blockedByAppOp = blocked
+            }
+        } else {
+            blockedByAppOp = emptySet()
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        if (activeGroup != null) {
+            BackHandler { selectedPermission = null }
+            val q = searchQuery.trim().lowercase()
+            val users = remember(activeGroup.apps, q) {
+                if (q.isEmpty()) activeGroup.apps
+                else activeGroup.apps.filter {
+                    it.label.lowercase().contains(q) || it.packageName.lowercase().contains(q)
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(activeGroup.shortName, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (fullPerm != activeGroup.shortName) {
-                        Text(
-                            text = fullPerm,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+            }
+            val fullPerm = activeGroup.fullPermission
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = { selectedPermission = null }) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = appString(DesignR.string.krillion_cd_back))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(activeGroup.shortName, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (fullPerm != activeGroup.shortName) {
+                            Text(
+                                text = fullPerm,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    KrillionBadge("${users.size} apps", highlighted = true)
+                }
+                KrillionActiveSearchChip(
+                    query = searchQuery,
+                    onOpenSearch = { showSearchDialog = true },
+                    onClear = { searchQuery = "" },
+                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    item {
+                        ShizukuInlineBanner(rootAvailable = rootAvailable, shizukuState = shizukuState)
+                    }
+                    items(users, key = { it.packageName }) { app ->
+                        val isAllowed = (fullPerm in app.grantedPermissions) && (app.packageName !in blockedByAppOp)
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth().clickable { onInspectPackage(app) },
+                        ) {
+                            Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                KrillionAppIcon(packageName = app.packageName, contentDescription = app.label, size = 34.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(app.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(app.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                }
+                                KrillionSwitch(
+                                    checked = isAllowed,
+                                    onCheckedChange = { allow ->
+                                        onRequestPrivileged {
+                                            if (fullPerm.isNotBlank()) {
+                                                onTogglePermission(app.packageName, fullPerm, allow) { ok ->
+                                                    if (ok) {
+                                                        blockedByAppOp = if (allow) {
+                                                            blockedByAppOp - app.packageName
+                                                        } else {
+                                                            blockedByAppOp + app.packageName
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
-                KrillionBadge("${users.size} apps", highlighted = true)
             }
-            LazyColumn(contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        } else {
+            val q = searchQuery.trim().lowercase()
+            val visibleGroups = remember(permGroups, q) {
+                if (q.isEmpty()) permGroups
+                else permGroups.filter {
+                    it.shortName.lowercase().contains(q) || it.fullPermission.lowercase().contains(q)
+                }
+            }
+            Column(modifier = Modifier.fillMaxSize()) {
+                KrillionActiveSearchChip(
+                    query = searchQuery,
+                    onOpenSearch = { showSearchDialog = true },
+                    onClear = { searchQuery = "" },
+                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    item {
+                        ShizukuInlineBanner(rootAvailable = rootAvailable, shizukuState = shizukuState)
+                    }
+                    items(visibleGroups, key = { it.fullPermission }) { group ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth().clickable { selectedPermission = group.fullPermission },
+                        ) {
+                            Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(group.shortName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (group.fullPermission != group.shortName) {
+                                        Text(
+                                            text = group.fullPermission,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    Text(
+                                        text = appString(R.string.label_apps_request_perm, group.apps.size),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                KrillionBadge("${group.apps.size}", highlighted = true)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        KrillionExpandableSearchFab(
+            expanded = showSearchDialog,
+            query = searchQuery,
+            placeholder = appString(R.string.hint_search_appops_groups),
+            onExpandedChange = { showSearchDialog = it },
+            onQueryChange = { searchQuery = it },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = if (showSearchDialog) 0.dp else 16.dp,
+                bottom = if (showSearchDialog) 0.dp else 16.dp,
+            ),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BackgroundControlScreen(
+    packages: List<ManagedAppEntry>,
+    snapshot: BackgroundSnapshot,
+    loading: Boolean,
+    rootAvailable: Boolean,
+    shizukuState: com.krillion.core.common.shizuku.ShizukuState,
+    onInspectPackage: (ManagedAppEntry) -> Unit,
+    onRefresh: () -> Unit,
+    onSetRunMode: (String, BackgroundRunMode) -> Unit,
+    onSetBackgroundData: (Int, Boolean) -> Unit,
+    onForceStop: (String) -> Unit,
+    onToggleFreeze: (String, Boolean) -> Unit,
+    onArchive: (String) -> Unit,
+    onBatchRestrict: (List<Pair<String, Int>>, Boolean, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val sem = LocalKrillionSemanticColors.current
+    var searchQuery by remember { mutableStateOf("") }
+    var showSearchDialog by remember { mutableStateOf(false) }
+    var showSystem by remember { mutableStateOf(false) }
+    var filterMode by remember { mutableStateOf(BackgroundFilterMode.ALL) }
+    var showBatchDialog by remember { mutableStateOf(false) }
+    var batchBlockData by remember { mutableStateOf(true) }
+    var batchForceStop by remember { mutableStateOf(false) }
+    var pendingArchiveEntry by remember { mutableStateOf<ManagedAppEntry?>(null) }
+
+    val stats = remember(packages, snapshot, showSystem) {
+        val scoped = packages.filter { showSystem || !it.isSystem }
+        var restricted = 0
+        var noData = 0
+        var unrestricted = 0
+        scoped.forEach { app ->
+            val st = snapshot.stateFor(app.packageName, app.uid)
+            if (st.runMode == BackgroundRunMode.RESTRICTED) restricted++
+            if (st.runMode == BackgroundRunMode.UNRESTRICTED) unrestricted++
+            if (st.backgroundDataRestricted) noData++
+        }
+        Triple(restricted, noData, unrestricted)
+    }
+
+    val filteredApps = remember(packages, snapshot, searchQuery, showSystem, filterMode) {
+        val q = searchQuery.trim().lowercase()
+        packages.filter { entry ->
+            if (!showSystem && entry.isSystem) return@filter false
+            if (q.isNotEmpty() && !entry.label.lowercase().contains(q) && !entry.packageName.lowercase().contains(q)) {
+                return@filter false
+            }
+            val st = snapshot.stateFor(entry.packageName, entry.uid)
+            when (filterMode) {
+                BackgroundFilterMode.ALL -> true
+                BackgroundFilterMode.RESTRICTED -> st.runMode == BackgroundRunMode.RESTRICTED
+                BackgroundFilterMode.OPTIMIZED -> st.runMode == BackgroundRunMode.OPTIMIZED
+                BackgroundFilterMode.UNRESTRICTED -> st.runMode == BackgroundRunMode.UNRESTRICTED
+                BackgroundFilterMode.NO_DATA -> st.backgroundDataRestricted
+                BackgroundFilterMode.DISABLED -> !entry.isEnabled
+            }
+        }
+    }
+
+    val batchEligible = remember(filteredApps) {
+        filteredApps.filter { !BackgroundControlEngine.isProtectedBackgroundPackage(it.packageName) }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            KrillionActiveSearchChip(
+                query = searchQuery,
+                onOpenSearch = { showSearchDialog = true },
+                onClear = { searchQuery = "" },
+            )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 item {
                     ShizukuInlineBanner(rootAvailable = rootAvailable, shizukuState = shizukuState)
                 }
-                items(users, key = { it.packageName }) { app ->
-                    val granted = fullPerm in app.grantedPermissions
+                item {
+                    KrillionBundledCard(contentPadding = PaddingValues(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(appString(R.string.bg_title), fontWeight = FontWeight.Bold)
+                            Text(
+                                text = appString(R.string.bg_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                KrillionBadge(appString(R.string.bg_stat_restricted, stats.first), accentColor = sem.warning, showDot = true)
+                                KrillionBadge(appString(R.string.bg_stat_no_data, stats.second), accentColor = sem.danger, showDot = true)
+                                KrillionBadge(appString(R.string.bg_stat_unrestricted, stats.third), accentColor = sem.success, showDot = true)
+                            }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                FilterChip(
+                                    selected = showSystem,
+                                    onClick = { showSystem = !showSystem },
+                                    label = { Text(appString(R.string.bg_show_system)) },
+                                )
+                                BackgroundFilterMode.entries.forEach { mode ->
+                                    FilterChip(
+                                        selected = filterMode == mode,
+                                        onClick = { filterMode = mode },
+                                        label = { Text(appString(mode.labelRes)) },
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Button(
+                                    enabled = batchEligible.isNotEmpty(),
+                                    onClick = { showBatchDialog = true },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(appString(R.string.bg_btn_restrict_filtered, batchEligible.size), maxLines = 1)
+                                }
+                                OutlinedButton(
+                                    enabled = !loading,
+                                    onClick = onRefresh,
+                                ) {
+                                    Text(appString(R.string.bg_btn_refresh), maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
+                items(items = filteredApps, key = { it.packageName }) { entry ->
+                    val bgState = snapshot.stateFor(entry.packageName, entry.uid)
+                    val isProtected = BackgroundControlEngine.isProtectedBackgroundPackage(entry.packageName)
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth().clickable { onInspectPackage(app) },
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            KrillionAppIcon(packageName = app.packageName, contentDescription = app.label, size = 34.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(app.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(app.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                            }
-                            KrillionSwitch(
-                                checked = granted,
-                                onCheckedChange = { allow ->
-                                    if (rootAvailable && fullPerm.isNotBlank()) {
-                                        onTogglePermission(app.packageName, fullPerm, allow)
-                                    } else {
-                                        PackageInspector.openSystemSettings(context, app.packageName)
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().clickable { onInspectPackage(entry) },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                KrillionAppIcon(packageName = entry.packageName, contentDescription = entry.label, size = 36.dp)
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(entry.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(entry.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    if (!entry.isEnabled) {
+                                        KrillionBadge(appString(R.string.badge_disabled), accentColor = sem.warning, showDot = true)
                                     }
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    } else {
-        LazyColumn(modifier = modifier, contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                ShizukuInlineBanner(rootAvailable = rootAvailable, shizukuState = shizukuState)
-            }
-            items(permGroups, key = { it.fullPermission }) { group ->
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth().clickable { selectedPermission = group.fullPermission },
-                ) {
-                    Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(group.shortName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (group.fullPermission != group.shortName) {
-                                Text(
-                                    text = group.fullPermission,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                    if (entry.isSystem) {
+                                        KrillionBadge(appString(R.string.badge_system))
+                                    }
+                                }
                             }
-                            Text(
-                                text = appString(R.string.label_apps_request_perm, group.apps.size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                listOf(
+                                    BackgroundRunMode.UNRESTRICTED to R.string.bg_mode_unrestricted,
+                                    BackgroundRunMode.OPTIMIZED to R.string.bg_mode_optimized,
+                                    BackgroundRunMode.RESTRICTED to R.string.bg_mode_restricted,
+                                ).forEach { (mode, labelRes) ->
+                                    FilterChip(
+                                        selected = bgState.runMode == mode,
+                                        enabled = !isProtected || mode != BackgroundRunMode.RESTRICTED,
+                                        onClick = { onSetRunMode(entry.packageName, mode) },
+                                        label = { Text(appString(labelRes), maxLines = 1) },
+                                    )
+                                }
+                            }
+
+                            if (entry.uid >= 10_000) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = appString(R.string.bg_data_label),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    KrillionSwitch(
+                                        checked = !bgState.backgroundDataRestricted,
+                                        onCheckedChange = { allow -> onSetBackgroundData(entry.uid, !allow) },
+                                    )
+                                }
+                            }
+
+                            if (!isProtected) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { onForceStop(entry.packageName) },
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                    ) {
+                                        Text(appString(R.string.bg_btn_force_stop), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                    }
+                                    OutlinedButton(
+                                        onClick = { onToggleFreeze(entry.packageName, entry.isEnabled) },
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                    ) {
+                                        Text(
+                                            appString(if (entry.isEnabled) R.string.bg_btn_freeze else R.string.bg_btn_unfreeze),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                    if (Build.VERSION.SDK_INT >= 35 && !entry.isSystem && entry.isEnabled) {
+                                        OutlinedButton(
+                                            onClick = { pendingArchiveEntry = entry },
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                        ) {
+                                            Text(appString(R.string.bg_btn_archive), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        KrillionBadge("${group.apps.size}", highlighted = true)
                     }
                 }
             }
         }
+        KrillionExpandableSearchFab(
+            expanded = showSearchDialog,
+            query = searchQuery,
+            placeholder = appString(R.string.hint_search_background),
+            onExpandedChange = { showSearchDialog = it },
+            onQueryChange = { searchQuery = it },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(
+                end = if (showSearchDialog) 0.dp else 16.dp,
+                bottom = if (showSearchDialog) 0.dp else 16.dp,
+            ),
+        )
+    }
+
+    if (showBatchDialog) {
+        AlertDialog(
+            onDismissRequest = { showBatchDialog = false },
+            title = { Text(appString(R.string.bg_dialog_batch_title, batchEligible.size)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(appString(R.string.bg_dialog_batch_body), style = MaterialTheme.typography.bodySmall)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { batchBlockData = !batchBlockData }) {
+                        Checkbox(checked = batchBlockData, onCheckedChange = { batchBlockData = it })
+                        Text(appString(R.string.bg_dialog_batch_data), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { batchForceStop = !batchForceStop }) {
+                        Checkbox(checked = batchForceStop, onCheckedChange = { batchForceStop = it })
+                        Text(appString(R.string.bg_dialog_batch_stop), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    showBatchDialog = false
+                    onBatchRestrict(batchEligible.map { it.packageName to it.uid }, batchBlockData, batchForceStop)
+                }) {
+                    Text(appString(R.string.btn_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBatchDialog = false }) {
+                    Text(appString(R.string.btn_cancel))
+                }
+            },
+        )
+    }
+
+    val archiveTarget = pendingArchiveEntry
+    if (archiveTarget != null) {
+        AlertDialog(
+            onDismissRequest = { pendingArchiveEntry = null },
+            title = { Text(appString(R.string.bg_dialog_archive_title, archiveTarget.label)) },
+            text = { Text(appString(R.string.bg_dialog_archive_body), style = MaterialTheme.typography.bodySmall) },
+            confirmButton = {
+                Button(onClick = {
+                    pendingArchiveEntry = null
+                    onArchive(archiveTarget.packageName)
+                }) {
+                    Text(appString(R.string.bg_btn_archive))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingArchiveEntry = null }) {
+                    Text(appString(R.string.btn_cancel))
+                }
+            },
+        )
     }
 }
 
@@ -1030,6 +1599,7 @@ private fun PackageInspectorSheet(
     onToggleQueue: () -> Unit,
     onOpenApp: () -> Unit,
     onOpenAndroidInfo: () -> Unit,
+    onRequireShizuku: () -> Unit,
     onTogglePermission: (String, Boolean) -> Unit,
     onLoadAppOps: ((List<com.krillion.appmanager.model.AppOpEntry>, String?) -> Unit) -> Unit,
     onSetAppOp: (String, String, (Boolean) -> Unit) -> Unit,
@@ -1186,7 +1756,7 @@ private fun PackageInspectorSheet(
                                                 if (rootAvailable) {
                                                     onTogglePermission(perm, allow)
                                                 } else {
-                                                    onOpenAndroidInfo()
+                                                    onRequireShizuku()
                                                 }
                                             },
                                         )

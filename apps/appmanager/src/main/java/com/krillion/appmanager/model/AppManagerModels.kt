@@ -61,6 +61,7 @@ data class ManagedAppEntry(
     val debloatTier: DebloatTier,
     val debloatNote: String,
     val trackers: List<TrackerHit>,
+    val uid: Int = -1,
 )
 
 data class AppOpsPermissionGroup(

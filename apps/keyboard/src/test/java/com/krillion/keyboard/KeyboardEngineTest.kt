@@ -325,4 +325,14 @@ class KeyboardEngineTest {
         assertEquals(0xFFC8C7C1.toInt(), paper.borderColor)
         assertEquals(0xFF181818.toInt(), paper.textColor)
     }
+
+    @Test
+    fun circumflexIsFirstAccentForVowels() {
+        assertEquals("â", KeyboardLayoutEngine.accentMap["a"]?.first())
+        assertEquals("ê", KeyboardLayoutEngine.accentMap["e"]?.first())
+        assertEquals("î", KeyboardLayoutEngine.accentMap["i"]?.first())
+        assertEquals("ô", KeyboardLayoutEngine.accentMap["o"]?.first())
+        assertEquals("û", KeyboardLayoutEngine.accentMap["u"]?.first())
+        assertEquals("ç", KeyboardLayoutEngine.accentMap["c"]?.first())
+    }
 }

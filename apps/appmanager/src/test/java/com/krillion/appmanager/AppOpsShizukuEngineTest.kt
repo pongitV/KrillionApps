@@ -44,4 +44,22 @@ class AppOpsShizukuEngineTest {
         assertEquals("SYSTEM_ALERT_WINDOW", parsed[2].opName)
         assertEquals("default", parsed[2].mode)
     }
+
+    @Test
+    fun buildsAndParsesQueryOpBlockedPackages() {
+        val cmd = AppOpsShizukuEngine.buildQueryOpBlockedPackagesCommand("camera")
+        assertNotNull(cmd)
+        assertTrue(cmd!!.contains("cmd appops query-op --user current CAMERA ignore"))
+        assertTrue(cmd.contains("cmd appops query-op --user current CAMERA deny"))
+        assertNull(AppOpsShizukuEngine.buildQueryOpBlockedPackagesCommand("BAD;OP"))
+
+        val parsed = AppOpsShizukuEngine.parseQueryOpPackagesOutput(
+            """
+            com.example.one
+            com.example.two com.example.three
+            invalid_token
+            """.trimIndent(),
+        )
+        assertEquals(setOf("com.example.one", "com.example.two", "com.example.three"), parsed)
+    }
 }
