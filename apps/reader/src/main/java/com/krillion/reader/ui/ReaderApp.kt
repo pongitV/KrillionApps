@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -1186,7 +1187,7 @@ fun ReaderApp(
                                             trailingBadge = "${historyRows.size}",
                                         )
                                     }
-                                    items(historyRows, key = { it.first.id }) { (h, work) ->
+                                    itemsIndexed(historyRows, key = { idx, row -> "${row.first.id}#$idx" }) { _, (h, work) ->
                                         KrillionBundledCard(
                                             onClick = { openWorkId = work.id },
                                             contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),

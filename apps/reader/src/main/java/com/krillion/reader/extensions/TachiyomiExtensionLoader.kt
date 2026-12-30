@@ -86,70 +86,75 @@ class TachiyomiExtensionLoader(private val context: Context) {
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else 0)
 
     suspend fun reloadExtensions(): List<InstalledExtension> = withContext(Dispatchers.IO) {
-        val pm = appContext.packageManager
-        val candidates = LinkedHashMap<String, Pair<PackageInfo, Boolean>>()
+        runCatching {
+            val pm = appContext.packageManager
+            val candidates = LinkedHashMap<String, Pair<PackageInfo, Boolean>>()
 
-        // 1) Extensões instaladas no sistema
-        val sharedPkgs = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(packageFlags.toLong()))
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getInstalledPackages(packageFlags)
-            }
-        }.getOrDefault(emptyList())
+            // 1) Extensões instaladas no sistema
+            val sharedPkgs = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(packageFlags.toLong()))
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.getInstalledPackages(packageFlags)
+                }
+            }.getOrDefault(emptyList())
 
-        sharedPkgs.forEach { pkgInfo ->
-            if (isExtensionPackage(pkgInfo)) {
-                candidates[pkgInfo.packageName] = pkgInfo to false
-            }
-        }
-
-        // 2) Extensões privadas (*.ext)
-        privateExtDir.listFiles { f -> f.isFile && f.extension.equals("ext", ignoreCase = true) }
-            ?.forEach { extFile ->
-                runCatching { extFile.setReadOnly() }
-                val pkgInfo = runCatching {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        pm.getPackageArchiveInfo(
-                            extFile.absolutePath,
-                            PackageManager.PackageInfoFlags.of(packageFlags.toLong()),
-                        )
-                    } else {
-                        @Suppress("DEPRECATION")
-                        pm.getPackageArchiveInfo(extFile.absolutePath, packageFlags)
-                    }
-                }.getOrNull() ?: return@forEach
-                pkgInfo.applicationInfo?.sourceDir = extFile.absolutePath
-                pkgInfo.applicationInfo?.publicSourceDir = extFile.absolutePath
-                if (!isExtensionPackage(pkgInfo)) return@forEach
-
-                val existing = candidates[pkgInfo.packageName]
-                if (existing == null ||
-                    PackageInfoCompat.getLongVersionCode(pkgInfo) >= PackageInfoCompat.getLongVersionCode(existing.first)
-                ) {
-                    candidates[pkgInfo.packageName] = pkgInfo to true
+            sharedPkgs.forEach { pkgInfo ->
+                if (isExtensionPackage(pkgInfo)) {
+                    candidates[pkgInfo.packageName] = pkgInfo to false
                 }
             }
 
-        val loaded = mutableListOf<InstalledExtension>()
-        val errors = LinkedHashMap<String, String>()
+            // 2) Extensões privadas (*.ext)
+            privateExtDir.listFiles { f -> f.isFile && f.extension.equals("ext", ignoreCase = true) }
+                ?.forEach { extFile ->
+                    runCatching { extFile.setReadOnly() }
+                    val pkgInfo = runCatching {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            pm.getPackageArchiveInfo(
+                                extFile.absolutePath,
+                                PackageManager.PackageInfoFlags.of(packageFlags.toLong()),
+                            )
+                        } else {
+                            @Suppress("DEPRECATION")
+                            pm.getPackageArchiveInfo(extFile.absolutePath, packageFlags)
+                        }
+                    }.getOrNull() ?: return@forEach
+                    pkgInfo.applicationInfo?.sourceDir = extFile.absolutePath
+                    pkgInfo.applicationInfo?.publicSourceDir = extFile.absolutePath
+                    if (!isExtensionPackage(pkgInfo)) return@forEach
 
-        candidates.values.forEach { (pkgInfo, isPrivate) ->
-            val appInfo = pkgInfo.applicationInfo ?: return@forEach
-            runCatching {
-                loadExtensionFromPackage(pm, pkgInfo, appInfo, isPrivate)
-            }.onSuccess { ext ->
-                if (ext != null) loaded += ext
-            }.onFailure { err ->
-                errors[pkgInfo.packageName] = err.message ?: err::class.java.simpleName
+                    val existing = candidates[pkgInfo.packageName]
+                    if (existing == null ||
+                        PackageInfoCompat.getLongVersionCode(pkgInfo) >= PackageInfoCompat.getLongVersionCode(existing.first)
+                    ) {
+                        candidates[pkgInfo.packageName] = pkgInfo to true
+                    }
+                }
+
+            val loaded = mutableListOf<InstalledExtension>()
+            val errors = LinkedHashMap<String, String>()
+
+            candidates.values.forEach { (pkgInfo, isPrivate) ->
+                val appInfo = pkgInfo.applicationInfo ?: return@forEach
+                runCatching {
+                    loadExtensionFromPackage(pm, pkgInfo, appInfo, isPrivate)
+                }.onSuccess { ext ->
+                    if (ext != null) loaded += ext
+                }.onFailure { err ->
+                    errors[pkgInfo.packageName] = err.message ?: err::class.java.simpleName
+                }
             }
-        }
 
-        val sorted = loaded.sortedBy { it.name.lowercase() }
-        _installed.value = sorted
-        _lastErrors.value = errors
-        sorted
+            val sorted = loaded.sortedBy { it.name.lowercase() }
+            _installed.value = sorted
+            _lastErrors.value = errors
+            sorted
+        }.getOrElse { err ->
+            _lastErrors.value = mapOf("loader" to (err.message ?: err::class.java.simpleName))
+            _installed.value
+        }
     }
 
     private fun loadExtensionFromPackage(

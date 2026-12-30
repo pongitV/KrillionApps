@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -294,7 +294,7 @@ fun WorkDetailScreen(
                         }
                     }
 
-                    items(orderedChapters, key = { it.url }) { ch ->
+                    itemsIndexed(orderedChapters, key = { idx, ch -> "${ch.url}#$idx" }) { _, ch ->
                         val isDownloading = downloadingChapterUrl == ch.url
                         KrillionBundledCard(
                             onClick = if (source != null || ch.downloaded) {

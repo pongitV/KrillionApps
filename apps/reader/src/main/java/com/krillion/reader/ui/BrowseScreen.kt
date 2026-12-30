@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -161,9 +162,10 @@ private fun SourcesSubTab(
     onOpenOpdsFeed: (OpdsFeedConfig) -> Unit,
 ) {
     val sources = remember(installedExtensions) {
-        installedExtensions.flatMap { ext -> ext.sources }
+        installedExtensions.flatMap { ext -> ext.sources }.distinctBy { it.id }
     }
-    if (sources.isEmpty() && opdsFeeds.isEmpty()) {
+    val uniqueFeeds = remember(opdsFeeds) { opdsFeeds.distinctBy { it.id } }
+    if (sources.isEmpty() && uniqueFeeds.isEmpty()) {
         KrillionEmptyState(
             icon = Icons.Outlined.Extension,
             title = appString(R.string.empty_sources_title),
@@ -175,11 +177,11 @@ private fun SourcesSubTab(
         contentPadding = krillionListPaddingWithDock(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (opdsFeeds.isNotEmpty()) {
+        if (uniqueFeeds.isNotEmpty()) {
             item {
                 KrillionSectionHeader(title = appString(R.string.label_opds_catalogs))
             }
-            items(opdsFeeds, key = { it.id }) { feed ->
+            items(uniqueFeeds, key = { it.id }) { feed ->
                 KrillionBundledCard(
                     onClick = { onOpenOpdsFeed(feed) },
                     contentPadding = PaddingValues(14.dp),
@@ -355,6 +357,8 @@ private fun ReposSubTab(
 ) {
     var showAddRepo by remember { mutableStateOf(false) }
     var showAddOpds by remember { mutableStateOf(false) }
+    val uniqueRepos = remember(extensionRepos) { extensionRepos.distinctBy { it.baseUrl } }
+    val uniqueFeeds = remember(opdsFeeds) { opdsFeeds.distinctBy { it.id } }
 
     LazyColumn(
         contentPadding = krillionListPaddingWithDock(),
@@ -374,7 +378,7 @@ private fun ReposSubTab(
                 )
             }
         }
-        items(extensionRepos, key = { it.baseUrl }) { repo ->
+        items(uniqueRepos, key = { it.baseUrl }) { repo ->
             val syncing = syncingRepoUrl == repo.baseUrl
             KrillionBundledCard(contentPadding = PaddingValues(12.dp)) {
                 Row(
@@ -414,11 +418,11 @@ private fun ReposSubTab(
                 }
             }
         }
-        if (opdsFeeds.isNotEmpty()) {
+        if (uniqueFeeds.isNotEmpty()) {
             item {
                 KrillionSectionHeader(title = appString(R.string.label_opds_catalogs))
             }
-            items(opdsFeeds, key = { it.id }) { feed ->
+            items(uniqueFeeds, key = { it.id }) { feed ->
                 KrillionBundledCard(contentPadding = PaddingValues(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -708,7 +712,7 @@ fun OpdsBrowserScreen(
                     contentPadding = PaddingValues(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(entries, key = { it.id }) { entry ->
+                    itemsIndexed(entries, key = { idx, entry -> "${entry.id}#$idx" }) { _, entry ->
                         KrillionBundledCard(
                             onClick = {
                                 if (entry.navigationUrl != null && entry.acquisitionUrl == null) {
