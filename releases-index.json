@@ -375,6 +375,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.2-GALLERY-1",
+    "name": "Krillion Gallery v0.3.2-GALLERY-1",
+    "published_at": "12/30/2026 17:11:06",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-GALLERY-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CLEANER-2...v0.3.2-GALLERY-1",
+    "assets": [
+      {
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-GALLERY-1/krillion-gallery-release.apk",
+        "size": 13408650
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.2-CLOCK-1",
     "name": "Krillion Clock 0.3.2-CLOCK-1",
     "published_at": "12/30/2026 01:44:23",
