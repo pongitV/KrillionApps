@@ -158,4 +158,18 @@ class TasksEngineTest {
         assertEquals(setOf("due", "rep", "rep-custom"), exported.map { it.id }.toSet())
         assertEquals(3, exported.first { it.id == "rep-custom" }.customRecurrenceDays)
     }
+
+    @Test
+    fun widgetBarHelpersFormatPriorityAndDueBadges() {
+        val today = LocalDate.of(2026, 12, 30).toEpochDay()
+        assertEquals(0xFFEF4444.toInt(), com.krillion.tasks.widget.TasksWidgetProvider.priorityBarColor(TaskPriority.URGENT))
+        assertEquals(0xFFFF6D1A.toInt(), com.krillion.tasks.widget.TasksWidgetProvider.priorityBarColor(TaskPriority.HIGH))
+        assertEquals(0xFF38BDF8.toInt(), com.krillion.tasks.widget.TasksWidgetProvider.priorityBarColor(TaskPriority.MEDIUM))
+        assertEquals(0xFF94A3B8.toInt(), com.krillion.tasks.widget.TasksWidgetProvider.priorityBarColor(TaskPriority.LOW))
+
+        assertEquals("" to false, com.krillion.tasks.widget.TasksWidgetProvider.formatDuePill(null, today, "Today", "Overdue"))
+        assertEquals("Overdue" to true, com.krillion.tasks.widget.TasksWidgetProvider.formatDuePill(today - 1, today, "Today", "Overdue"))
+        assertEquals("Today" to false, com.krillion.tasks.widget.TasksWidgetProvider.formatDuePill(today, today, "Today", "Overdue"))
+        assertEquals("02/01" to false, com.krillion.tasks.widget.TasksWidgetProvider.formatDuePill(today + 3, today, "Today", "Overdue"))
+    }
 }

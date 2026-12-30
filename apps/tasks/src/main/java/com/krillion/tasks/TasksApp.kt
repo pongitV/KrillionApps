@@ -224,6 +224,8 @@ fun TasksApp(
     onImportBackupJson: suspend (String) -> Boolean,
     openTaskId: String? = null,
     onConsumeOpenTaskId: () -> Unit = {},
+    openCreateTask: Boolean = false,
+    onConsumeOpenCreateTask: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -262,6 +264,15 @@ fun TasksApp(
         editingTask = task
         showTaskDialog = true
         onConsumeOpenTaskId()
+    }
+
+    LaunchedEffect(openCreateTask) {
+        if (!openCreateTask) return@LaunchedEffect
+        onShowSettingsScreen(false)
+        onSelectTab(TasksTab.TASKS)
+        editingTask = TaskItem(title = "", listId = selectedListId)
+        showTaskDialog = true
+        onConsumeOpenCreateTask()
     }
 
     fun showMessage(message: String) {

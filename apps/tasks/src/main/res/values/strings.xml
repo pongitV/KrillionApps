@@ -102,4 +102,6 @@
     <string name="widget_tasks_mode_all">All pending tasks</string>
     <string name="widget_tasks_mode_priority">Urgent and high priority</string>
     <string name="widget_tasks_mode_today">Due today or overdue</string>
+    <string name="widget_tasks_today">Today</string>
+    <string name="widget_tasks_overdue">Overdue</string>
 </resources>

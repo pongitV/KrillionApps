@@ -26,12 +26,15 @@ import kotlinx.coroutines.launch
 class MainActivity : KrillionActivity() {
     companion object {
         const val EXTRA_OPEN_TASK_ID = "com.krillion.tasks.EXTRA_OPEN_TASK_ID"
+        const val EXTRA_CREATE_TASK = "com.krillion.tasks.EXTRA_CREATE_TASK"
     }
 
     private var pendingOpenTaskId by mutableStateOf<String?>(null)
+    private var pendingCreateTask by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         pendingOpenTaskId = intent?.getStringExtra(EXTRA_OPEN_TASK_ID)?.takeIf { it.isNotBlank() }
+        pendingCreateTask = intent?.getBooleanExtra(EXTRA_CREATE_TASK, false) == true
         super.onCreate(savedInstanceState)
     }
 
@@ -39,6 +42,9 @@ class MainActivity : KrillionActivity() {
         super.onNewIntent(intent)
         intent.getStringExtra(EXTRA_OPEN_TASK_ID)?.takeIf { it.isNotBlank() }?.let {
             pendingOpenTaskId = it
+        }
+        if (intent.getBooleanExtra(EXTRA_CREATE_TASK, false)) {
+            pendingCreateTask = true
         }
     }
 
@@ -124,6 +130,8 @@ class MainActivity : KrillionActivity() {
                 onImportBackupJson = { raw -> repository.importBackupJson(raw) },
                 openTaskId = pendingOpenTaskId,
                 onConsumeOpenTaskId = { pendingOpenTaskId = null },
+                openCreateTask = pendingCreateTask,
+                onConsumeOpenCreateTask = { pendingCreateTask = false },
             )
         }
     }

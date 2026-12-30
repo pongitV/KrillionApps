@@ -102,4 +102,6 @@
     <string name="widget_tasks_mode_all">Todas as pendentes</string>
     <string name="widget_tasks_mode_priority">Urgentes e alta prioridade</string>
     <string name="widget_tasks_mode_today">Hoje ou atrasadas</string>
+    <string name="widget_tasks_today">Hoje</string>
+    <string name="widget_tasks_overdue">Atrasada</string>
 </resources>
