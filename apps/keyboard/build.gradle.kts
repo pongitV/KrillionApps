@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.keyboard"
-        versionCode = 3
-        versionName = "0.3.2"
+        versionCode = 4
+        versionName = "0.3.2-KEYBOARD-1"
     }
 }

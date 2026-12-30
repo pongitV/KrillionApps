@@ -27,16 +27,24 @@ object KeyboardSuggestionEngine {
         language: KeyboardLanguage,
         userWords: List<String>,
         limit: Int = 3,
+        useBuiltInDictionary: Boolean = true,
+        usePersonalDictionary: Boolean = true,
     ): List<String> {
+        if (!useBuiltInDictionary && !usePersonalDictionary) return emptyList()
         val clean = prefix.trim().lowercase(Locale.ROOT)
         if (clean.isEmpty()) return emptyList()
-        val base = if (language == KeyboardLanguage.PT_BR) ptBrVocab else enUsVocab
-        val combined = (userWords + base).distinctBy { it.lowercase(Locale.ROOT) }
+        val base = if (useBuiltInDictionary) {
+            if (language == KeyboardLanguage.PT_BR) ptBrVocab else enUsVocab
+        } else {
+            emptyList()
+        }
+        val personal = if (usePersonalDictionary) userWords else emptyList()
+        val combined = (personal + base).distinctBy { it.lowercase(Locale.ROOT) }
         val matchUpper = prefix.firstOrNull()?.isUpperCase() == true
         return combined
             .filter { it.lowercase(Locale.ROOT).startsWith(clean) && !it.equals(prefix, ignoreCase = false) }
             .sortedWith(
-                compareBy<String> { w -> if (userWords.any { it.equals(w, ignoreCase = true) }) 0 else 1 }
+                compareBy<String> { w -> if (personal.any { it.equals(w, ignoreCase = true) }) 0 else 1 }
                     .thenBy { it.length },
             )
             .take(limit)

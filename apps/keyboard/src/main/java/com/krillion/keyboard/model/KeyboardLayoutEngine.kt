@@ -1,7 +1,7 @@
 package com.krillion.keyboard.model
 
 /**
- * Gerador puro de layouts de teclado: PT-BR (com `ç` e acentos), EN-US, símbolos, numérico e emojis.
+ * Gerador puro de layouts de teclado: PT-BR, QWERTY, AZERTY, Colemak, dividido, simbolos, numerico e emojis.
  */
 object KeyboardLayoutEngine {
     val accentMap: Map<String, List<String>> = mapOf(
@@ -28,74 +28,101 @@ object KeyboardLayoutEngine {
         shiftState: ShiftState,
         showNumberRow: Boolean,
         spaceLabel: String,
+        variant: KeyboardVariant = if (language == KeyboardLanguage.PT_BR) KeyboardVariant.QWERTY_BR else KeyboardVariant.QWERTY,
+        showEmojiKey: Boolean = true,
+        splitMode: Boolean = false,
     ): List<List<KeySpec>> {
         val upper = shiftState != ShiftState.OFF
         return when (layer) {
             KeyboardLayer.ALPHA -> {
+                val (row1Chars, row2Chars, row3Chars) = when (variant) {
+                    KeyboardVariant.QWERTY_BR -> Triple("qwertyuiop", "asdfghjklç", "zxcvbnm")
+                    KeyboardVariant.QWERTY -> Triple("qwertyuiop", "asdfghjkl", "zxcvbnm")
+                    KeyboardVariant.AZERTY -> Triple("azertyuiop", "qsdfghjklm", "wxcvbn")
+                    KeyboardVariant.COLEMAK -> Triple("qwfpgjluy", "arstdhneio", "zxcvbkm")
+                }
                 val rows = mutableListOf<List<KeySpec>>()
                 if (showNumberRow) {
                     rows += listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0").map { KeySpec(it) }
                 }
-                rows += rowOfChars("qwertyuiop", upper)
-                if (language == KeyboardLanguage.PT_BR) {
-                    rows += rowOfChars("asdfghjklç", upper)
-                } else {
-                    rows += rowOfChars("asdfghjkl", upper)
-                }
-                val shiftLabel = when (shiftState) {
-                    ShiftState.OFF -> "⇧"
-                    ShiftState.SHIFT -> "⬆"
-                    ShiftState.CAPS_LOCK -> "⇪"
-                }
+                rows += rowOfChars(row1Chars, upper)
+                rows += rowOfChars(row2Chars, upper)
                 val zRow = mutableListOf(
-                    KeySpec(shiftLabel, action = KeyAction.SHIFT, weight = 1.45f, isSpecial = true, isAccent = shiftState != ShiftState.OFF),
+                    KeySpec("SH", action = KeyAction.SHIFT, weight = 1.45f, isSpecial = true, isAccent = shiftState != ShiftState.OFF),
                 )
-                zRow += rowOfChars("zxcvbnm", upper)
+                zRow += rowOfChars(row3Chars, upper)
                 zRow += KeySpec("DEL", action = KeyAction.BACKSPACE, weight = 1.45f, isSpecial = true)
                 rows += zRow
-                rows += listOf(
-                    KeySpec("?123", action = KeyAction.TOGGLE_SYMBOLS_1, weight = 1.4f, isSpecial = true),
-                    KeySpec(",", popupChars = listOf(";", ":")),
-                    KeySpec("EMO", action = KeyAction.EMOJI, weight = 1.0f, isSpecial = true),
-                    KeySpec(spaceLabel, output = " ", action = KeyAction.SPACE, weight = 4.2f),
-                    KeySpec(".", popupChars = listOf("?", "!", ",", ":", ";", "-", "'")),
-                    KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
-                )
+
+                val bottomRow = mutableListOf<KeySpec>()
+                bottomRow += KeySpec("?123", action = KeyAction.TOGGLE_SYMBOLS_1, weight = 1.4f, isSpecial = true)
+                bottomRow += KeySpec(",", popupChars = listOf(";", ":"))
+                if (showEmojiKey) {
+                    bottomRow += KeySpec("EMO", action = KeyAction.EMOJI, weight = 1.0f, isSpecial = true)
+                }
+                val spaceWeight = if (showEmojiKey) 4.2f else 5.2f
+                if (splitMode) {
+                    val halfWeight = spaceWeight / 2f
+                    bottomRow += KeySpec(spaceLabel, output = " ", action = KeyAction.SPACE, weight = halfWeight)
+                    bottomRow += KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = halfWeight)
+                } else {
+                    bottomRow += KeySpec(spaceLabel, output = " ", action = KeyAction.SPACE, weight = spaceWeight)
+                }
+                bottomRow += KeySpec(".", popupChars = listOf("?", "!", ",", ":", ";", "-", "'"))
+                bottomRow += KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isAccent = true)
+                rows += bottomRow
                 rows
             }
-            KeyboardLayer.SYMBOLS_1 -> listOf(
-                listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0").map { KeySpec(it) },
-                listOf("@", "#", "$", "_", "&", "-", "+", "(", ")", "/").map { KeySpec(it) },
+            KeyboardLayer.SYMBOLS_1 -> {
+                val spaceRow = buildList {
+                    add(KeySpec("ABC", action = KeyAction.TOGGLE_ALPHA, weight = 1.5f, isSpecial = true))
+                    add(KeySpec(","))
+                    add(KeySpec(language.label, action = KeyAction.SWITCH_LANG, weight = 1.2f, isSpecial = true))
+                    if (splitMode) {
+                        add(KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = 1.9f))
+                        add(KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = 1.9f))
+                    } else {
+                        add(KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = 3.8f))
+                    }
+                    add(KeySpec("."))
+                    add(KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isAccent = true))
+                }
                 listOf(
-                    KeySpec("=\\<", action = KeyAction.TOGGLE_SYMBOLS_2, weight = 1.5f, isSpecial = true),
-                    KeySpec("*"), KeySpec("\""), KeySpec("'"), KeySpec(":"), KeySpec(";"), KeySpec("!"), KeySpec("?"),
-                    KeySpec("DEL", action = KeyAction.BACKSPACE, weight = 1.5f, isSpecial = true),
-                ),
+                    listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0").map { KeySpec(it) },
+                    listOf("@", "#", "$", "_", "&", "-", "+", "(", ")", "/").map { KeySpec(it) },
+                    listOf(
+                        KeySpec("=\\<", action = KeyAction.TOGGLE_SYMBOLS_2, weight = 1.5f, isSpecial = true),
+                        KeySpec("*"), KeySpec("\""), KeySpec("'"), KeySpec(":"), KeySpec(";"), KeySpec("!"), KeySpec("?"),
+                        KeySpec("DEL", action = KeyAction.BACKSPACE, weight = 1.5f, isSpecial = true),
+                    ),
+                    spaceRow,
+                )
+            }
+            KeyboardLayer.SYMBOLS_2 -> {
+                val spaceRow = buildList {
+                    add(KeySpec("ABC", action = KeyAction.TOGGLE_ALPHA, weight = 1.5f, isSpecial = true))
+                    add(KeySpec("<"))
+                    add(KeySpec(">"))
+                    if (splitMode) {
+                        add(KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = 1.9f))
+                        add(KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = 1.9f))
+                    } else {
+                        add(KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = 3.8f))
+                    }
+                    add(KeySpec("."))
+                    add(KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isAccent = true))
+                }
                 listOf(
-                    KeySpec("ABC", action = KeyAction.TOGGLE_ALPHA, weight = 1.5f, isSpecial = true),
-                    KeySpec(","),
-                    KeySpec(language.label, action = KeyAction.SWITCH_LANG, weight = 1.2f, isSpecial = true),
-                    KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = 3.8f),
-                    KeySpec("."),
-                    KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
-                ),
-            )
-            KeyboardLayer.SYMBOLS_2 -> listOf(
-                listOf("~", "`", "|", "•", "√", "π", "÷", "×", "¶", "∆").map { KeySpec(it) },
-                listOf("£", "¢", "€", "¥", "^", "°", "=", "{", "}", "\\").map { KeySpec(it) },
-                listOf(
-                    KeySpec("?123", action = KeyAction.TOGGLE_SYMBOLS_1, weight = 1.5f, isSpecial = true),
-                    KeySpec("%"), KeySpec("©"), KeySpec("®"), KeySpec("™"), KeySpec("+"), KeySpec("["), KeySpec("]"),
-                    KeySpec("DEL", action = KeyAction.BACKSPACE, weight = 1.5f, isSpecial = true),
-                ),
-                listOf(
-                    KeySpec("ABC", action = KeyAction.TOGGLE_ALPHA, weight = 1.5f, isSpecial = true),
-                    KeySpec("<"), KeySpec(">"),
-                    KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = 3.8f),
-                    KeySpec("."),
-                    KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isAccent = true),
-                ),
-            )
+                    listOf("~", "`", "|", "•", "√", "π", "÷", "×", "¶", "∆").map { KeySpec(it) },
+                    listOf("£", "¢", "€", "¥", "^", "°", "=", "{", "}", "\\").map { KeySpec(it) },
+                    listOf(
+                        KeySpec("?123", action = KeyAction.TOGGLE_SYMBOLS_1, weight = 1.5f, isSpecial = true),
+                        KeySpec("%"), KeySpec("©"), KeySpec("®"), KeySpec("™"), KeySpec("+"), KeySpec("["), KeySpec("]"),
+                        KeySpec("DEL", action = KeyAction.BACKSPACE, weight = 1.5f, isSpecial = true),
+                    ),
+                    spaceRow,
+                )
+            }
             KeyboardLayer.NUMPAD -> listOf(
                 listOf(KeySpec("1"), KeySpec("2"), KeySpec("3"), KeySpec("-", isSpecial = true)),
                 listOf(KeySpec("4"), KeySpec("5"), KeySpec("6"), KeySpec("+", isSpecial = true)),
@@ -109,6 +136,15 @@ object KeyboardLayoutEngine {
             )
             KeyboardLayer.EMOJI, KeyboardLayer.CLIPBOARD -> emptyList()
         }
+    }
+
+    fun splitRowIndex(row: List<KeySpec>): Int {
+        val firstSpace = row.indexOfFirst { it.action == KeyAction.SPACE }
+        val lastSpace = row.indexOfLast { it.action == KeyAction.SPACE }
+        if (firstSpace >= 0 && lastSpace > firstSpace) {
+            return firstSpace + 1
+        }
+        return (row.size + 1) / 2
     }
 
     private fun rowOfChars(chars: String, upper: Boolean): List<KeySpec> =

@@ -9,10 +9,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 
 class KeyboardRepository private constructor(context: Context) {
     private val appContext = context.applicationContext
     private val dbFile = File(appContext.filesDir, "keyboard_db.json")
+    private val writeExecutor = Executors.newSingleThreadScheduledExecutor()
+
+    @Volatile
+    private var pendingWrite: ScheduledFuture<*>? = null
+
+    @Volatile
+    private var lastKnownModMs: Long = if (dbFile.exists()) dbFile.lastModified() else 0L
 
     private val _database = MutableStateFlow(loadDatabase())
     val database: StateFlow<KeyboardDatabase> = _database.asStateFlow()
@@ -24,10 +34,25 @@ class KeyboardRepository private constructor(context: Context) {
         }.getOrDefault(KeyboardDatabase())
     }
 
-    private fun save(next: KeyboardDatabase) {
+    private fun save(next: KeyboardDatabase, immediate: Boolean = false) {
         _database.value = next
-        runCatching {
-            AtomicFileStore.writeTextAtomic(dbFile, KeyboardJsonCodec.encode(next))
+        schedulePersist(next, immediate)
+    }
+
+    private fun schedulePersist(snapshot: KeyboardDatabase, immediate: Boolean) {
+        synchronized(this) {
+            pendingWrite?.cancel(false)
+            val delayMs = if (immediate) 0L else 150L
+            pendingWrite = writeExecutor.schedule(
+                {
+                    runCatching {
+                        AtomicFileStore.writeTextAtomic(dbFile, KeyboardJsonCodec.encode(snapshot))
+                        lastKnownModMs = dbFile.lastModified()
+                    }
+                },
+                delayMs,
+                TimeUnit.MILLISECONDS,
+            )
         }
     }
 
@@ -41,37 +66,52 @@ class KeyboardRepository private constructor(context: Context) {
         if (clean.length < 2) return
         val current = _database.value
         if (current.userWords.any { it.equals(clean, ignoreCase = true) }) return
-        save(current.copy(userWords = (listOf(clean) + current.userWords).take(500)))
+        save(current.copy(userWords = (listOf(clean) + current.userWords).take(500)), immediate = true)
     }
 
     fun removeUserWord(word: String) {
         val current = _database.value
-        save(current.copy(userWords = current.userWords.filterNot { it == word }))
+        save(current.copy(userWords = current.userWords.filterNot { it == word }), immediate = true)
+    }
+
+    fun clearUserWords() {
+        val current = _database.value
+        save(current.copy(userWords = emptyList()), immediate = true)
     }
 
     fun pushClipboardSnippet(text: String) {
         val clean = text.trim()
         if (clean.isEmpty() || clean.length > 500) return
         val current = _database.value
-        if (!current.settings.clipboardHistoryEnabled) return
+        if (!current.settings.clipboardHistoryEnabled || current.settings.incognitoMode) return
         val updated = (listOf(clean) + current.clipboardHistory.filterNot { it == clean }).take(25)
         save(current.copy(clipboardHistory = updated))
     }
 
+    fun removeClipboardSnippet(text: String) {
+        val current = _database.value
+        save(current.copy(clipboardHistory = current.clipboardHistory.filterNot { it == text }), immediate = true)
+    }
+
     fun clearClipboardHistory() {
         val current = _database.value
-        save(current.copy(clipboardHistory = emptyList()))
+        save(current.copy(clipboardHistory = emptyList()), immediate = true)
     }
 
     fun reloadFromDisk() {
-        _database.value = loadDatabase()
+        if (!dbFile.exists()) return
+        val mod = dbFile.lastModified()
+        if (mod > lastKnownModMs && pendingWrite?.isDone != false) {
+            lastKnownModMs = mod
+            _database.value = loadDatabase()
+        }
     }
 
     fun exportBackupJson(): String = KeyboardJsonCodec.encode(_database.value)
 
     fun importBackupJson(raw: String): Boolean {
         val decoded = KeyboardJsonCodec.decode(raw) ?: return false
-        save(decoded)
+        save(decoded, immediate = true)
         return true
     }
 

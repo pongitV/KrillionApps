@@ -1,14 +1,18 @@
 package com.krillion.keyboard
 
+import com.krillion.keyboard.model.KeyAction
+import com.krillion.keyboard.model.KeyboardAlignment
 import com.krillion.keyboard.model.KeyboardDatabase
 import com.krillion.keyboard.model.KeyboardJsonCodec
 import com.krillion.keyboard.model.KeyboardLanguage
 import com.krillion.keyboard.model.KeyboardLayer
 import com.krillion.keyboard.model.KeyboardLayoutEngine
+import com.krillion.keyboard.model.KeyboardLayoutMode
 import com.krillion.keyboard.model.KeyboardSettings
 import com.krillion.keyboard.model.KeyboardSuggestionEngine
 import com.krillion.keyboard.model.KeyboardThemeColors
 import com.krillion.keyboard.model.KeyboardThemePreset
+import com.krillion.keyboard.model.KeyboardVariant
 import com.krillion.keyboard.model.OneHandedMode
 import com.krillion.keyboard.model.ShiftState
 import org.junit.Assert.assertEquals
@@ -48,8 +52,25 @@ class KeyboardEngineTest {
             settings = KeyboardSettings(
                 themePreset = KeyboardThemePreset.CUSTOM,
                 customColors = KeyboardThemeColors(accentHex = "#00FFAA"),
+                variant = KeyboardVariant.AZERTY,
+                layoutMode = KeyboardLayoutMode.SPLIT,
+                alignment = KeyboardAlignment.RIGHT,
+                widthPercent = 88,
+                splitGapDp = 52,
+                sidePaddingDp = 8,
                 keyHeightDp = 54,
                 cornerRadiusDp = 16,
+                keyTextSizeSp = 21,
+                boldKeyLabels = true,
+                showKeyHints = false,
+                borderWidthDp = 2,
+                keyShadow = true,
+                showToolbar = false,
+                showEmojiKey = false,
+                longPressDelayMs = 240,
+                dictionaryEnabled = false,
+                personalDictionaryEnabled = false,
+                incognitoMode = true,
                 oneHandedMode = OneHandedMode.RIGHT,
             ),
             userWords = listOf("Krillion"),
@@ -57,10 +78,78 @@ class KeyboardEngineTest {
         )
         val decoded = KeyboardJsonCodec.decode(KeyboardJsonCodec.encode(db))
         assertNotNull(decoded)
-        assertEquals(KeyboardThemePreset.CUSTOM, decoded!!.settings.themePreset)
-        assertEquals("#00FFAA", decoded.settings.customColors.accentHex)
-        assertEquals(54, decoded.settings.keyHeightDp)
-        assertEquals(OneHandedMode.RIGHT, decoded.settings.oneHandedMode)
+        val s = decoded!!.settings
+        assertEquals(KeyboardThemePreset.CUSTOM, s.themePreset)
+        assertEquals("#00FFAA", s.customColors.accentHex)
+        assertEquals(KeyboardVariant.AZERTY, s.variant)
+        assertEquals(KeyboardLayoutMode.SPLIT, s.layoutMode)
+        assertEquals(KeyboardAlignment.RIGHT, s.alignment)
+        assertEquals(88, s.widthPercent)
+        assertEquals(52, s.splitGapDp)
+        assertEquals(8, s.sidePaddingDp)
+        assertEquals(54, s.keyHeightDp)
+        assertEquals(21, s.keyTextSizeSp)
+        assertTrue(s.boldKeyLabels)
+        assertTrue(!s.showKeyHints)
+        assertEquals(2, s.borderWidthDp)
+        assertTrue(s.keyShadow)
+        assertTrue(!s.showToolbar)
+        assertTrue(!s.showEmojiKey)
+        assertEquals(240, s.longPressDelayMs)
+        assertTrue(!s.dictionaryEnabled)
+        assertTrue(!s.personalDictionaryEnabled)
+        assertTrue(s.incognitoMode)
+        assertEquals(OneHandedMode.RIGHT, s.oneHandedMode)
         assertEquals(listOf("Krillion"), decoded.userWords)
+    }
+
+    @Test
+    fun splitLayoutAndVariantsAndPrivacyFiltersWork() {
+        val splitRows = KeyboardLayoutEngine.buildRows(
+            layer = KeyboardLayer.ALPHA,
+            language = KeyboardLanguage.PT_BR,
+            shiftState = ShiftState.OFF,
+            showNumberRow = false,
+            spaceLabel = "PT-BR",
+            variant = KeyboardVariant.AZERTY,
+            showEmojiKey = false,
+            splitMode = true,
+        )
+        assertEquals("a", splitRows[0].first().label)
+        val bottomRow = splitRows.last()
+        assertEquals(2, bottomRow.count { it.action == KeyAction.SPACE })
+        assertTrue(bottomRow.none { it.action == KeyAction.EMOJI })
+        val splitIdx = KeyboardLayoutEngine.splitRowIndex(bottomRow)
+        assertEquals(KeyAction.SPACE, bottomRow[splitIdx - 1].action)
+        assertEquals(KeyAction.SPACE, bottomRow[splitIdx].action)
+
+        val colemakRows = KeyboardLayoutEngine.buildRows(
+            layer = KeyboardLayer.ALPHA,
+            language = KeyboardLanguage.EN_US,
+            shiftState = ShiftState.OFF,
+            showNumberRow = false,
+            spaceLabel = "EN",
+            variant = KeyboardVariant.COLEMAK,
+        )
+        assertEquals("f", colemakRows[0][2].label)
+
+        assertTrue(
+            KeyboardSuggestionEngine.suggest(
+                prefix = "kril",
+                language = KeyboardLanguage.PT_BR,
+                userWords = listOf("Krillion"),
+                useBuiltInDictionary = false,
+                usePersonalDictionary = false,
+            ).isEmpty(),
+        )
+        assertTrue(
+            KeyboardSuggestionEngine.suggest(
+                prefix = "kril",
+                language = KeyboardLanguage.PT_BR,
+                userWords = listOf("Krillion"),
+                useBuiltInDictionary = true,
+                usePersonalDictionary = false,
+            ).none { it.equals("krillion", ignoreCase = true) },
+        )
     }
 }

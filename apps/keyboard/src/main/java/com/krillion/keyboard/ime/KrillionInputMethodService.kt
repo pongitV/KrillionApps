@@ -20,6 +20,7 @@ import com.krillion.keyboard.model.KeyAction
 import com.krillion.keyboard.model.KeySpec
 import com.krillion.keyboard.model.KeyboardLanguage
 import com.krillion.keyboard.model.KeyboardLayer
+import com.krillion.keyboard.model.KeyboardLayoutMode
 import com.krillion.keyboard.model.KeyboardSuggestionEngine
 import com.krillion.keyboard.model.OneHandedMode
 import com.krillion.keyboard.model.ShiftState
@@ -33,11 +34,23 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
     private var lastSpaceTapMs: Long = 0L
     private var isPasswordField: Boolean = false
 
+    // Servicos e efeitos de vibracao cacheados para latencia minima
+    private var cachedVibrator: Vibrator? = null
+    private var cachedAudioManager: AudioManager? = null
+    private var cachedHapticMs: Int = -1
+    private var cachedVibrationEffect: VibrationEffect? = null
+
+    // Buffer local da palavra atual para evitar IPC getTextBeforeCursor() a cada tecla
+    private val composingWord = StringBuilder(32)
+    private var lastCommittedChar: Char? = null
+
     private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
+        val s = repository.database.value.settings
+        if (!s.clipboardHistoryEnabled || s.incognitoMode || isPasswordField) return@OnPrimaryClipChangedListener
         runCatching {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             val text = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
-            if (text.isNotBlank() && !isPasswordField) {
+            if (text.isNotBlank()) {
                 repository.pushClipboardSnippet(text)
                 syncView()
             }
@@ -47,6 +60,17 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
     override fun onCreate() {
         super.onCreate()
         repository = KeyboardRepository.getInstance(this)
+        cachedVibrator = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+        }.getOrNull()
+        cachedAudioManager = runCatching {
+            getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        }.getOrNull()
         runCatching {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             cm?.addPrimaryClipChangedListener(clipboardListener)
@@ -84,21 +108,35 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
             InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE -> KeyboardLayer.NUMPAD
             else -> KeyboardLayer.ALPHA
         }
+        seedComposingBufferFromCursor()
         updateAutoCap()
         syncView()
+    }
+
+    private fun seedComposingBufferFromCursor() {
+        composingWord.setLength(0)
+        val before = currentInputConnection?.getTextBeforeCursor(40, 0)?.toString().orEmpty()
+        lastCommittedChar = before.lastOrNull()
+        val trailing = KeyboardSuggestionEngine.extractTrailingWord(before)
+        if (trailing.isNotEmpty()) composingWord.append(trailing)
     }
 
     private fun syncView() {
         val db = repository.database.value
         val s = db.settings
-        val prefix = if (isPasswordField || !s.showSuggestions) {
-            ""
-        } else {
-            val before = currentInputConnection?.getTextBeforeCursor(40, 0)
-            KeyboardSuggestionEngine.extractTrailingWord(before)
-        }
+        val allowSuggestions = !isPasswordField &&
+            !s.incognitoMode &&
+            s.showSuggestions &&
+            (s.dictionaryEnabled || s.personalDictionaryEnabled)
+        val prefix = if (allowSuggestions) composingWord.toString() else ""
         val suggestions = if (prefix.isNotEmpty()) {
-            KeyboardSuggestionEngine.suggest(prefix, s.language, db.userWords)
+            KeyboardSuggestionEngine.suggest(
+                prefix = prefix,
+                language = s.language,
+                userWords = db.userWords,
+                useBuiltInDictionary = s.dictionaryEnabled,
+                usePersonalDictionary = s.personalDictionaryEnabled,
+            )
         } else {
             emptyList()
         }
@@ -110,52 +148,73 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
             layer = currentLayer,
             shiftState = shiftState,
             suggestions = suggestions,
-            clipboardItems = db.clipboardHistory,
+            clipboardItems = if (s.clipboardHistoryEnabled && !s.incognitoMode) db.clipboardHistory else emptyList(),
             spaceLabel = spaceLabel,
         )
     }
 
-    private fun updateAutoCap() {
+    private fun updateAutoCap(forceFromConnection: Boolean = false) {
         val s = repository.database.value.settings
         if (!s.autoCapitalize || isPasswordField || shiftState == ShiftState.CAPS_LOCK) return
-        val before = currentInputConnection?.getTextBeforeCursor(4, 0)?.toString().orEmpty()
-        shiftState = if (before.isEmpty() || before.endsWith(". ") || before.endsWith("? ") || before.endsWith("! ") || before.endsWith("\n")) {
-            ShiftState.SHIFT
+        val shouldCap = if (forceFromConnection || lastCommittedChar == null) {
+            val before = currentInputConnection?.getTextBeforeCursor(4, 0)?.toString().orEmpty()
+            lastCommittedChar = before.lastOrNull()
+            before.isEmpty() || before.endsWith(". ") || before.endsWith("? ") || before.endsWith("! ") || before.endsWith("\n")
         } else {
-            ShiftState.OFF
+            val c = lastCommittedChar
+            c == '\n' || c == '.' || c == '?' || c == '!'
         }
+        shiftState = if (shouldCap) ShiftState.SHIFT else ShiftState.OFF
+    }
+
+    override fun onKeyDownFeedback() {
+        performFeedback()
     }
 
     private fun performFeedback() {
         val s = repository.database.value.settings
         if (s.hapticMs > 0) {
-            runCatching {
-                val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-                } else {
-                    @Suppress("DEPRECATION")
-                    getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            val vib = cachedVibrator
+            if (vib != null) {
+                if (cachedHapticMs != s.hapticMs || cachedVibrationEffect == null) {
+                    cachedHapticMs = s.hapticMs
+                    cachedVibrationEffect = VibrationEffect.createOneShot(
+                        s.hapticMs.toLong(),
+                        VibrationEffect.DEFAULT_AMPLITUDE,
+                    )
                 }
-                vibrator?.vibrate(VibrationEffect.createOneShot(s.hapticMs.toLong(), VibrationEffect.DEFAULT_AMPLITUDE))
+                val eff = cachedVibrationEffect
+                if (eff != null) {
+                    runCatching { vib.vibrate(eff) }
+                }
             }
         }
         if (s.keySound) {
-            runCatching {
-                val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-                am?.playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD)
-            }
+            runCatching { cachedAudioManager?.playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD) }
         }
     }
 
     override fun onKeyPressed(key: KeySpec) {
         val ic = currentInputConnection ?: return
-        performFeedback()
         val s = repository.database.value.settings
         when (key.action) {
             KeyAction.CHAR -> {
                 ic.commitText(key.output, 1)
+                val out = key.output
+                if (out.length == 1) {
+                    val ch = out[0]
+                    lastCommittedChar = ch
+                    if (ch.isLetterOrDigit() || ch == '\'') {
+                        if (composingWord.length < 32) composingWord.append(ch)
+                    } else {
+                        composingWord.setLength(0)
+                    }
+                } else {
+                    composingWord.setLength(0)
+                    lastCommittedChar = out.lastOrNull()
+                }
                 if (shiftState == ShiftState.SHIFT) shiftState = ShiftState.OFF
-                if (key.output == "." || key.output == "?" || key.output == "!") {
+                if (out == "." || out == "?" || out == "!") {
                     lastSpaceTapMs = 0L
                 }
             }
@@ -173,23 +232,45 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
                 val selected = ic.getSelectedText(0)
                 if (!selected.isNullOrEmpty()) {
                     ic.commitText("", 1)
+                    composingWord.setLength(0)
+                    lastCommittedChar = null
+                    updateAutoCap(forceFromConnection = true)
                 } else {
                     ic.deleteSurroundingText(1, 0)
+                    if (composingWord.isNotEmpty()) {
+                        composingWord.deleteCharAt(composingWord.length - 1)
+                        lastCommittedChar = composingWord.lastOrNull()
+                        if (shiftState != ShiftState.CAPS_LOCK) shiftState = ShiftState.OFF
+                    } else {
+                        lastCommittedChar = null
+                        updateAutoCap(forceFromConnection = true)
+                    }
                 }
-                updateAutoCap()
             }
             KeyAction.SPACE -> {
                 val now = System.currentTimeMillis()
-                val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
-                if (s.doubleSpacePeriod && now - lastSpaceTapMs < 360L && before.endsWith(" ") && before.length >= 2 && before[0].isLetterOrDigit()) {
+                val doubleSpaceTriggered = if (s.doubleSpacePeriod && now - lastSpaceTapMs < 360L && lastCommittedChar == ' ') {
+                    val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
+                    before.endsWith(" ") && before.length >= 2 && before[0].isLetterOrDigit()
+                } else {
+                    false
+                }
+                if (doubleSpaceTriggered) {
                     ic.deleteSurroundingText(1, 0)
                     ic.commitText(". ", 1)
+                    lastCommittedChar = '.'
                     lastSpaceTapMs = 0L
+                    updateAutoCap(forceFromConnection = false)
                 } else {
                     ic.commitText(" ", 1)
                     lastSpaceTapMs = now
+                    val shouldCapAfterPunct = lastCommittedChar == '.' || lastCommittedChar == '?' || lastCommittedChar == '!'
+                    lastCommittedChar = ' '
+                    if (s.autoCapitalize && !isPasswordField && shiftState != ShiftState.CAPS_LOCK) {
+                        shiftState = if (shouldCapAfterPunct) ShiftState.SHIFT else ShiftState.OFF
+                    }
                 }
-                updateAutoCap()
+                composingWord.setLength(0)
             }
             KeyAction.ENTER -> {
                 val actionId = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
@@ -199,7 +280,9 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
                     ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
                     ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
                 }
-                updateAutoCap()
+                composingWord.setLength(0)
+                lastCommittedChar = '\n'
+                updateAutoCap(forceFromConnection = false)
             }
             KeyAction.TOGGLE_SYMBOLS_1 -> currentLayer = KeyboardLayer.SYMBOLS_1
             KeyAction.TOGGLE_SYMBOLS_2 -> currentLayer = KeyboardLayer.SYMBOLS_2
@@ -215,8 +298,13 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
 
     override fun onCharCommitted(text: String) {
         val ic = currentInputConnection ?: return
-        performFeedback()
         ic.commitText(text, 1)
+        if (text.length == 1 && (text[0].isLetterOrDigit() || text[0] == '\'')) {
+            if (composingWord.length < 32) composingWord.append(text[0])
+        } else {
+            composingWord.setLength(0)
+        }
+        lastCommittedChar = text.lastOrNull()
         if (shiftState == ShiftState.SHIFT) shiftState = ShiftState.OFF
         syncView()
     }
@@ -228,35 +316,42 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
             ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
             ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
         }
+        composingWord.setLength(0)
+        lastCommittedChar = null
     }
 
     override fun onDeletePreviousWord() {
         val ic = currentInputConnection ?: return
-        performFeedback()
         val before = ic.getTextBeforeCursor(60, 0)?.toString().orEmpty()
         if (before.isEmpty()) return
         var idx = before.length
         while (idx > 0 && before[idx - 1].isWhitespace()) idx--
         while (idx > 0 && !before[idx - 1].isWhitespace()) idx--
         ic.deleteSurroundingText(before.length - idx, 0)
+        seedComposingBufferFromCursor()
         syncView()
     }
 
     override fun onSuggestionPicked(word: String) {
         val ic = currentInputConnection ?: return
-        performFeedback()
-        val before = ic.getTextBeforeCursor(40, 0)
-        val trailing = KeyboardSuggestionEngine.extractTrailingWord(before)
-        if (trailing.isNotEmpty()) {
-            ic.deleteSurroundingText(trailing.length, 0)
+        val trailingLen = composingWord.length
+        if (trailingLen > 0) {
+            ic.deleteSurroundingText(trailingLen, 0)
+        } else {
+            val before = ic.getTextBeforeCursor(40, 0)
+            val trailing = KeyboardSuggestionEngine.extractTrailingWord(before)
+            if (trailing.isNotEmpty()) ic.deleteSurroundingText(trailing.length, 0)
         }
         ic.commitText("$word ", 1)
+        composingWord.setLength(0)
+        lastCommittedChar = ' '
         syncView()
     }
 
     override fun onClipboardPicked(text: String) {
         currentInputConnection?.commitText(text, 1)
-        performFeedback()
+        composingWord.setLength(0)
+        lastCommittedChar = text.lastOrNull()
         syncView()
     }
 
@@ -267,12 +362,18 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
 
     override fun onToggleOneHanded() {
         repository.updateSettings {
-            val next = when (it.oneHandedMode) {
-                OneHandedMode.OFF -> OneHandedMode.RIGHT
-                OneHandedMode.RIGHT -> OneHandedMode.LEFT
-                OneHandedMode.LEFT -> OneHandedMode.OFF
+            val nextMode = when (it.effectiveLayoutMode()) {
+                KeyboardLayoutMode.NORMAL -> KeyboardLayoutMode.ONE_HANDED_RIGHT
+                KeyboardLayoutMode.ONE_HANDED_RIGHT -> KeyboardLayoutMode.ONE_HANDED_LEFT
+                KeyboardLayoutMode.ONE_HANDED_LEFT -> KeyboardLayoutMode.SPLIT
+                KeyboardLayoutMode.SPLIT -> KeyboardLayoutMode.NORMAL
             }
-            it.copy(oneHandedMode = next)
+            val legacyOneHand = when (nextMode) {
+                KeyboardLayoutMode.ONE_HANDED_LEFT -> OneHandedMode.LEFT
+                KeyboardLayoutMode.ONE_HANDED_RIGHT -> OneHandedMode.RIGHT
+                else -> OneHandedMode.OFF
+            }
+            it.copy(layoutMode = nextMode, oneHandedMode = legacyOneHand)
         }
         syncView()
     }
