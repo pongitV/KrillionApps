@@ -13,11 +13,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel do Krillion Gallery gerenciando repositório, filtros, cofre e lista de mídia.
+ * ViewModel do Krillion Gallery gerenciando repositório, filtros, cofre, mídia externa e lista de mídia.
  */
 class GalleryViewModel(application: Application) : AndroidViewModel(application) {
     val repository = GalleryRepository(application)
     val database: StateFlow<GalleryDatabase> = repository.database
+
+    private val _safItems = MutableStateFlow<List<GalleryMediaItem>>(emptyList())
+    private val _externalViewItem = MutableStateFlow<GalleryMediaItem?>(null)
+    val externalViewItem: StateFlow<GalleryMediaItem?> = _externalViewItem.asStateFlow()
 
     private val _mediaItems = MutableStateFlow<List<GalleryMediaItem>>(emptyList())
     val mediaItems: StateFlow<List<GalleryMediaItem>> = _mediaItems.asStateFlow()
@@ -25,14 +29,24 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     fun refreshMedia(hasPermission: Boolean) {
         if (!hasPermission) return
         viewModelScope.launch {
-            _mediaItems.value = GalleryMediaLoader.queryDeviceMedia(getApplication())
+            val queried = GalleryMediaLoader.queryDeviceMedia(getApplication())
+            val saf = _safItems.value
+            _mediaItems.value = (saf + queried).distinctBy { it.uriString }
         }
     }
 
     fun addSafMediaItem(item: GalleryMediaItem) {
+        val currentSaf = _safItems.value
+        if (currentSaf.none { it.uriString == item.uriString }) {
+            _safItems.value = listOf(item) + currentSaf
+        }
         val current = _mediaItems.value
         if (current.none { it.uriString == item.uriString }) {
             _mediaItems.value = listOf(item) + current
         }
+    }
+
+    fun setExternalViewItem(item: GalleryMediaItem?) {
+        _externalViewItem.value = item
     }
 }

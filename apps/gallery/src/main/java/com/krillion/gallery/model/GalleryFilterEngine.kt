@@ -45,4 +45,25 @@ object GalleryFilterEngine {
             }
         }
     }
+
+    fun resolveViewerSession(
+        targetUri: String,
+        externalItem: GalleryMediaItem?,
+        filteredItems: List<GalleryMediaItem>,
+        allMediaItems: List<GalleryMediaItem>,
+        fallbackItem: GalleryMediaItem,
+    ): Pair<List<GalleryMediaItem>, Int> {
+        if (externalItem != null && externalItem.uriString == targetUri) {
+            return listOf(externalItem) to 0
+        }
+        val idxInFiltered = filteredItems.indexOfFirst { it.uriString == targetUri }
+        if (idxInFiltered >= 0) {
+            return filteredItems to idxInFiltered
+        }
+        val foundInAll = allMediaItems.firstOrNull { it.uriString == targetUri }
+        if (foundInAll != null) {
+            return listOf(foundInAll) to 0
+        }
+        return listOf(fallbackItem) to 0
+    }
 }

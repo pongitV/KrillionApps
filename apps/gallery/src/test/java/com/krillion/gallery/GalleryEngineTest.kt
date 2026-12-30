@@ -70,4 +70,45 @@ class GalleryEngineTest {
         assertEquals(4, decoded?.annotations?.get("content://1")?.rating)
         assertTrue(GalleryVaultCrypto.verifyPin("2468", decoded?.vaultPinSalt.orEmpty(), decoded?.vaultPinHash.orEmpty()))
     }
+
+    @Test
+    fun resolveViewerSessionAlwaysTargetsExternalOrRequestedUri() {
+        val m1 = GalleryMediaItem("content://media/1", "1.jpg", "Camera", "image/jpeg", 10L, 100, 100, 0L, 10L, false)
+        val m2 = GalleryMediaItem("content://media/2", "2.jpg", "Screenshots", "image/jpeg", 20L, 100, 100, 0L, 20L, false)
+        val m3 = GalleryMediaItem("content://media/3", "3.jpg", "Camera", "image/jpeg", 30L, 100, 100, 0L, 30L, false)
+        val ext = GalleryMediaItem("content://com.krillion.cleaner.fileprovider/ext.jpg", "ext.jpg", "External", "image/jpeg", 40L, 0, 0, 0L, 40L, false)
+        val fallback = GalleryMediaItem("content://missing/x.jpg", "x.jpg", "External", "image/*", 0L, 0, 0, 0L, 0L, false)
+
+        val (extList, extIdx) = GalleryFilterEngine.resolveViewerSession(
+            targetUri = ext.uriString,
+            externalItem = ext,
+            filteredItems = listOf(m1, m3),
+            allMediaItems = listOf(m1, m2, m3),
+            fallbackItem = fallback,
+        )
+        assertEquals(listOf(ext), extList)
+        assertEquals(0, extIdx)
+
+        // When target exists in allMediaItems but not in filteredItems (active album/filter), open target directly
+        val (hiddenList, hiddenIdx) = GalleryFilterEngine.resolveViewerSession(
+            targetUri = m2.uriString,
+            externalItem = null,
+            filteredItems = listOf(m1, m3),
+            allMediaItems = listOf(m1, m2, m3),
+            fallbackItem = fallback,
+        )
+        assertEquals(listOf(m2), hiddenList)
+        assertEquals(0, hiddenIdx)
+
+        // When target is in filteredItems, keep pager list at exact index
+        val (normalList, normalIdx) = GalleryFilterEngine.resolveViewerSession(
+            targetUri = m3.uriString,
+            externalItem = null,
+            filteredItems = listOf(m1, m3),
+            allMediaItems = listOf(m1, m2, m3),
+            fallbackItem = fallback,
+        )
+        assertEquals(listOf(m1, m3), normalList)
+        assertEquals(1, normalIdx)
+    }
 }

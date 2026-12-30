@@ -31,6 +31,7 @@ import com.krillion.gallery.model.GalleryMediaItem
 class MainActivity : KrillionActivity() {
     private var incomingViewUri by mutableStateOf<Uri?>(null)
     private var incomingViewMime by mutableStateOf<String?>(null)
+    private var incomingViewNonce by mutableIntStateOf(0)
     private var isPickRequest by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,6 +41,7 @@ class MainActivity : KrillionActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIncomingGalleryIntent(intent)
     }
 
@@ -47,9 +49,11 @@ class MainActivity : KrillionActivity() {
         if (intent == null) return
         when (intent.action) {
             Intent.ACTION_VIEW -> {
-                intent.data?.let {
+                val uri = intent.data ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+                uri?.let {
                     incomingViewUri = it
                     incomingViewMime = intent.type ?: contentResolver.getType(it)
+                    incomingViewNonce++
                 }
             }
             Intent.ACTION_PICK, Intent.ACTION_GET_CONTENT -> {
@@ -58,15 +62,29 @@ class MainActivity : KrillionActivity() {
         }
     }
 
-    private fun queryDisplayName(uri: Uri): String {
-        val fromResolver = runCatching {
-            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                if (c.moveToFirst()) c.getString(0) else null
+    private fun queryDisplayNameAndSize(uri: Uri): Pair<String, Long> {
+        var displayName: String? = null
+        var sizeBytes = 0L
+        runCatching {
+            contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                null,
+                null,
+                null,
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    val nameIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val sizeIdx = c.getColumnIndex(OpenableColumns.SIZE)
+                    if (nameIdx >= 0) displayName = c.getString(nameIdx)
+                    if (sizeIdx >= 0 && !c.isNull(sizeIdx)) sizeBytes = c.getLong(sizeIdx).coerceAtLeast(0L)
+                }
             }
-        }.getOrNull()
-        return fromResolver?.takeIf { it.isNotBlank() }
+        }
+        val safeName = displayName?.takeIf { it.isNotBlank() }
             ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
             ?: "Media"
+        return safeName to sizeBytes
     }
 
     @Composable
@@ -78,6 +96,7 @@ class MainActivity : KrillionActivity() {
         val repository = viewModel.repository
         val db by viewModel.database.collectAsStateWithLifecycle()
         val mediaItems by viewModel.mediaItems.collectAsStateWithLifecycle()
+        val externalViewItem by viewModel.externalViewItem.collectAsStateWithLifecycle()
 
         var selectedTab by rememberSaveable { mutableStateOf(GalleryTab.TIMELINE) }
         var selectedFilterId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -93,27 +112,27 @@ class MainActivity : KrillionActivity() {
             viewModel.refreshMedia(hasPermission)
         }
 
-        LaunchedEffect(incomingViewUri) {
+        LaunchedEffect(incomingViewNonce) {
             val uri = incomingViewUri ?: return@LaunchedEffect
             val mime = incomingViewMime.orEmpty()
             incomingViewUri = null
             incomingViewMime = null
-            val displayName = queryDisplayName(uri)
+            val (displayName, sizeBytes) = queryDisplayNameAndSize(uri)
             val isVideo = mime.startsWith("video/", ignoreCase = true) ||
-                displayName.substringAfterLast('.', "").lowercase() in setOf("mp4", "mkv", "webm", "mov", "avi", "3gp")
+                displayName.substringAfterLast('.', "").lowercase() in setOf("mp4", "mkv", "webm", "mov", "avi", "3gp", "m4v")
             val item = GalleryMediaItem(
                 uriString = uri.toString(),
                 displayName = displayName,
                 bucketName = "External",
                 mimeType = mime.ifBlank { if (isVideo) "video/*" else "image/*" },
-                sizeBytes = 0L,
+                sizeBytes = sizeBytes,
                 width = 0,
                 height = 0,
                 durationMs = 0L,
                 dateModifiedSec = System.currentTimeMillis() / 1000L,
                 isVideo = isVideo,
             )
-            viewModel.addSafMediaItem(item)
+            viewModel.setExternalViewItem(item)
             viewingUri = item.uriString
         }
 
@@ -122,6 +141,8 @@ class MainActivity : KrillionActivity() {
                 appState = appState,
                 database = db,
                 mediaItems = mediaItems,
+                externalViewItem = externalViewItem,
+                onClearExternalViewItem = { viewModel.setExternalViewItem(null) },
                 hasMediaPermission = hasPermission,
                 onPermissionResult = { granted ->
                     hasPermission = granted

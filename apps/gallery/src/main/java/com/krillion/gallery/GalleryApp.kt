@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.widget.VideoView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,6 +60,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.RotateRight
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
 import androidx.compose.material.icons.outlined.Collections
@@ -194,6 +197,8 @@ fun GalleryApp(
     appState: KrillionAppState,
     database: GalleryDatabase,
     mediaItems: List<GalleryMediaItem>,
+    externalViewItem: GalleryMediaItem? = null,
+    onClearExternalViewItem: () -> Unit = {},
     hasMediaPermission: Boolean,
     onPermissionResult: (Boolean) -> Unit,
     onAddSafMediaItem: (GalleryMediaItem) -> Unit,
@@ -439,17 +444,32 @@ fun GalleryApp(
             }
             if (gridSort.sortAscending) sorted else sorted.reversed()
         }
-        val activeList = viewerItems.ifEmpty {
-            listOf(
-                mediaItems.firstOrNull { it.uriString == uriStr }
-                    ?: GalleryMediaItem(uriStr, Uri.parse(uriStr).lastPathSegment ?: "Media", "Media", "image/jpeg", 0L, 0, 0, 0L, 0L, false),
-            )
-        }
-        val initialIdx = activeList.indexOfFirst { it.uriString == uriStr }.coerceAtLeast(0)
+        val fallbackName = Uri.parse(uriStr).lastPathSegment?.substringAfterLast('/') ?: "Media"
+        val fallbackIsVideo = fallbackName.substringAfterLast('.', "").lowercase() in setOf("mp4", "mkv", "webm", "mov", "avi", "3gp", "m4v")
+        val fallbackItem = GalleryMediaItem(
+            uriString = uriStr,
+            displayName = fallbackName,
+            bucketName = "External",
+            mimeType = if (fallbackIsVideo) "video/*" else "image/*",
+            sizeBytes = 0L,
+            width = 0,
+            height = 0,
+            durationMs = 0L,
+            dateModifiedSec = 0L,
+            isVideo = fallbackIsVideo,
+        )
+        val (activeList, initialIdx) = GalleryFilterEngine.resolveViewerSession(
+            targetUri = uriStr,
+            externalItem = externalViewItem,
+            filteredItems = viewerItems,
+            allMediaItems = mediaItems,
+            fallbackItem = fallbackItem,
+        )
         val deleteMediaLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.StartIntentSenderForResult(),
         ) { result ->
             if (result.resultCode == android.app.Activity.RESULT_OK) {
+                onClearExternalViewItem()
                 onViewUri(null)
                 onRefresh()
                 showMessage(appResources.getString(R.string.msg_media_deleted))
@@ -472,6 +492,7 @@ fun GalleryApp(
             }
             val removed = runCatching { context.contentResolver.delete(targetUri, null, null) > 0 }.getOrDefault(false)
             if (removed) {
+                onClearExternalViewItem()
                 onViewUri(null)
                 onRefresh()
                 showMessage(appResources.getString(R.string.msg_media_deleted))
@@ -479,14 +500,16 @@ fun GalleryApp(
                 showMessage(appResources.getString(R.string.msg_action_failed))
             }
         }
-        FullscreenMediaDialog(
-            items = activeList,
-            initialIndex = initialIdx,
-            annotations = database.annotations,
-            onDismissToUri = { settledUri ->
-                lastClosedUri = settledUri
-                onViewUri(null)
-            },
+        androidx.compose.runtime.key(uriStr) {
+            FullscreenMediaDialog(
+                items = activeList,
+                initialIndex = initialIdx,
+                annotations = database.annotations,
+                onDismissToUri = { settledUri ->
+                    lastClosedUri = settledUri
+                    onClearExternalViewItem()
+                    onViewUri(null)
+                },
             onToggleFavorite = { targetUri -> onToggleFavorite(targetUri) },
             onUpdateAnnotation = { targetUri, rating, tags ->
                 onSetRating(targetUri, rating)
@@ -514,6 +537,7 @@ fun GalleryApp(
             },
             onDeleteMedia = ::deleteMediaItem,
         )
+        }
     }
 
     if (showGridSortDialog) {
@@ -1367,28 +1391,90 @@ private fun FullscreenMediaDialog(
                         )
                     }
                     if (pageItem.isPlayableVideo()) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.Black.copy(alpha = 0.62f),
-                            modifier = Modifier
-                                .size(68.dp)
-                                .clickable {
-                                    val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                                        setDataAndType(
-                                            Uri.parse(pageItem.uriString),
-                                            pageItem.mimeType.ifBlank { "video/*" },
-                                        )
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                    runCatching { context.startActivity(viewIntent) }
-                                },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.PlayCircle,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.padding(10.dp).fillMaxSize(),
-                            )
+                        var playingVideo by remember(pageItem.uriString) { mutableStateOf(false) }
+                        var muted by remember(pageItem.uriString) { mutableStateOf(false) }
+                        var videoRef by remember(pageItem.uriString) { mutableStateOf<VideoView?>(null) }
+
+                        androidx.compose.runtime.DisposableEffect(pageItem.uriString, pagerState.currentPage) {
+                            onDispose {
+                                runCatching { videoRef?.stopPlayback() }
+                                videoRef = null
+                            }
+                        }
+
+                        if (playingVideo && page == pagerState.currentPage) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black)
+                                    .clickable {
+                                        val vv = videoRef
+                                        if (vv != null) {
+                                            runCatching {
+                                                if (vv.isPlaying) {
+                                                    vv.pause()
+                                                    playingVideo = false
+                                                } else {
+                                                    vv.start()
+                                                }
+                                            }
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                androidx.compose.ui.viewinterop.AndroidView(
+                                    factory = { ctx ->
+                                        VideoView(ctx).apply {
+                                            setVideoURI(Uri.parse(pageItem.uriString))
+                                            setOnPreparedListener { mp ->
+                                                mp.isLooping = true
+                                                val vol = if (muted) 0f else 1f
+                                                mp.setVolume(vol, vol)
+                                                start()
+                                            }
+                                            videoRef = this
+                                        }
+                                    },
+                                    update = { vv ->
+                                        vv.setOnPreparedListener { mp ->
+                                            mp.isLooping = true
+                                            val vol = if (muted) 0f else 1f
+                                            mp.setVolume(vol, vol)
+                                            vv.start()
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                IconButton(
+                                    onClick = { muted = !muted },
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .navigationBarsPadding()
+                                        .padding(end = 16.dp, bottom = 76.dp)
+                                        .background(Color.Black.copy(alpha = 0.55f), CircleShape),
+                                ) {
+                                    Icon(
+                                        imageVector = if (muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                    )
+                                }
+                            }
+                        } else {
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.Black.copy(alpha = 0.62f),
+                                modifier = Modifier
+                                    .size(68.dp)
+                                    .clickable { playingVideo = true },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PlayCircle,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.padding(10.dp).fillMaxSize(),
+                                )
+                            }
                         }
                     }
                 }
