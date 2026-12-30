@@ -65,7 +65,6 @@
     <string name="label_layout_variant">Arranjo das teclas</string>
     <string name="label_number_row">Mostrar linha numérica</string>
     <string name="label_show_toolbar">Mostrar barra superior</string>
-    <string name="label_show_emoji_key">Mostrar tecla de emoji</string>
     <string name="label_haptic_ms">Duração da vibração (%1$d ms)</string>
     <string name="label_long_press_ms">Atraso de toque longo (%1$d ms)</string>
     <string name="label_sound">Som ao digitar</string>

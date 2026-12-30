@@ -641,13 +641,6 @@ fun KeyboardApp(
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(showToolbar = c) } },
                                             onReset = { repository.updateSettings { it.copy(showToolbar = DefaultSettings.showToolbar) } },
                                         )
-                                        ResettableSwitchRow(
-                                            title = appString(R.string.label_show_emoji_key),
-                                            checked = s.showEmojiKey,
-                                            defaultChecked = DefaultSettings.showEmojiKey,
-                                            onCheckedChange = { c -> repository.updateSettings { it.copy(showEmojiKey = c) } },
-                                            onReset = { repository.updateSettings { it.copy(showEmojiKey = DefaultSettings.showEmojiKey) } },
-                                        )
                                     }
                                 }
                                 item {

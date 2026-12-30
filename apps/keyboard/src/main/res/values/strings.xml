@@ -65,7 +65,6 @@
     <string name="label_layout_variant">Key arrangement</string>
     <string name="label_number_row">Show number row</string>
     <string name="label_show_toolbar">Show top toolbar</string>
-    <string name="label_show_emoji_key">Show emoji key</string>
     <string name="label_haptic_ms">Haptic duration (%1$d ms)</string>
     <string name="label_long_press_ms">Long-press delay (%1$d ms)</string>
     <string name="label_sound">Key press sound</string>

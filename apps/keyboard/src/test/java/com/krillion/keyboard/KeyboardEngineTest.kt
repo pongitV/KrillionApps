@@ -222,4 +222,27 @@ class KeyboardEngineTest {
             ),
         )
     }
+
+    @Test
+    fun enterKeyIsNeverAccentAndBottomRowHasNoEmojiKey() {
+        listOf(KeyboardLayer.ALPHA, KeyboardLayer.SYMBOLS_1, KeyboardLayer.SYMBOLS_2, KeyboardLayer.NUMPAD).forEach { layer ->
+            val rows = KeyboardLayoutEngine.buildRows(
+                layer = layer,
+                language = KeyboardLanguage.PT_BR,
+                shiftState = ShiftState.OFF,
+                showNumberRow = true,
+                spaceLabel = "PT-BR",
+                showEmojiKey = true,
+            )
+            val enterKey = rows.flatten().first { it.action == KeyAction.ENTER }
+            assertTrue("Enter must not be accent on $layer", !enterKey.isAccent)
+            assertTrue("Enter must be special on $layer", enterKey.isSpecial)
+            if (layer == KeyboardLayer.ALPHA) {
+                assertTrue(rows.last().none { it.action == KeyAction.EMOJI })
+                assertTrue(rows.last().any { it.action == KeyAction.SWITCH_LANG })
+            }
+        }
+        assertTrue(KeyboardLayoutEngine.accentMap["a"].orEmpty().contains("ã"))
+        assertTrue(KeyboardLayoutEngine.accentMap["c"].orEmpty().contains("ç"))
+    }
 }

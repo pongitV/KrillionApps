@@ -107,6 +107,7 @@ class KrillionKeyboardView(
     private var selectedAccentChar: String? = null
 
     private var touchDownX = 0f
+    private var touchDownY = 0f
     private var lastCursorX = 0f
     private var spaceSwiped = false
     private var backspaceSwiped = false
@@ -145,9 +146,9 @@ class KrillionKeyboardView(
         clipboardItems: List<String>,
         spaceLabel: String,
     ) {
+        val prevLayer = this.layer
         val prevShowToolbar = shouldShowToolbar()
-        val needsRelayout = this.layer != layer ||
-            this.settings.showNumberRow != settings.showNumberRow ||
+        val needsRelayout = this.settings.showNumberRow != settings.showNumberRow ||
             this.settings.keyHeightDp != settings.keyHeightDp ||
             this.settings.keyGapDp != settings.keyGapDp ||
             this.settings.bottomPaddingDp != settings.bottomPaddingDp ||
@@ -162,6 +163,19 @@ class KrillionKeyboardView(
         this.suggestions = suggestions
         this.clipboardItems = clipboardItems
         this.spaceLabel = spaceLabel
+
+        if (prevLayer != layer) {
+            mainHandler.removeCallbacks(longPressRunnable)
+            mainHandler.removeCallbacks(backspaceRepeatRunnable)
+            pressedKey = null
+            activeAccentKey = null
+            selectedAccentChar = null
+            accentRects.clear()
+            backspaceRepeating = false
+            activePointerId = MotionEvent.INVALID_POINTER_ID
+            shiftPointerId = MotionEvent.INVALID_POINTER_ID
+            shiftChordUsed = false
+        }
 
         val nextShowToolbar = shouldShowToolbar()
         if (needsRelayout || prevShowToolbar != nextShowToolbar) {
@@ -195,7 +209,7 @@ class KrillionKeyboardView(
         val keyH = dp(settings.keyHeightDp.toFloat())
         val gap = dp(settings.keyGapDp.toFloat())
         val bottomPad = dp(settings.bottomPaddingDp.toFloat())
-        val rowsHeight = if (layer == KeyboardLayer.ALPHA && settings.showNumberRow) {
+        val rowsHeight = if (settings.showNumberRow) {
             numberRowHeightPx() + gap + 4f * (keyH + gap)
         } else {
             4f * (keyH + gap)
@@ -321,12 +335,13 @@ class KrillionKeyboardView(
                 )
                 val keyH = dp(settings.keyHeightDp.toFloat())
                 val numRowH = numberRowHeightPx()
+                val uniformFourRowH = ((contentHeightPx - gap * 5f) / 4f).coerceAtLeast(keyH)
                 var y = contentTopPx
                 for ((rowIdx, row) in rows.withIndex()) {
-                    val rowH = if (layer == KeyboardLayer.ALPHA && settings.showNumberRow && rowIdx == 0) {
-                        numRowH
-                    } else {
-                        keyH
+                    val rowH = when {
+                        layer == KeyboardLayer.ALPHA && settings.showNumberRow && rowIdx == 0 -> numRowH
+                        layer != KeyboardLayer.ALPHA -> uniformFourRowH
+                        else -> keyH
                     }
                     if (isSplit) {
                         val splitIdx = KeyboardLayoutEngine.splitRowIndex(row)
@@ -442,12 +457,12 @@ class KrillionKeyboardView(
             }
         }
 
-        if (!previewOnly && settings.showKeyPopup) {
+        val ak = activeAccentKey
+        if (!previewOnly && ak != null && accentRects.isNotEmpty()) {
+            drawAccentPopup(canvas, bgColor, accentColor, textColor, radius)
+        } else if (!previewOnly && settings.showKeyPopup) {
             val pk = pressedKey
-            val ak = activeAccentKey
-            if (ak != null && accentRects.isNotEmpty()) {
-                drawAccentPopup(canvas, accentColor, textColor, radius)
-            } else if (pk != null && pk.key.action == KeyAction.CHAR) {
+            if (pk != null && pk.key.action == KeyAction.CHAR) {
                 val elapsed = (now - pressStartMs).coerceAtLeast(0L)
                 val popT = (elapsed.toFloat() / 45f).coerceIn(0f, 1f)
                 if (popT < 1f) needsNextFrame = true
@@ -628,6 +643,7 @@ class KrillionKeyboardView(
                 id.startsWith("emoji:") -> {
                     val emoji = id.removePrefix("emoji:")
                     canvas.drawRoundRect(r, radius, radius, keyPaint)
+                    textPaint.color = textColor
                     textPaint.textSize = sp(21f)
                     canvas.drawText(emoji, r.centerX(), r.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f, textPaint)
                 }
@@ -697,16 +713,31 @@ class KrillionKeyboardView(
                 canvas.drawLine(cx + r * 0.25f, cy - r * 0.68f, cx + r * 0.25f, cy + r * 0.68f, iconStrokePaint)
             }
             IconKind.SETTINGS -> {
-                canvas.drawCircle(cx, cy, r * 0.55f, iconStrokePaint)
-                canvas.drawCircle(cx, cy, r * 0.22f, iconFillPaint)
-                for (i in 0 until 8) {
-                    val ang = Math.toRadians(i * 45.0)
-                    val x1 = cx + (cos(ang) * r * 0.6f).toFloat()
-                    val y1 = cy + (sin(ang) * r * 0.6f).toFloat()
-                    val x2 = cx + (cos(ang) * r * 0.92f).toFloat()
-                    val y2 = cy + (sin(ang) * r * 0.92f).toFloat()
-                    canvas.drawLine(x1, y1, x2, y2, iconStrokePaint)
+                iconStrokePaint.strokeWidth = dp(1.65f)
+                iconPath.reset()
+                val teeth = 8
+                val outerR = r * 0.98f
+                val innerR = r * 0.68f
+                for (i in 0 until teeth) {
+                    val baseDeg = i * (360.0 / teeth)
+                    val angles = doubleArrayOf(
+                        baseDeg - 22.5,
+                        baseDeg - 13.0,
+                        baseDeg - 7.5,
+                        baseDeg + 7.5,
+                        baseDeg + 13.0,
+                    )
+                    val radii = floatArrayOf(innerR, innerR, outerR, outerR, innerR)
+                    for (j in angles.indices) {
+                        val rad = Math.toRadians(angles[j])
+                        val px = cx + (cos(rad) * radii[j]).toFloat()
+                        val py = cy + (sin(rad) * radii[j]).toFloat()
+                        if (i == 0 && j == 0) iconPath.moveTo(px, py) else iconPath.lineTo(px, py)
+                    }
                 }
+                iconPath.close()
+                canvas.drawPath(iconPath, iconStrokePaint)
+                canvas.drawCircle(cx, cy, r * 0.30f, iconStrokePaint)
             }
             IconKind.KEYBOARD -> {
                 scratchRect.set(cx - r * 0.95f, cy - r * 0.62f, cx + r * 0.95f, cy + r * 0.62f)
@@ -792,26 +823,62 @@ class KrillionKeyboardView(
     private fun buildAccentPopup(kr: KeyRect) {
         accentRects.clear()
         val chars = kr.key.popupChars
-        val cellW = dp(38f)
+        val cellW = dp(40f)
         val cellH = dp(46f)
         val totalW = cellW * chars.size
-        val startX = (kr.rect.centerX() - totalW / 2f).coerceIn(dp(4f), (width - totalW - dp(4f)).coerceAtLeast(dp(4f)))
-        val topY = (kr.rect.top - cellH - dp(8f)).coerceAtLeast(0f)
+        val startX = (kr.rect.centerX() - totalW / 2f).coerceIn(dp(6f), (width - totalW - dp(6f)).coerceAtLeast(dp(6f)))
+        val topY = (kr.rect.top - cellH - dp(10f)).coerceAtLeast(dp(4f))
         chars.forEachIndexed { idx, ch ->
             accentRects += ch to RectF(startX + idx * cellW, topY, startX + (idx + 1) * cellW, topY + cellH)
         }
+        selectedAccentChar = accentRects.minByOrNull { abs(it.second.centerX() - touchDownX) }?.first
+            ?: chars.firstOrNull()
     }
 
-    private fun drawAccentPopup(canvas: Canvas, accentColor: Int, textColor: Int, radius: Float) {
+    private fun drawAccentPopup(
+        canvas: Canvas,
+        bgColor: Int,
+        accentColor: Int,
+        textColor: Int,
+        radius: Float,
+    ) {
+        if (accentRects.isEmpty()) return
+        val first = accentRects.first().second
+        val last = accentRects.last().second
+        val pad = dp(4f)
+        val boxLeft = first.left - pad
+        val boxTop = first.top - pad
+        val boxRight = last.right + pad
+        val boxBottom = last.bottom + pad
+        val isDarkBg = contrastText(bgColor) == 0xFFFFFFFF.toInt()
+        val cardColor = if (isDarkBg) 0xFF282B34.toInt() else 0xFFFFFFFF.toInt()
+        val cardFg = if (isDarkBg) 0xFFFFFFFF.toInt() else 0xFF111111.toInt()
+
+        scratchRect.set(boxLeft, boxTop + dp(2.5f), boxRight, boxBottom + dp(2.5f))
+        canvas.drawRoundRect(scratchRect, radius + dp(3f), radius + dp(3f), shadowPaint)
+
+        scratchRect.set(boxLeft, boxTop, boxRight, boxBottom)
+        popupPaint.color = cardColor
+        canvas.drawRoundRect(scratchRect, radius + dp(3f), radius + dp(3f), popupPaint)
+        borderPaint.color = (accentColor and 0x00FFFFFF) or (0xB0 shl 24)
+        borderPaint.strokeWidth = dp(1.4f)
+        canvas.drawRoundRect(scratchRect, radius + dp(3f), radius + dp(3f), borderPaint)
+
+        textPaint.typeface = Typeface.DEFAULT_BOLD
+        textPaint.textSize = sp(20f)
         accentRects.forEach { (ch, r) ->
             val selected = ch == selectedAccentChar
-            popupPaint.color = if (selected) accentColor else specialPaint.color
-            canvas.drawRoundRect(r, radius, radius, popupPaint)
-            canvas.drawRoundRect(r, radius, radius, borderPaint)
-            textPaint.color = if (selected) contrastText(accentColor) else textColor
-            textPaint.textSize = sp(19f)
+            if (selected) {
+                popupPaint.color = accentColor
+                canvas.drawRoundRect(r, radius, radius, popupPaint)
+                textPaint.color = contrastText(accentColor)
+            } else {
+                textPaint.color = cardFg
+            }
             canvas.drawText(ch, r.centerX(), r.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f, textPaint)
         }
+        textPaint.typeface = if (settings.boldKeyLabels) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        textPaint.color = textColor
     }
 
     private fun findKeyAt(ex: Float, ey: Float): KeyRect? {
@@ -924,13 +991,18 @@ class KrillionKeyboardView(
                         listener?.onDeletePreviousWord()
                     }
                 } else if (pk.key.action == KeyAction.CHAR && !pk.rect.contains(ex, ey)) {
-                    val slidKey = findKeyAt(ex, ey)
-                    if (slidKey != null && slidKey.key !== pk.key && slidKey.key.action == KeyAction.CHAR) {
-                        pressedKey = slidKey
-                        pressStartMs = SystemClock.uptimeMillis()
-                        mainHandler.removeCallbacks(longPressRunnable)
-                        mainHandler.postDelayed(longPressRunnable, settings.longPressDelayMs.toLong())
-                        invalidate()
+                    val movedEnough = abs(ex - touchDownX) > dp(14f) || abs(ey - touchDownY) > dp(14f)
+                    if (movedEnough) {
+                        val slidKey = findKeyAt(ex, ey)
+                        if (slidKey != null && slidKey.key !== pk.key && slidKey.key.action == KeyAction.CHAR) {
+                            pressedKey = slidKey
+                            touchDownX = ex
+                            touchDownY = ey
+                            pressStartMs = SystemClock.uptimeMillis()
+                            mainHandler.removeCallbacks(longPressRunnable)
+                            mainHandler.postDelayed(longPressRunnable, settings.longPressDelayMs.toLong())
+                            invalidate()
+                        }
                     }
                 }
                 return true
@@ -981,6 +1053,7 @@ class KrillionKeyboardView(
 
     private fun handlePointerPress(ex: Float, ey: Float): Boolean {
         touchDownX = ex
+        touchDownY = ey
         lastCursorX = ex
         spaceSwiped = false
         backspaceSwiped = false
@@ -1011,6 +1084,7 @@ class KrillionKeyboardView(
                     id == "abc" -> listener?.onToolbarLayer(KeyboardLayer.ALPHA)
                     id.startsWith("cat:") -> {
                         emojiCategoryIndex = id.removePrefix("cat:").toIntOrNull() ?: 0
+                        rebuildKeyLayout()
                         invalidate()
                     }
                     id.startsWith("emoji:") -> listener?.onCharCommitted(id.removePrefix("emoji:"))

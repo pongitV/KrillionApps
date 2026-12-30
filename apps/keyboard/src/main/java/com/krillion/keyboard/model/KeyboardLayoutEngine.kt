@@ -56,11 +56,7 @@ object KeyboardLayoutEngine {
 
                 val bottomRow = mutableListOf<KeySpec>()
                 bottomRow += KeySpec("!#1", action = KeyAction.TOGGLE_SYMBOLS_1, weight = 1.45f, isSpecial = true)
-                if (showEmojiKey) {
-                    bottomRow += KeySpec("EMO", action = KeyAction.EMOJI, weight = 1.0f, isSpecial = true)
-                } else {
-                    bottomRow += KeySpec(language.label, action = KeyAction.SWITCH_LANG, weight = 1.0f, isSpecial = true)
-                }
+                bottomRow += KeySpec(language.label, action = KeyAction.SWITCH_LANG, weight = 1.0f, isSpecial = true)
                 bottomRow += KeySpec(",", popupChars = listOf(";", ":"), weight = 1.0f)
                 val spaceWeight = 3.9f
                 if (splitMode) {
@@ -87,7 +83,7 @@ object KeyboardLayoutEngine {
                         add(KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = 3.8f))
                     }
                     add(KeySpec("."))
-                    add(KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isAccent = true))
+                    add(KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isSpecial = true))
                 }
                 listOf(
                     listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0").map { KeySpec(it) },
@@ -112,7 +108,7 @@ object KeyboardLayoutEngine {
                         add(KeySpec(" ", output = " ", action = KeyAction.SPACE, weight = 3.8f))
                     }
                     add(KeySpec("."))
-                    add(KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isAccent = true))
+                    add(KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isSpecial = true))
                 }
                 listOf(
                     listOf("~", "`", "|", "•", "√", "π", "÷", "×", "¶", "∆").map { KeySpec(it) },
@@ -133,7 +129,7 @@ object KeyboardLayoutEngine {
                     KeySpec("ABC", action = KeyAction.TOGGLE_ALPHA, isSpecial = true),
                     KeySpec("0"),
                     KeySpec("."),
-                    KeySpec("OK", action = KeyAction.ENTER, isAccent = true),
+                    KeySpec("OK", action = KeyAction.ENTER, isSpecial = true),
                 ),
             )
             KeyboardLayer.EMOJI, KeyboardLayer.CLIPBOARD -> emptyList()
