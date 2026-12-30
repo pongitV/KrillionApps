@@ -3,6 +3,7 @@ package com.krillion.weather.widget
 import android.content.Context
 import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionJson
+import com.krillion.weather.R
 import com.krillion.weather.model.PressureUnit
 import com.krillion.weather.model.WeatherDatabase
 import com.krillion.weather.model.WeatherLocation
@@ -35,16 +36,29 @@ data class WeatherWidgetConfig(
     val accentColorHex: String = "#FF6D1A",
 )
 
+enum class WeatherIconType {
+    SUN,
+    MOON,
+    PARTLY_CLOUDY,
+    CLOUDY,
+    FOG,
+    DRIZZLE,
+    RAIN,
+    SNOW,
+    STORM,
+    NONE,
+}
+
 data class WidgetHourlySlot(
     val hourLabel: String,
-    val emoji: String,
+    val icon: WeatherIconType,
     val tempLabel: String,
     val rainPctLabel: String,
 )
 
 data class WidgetDailySlot(
     val dayLabel: String,
-    val emoji: String,
+    val icon: WeatherIconType,
     val maxLabel: String,
     val minLabel: String,
     val rainPctLabel: String,
@@ -53,7 +67,7 @@ data class WidgetDailySlot(
 data class WeatherWidgetViewData(
     val hasForecast: Boolean,
     val cityName: String,
-    val emoji: String,
+    val icon: WeatherIconType,
     val conditionCode: Int,
     val isDay: Boolean,
     val currentTemp: String,
@@ -215,16 +229,29 @@ object WeatherWidgetConfigStore {
         return luma >= 155.0
     }
 
-    fun weatherEmojiForCode(code: Int, isDay: Boolean = true): String = when (code) {
-        0 -> if (isDay) "SUN" else "CLR"
-        1, 2 -> if (isDay) "PCL" else "CLD"
-        3 -> "CLD"
-        45, 48 -> "FOG"
-        51, 53, 55, 56, 57 -> "DRZ"
-        61, 63, 65, 66, 67, 80, 81, 82 -> "RN"
-        71, 73, 75, 77, 85, 86 -> "SNW"
-        95, 96, 99 -> "STM"
-        else -> if (isDay) "PCL" else "CLD"
+    fun weatherIconForCode(code: Int, isDay: Boolean = true): WeatherIconType = when (code) {
+        0 -> if (isDay) WeatherIconType.SUN else WeatherIconType.MOON
+        1, 2 -> if (isDay) WeatherIconType.PARTLY_CLOUDY else WeatherIconType.CLOUDY
+        3 -> WeatherIconType.CLOUDY
+        45, 48 -> WeatherIconType.FOG
+        51, 53, 55, 56, 57 -> WeatherIconType.DRIZZLE
+        61, 63, 65, 66, 67, 80, 81, 82 -> WeatherIconType.RAIN
+        71, 73, 75, 77, 85, 86 -> WeatherIconType.SNOW
+        95, 96, 99 -> WeatherIconType.STORM
+        else -> if (isDay) WeatherIconType.PARTLY_CLOUDY else WeatherIconType.CLOUDY
+    }
+
+    fun drawableResFor(icon: WeatherIconType): Int? = when (icon) {
+        WeatherIconType.SUN -> R.drawable.ic_weather_sun
+        WeatherIconType.MOON -> R.drawable.ic_weather_moon
+        WeatherIconType.PARTLY_CLOUDY -> R.drawable.ic_weather_partly_cloudy
+        WeatherIconType.CLOUDY -> R.drawable.ic_weather_cloudy
+        WeatherIconType.FOG -> R.drawable.ic_weather_fog
+        WeatherIconType.DRIZZLE -> R.drawable.ic_weather_drizzle
+        WeatherIconType.RAIN -> R.drawable.ic_weather_rain
+        WeatherIconType.SNOW -> R.drawable.ic_weather_snow
+        WeatherIconType.STORM -> R.drawable.ic_weather_storm
+        WeatherIconType.NONE -> null
     }
 
     fun formatTemp(tempC: Float, units: WeatherUnits, includeUnit: Boolean = true): String {
@@ -266,7 +293,7 @@ object WeatherWidgetConfigStore {
             return WeatherWidgetViewData(
                 hasForecast = false,
                 cityName = city,
-                emoji = "SUN",
+                icon = WeatherIconType.SUN,
                 conditionCode = 0,
                 isDay = true,
                 currentTemp = "--",
@@ -277,8 +304,8 @@ object WeatherWidgetConfigStore {
                 uv = "--",
                 aqiOrPressure = "--",
                 aqiOrPressureLabel = "AQI",
-                hourlySlots = List(5) { WidgetHourlySlot("--", "·", "--", "--%") },
-                dailySlots = List(5) { WidgetDailySlot("--", "·", "--", "--", "--%") },
+                hourlySlots = List(5) { WidgetHourlySlot("--", WeatherIconType.NONE, "--", "--%") },
+                dailySlots = List(5) { WidgetDailySlot("--", WeatherIconType.NONE, "--", "--", "--%") },
             )
         }
 
@@ -301,12 +328,12 @@ object WeatherWidgetConfigStore {
             val hour = pt.timeIso.substringAfter('T', pt.timeIso).take(5).ifBlank { "--" }
             WidgetHourlySlot(
                 hourLabel = hour,
-                emoji = weatherEmojiForCode(pt.weatherCode, true),
+                icon = weatherIconForCode(pt.weatherCode, true),
                 tempLabel = formatTemp(pt.tempC, units, false),
                 rainPctLabel = "${pt.precipProbPct}%",
             )
         }.let { list ->
-            if (list.size >= 5) list else list + List(5 - list.size) { WidgetHourlySlot("--", "·", "--", "--%") }
+            if (list.size >= 5) list else list + List(5 - list.size) { WidgetHourlySlot("--", WeatherIconType.NONE, "--", "--%") }
         }
 
         val dailySlots = forecast.daily.take(5).map { pt ->
@@ -320,19 +347,19 @@ object WeatherWidgetConfigStore {
             }.getOrDefault(pt.dateIso.takeLast(2))
             WidgetDailySlot(
                 dayLabel = dayLabel,
-                emoji = weatherEmojiForCode(pt.weatherCode, true),
+                icon = weatherIconForCode(pt.weatherCode, true),
                 maxLabel = formatTemp(pt.tempMaxC, units, false),
                 minLabel = formatTemp(pt.tempMinC, units, false),
                 rainPctLabel = "${pt.precipProbMaxPct}%",
             )
         }.let { list ->
-            if (list.size >= 5) list else list + List(5 - list.size) { WidgetDailySlot("--", "·", "--", "--", "--%") }
+            if (list.size >= 5) list else list + List(5 - list.size) { WidgetDailySlot("--", WeatherIconType.NONE, "--", "--", "--%") }
         }
 
         return WeatherWidgetViewData(
             hasForecast = true,
             cityName = city,
-            emoji = weatherEmojiForCode(forecast.weatherCode, forecast.isDay),
+            icon = weatherIconForCode(forecast.weatherCode, forecast.isDay),
             conditionCode = forecast.weatherCode,
             isDay = forecast.isDay,
             currentTemp = formatTemp(forecast.currentTempC, units, true),

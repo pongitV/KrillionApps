@@ -69,16 +69,8 @@ object NotePdfExporter {
                 y += 22f
             }
 
-            // Body + Checklist text paginated across A4 pages
-            val bodyText = buildString {
-                if (note.content.isNotBlank()) appendLine(note.content.trimEnd())
-                if (note.checklist.isNotEmpty()) {
-                    if (isNotEmpty()) appendLine()
-                    note.checklist.forEach { item ->
-                        appendLine("${if (item.checked) "[x]" else "[ ]"}  ${item.text}")
-                    }
-                }
-            }.trimEnd()
+            // Body text paginated across A4 pages
+            val bodyText = note.content.trimEnd()
 
             if (bodyText.isNotBlank()) {
                 val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -108,7 +100,76 @@ object NotePdfExporter {
                     y += lineHeight
                     lineIndex++
                 }
-                y += 14f
+                y += 10f
+            }
+
+            // Checklist rendered with crisp native vector checkboxes
+            if (note.checklist.isNotEmpty()) {
+                val itemPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.parseColor("#242424")
+                    textSize = 12f
+                }
+                val checkedTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.parseColor("#64748B")
+                    textSize = 12f
+                    isStrikeThruText = true
+                }
+                val boxSize = 10f
+                val boxGap = 8f
+                val textWidth = (CONTENT_WIDTH - boxSize - boxGap).toInt().coerceAtLeast(100)
+                note.checklist.forEach { item ->
+                    val paintForText = if (item.checked) checkedTextPaint else itemPaint
+                    val itemText = item.text.ifBlank { " " }
+                    val itemLayout = StaticLayout.Builder
+                        .obtain(itemText, 0, itemText.length, paintForText, textWidth)
+                        .setLineSpacing(3f, 1.12f)
+                        .build()
+                    val rowHeight = maxOf(itemLayout.height.toFloat(), boxSize + 4f)
+                    if (y + rowHeight > PAGE_HEIGHT - MARGIN) {
+                        pdf.finishPage(page)
+                        pageNumber++
+                        pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create()
+                        page = pdf.startPage(pageInfo)
+                        canvas = page.canvas
+                        drawPageBackground(canvas, note)
+                        y = MARGIN
+                    }
+                    val boxTop = y + 2f
+                    val boxRect = RectF(MARGIN, boxTop, MARGIN + boxSize, boxTop + boxSize)
+                    if (item.checked) {
+                        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = Color.parseColor("#E65C0F")
+                            style = Paint.Style.FILL
+                        }
+                        canvas.drawRoundRect(boxRect, 2.2f, 2.2f, fillPaint)
+                        val checkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = Color.WHITE
+                            style = Paint.Style.STROKE
+                            strokeWidth = 1.6f
+                            strokeCap = Paint.Cap.ROUND
+                            strokeJoin = Paint.Join.ROUND
+                        }
+                        val checkPath = Path().apply {
+                            moveTo(boxRect.left + 2.2f, boxRect.top + 5.2f)
+                            lineTo(boxRect.left + 4.3f, boxRect.top + 7.4f)
+                            lineTo(boxRect.left + 7.8f, boxRect.top + 2.8f)
+                        }
+                        canvas.drawPath(checkPath, checkPaint)
+                    } else {
+                        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = Color.parseColor("#64748B")
+                            style = Paint.Style.STROKE
+                            strokeWidth = 1.1f
+                        }
+                        canvas.drawRoundRect(boxRect, 2.2f, 2.2f, strokePaint)
+                    }
+                    canvas.save()
+                    canvas.translate(MARGIN + boxSize + boxGap, y)
+                    itemLayout.draw(canvas)
+                    canvas.restore()
+                    y += rowHeight + 4f
+                }
+                y += 10f
             }
 
             // Vector sketch section

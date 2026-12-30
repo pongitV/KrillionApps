@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,8 +48,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.krillion.core.designsystem.R as DesignR
@@ -448,7 +451,7 @@ private fun WeatherWidgetLivePreview(
                     Text(data.cityName, color = primaryText, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(data.currentTemp, color = accentText, fontWeight = FontWeight.Bold, fontSize = 30.sp)
-                        Text(data.emoji, fontSize = 22.sp)
+                        WeatherWidgetVectorIcon(data.icon, size = 28.dp)
                     }
                     Text(
                         text = if (data.hasForecast) data.highLow else appString(R.string.widget_weather_no_data),
@@ -464,7 +467,7 @@ private fun WeatherWidgetLivePreview(
                             Text(appString(R.string.widget_feels_short, data.feelsLike), color = secondaryText, fontSize = 11.sp)
                             Text(data.highLow, color = secondaryText, fontSize = 11.sp)
                         }
-                        Text(data.emoji, fontSize = 26.sp, modifier = Modifier.padding(end = 6.dp))
+                        WeatherWidgetVectorIcon(data.icon, size = 32.dp, modifier = Modifier.padding(end = 6.dp))
                         Text(data.currentTemp, color = accentText, fontWeight = FontWeight.Bold, fontSize = 34.sp)
                     }
                     Spacer(Modifier.height(10.dp))
@@ -479,7 +482,7 @@ private fun WeatherWidgetLivePreview(
                 WeatherWidgetKind.DAY_HOURLY -> {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(data.cityName, color = primaryText, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                        Text(data.emoji, fontSize = 18.sp, modifier = Modifier.padding(end = 4.dp))
+                        WeatherWidgetVectorIcon(data.icon, size = 22.dp, modifier = Modifier.padding(end = 4.dp))
                         Text(data.currentTemp, color = accentText, fontWeight = FontWeight.Bold, fontSize = 22.sp)
                     }
                     Spacer(Modifier.height(10.dp))
@@ -487,7 +490,7 @@ private fun WeatherWidgetLivePreview(
                         data.hourlySlots.forEach { slot ->
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(slot.hourLabel, color = secondaryText, fontSize = 10.sp)
-                                Text(slot.emoji, fontSize = 16.sp)
+                                WeatherWidgetVectorIcon(slot.icon, size = 18.dp, modifier = Modifier.padding(vertical = 2.dp))
                                 Text(slot.tempLabel, color = primaryText, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                 Text(slot.rainPctLabel, color = rainText, fontSize = 9.sp)
                             }
@@ -506,7 +509,7 @@ private fun WeatherWidgetLivePreview(
                         data.dailySlots.forEach { day ->
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(day.dayLabel, color = secondaryText, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                                Text(day.emoji, fontSize = 16.sp)
+                                WeatherWidgetVectorIcon(day.icon, size = 18.dp, modifier = Modifier.padding(vertical = 2.dp))
                                 Text("${day.maxLabel}/${day.minLabel}", color = primaryText, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 Text(day.rainPctLabel, color = rainText, fontSize = 9.sp)
                             }
@@ -515,6 +518,24 @@ private fun WeatherWidgetLivePreview(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun WeatherWidgetVectorIcon(
+    icon: WeatherIconType,
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val res = WeatherWidgetConfigStore.drawableResFor(icon)
+    if (res != null) {
+        Image(
+            painter = painterResource(res),
+            contentDescription = null,
+            modifier = modifier.size(size),
+        )
+    } else {
+        Spacer(modifier = modifier.size(size))
     }
 }
 

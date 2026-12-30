@@ -6,12 +6,14 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.provider.CallLog
 import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
 import com.krillion.core.common.KrillionWidgetConfig
 import com.krillion.core.common.KrillionWidgetConfigStore
+import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.widget.KrillionWidgetRemoteHelper
 import com.krillion.phone.MainActivity
 import com.krillion.phone.R
@@ -39,14 +41,15 @@ class PhoneWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        fun loadRows(context: Context, mode: String): Pair<Int, List<Pair<String, String>>> {
+        fun loadRows(context: Context, mode: String): Triple<Int, List<Pair<String, String>>, List<Pair<Int, Int?>?>> {
             val rows = mutableListOf<Pair<String, String>>()
+            val rowIcons = mutableListOf<Pair<Int, Int?>?>()
             if (mode == "contacts") {
                 val hasRead = ContextCompat.checkSelfPermission(
                     context,
                     Manifest.permission.READ_CONTACTS,
                 ) == PackageManager.PERMISSION_GRANTED
-                if (!hasRead) return 0 to listOf(context.getString(R.string.widget_phone_perm) to "")
+                if (!hasRead) return Triple(0, listOf(context.getString(R.string.widget_phone_perm) to ""), emptyList())
                 runCatching {
                     context.contentResolver.query(
                         ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
@@ -64,6 +67,7 @@ class PhoneWidgetProvider : AppWidgetProvider() {
                             val num = c.getString(1).orEmpty()
                             if (name.isNotBlank() && seen.add(name)) {
                                 rows += name to num
+                                rowIcons += null
                             }
                         }
                     }
@@ -73,7 +77,7 @@ class PhoneWidgetProvider : AppWidgetProvider() {
                     context,
                     Manifest.permission.READ_CALL_LOG,
                 ) == PackageManager.PERMISSION_GRANTED
-                if (!hasLog) return 0 to listOf(context.getString(R.string.widget_phone_perm) to "")
+                if (!hasLog) return Triple(0, listOf(context.getString(R.string.widget_phone_perm) to ""), emptyList())
                 runCatching {
                     context.contentResolver.query(
                         CallLog.Calls.CONTENT_URI,
@@ -85,19 +89,20 @@ class PhoneWidgetProvider : AppWidgetProvider() {
                         while (c.moveToNext() && rows.size < 6) {
                             val name = c.getString(0).orEmpty()
                             val num = c.getString(1).orEmpty()
-                            val type = when (c.getInt(2)) {
-                                CallLog.Calls.INCOMING_TYPE -> "↙"
-                                CallLog.Calls.OUTGOING_TYPE -> "↗"
-                                CallLog.Calls.MISSED_TYPE -> "X"
-                                else -> "•"
+                            val iconSpec: Pair<Int, Int?> = when (c.getInt(2)) {
+                                CallLog.Calls.INCOMING_TYPE -> DesignR.drawable.ic_kw_call_received to AndroidColor.rgb(34, 197, 94)
+                                CallLog.Calls.OUTGOING_TYPE -> DesignR.drawable.ic_kw_call_made to null
+                                CallLog.Calls.MISSED_TYPE -> DesignR.drawable.ic_kw_call_missed to AndroidColor.rgb(239, 68, 68)
+                                else -> DesignR.drawable.ic_kw_call to null
                             }
                             val title = name.ifBlank { num }
-                            rows += "$type $title" to if (name.isNotBlank()) num else ""
+                            rows += title to if (name.isNotBlank()) num else ""
+                            rowIcons += iconSpec
                         }
                     }
                 }
             }
-            return rows.size to rows
+            return Triple(rows.size, rows, rowIcons)
         }
 
         fun renderWidget(
@@ -107,7 +112,7 @@ class PhoneWidgetProvider : AppWidgetProvider() {
             config: KrillionWidgetConfig,
             optionsOverride: Bundle? = null,
         ) {
-            val (count, rows) = loadRows(context, config.mode)
+            val (count, rows, rowIcons) = loadRows(context, config.mode)
             val rootClick = KrillionWidgetRemoteHelper.launchActivityPendingIntent(context, MainActivity::class.java, 901)
             KrillionWidgetRemoteHelper.renderListWidget(
                 context = context,
@@ -118,6 +123,7 @@ class PhoneWidgetProvider : AppWidgetProvider() {
                 badgeText = if (count > 0) count.toString() else "",
                 emptyText = context.getString(R.string.widget_phone_empty),
                 items = rows,
+                rowIcons = rowIcons,
                 rootClick = rootClick,
                 optionsOverride = optionsOverride,
             )

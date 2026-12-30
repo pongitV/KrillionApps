@@ -3,6 +3,7 @@ package com.krillion.launcher.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import com.krillion.core.common.KrillionWidgetConfig
+import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.widget.KrillionBaseWidgetConfigActivity
 import com.krillion.core.designsystem.widget.KrillionWidgetPreviewData
 import com.krillion.launcher.R
@@ -17,7 +18,8 @@ class LauncherSearchWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
     override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         return KrillionWidgetPreviewData(
             headerTitle = config.titleOverride.ifBlank { defaultTitle },
-            badgeText = "Q",
+            badgeText = "",
+            badgeIconRes = DesignR.drawable.ic_kw_search,
         )
     }
 

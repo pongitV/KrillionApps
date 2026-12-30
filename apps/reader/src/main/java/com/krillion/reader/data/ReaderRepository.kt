@@ -7,6 +7,7 @@ import com.krillion.core.common.AtomicFileStore
 import com.krillion.reader.extensions.ExtensionRepo
 import com.krillion.reader.extensions.ExtensionRepoCodec
 import com.krillion.reader.extensions.OpdsFeedConfig
+import com.krillion.reader.extensions.RepoExtensionInfo
 import com.krillion.reader.extensions.TachiyomiExtensionLoader
 import com.krillion.reader.model.DocumentFormat
 import com.krillion.reader.model.EpubParser
@@ -416,20 +417,95 @@ class ReaderRepository private constructor(context: Context) {
 
     // ---- Repos & OPDS ----
     suspend fun addAndSyncExtensionRepo(rawUrl: String): Result<ExtensionRepo> = withContext(Dispatchers.IO) {
-        val url = rawUrl.trim()
+        val clean = rawUrl.trim().trimEnd('/')
+        val candidates = if (clean.endsWith(".pb", true) || clean.endsWith(".json", true)) {
+            listOf(clean)
+        } else {
+            listOf("$clean/index.pb", "$clean/index.min.json", clean)
+        }
         runCatching {
             val client = Injekt.get<NetworkHelper>().client
-            val resp = client.newCall(Request.Builder().url(url).build()).execute()
-            val bytes = resp.use {
-                if (!it.isSuccessful) error("HTTP ${it.code}")
-                it.body.bytes()
+            var parsed: ExtensionRepo? = null
+            var lastError: Throwable? = null
+            for (candidate in candidates) {
+                val res = runCatching {
+                    val resp = client.newCall(Request.Builder().url(candidate).build()).execute()
+                    val bytes = resp.use {
+                        if (!it.isSuccessful) error("HTTP ${it.code}")
+                        it.body.bytes()
+                    }
+                    ExtensionRepoCodec.parseRepoIndex(candidate, bytes) ?: error("Invalid repo index")
+                }
+                res.onSuccess { parsed = it }
+                res.onFailure { lastError = it }
+                if (parsed != null) break
             }
-            val parsed = ExtensionRepoCodec.parseRepoIndex(url, bytes) ?: error("Invalid repo index")
+            val finalRepo = parsed ?: throw (lastError ?: IllegalStateException("Invalid repo index"))
             val current = _database.value
-            val updated = current.extensionRepos.filterNot { it.baseUrl == parsed.baseUrl } + parsed
+            val updated = current.extensionRepos.filterNot {
+                it.baseUrl.trimEnd('/') == clean || it.baseUrl == finalRepo.baseUrl
+            } + finalRepo
             save(current.copy(extensionRepos = updated))
-            parsed
+            finalRepo
         }
+    }
+
+    suspend fun resolveMissingExtensions(
+        missingSourceIds: Set<Long> = emptySet(),
+        missingSourceNames: List<String> = emptyList(),
+        syncAllRepos: Boolean = true,
+    ): List<RepoExtensionInfo> = withContext(Dispatchers.IO) {
+        val initialDb = _database.value
+        val reposToSync = if (syncAllRepos) {
+            initialDb.extensionRepos
+        } else {
+            initialDb.extensionRepos.filter { it.cachedExtensions.isEmpty() }
+        }
+        reposToSync.forEach { repo ->
+            runCatching { addAndSyncExtensionRepo(repo.baseUrl) }
+        }
+
+        val freshDb = _database.value
+        val installedSources = extensionLoader.allSources()
+        val installedSourceIds = installedSources.map { it.id }.toSet()
+        val installedPkgs = extensionLoader.installed.value.map { it.pkgName }.toSet()
+
+        val targetIds = if (missingSourceIds.isNotEmpty()) {
+            missingSourceIds.filterNot { it in installedSourceIds }.toSet()
+        } else {
+            (freshDb.works.asSequence()
+                .filter { it.type == LibraryItemType.EXTENSION_MANGA && it.sourceId != 0L }
+                .map { it.sourceId } + freshDb.knownSources.keys.asSequence())
+                .filterNot { it in installedSourceIds }
+                .toSet()
+        }
+        val targetNamesLower = if (missingSourceNames.isNotEmpty()) {
+            missingSourceNames.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+        } else {
+            targetIds.mapNotNull { freshDb.knownSources[it]?.trim()?.lowercase() }
+                .filter { it.isNotEmpty() }
+                .toSet()
+        }
+
+        if (targetIds.isEmpty() && targetNamesLower.isEmpty()) return@withContext emptyList()
+
+        val allIndexed = freshDb.extensionRepos.flatMap { it.cachedExtensions }
+        val byPkg = LinkedHashMap<String, RepoExtensionInfo>()
+        allIndexed.forEach { ext ->
+            if (ext.pkgName in installedPkgs) return@forEach
+            val matchById = ext.sources.any { it.id in targetIds }
+            val matchByName = !matchById && targetNamesLower.isNotEmpty() && (
+                ext.sources.any { it.name.trim().lowercase() in targetNamesLower } ||
+                    ext.name.trim().lowercase() in targetNamesLower
+                )
+            if (matchById || matchByName) {
+                val existing = byPkg[ext.pkgName]
+                if (existing == null || ext.versionCode > existing.versionCode) {
+                    byPkg[ext.pkgName] = ext
+                }
+            }
+        }
+        byPkg.values.sortedBy { it.name.lowercase() }
     }
 
     fun removeExtensionRepo(baseUrl: String) {
@@ -587,6 +663,12 @@ class ReaderRepository private constructor(context: Context) {
         }
 
         val installedSourceIds = extensionLoader.allSources().map { it.id }.toSet()
+        val missingSourceIds = (
+            decoded.sources.asSequence().map { it.sourceId } +
+                decoded.mangas.asSequence().map { it.sourceId }
+            )
+            .filter { it != 0L && it !in installedSourceIds }
+            .toSet()
         val missingSources = decoded.sources
             .filter { it.sourceId !in installedSourceIds && it.name.isNotBlank() }
             .map { it.name }
@@ -607,6 +689,8 @@ class ReaderRepository private constructor(context: Context) {
             reposAdded = reposAdded,
             historyAdded = historyAdded,
             missingSourceNames = missingSources,
+            missingSourceIds = missingSourceIds,
+            repoUrls = repoMap.keys.toList(),
         )
     }
 

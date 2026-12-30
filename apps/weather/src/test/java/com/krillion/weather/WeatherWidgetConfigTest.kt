@@ -6,6 +6,7 @@ import com.krillion.weather.model.HourlyForecastPoint
 import com.krillion.weather.model.WeatherDatabase
 import com.krillion.weather.model.WeatherForecastSnapshot
 import com.krillion.weather.model.WeatherLocation
+import com.krillion.weather.widget.WeatherIconType
 import com.krillion.weather.widget.WeatherWidgetArtworkRenderer
 import com.krillion.weather.widget.WeatherWidgetBgMode
 import com.krillion.weather.widget.WeatherWidgetConfig
@@ -55,9 +56,9 @@ class WeatherWidgetConfigTest {
     fun lightColorDetectionAndViewDataFormattingWork() {
         assertTrue(WeatherWidgetConfigStore.isLightColorHex("#FFFFFF"))
         assertFalse(WeatherWidgetConfigStore.isLightColorHex("#121418"))
-        assertEquals("SUN", WeatherWidgetConfigStore.weatherEmojiForCode(0, isDay = true))
-        assertEquals("CLR", WeatherWidgetConfigStore.weatherEmojiForCode(0, isDay = false))
-        assertEquals("STM", WeatherWidgetConfigStore.weatherEmojiForCode(95, isDay = true))
+        assertEquals(WeatherIconType.SUN, WeatherWidgetConfigStore.weatherIconForCode(0, isDay = true))
+        assertEquals(WeatherIconType.MOON, WeatherWidgetConfigStore.weatherIconForCode(0, isDay = false))
+        assertEquals(WeatherIconType.STORM, WeatherWidgetConfigStore.weatherIconForCode(95, isDay = true))
 
         val forecast = WeatherForecastSnapshot(
             fetchedAtMillis = 1000L,

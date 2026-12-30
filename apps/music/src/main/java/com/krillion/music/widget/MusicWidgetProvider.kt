@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Bundle
 import com.krillion.core.common.KrillionWidgetConfig
 import com.krillion.core.common.KrillionWidgetConfigStore
+import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.widget.KrillionWidgetRemoteHelper
 import com.krillion.music.MainActivity
 import com.krillion.music.R
@@ -75,19 +76,28 @@ class MusicWidgetProvider : AppWidgetProvider() {
             )
         }
 
-        fun loadStatus(context: Context): Triple<String, String, String> {
+        data class MusicWidgetStatus(
+            val title: String,
+            val artist: String,
+            val badgeText: String,
+            val badgeIconRes: Int?,
+            val isPlaying: Boolean,
+        )
+
+        fun loadStatus(context: Context): MusicWidgetStatus {
             val track = MusicPlaybackController.currentTrack.value
             val isPlaying = MusicPlaybackController.isPlaying.value
             val title = track?.title ?: context.getString(R.string.widget_music_idle)
             val artist = track?.let { "${it.artist} • ${it.album}" } ?: context.getString(R.string.app_name)
-            val badge = if (track == null) {
-                context.getString(R.string.widget_music_ready)
+            val badgeText = if (track == null) context.getString(R.string.widget_music_ready) else ""
+            val badgeIconRes = if (track == null) {
+                null
             } else if (isPlaying) {
-                "▶"
+                DesignR.drawable.ic_kw_play
             } else {
-                "||"
+                DesignR.drawable.ic_kw_pause
             }
-            return Triple(title, artist, badge)
+            return MusicWidgetStatus(title, artist, badgeText, badgeIconRes, isPlaying)
         }
 
         fun renderWidget(
@@ -97,13 +107,12 @@ class MusicWidgetProvider : AppWidgetProvider() {
             config: KrillionWidgetConfig,
             optionsOverride: Bundle? = null,
         ) {
-            val (title, artist, badge) = loadStatus(context)
-            val isPlaying = MusicPlaybackController.isPlaying.value
+            val status = loadStatus(context)
             val rootClick = KrillionWidgetRemoteHelper.launchActivityPendingIntent(context, MainActivity::class.java)
-            val actions = listOf(
-                "|<" to broadcastIntent(context, ACTION_PREV, 301),
-                (if (isPlaying) "||" else ">") to broadcastIntent(context, ACTION_TOGGLE, 302),
-                ">|" to broadcastIntent(context, ACTION_NEXT, 303),
+            val actionIcons = listOf(
+                DesignR.drawable.ic_kw_skip_prev to broadcastIntent(context, ACTION_PREV, 301),
+                (if (status.isPlaying) DesignR.drawable.ic_kw_pause else DesignR.drawable.ic_kw_play) to broadcastIntent(context, ACTION_TOGGLE, 302),
+                DesignR.drawable.ic_kw_skip_next to broadcastIntent(context, ACTION_NEXT, 303),
             )
             KrillionWidgetRemoteHelper.renderMetricWidget(
                 context = context,
@@ -111,10 +120,12 @@ class MusicWidgetProvider : AppWidgetProvider() {
                 appWidgetId = appWidgetId,
                 config = config,
                 defaultTitle = context.getString(R.string.app_name),
-                badgeText = badge,
-                heroValue = title,
-                heroSubtitle = artist,
-                actions = actions,
+                badgeText = status.badgeText,
+                badgeIconRes = status.badgeIconRes,
+                heroValue = status.title,
+                heroSubtitle = status.artist,
+                actions = emptyList(),
+                actionIcons = actionIcons,
                 rootClick = rootClick,
                 optionsOverride = optionsOverride,
             )

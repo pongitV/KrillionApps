@@ -138,6 +138,20 @@
     <string name="msg_ext_removed">Extensão removida</string>
     <string name="msg_repo_synced">%1$s sincronizado (%2$d extensões)</string>
 
+    <string name="hint_swipe_up_open">Deslize p/ cima para abrir</string>
+    <string name="btn_download_missing_exts">Baixar extensões faltantes</string>
+    <string name="btn_install_all_count">Baixar e instalar (%1$d)</string>
+    <string name="btn_grant_shizuku">Autorizar Shizuku</string>
+    <string name="btn_open_shizuku">Abrir Shizuku</string>
+    <string name="label_shizuku_ready">Shizuku ativo (instalação silenciosa)</string>
+    <string name="label_shizuku_optional">Shizuku opcional (instalação direta interna disponível)</string>
+    <string name="label_resolving_exts">Sincronizando repositórios e buscando extensões...</string>
+    <string name="label_installing_ext_progress">Instalando %1$d / %2$d: %3$s</string>
+    <string name="label_matched_exts_count">%1$d extensão(ões) encontrada(s) para instalar:</string>
+    <string name="label_no_missing_exts">Todas as extensões já estão instaladas ou nenhum repositório correspondente foi sincronizado.</string>
+    <string name="msg_batch_ext_done">%1$d extensão(ões) instalada(s) (%2$d falha(s))</string>
+    <string name="msg_ext_installed_shizuku">Instalado via Shizuku: %1$s</string>
+
     <string name="widget_reader_label">Krillion Reader</string>
     <string name="widget_reader_desc">Progresso de leitura e acesso rápido</string>
     <string name="widget_reader_badge">LER</string>

@@ -6,6 +6,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import dalvik.system.DelegateLastClassLoader
 import dalvik.system.PathClassLoader
 import eu.kanade.tachiyomi.network.NetworkHelper
@@ -21,6 +22,16 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
 import java.security.MessageDigest
+
+enum class ExtensionInstallMethod {
+    SHIZUKU_SILENT,
+    PRIVATE_LOADER,
+}
+
+data class ExtensionInstallResult(
+    val extension: InstalledExtension,
+    val method: ExtensionInstallMethod,
+)
 
 /**
  * Carregador dinâmico de extensões compatíveis com Komikku/Mihon/Keiyoushi.
@@ -170,50 +181,73 @@ class TachiyomiExtensionLoader(private val context: Context) {
         )
     }
 
-    suspend fun installPrivateExtension(info: RepoExtensionInfo): Result<InstalledExtension> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val client = Injekt.get<NetworkHelper>().client
-                val req = Request.Builder().url(info.apkUrl).build()
-                val tmp = File(appContext.cacheDir, "ext_${info.pkgName}.apk.part")
-                try {
-                    client.newCall(req).execute().use { resp ->
-                        if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                        tmp.outputStream().use { out -> resp.body.byteStream().copyTo(out) }
-                    }
-                    val pm = appContext.packageManager
-                    val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        pm.getPackageArchiveInfo(tmp.absolutePath, PackageManager.PackageInfoFlags.of(packageFlags.toLong()))
-                    } else {
-                        @Suppress("DEPRECATION")
-                        pm.getPackageArchiveInfo(tmp.absolutePath, packageFlags)
-                    } ?: error("Invalid extension APK")
-                    if (!isExtensionPackage(pkgInfo)) error("APK is not a valid extension")
+    suspend fun installExtensionSmart(
+        info: RepoExtensionInfo,
+        preferShizuku: Boolean = true,
+    ): Result<ExtensionInstallResult> = withContext(Dispatchers.IO) {
+        runCatching {
+            val client = Injekt.get<NetworkHelper>().client
+            val req = Request.Builder().url(info.apkUrl).build()
+            val extApkDir = File(appContext.cacheDir, "ext_apks").apply { mkdirs() }
+            val safeName = info.pkgName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val tmp = File(extApkDir, "$safeName.apk")
+            try {
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                    tmp.outputStream().use { out -> resp.body.byteStream().copyTo(out) }
+                }
+                val pm = appContext.packageManager
+                val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.getPackageArchiveInfo(tmp.absolutePath, PackageManager.PackageInfoFlags.of(packageFlags.toLong()))
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.getPackageArchiveInfo(tmp.absolutePath, packageFlags)
+                } ?: error("Invalid extension APK")
+                if (!isExtensionPackage(pkgInfo)) error("APK is not a valid extension")
 
-                    val actualSig = firstSignatureSha256(pkgInfo)
-                    if (info.repoFingerprint.isNotBlank() &&
-                        actualSig.isNotBlank() &&
-                        !actualSig.equals(info.repoFingerprint, ignoreCase = true)
-                    ) {
-                        // Alguns repositórios usam prefixo/hash da chave diferente; mantém validação apenas se ambos SHA-256 (64 hex)
-                        if (info.repoFingerprint.length == 64 && actualSig.length == 64) {
-                            error("Extension signature mismatch")
+                val actualSig = firstSignatureSha256(pkgInfo)
+                if (info.repoFingerprint.isNotBlank() &&
+                    actualSig.isNotBlank() &&
+                    !actualSig.equals(info.repoFingerprint, ignoreCase = true)
+                ) {
+                    if (info.repoFingerprint.length == 64 && actualSig.length == 64) {
+                        error("Extension signature mismatch")
+                    }
+                }
+
+                if (preferShizuku && KrillionShizukuBridge.isReady()) {
+                    val shizukuRes = KrillionShizukuBridge.installApkSilently(
+                        context = appContext,
+                        apkFile = tmp,
+                        allowDowngrade = false,
+                        selfUpdate = false,
+                    )
+                    if (shizukuRes.isSuccess) {
+                        val reloaded = reloadExtensions()
+                        val installedExt = reloaded.firstOrNull { it.pkgName == pkgInfo.packageName }
+                        if (installedExt != null) {
+                            return@runCatching ExtensionInstallResult(installedExt, ExtensionInstallMethod.SHIZUKU_SILENT)
                         }
                     }
-
-                    val target = File(privateExtDir, "${pkgInfo.packageName}.ext")
-                    if (target.exists()) target.setWritable(true)
-                    tmp.copyTo(target, overwrite = true)
-                    target.setReadOnly()
-
-                    val list = reloadExtensions()
-                    list.firstOrNull { it.pkgName == pkgInfo.packageName }
-                        ?: error("Extension installed but failed to load sources")
-                } finally {
-                    tmp.delete()
                 }
+
+                val target = File(privateExtDir, "${pkgInfo.packageName}.ext")
+                if (target.exists()) target.setWritable(true)
+                tmp.copyTo(target, overwrite = true)
+                target.setReadOnly()
+
+                val list = reloadExtensions()
+                val ext = list.firstOrNull { it.pkgName == pkgInfo.packageName }
+                    ?: error("Extension installed but failed to load sources")
+                ExtensionInstallResult(ext, ExtensionInstallMethod.PRIVATE_LOADER)
+            } finally {
+                runCatching { tmp.delete() }
             }
         }
+    }
+
+    suspend fun installPrivateExtension(info: RepoExtensionInfo): Result<InstalledExtension> =
+        installExtensionSmart(info, preferShizuku = false).map { it.extension }
 
     suspend fun uninstallPrivateExtension(pkgName: String): Boolean = withContext(Dispatchers.IO) {
         val target = File(privateExtDir, "$pkgName.ext")

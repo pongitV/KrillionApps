@@ -8,6 +8,7 @@ import android.os.Bundle
 import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionWidgetConfig
 import com.krillion.core.common.KrillionWidgetConfigStore
+import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.widget.KrillionWidgetRemoteHelper
 import com.krillion.notes.MainActivity
 import com.krillion.notes.R
@@ -40,7 +41,7 @@ class NotesWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val DB_FILE_NAME = "krillion_notes_db.json"
 
-        fun loadRows(context: Context, mode: String): Pair<Int, List<Pair<String, String>>> {
+        fun loadRows(context: Context, mode: String): Triple<Int, List<Pair<String, String>>, List<Pair<Int, Int?>?>> {
             val dbFile = File(context.filesDir, DB_FILE_NAME)
             val db = AtomicFileStore.readTextOrNull(dbFile)?.let { raw ->
                 runCatching { NotesJsonCodec.decode(raw) }.getOrNull()
@@ -54,9 +55,12 @@ class NotesWidgetProvider : AppWidgetProvider() {
             val rows = filtered.map { note ->
                 val title = note.title.ifBlank { context.getString(R.string.app_name) }
                 val snippet = note.content.replace('\n', ' ').trim().take(60)
-                (if (note.isPinned) "[*] $title" else title) to snippet
+                title to snippet
             }
-            return filtered.size to rows
+            val rowIcons = filtered.map { note ->
+                if (note.isPinned) DesignR.drawable.ic_kw_star to null else null
+            }
+            return Triple(filtered.size, rows, rowIcons)
         }
 
         fun renderWidget(
@@ -66,7 +70,7 @@ class NotesWidgetProvider : AppWidgetProvider() {
             config: KrillionWidgetConfig,
             optionsOverride: Bundle? = null,
         ) {
-            val (count, rows) = loadRows(context, config.mode)
+            val (count, rows, rowIcons) = loadRows(context, config.mode)
             val rootClick = KrillionWidgetRemoteHelper.launchActivityPendingIntent(context, MainActivity::class.java)
             KrillionWidgetRemoteHelper.renderListWidget(
                 context = context,
@@ -77,6 +81,7 @@ class NotesWidgetProvider : AppWidgetProvider() {
                 badgeText = count.toString(),
                 emptyText = context.getString(R.string.widget_notes_empty),
                 items = rows,
+                rowIcons = rowIcons,
                 rootClick = rootClick,
                 optionsOverride = optionsOverride,
             )

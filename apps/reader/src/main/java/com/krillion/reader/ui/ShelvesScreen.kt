@@ -1,32 +1,51 @@
 package com.krillion.reader.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -39,35 +58,53 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.krillion.core.designsystem.components.KrillionBadge
 import com.krillion.core.designsystem.components.KrillionBundledCard
 import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionIconBadge
 import com.krillion.core.designsystem.components.krillionListPaddingWithDock
 import com.krillion.core.designsystem.locale.appString
+import com.krillion.core.designsystem.theme.LocalKrillionIsDark
 import com.krillion.reader.R
 import com.krillion.reader.model.LibraryDisplayMode
 import com.krillion.reader.model.LibrarySortOrder
 import com.krillion.reader.model.ReaderShelf
 import com.krillion.reader.model.ReaderWork
 import eu.kanade.tachiyomi.source.online.HttpSource
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sign
 
 /**
- * Aba "Prateleiras": exibe cada categoria/prateleira nomeada como uma estante física
- * estilizada com as capas das obras apoiadas sobre a prateleira.
+ * Aba "Prateleiras": exibe estantes fisicas de madeira com capas levemente inclinadas e
+ * sobrepostas como volumes apoiados lado a lado. Ao deslizar o dedo sobre uma prateleira,
+ * ela entra em foco (escurece o restante da tela), amplia a capa sob o dedo de forma fluida,
+ * faz wrap-around suave ao final voltando ao inicio, e deslizar para cima abre a obra.
  */
 @Composable
 fun ShelvesOverviewScreen(
@@ -75,15 +112,36 @@ fun ShelvesOverviewScreen(
     works: List<ReaderWork>,
     sourceProvider: (Long) -> HttpSource?,
     onOpenShelf: (ReaderShelf) -> Unit,
+    onOpenWork: (ReaderWork) -> Unit,
     onCreateShelf: (String) -> Unit,
     onRenameShelf: (String, String) -> Unit,
     onDeleteShelf: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val uniqueShelves = remember(shelves) { shelves.distinctBy { it.id }.sortedBy { it.order } }
+    val uniqueWorks = remember(works) { works.distinctBy { it.id } }
+
     var showCreateDialog by remember { mutableStateOf(false) }
     var renamingShelf by remember { mutableStateOf<ReaderShelf?>(null) }
+    var focusedShelfId by remember { mutableStateOf<String?>(null) }
 
-    if (shelves.isEmpty()) {
+    LaunchedEffect(uniqueShelves) {
+        if (focusedShelfId != null && uniqueShelves.none { it.id == focusedShelfId }) {
+            focusedShelfId = null
+        }
+    }
+
+    BackHandler(enabled = focusedShelfId != null) {
+        focusedShelfId = null
+    }
+
+    val dimAlpha by animateFloatAsState(
+        targetValue = if (focusedShelfId != null) 0.74f else 0f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "shelf_spotlight_dim",
+    )
+
+    if (uniqueShelves.isEmpty()) {
         Box(modifier = modifier.fillMaxSize()) {
             KrillionEmptyState(
                 icon = Icons.Outlined.CollectionsBookmark,
@@ -94,42 +152,111 @@ fun ShelvesOverviewScreen(
             )
         }
     } else {
-        LazyColumn(
-            modifier = modifier.fillMaxSize(),
-            contentPadding = krillionListPaddingWithDock(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            items(shelves.sortedBy { it.order }, key = { it.id }) { shelf ->
-                val shelfWorks = remember(works, shelf.id) {
-                    works.filter { shelf.id in it.shelfIds }.sortedByDescending { it.lastOpenedMillis }
-                }
-                VisualBookshelfCard(
-                    shelf = shelf,
-                    works = shelfWorks,
-                    sourceProvider = sourceProvider,
-                    onClick = { onOpenShelf(shelf) },
-                    onRename = { renamingShelf = shelf },
-                    onDelete = { onDeleteShelf(shelf.id) },
+        Box(modifier = modifier.fillMaxSize()) {
+            if (dimAlpha > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = dimAlpha))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { focusedShelfId = null },
                 )
             }
-            item {
-                KrillionBundledCard(
-                    onClick = { showCreateDialog = true },
-                    contentPadding = PaddingValues(14.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = krillionListPaddingWithDock(PaddingValues(horizontal = 14.dp, vertical = 12.dp)),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
+            ) {
+                items(uniqueShelves, key = { it.id }) { shelf ->
+                    val shelfWorks = remember(uniqueWorks, shelf.id) {
+                        uniqueWorks.filter { shelf.id in it.shelfIds }.sortedByDescending { it.lastOpenedMillis }
+                    }
+                    val isFocused = focusedShelfId == shelf.id
+                    val anyFocused = focusedShelfId != null
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .zIndex(if (isFocused) 10f else 1f)
+                            .graphicsLayer {
+                                val targetScale = if (anyFocused && !isFocused) 0.965f else 1f
+                                scaleX = targetScale
+                                scaleY = targetScale
+                                alpha = if (anyFocused && !isFocused) 0.34f else 1f
+                                clip = false
+                            },
                     ) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = appString(R.string.btn_new_shelf),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                        PhysicalBookshelfItem(
+                            shelf = shelf,
+                            works = shelfWorks,
+                            isFocused = isFocused,
+                            sourceProvider = sourceProvider,
+                            onFocus = {
+                                if (shelfWorks.isNotEmpty()) {
+                                    focusedShelfId = shelf.id
+                                }
+                            },
+                            onDismissFocus = { focusedShelfId = null },
+                            onOpenShelf = {
+                                focusedShelfId = null
+                                onOpenShelf(shelf)
+                            },
+                            onOpenWork = { work ->
+                                focusedShelfId = null
+                                onOpenWork(work)
+                            },
+                            onRename = { renamingShelf = shelf },
+                            onDelete = {
+                                if (focusedShelfId == shelf.id) focusedShelfId = null
+                                onDeleteShelf(shelf.id)
+                            },
                         )
+
+                        if (anyFocused && !isFocused) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) { focusedShelfId = null },
+                            )
+                        }
+                    }
+                }
+
+                item(key = "add_shelf_btn") {
+                    val anyFocused = focusedShelfId != null
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer { alpha = if (anyFocused) 0.25f else 1f },
+                    ) {
+                        KrillionBundledCard(
+                            onClick = {
+                                if (anyFocused) focusedShelfId = null else showCreateDialog = true
+                            },
+                            contentPadding = PaddingValues(14.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = appString(R.string.btn_new_shelf),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -162,160 +289,632 @@ fun ShelvesOverviewScreen(
 }
 
 @Composable
-private fun VisualBookshelfCard(
+private fun PhysicalBookshelfItem(
     shelf: ReaderShelf,
     works: List<ReaderWork>,
+    isFocused: Boolean,
     sourceProvider: (Long) -> HttpSource?,
-    onClick: () -> Unit,
+    onFocus: () -> Unit,
+    onDismissFocus: () -> Unit,
+    onOpenShelf: () -> Unit,
+    onOpenWork: (ReaderWork) -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val isDark = LocalKrillionIsDark.current
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     var menuOpen by remember { mutableStateOf(false) }
     val unreadTotal = remember(works) { works.sumOf { it.unreadCount } }
 
-    KrillionBundledCard(
-        onClick = onClick,
-        contentPadding = PaddingValues(0.dp),
+    val scrubIndex = remember(shelf.id) { Animatable(0f) }
+    val swipeUpOffsetPx = remember(shelf.id) { Animatable(0f) }
+    val focusAnim by animateFloatAsState(
+        targetValue = if (isFocused) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
+        label = "shelf_focus_anim",
+    )
+
+    LaunchedEffect(works.size) {
+        if (works.isEmpty()) {
+            scrubIndex.snapTo(0f)
+        } else if (scrubIndex.value > works.lastIndex.toFloat()) {
+            scrubIndex.snapTo(works.lastIndex.toFloat())
+        }
+    }
+
+    LaunchedEffect(isFocused) {
+        if (!isFocused) {
+            swipeUpOffsetPx.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 400f))
+        }
+    }
+
+    val woodBackTop = if (isDark) Color(0xFF211812) else Color(0xFFEBDCC9)
+    val woodBackBottom = if (isDark) Color(0xFF140E0A) else Color(0xFFD5BE9E)
+    val railColor = if (isDark) Color(0xFF3A291D) else Color(0xFFB5926B)
+    val plankTop = if (isDark) Color(0xFF5D422E) else Color(0xFFC8A177)
+    val plankBottom = if (isDark) Color(0xFF322116) else Color(0xFF8C6643)
+    val plankHighlight = if (isDark) Color(0xFF7D5C43) else Color(0xFFDFBE99)
+    val grainColor = if (isDark) Color(0x28000000) else Color(0x225E3F24)
+    val shelfShape = RoundedCornerShape(16.dp)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer { clip = false },
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // Placa com o nome da prateleira no padrão Krillion Bundled
-            Row(
+        // Placa superior da prateleira
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            KrillionIconBadge(
+                icon = Icons.Outlined.CollectionsBookmark,
+                size = 32.dp,
+                iconSize = 16.dp,
+            )
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    .weight(1f)
+                    .clickable(onClick = onOpenShelf),
             ) {
-                KrillionIconBadge(
-                    icon = Icons.Outlined.CollectionsBookmark,
-                    size = 36.dp,
-                    iconSize = 18.dp,
+                Text(
+                    text = shelf.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isFocused) Color.White else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = shelf.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = appString(R.string.label_shelf_meta, works.size),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text(
+                    text = appString(R.string.label_shelf_meta, works.size),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isFocused) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (unreadTotal > 0) {
+                KrillionBadge(text = "$unreadTotal", highlighted = true)
+            }
+            IconButton(
+                onClick = onOpenShelf,
+                modifier = Modifier.size(34.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.GridView,
+                    contentDescription = appString(R.string.label_display_settings),
+                    tint = if (isFocused) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+            Box {
+                IconButton(
+                    onClick = { menuOpen = true },
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.MoreVert,
+                        contentDescription = null,
+                        tint = if (isFocused) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(19.dp),
                     )
                 }
-                if (unreadTotal > 0) {
-                    KrillionBadge(text = "$unreadTotal", highlighted = true)
-                }
-                Box {
-                    IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = null)
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text(appString(R.string.btn_rename_shelf)) },
-                            leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
-                            onClick = {
-                                menuOpen = false
-                                onRename()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(appString(R.string.btn_remove)) },
-                            leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
-                            onClick = {
-                                menuOpen = false
-                                onDelete()
-                            },
-                        )
-                    }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(appString(R.string.btn_rename_shelf)) },
+                        leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onRename()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(appString(R.string.btn_remove)) },
+                        leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onDelete()
+                        },
+                    )
                 }
             }
+        }
 
-            // Obras em pé apoiadas na prateleira
+        // Nicho de madeira + volumes apoiados na prancha
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer { clip = false },
+        ) {
+            // Fundo do nicho com laterais de madeira
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp),
+                    .height(148.dp)
+                    .padding(horizontal = 2.dp)
+                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                    .background(Brush.verticalGradient(listOf(woodBackTop, woodBackBottom)))
+                    .border(
+                        width = if (isFocused) 1.5.dp else 1.dp,
+                        color = if (isFocused) MaterialTheme.colorScheme.primary.copy(alpha = 0.65f) else railColor.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+                    ),
             ) {
-                if (works.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(92.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = appString(R.string.label_shelf_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        )
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        works.take(5).forEach { w ->
-                            WorkCoverImage(
-                                work = w,
-                                source = sourceProvider(w.sourceId),
-                                modifier = Modifier
-                                    .width(58.dp)
-                                    .height(86.dp)
-                                    .shadow(4.dp, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)),
-                            )
+                // Sombra interna superior do nicho
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(18.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Black.copy(alpha = if (isDark) 0.55f else 0.22f), Color.Transparent),
+                            ),
+                        ),
+                )
+                // Laterais de madeira da estante
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .width(6.dp)
+                        .fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(railColor, railColor.copy(alpha = 0.45f)))),
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(6.dp)
+                        .fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(railColor.copy(alpha = 0.45f), railColor))),
+                )
+            }
+
+            if (works.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(148.dp)
+                        .clickable(onClick = onOpenShelf),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = appString(R.string.label_shelf_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isDark) Color(0xCCDFCCB7) else Color(0xCC5B4026),
+                    )
+                }
+            } else {
+                val baseCoverWidth = 74.dp
+                val baseCoverHeight = 112.dp
+                val restingStepPx = with(density) { 46.dp.toPx() }
+                val focusedStepPx = with(density) { 68.dp.toPx() }
+                val touchSlop = with(density) { 10.dp.toPx() }
+                val openThresholdPx = with(density) { 72.dp.toPx() }
+                val dismissThresholdPx = with(density) { 64.dp.toPx() }
+
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(148.dp)
+                        .graphicsLayer { clip = false }
+                        .pointerInput(shelf.id, works.size, isFocused) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                var totalDx = 0f
+                                var totalDy = 0f
+                                var mode = 0 // 0=undecided, 1=horizontal scrub, 2=vertical lift/dismiss
+                                val downX = down.position.x
+                                var pointerUp = false
+
+                                while (!pointerUp) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!change.pressed) {
+                                        pointerUp = true
+                                        break
+                                    }
+                                    val delta = change.positionChange()
+                                    totalDx += delta.x
+                                    totalDy += delta.y
+
+                                    if (mode == 0) {
+                                        if (abs(totalDx) > touchSlop && abs(totalDx) >= abs(totalDy)) {
+                                            mode = 1
+                                            if (!isFocused) {
+                                                onFocus()
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            }
+                                        } else if (isFocused && abs(totalDy) > touchSlop && abs(totalDy) > abs(totalDx)) {
+                                            mode = 2
+                                        }
+                                    }
+
+                                    if (mode == 1) {
+                                        change.consume()
+                                        val stepPx = focusedStepPx
+                                        val rawNext = scrubIndex.value - (delta.x / stepPx)
+                                        val bounded = if (works.size == 1) {
+                                            rawNext.coerceIn(-0.25f, 0.25f)
+                                        } else {
+                                            rawNext.coerceIn(-0.75f, works.lastIndex + 0.75f)
+                                        }
+                                        scope.launch { scrubIndex.snapTo(bounded) }
+                                    } else if (mode == 2) {
+                                        change.consume()
+                                        val nextOffset = (swipeUpOffsetPx.value + delta.y)
+                                            .coerceIn(-openThresholdPx * 1.9f, dismissThresholdPx * 1.4f)
+                                        scope.launch { swipeUpOffsetPx.snapTo(nextOffset) }
+                                    }
+                                }
+
+                                when (mode) {
+                                    1 -> {
+                                        val cur = scrubIndex.value
+                                        val target = when {
+                                            works.size == 1 -> 0f
+                                            cur > works.lastIndex + 0.35f -> 0f
+                                            cur < -0.35f -> works.lastIndex.toFloat()
+                                            else -> cur.roundToInt().coerceIn(0, works.lastIndex).toFloat()
+                                        }
+                                        if (works.size > 1 && (cur > works.lastIndex + 0.35f || cur < -0.35f)) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        scope.launch {
+                                            scrubIndex.animateTo(
+                                                targetValue = target,
+                                                animationSpec = spring(
+                                                    dampingRatio = 0.76f,
+                                                    stiffness = 280f,
+                                                ),
+                                            )
+                                        }
+                                    }
+
+                                    2 -> {
+                                        val offset = swipeUpOffsetPx.value
+                                        if (offset <= -openThresholdPx) {
+                                            val activeIdx = scrubIndex.value.roundToInt().coerceIn(0, works.lastIndex)
+                                            val work = works[activeIdx]
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            scope.launch { swipeUpOffsetPx.snapTo(0f) }
+                                            onOpenWork(work)
+                                        } else if (offset >= dismissThresholdPx) {
+                                            scope.launch { swipeUpOffsetPx.snapTo(0f) }
+                                            onDismissFocus()
+                                        } else {
+                                            scope.launch {
+                                                swipeUpOffsetPx.animateTo(
+                                                    0f,
+                                                    spring(dampingRatio = 0.75f, stiffness = 420f),
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    0 -> {
+                                        // Tap simples
+                                        val widthPx = size.width.toFloat().coerceAtLeast(1f)
+                                        if (!isFocused) {
+                                            val maxResting = ((widthPx - with(density) { 40.dp.toPx() }) / restingStepPx).toInt().coerceAtLeast(1)
+                                            val visibleCount = minOf(works.size, maxResting)
+                                            val totalRowW = with(density) { baseCoverWidth.toPx() } + (visibleCount - 1).coerceAtLeast(0) * restingStepPx
+                                            val startX = with(density) { 16.dp.toPx() } + ((widthPx - with(density) { 32.dp.toPx() } - totalRowW).coerceAtLeast(0f) / 2f)
+                                            val tapped = ((downX - startX) / restingStepPx).toInt().coerceIn(0, (visibleCount - 1).coerceAtLeast(0))
+                                            onFocus()
+                                            scope.launch {
+                                                scrubIndex.animateTo(
+                                                    tapped.toFloat(),
+                                                    spring(dampingRatio = 0.76f, stiffness = 340f),
+                                                )
+                                            }
+                                        } else {
+                                            val activeIdx = scrubIndex.value.roundToInt().coerceIn(0, works.lastIndex)
+                                            val centerX = widthPx / 2f
+                                            val hitHalfW = with(density) { 64.dp.toPx() }
+                                            if (abs(downX - centerX) <= hitHalfW) {
+                                                onOpenWork(works[activeIdx])
+                                            } else {
+                                                val deltaIdx = if (downX > centerX) 1f else -1f
+                                                val rawTarget = scrubIndex.value.roundToInt() + deltaIdx
+                                                val wrapped = when {
+                                                    works.size == 1 -> 0f
+                                                    rawTarget > works.lastIndex -> 0f
+                                                    rawTarget < 0 -> works.lastIndex.toFloat()
+                                                    else -> rawTarget
+                                                }
+                                                scope.launch {
+                                                    scrubIndex.animateTo(
+                                                        wrapped,
+                                                        spring(dampingRatio = 0.76f, stiffness = 300f),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                ) {
+                    val containerWidthPx = with(density) { maxWidth.toPx() }
+                    val coverWidthPx = with(density) { baseCoverWidth.toPx() }
+                    val centerScrub = scrubIndex.value
+                    val activeIndex = centerScrub.roundToInt().coerceIn(0, works.lastIndex)
+                    val activeWork = works[activeIndex]
+
+                    val indicesToRender = remember(works.size, activeIndex, isFocused, containerWidthPx) {
+                        if (!isFocused) {
+                            val maxResting = ((containerWidthPx - with(density) { 40.dp.toPx() }) / restingStepPx).toInt().coerceIn(1, 10)
+                            (0 until minOf(works.size, maxResting)).toList()
+                        } else if (works.size <= 12) {
+                            works.indices.toList()
+                        } else {
+                            (-4..4).map { delta ->
+                                ((activeIndex + delta) % works.size + works.size) % works.size
+                            }.distinct()
                         }
-                        if (works.size > 5) {
+                    }
+
+                    indicesToRender.forEach { idx ->
+                        val work = works[idx]
+                        var signedDist = idx - centerScrub
+                        if (isFocused && works.size > 3) {
+                            val half = works.size / 2f
+                            if (signedDist > half) signedDist -= works.size
+                            if (signedDist < -half) signedDist += works.size
+                        }
+                        val absDist = abs(signedDist)
+                        val focusFactor = (1f - absDist).coerceIn(0f, 1f)
+
+                        val maxResting = minOf(
+                            works.size,
+                            ((containerWidthPx - with(density) { 40.dp.toPx() }) / restingStepPx).toInt().coerceIn(1, 10),
+                        )
+                        val restingRowW = coverWidthPx + (maxResting - 1).coerceAtLeast(0) * restingStepPx
+                        val restingStartX = (containerWidthPx - restingRowW) / 2f
+                        val restingX = restingStartX + idx * restingStepPx
+
+                        val focusedCenterX = (containerWidthPx - coverWidthPx) / 2f
+                        val spreadExtra = if (absDist > 0.01f) signedDist.sign * with(density) { 18.dp.toPx() } * (1f - focusFactor) else 0f
+                        val focusedX = focusedCenterX + signedDist * focusedStepPx + spreadExtra
+
+                        val tx = lerpFloat(restingX, focusedX, focusAnim)
+                        val tyResting = 0f
+                        val liftPx = with(density) { -24.dp.toPx() } * focusFactor
+                        val tyFocused = liftPx + swipeUpOffsetPx.value * focusFactor
+                        val ty = lerpFloat(tyResting, tyFocused, focusAnim)
+
+                        val restScale = 1f
+                        val focScale = lerpFloat(0.84f, 1.48f, focusFactor)
+                        val scale = lerpFloat(restScale, focScale, focusAnim)
+
+                        val restRotZ = -4.2f
+                        val focRotZ = (signedDist.sign * 5.5f * (1f - focusFactor)).coerceIn(-10f, 10f)
+                        val rotZ = lerpFloat(restRotZ, focRotZ, focusAnim)
+
+                        val restRotY = 9f
+                        val focRotY = (signedDist * -10f * (1f - focusFactor)).coerceIn(-20f, 20f)
+                        val rotY = lerpFloat(restRotY, focRotY, focusAnim)
+
+                        val zOrder = if (isFocused) {
+                            20f - absDist
+                        } else {
+                            (idx + 1).toFloat() * 0.1f
+                        }
+
+                        val isHighlighted = isFocused && focusFactor > 0.6f
+                        val coverShape = RoundedCornerShape(topStart = 5.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 3.dp)
+
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(bottom = 0.dp)
+                                .zIndex(zOrder)
+                                .width(baseCoverWidth)
+                                .height(baseCoverHeight)
+                                .graphicsLayer {
+                                    translationX = tx
+                                    translationY = ty
+                                    scaleX = scale
+                                    scaleY = scale
+                                    rotationZ = rotZ
+                                    rotationY = rotY
+                                    cameraDistance = 12f * density.density
+                                    transformOrigin = TransformOrigin(0.5f, 1f)
+                                    shadowElevation = if (isHighlighted) 18.dp.toPx() else 6.dp.toPx()
+                                    shape = coverShape
+                                    clip = true
+                                }
+                                .then(
+                                    if (isHighlighted) {
+                                        Modifier.border(
+                                            BorderStroke(1.6.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)),
+                                            coverShape,
+                                        )
+                                    } else {
+                                        Modifier.border(
+                                            BorderStroke(0.6.dp, Color.Black.copy(alpha = 0.35f)),
+                                            coverShape,
+                                        )
+                                    },
+                                ),
+                        ) {
+                            WorkCoverImage(
+                                work = work,
+                                source = sourceProvider(work.sourceId),
+                                reqWidth = 240,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            // Lombada iluminada sutil à esquerda para profundidade física
                             Box(
                                 modifier = Modifier
-                                    .height(86.dp)
-                                    .padding(horizontal = 4.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = "+${works.size - 5}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
+                                    .align(Alignment.CenterStart)
+                                    .width(4.dp)
+                                    .fillMaxHeight()
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(
+                                                Color.White.copy(alpha = 0.24f),
+                                                Color.Black.copy(alpha = 0.12f),
+                                                Color.Transparent,
+                                            ),
+                                        ),
+                                    ),
+                            )
+                            // Borda de páginas à direita
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .width(2.dp)
+                                    .fillMaxHeight()
+                                    .background(Color(0x66F5EFE6)),
+                            )
+                            if (work.unreadCount > 0) {
+                                Surface(
+                                    shape = RoundedCornerShape(4.dp),
                                     color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(4.dp),
+                                ) {
+                                    Text(
+                                        text = "${work.unreadCount}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Badge discreta "+N" no canto quando ha mais obras fora da vista de repouso
+                    if (!isFocused && works.size > indicesToRender.size) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color.Black.copy(alpha = 0.72f),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 8.dp, end = 12.dp)
+                                .zIndex(15f),
+                        ) {
+                            Text(
+                                text = "+${works.size - indicesToRender.size}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+
+                    // Indicador de foco: título + "Deslize para cima para abrir"
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = isFocused,
+                        enter = fadeIn(tween(150)),
+                        exit = fadeOut(tween(120)),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .zIndex(40f)
+                            .graphicsLayer {
+                                translationY = with(density) { 46.dp.toPx() }
+                            },
+                    ) {
+                        val liftProgress = (-swipeUpOffsetPx.value / openThresholdPx).coerceIn(0f, 1f)
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xEE14161A),
+                            border = BorderStroke(
+                                1.dp,
+                                if (liftProgress >= 0.9f) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.22f),
+                            ),
+                            modifier = Modifier
+                                .shadow(12.dp, RoundedCornerShape(14.dp))
+                                .widthIn(max = 260.dp)
+                                .clickable { onOpenWork(activeWork) },
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Column(modifier = Modifier.weight(1f, fill = false)) {
+                                    Text(
+                                        text = activeWork.title,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${activeIndex + 1}/${works.size}  •  ${appString(R.string.hint_swipe_up_open)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (liftProgress >= 0.9f) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.72f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Outlined.KeyboardArrowUp,
+                                    contentDescription = null,
+                                    tint = if (liftProgress >= 0.9f) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
                     }
                 }
             }
+        }
 
-            // Prancha visual da estante (efeito madeira / superfície elevada)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.95f),
-                                MaterialTheme.colorScheme.surfaceContainerHighest,
-                            ),
-                        ),
+        // Prancha de madeira 3D com veios e sombra projetada
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                .background(plankHighlight),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(13.dp)
+                .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+                .background(Brush.verticalGradient(listOf(plankTop, plankBottom))),
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val h = size.height
+                val w = size.width
+                drawLine(grainColor, Offset(w * 0.04f, h * 0.30f), Offset(w * 0.42f, h * 0.30f), strokeWidth = 1.4f)
+                drawLine(grainColor, Offset(w * 0.56f, h * 0.35f), Offset(w * 0.94f, h * 0.35f), strokeWidth = 1.1f)
+                drawLine(grainColor, Offset(w * 0.14f, h * 0.70f), Offset(w * 0.72f, h * 0.70f), strokeWidth = 1.3f)
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp)
+                .height(9.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Black.copy(alpha = if (isDark) 0.55f else 0.25f), Color.Transparent),
                     ),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .background(Color.Black.copy(alpha = 0.14f)),
-            )
+                ),
+        )
+        if (isFocused) {
+            Spacer(modifier = Modifier.height(36.dp))
         }
     }
 }
 
+private fun lerpFloat(start: Float, end: Float, fraction: Float): Float =
+    start + (end - start) * fraction
+
 /**
- * Visão interna de uma prateleira nomeada: mostra a coleção inteira conforme o modo de grade ou lista escolhido.
+ * Visao interna de uma prateleira nomeada: mostra a colecao inteira conforme o modo de grade ou lista escolhido.
  */
 @Composable
 fun ShelfDetailScreen(
@@ -333,12 +932,12 @@ fun ShelfDetailScreen(
     onImportLocalToShelf: () -> Unit,
     onBack: () -> Unit,
 ) {
-    androidx.activity.compose.BackHandler(onBack = onBack)
+    BackHandler(onBack = onBack)
 
     var showDisplayDialog by remember { mutableStateOf(false) }
     var showAssignDialog by remember { mutableStateOf(false) }
     val shelfWorks = remember(allWorks, shelf.id, sortOrder) {
-        sortWorks(allWorks.filter { shelf.id in it.shelfIds }, sortOrder)
+        sortWorks(allWorks.distinctBy { it.id }.filter { shelf.id in it.shelfIds }, sortOrder)
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -413,7 +1012,7 @@ fun ShelfDetailScreen(
             title = { Text(appString(R.string.btn_assign_works)) },
             text = {
                 LazyColumn(modifier = Modifier.fillMaxWidth().height(340.dp)) {
-                    items(allWorks.sortedBy { it.title.lowercase() }, key = { it.id }) { work ->
+                    items(allWorks.distinctBy { it.id }.sortedBy { it.title.lowercase() }, key = { it.id }) { work ->
                         val checked = shelf.id in work.shelfIds
                         Row(
                             modifier = Modifier

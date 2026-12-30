@@ -40,6 +40,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -68,6 +69,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
+import com.krillion.core.common.shizuku.ShizukuStatus
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionActiveSearchChip
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
@@ -95,7 +98,9 @@ import com.krillion.reader.BuildConfig
 import com.krillion.reader.R
 import com.krillion.reader.data.ChapterDownloadManager
 import com.krillion.reader.data.ReaderRepository
+import com.krillion.reader.extensions.ExtensionInstallMethod
 import com.krillion.reader.extensions.OpdsFeedConfig
+import com.krillion.reader.extensions.RepoExtensionInfo
 import com.krillion.reader.model.DocumentFormat
 import com.krillion.reader.model.KomikkuImportSummary
 import com.krillion.reader.model.LibraryDisplayMode
@@ -153,6 +158,7 @@ fun ReaderApp(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val installedExtensions by repository.extensionLoader.installed.collectAsState()
+    val shizukuState by KrillionShizukuBridge.state.collectAsState()
 
     var openShelfId by remember { mutableStateOf<String?>(null) }
     var openWorkId by remember { mutableStateOf<String?>(null) }
@@ -176,6 +182,36 @@ fun ReaderApp(
     var downloadingChapterUrl by remember { mutableStateOf<String?>(null) }
     var pendingImportShelfId by remember { mutableStateOf<String?>(null) }
     var komikkuSummary by remember { mutableStateOf<KomikkuImportSummary?>(null) }
+    var showMissingExtDialog by remember { mutableStateOf(false) }
+    var resolvingMissingExts by remember { mutableStateOf(false) }
+    var matchedMissingExts by remember { mutableStateOf<List<RepoExtensionInfo>>(emptyList()) }
+    var batchInstallingExts by remember { mutableStateOf(false) }
+    var batchExtDone by remember { mutableIntStateOf(0) }
+    var batchExtTotal by remember { mutableIntStateOf(0) }
+    var batchExtCurrentName by remember { mutableStateOf("") }
+
+    fun triggerResolveMissingExtensions(
+        sourceIds: Set<Long> = emptySet(),
+        sourceNames: List<String> = emptyList(),
+    ) {
+        scope.launch {
+            resolvingMissingExts = true
+            matchedMissingExts = emptyList()
+            matchedMissingExts = repository.resolveMissingExtensions(
+                missingSourceIds = sourceIds,
+                missingSourceNames = sourceNames,
+                syncAllRepos = true,
+            )
+            resolvingMissingExts = false
+        }
+    }
+
+    LaunchedEffect(komikkuSummary) {
+        val s = komikkuSummary ?: return@LaunchedEffect
+        if (s.missingSourceIds.isNotEmpty() || s.missingSourceNames.isNotEmpty()) {
+            triggerResolveMissingExtensions(s.missingSourceIds, s.missingSourceNames)
+        }
+    }
 
     fun showMessage(msg: String) {
         scope.launch {
@@ -730,6 +766,37 @@ fun ReaderApp(
                                         repository.updateSettings { it.copy(showNsfwExtensions = checked) }
                                     },
                                 )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = appString(
+                                            if (shizukuState.isReady) R.string.label_shizuku_ready else R.string.label_shizuku_optional,
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (shizukuState.isReady) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (!shizukuState.isReady) {
+                                        TextButton(
+                                            onClick = {
+                                                if (shizukuState.status == ShizukuStatus.PERMISSION_REQUIRED) {
+                                                    KrillionShizukuBridge.requestPermission()
+                                                } else {
+                                                    KrillionShizukuBridge.openShizukuApp(context)
+                                                }
+                                            },
+                                        ) {
+                                            Text(
+                                                appString(
+                                                    if (shizukuState.status == ShizukuStatus.PERMISSION_REQUIRED) R.string.btn_grant_shizuku else R.string.btn_open_shizuku,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                }
                             }
                             KrillionSettingsGroup(title = appString(R.string.section_settings_manga)) {
                                 Text(appString(R.string.label_reading_mode), style = MaterialTheme.typography.labelLarge)
@@ -859,6 +926,15 @@ fun ReaderApp(
                                         label = { Text(appString(R.string.btn_export_tachibk)) },
                                     )
                                 }
+                                OutlinedButton(
+                                    onClick = {
+                                        showMissingExtDialog = true
+                                        triggerResolveMissingExtensions()
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(appString(R.string.btn_download_missing_exts))
+                                }
                             }
                             KrillionBackupSection(
                                 onExportClick = { jsonBackupLaunchers.launchExport("krillion-reader-backup.json") },
@@ -966,6 +1042,7 @@ fun ReaderApp(
                                     works = database.works,
                                     sourceProvider = sourceProvider,
                                     onOpenShelf = { openShelfId = it.id },
+                                    onOpenWork = { openWorkId = it.id },
                                     onCreateShelf = { repository.createShelf(it) },
                                     onRenameShelf = repository::renameShelf,
                                     onDeleteShelf = repository::deleteShelf,
@@ -985,9 +1062,14 @@ fun ReaderApp(
                             onInstallExtension = { info ->
                                 scope.launch {
                                     installingPkg = info.pkgName
-                                    val res = repository.extensionLoader.installPrivateExtension(info)
-                                    res.onSuccess {
-                                        showMessage(appResources.getString(R.string.msg_ext_installed, it.name))
+                                    val res = repository.extensionLoader.installExtensionSmart(info, preferShizuku = true)
+                                    res.onSuccess { installed ->
+                                        val msgRes = if (installed.method == ExtensionInstallMethod.SHIZUKU_SILENT) {
+                                            R.string.msg_ext_installed_shizuku
+                                        } else {
+                                            R.string.msg_ext_installed
+                                        }
+                                        showMessage(appResources.getString(msgRes, installed.extension.name))
                                     }.onFailure { err ->
                                         showMessage(err.message ?: appResources.getString(R.string.msg_load_error))
                                     }
@@ -1185,39 +1267,171 @@ fun ReaderApp(
         )
     }
 
-    komikkuSummary?.let { s ->
+    if (komikkuSummary != null || showMissingExtDialog) {
+        val summary = komikkuSummary
+        val closeDialog = {
+            if (!batchInstallingExts) {
+                komikkuSummary = null
+                showMissingExtDialog = false
+            }
+        }
         AlertDialog(
-            onDismissRequest = { komikkuSummary = null },
-            title = { Text(appString(R.string.title_komikku_imported)) },
+            onDismissRequest = closeDialog,
+            title = {
+                Text(
+                    appString(
+                        if (summary != null) R.string.title_komikku_imported else R.string.btn_download_missing_exts,
+                    ),
+                )
+            },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(appString(R.string.summary_komikku_counts, s.worksAdded, s.shelvesAdded, s.reposAdded, s.historyAdded))
-                    if (s.missingSourceNames.isNotEmpty()) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = appString(R.string.summary_komikku_missing, s.missingSourceNames.take(8).joinToString(", ")),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (summary != null) {
+                        Text(appString(R.string.summary_komikku_counts, summary.worksAdded, summary.shelvesAdded, summary.reposAdded, summary.historyAdded))
+                        if (summary.missingSourceNames.isNotEmpty()) {
+                            Text(
+                                text = appString(R.string.summary_komikku_missing, summary.missingSourceNames.take(8).joinToString(", ")),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    // Status Shizuku (opcional para instalação silenciosa)
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = appString(
+                                    if (shizukuState.isReady) R.string.label_shizuku_ready else R.string.label_shizuku_optional,
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (shizukuState.isReady) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (!shizukuState.isReady && !batchInstallingExts) {
+                                TextButton(
+                                    onClick = {
+                                        if (shizukuState.status == ShizukuStatus.PERMISSION_REQUIRED) {
+                                            KrillionShizukuBridge.requestPermission()
+                                        } else {
+                                            KrillionShizukuBridge.openShizukuApp(context)
+                                        }
+                                    },
+                                ) {
+                                    Text(
+                                        appString(
+                                            if (shizukuState.status == ShizukuStatus.PERMISSION_REQUIRED) R.string.btn_grant_shizuku else R.string.btn_open_shizuku,
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    when {
+                        batchInstallingExts -> {
+                            Text(
+                                text = appString(R.string.label_installing_ext_progress, batchExtDone + 1, batchExtTotal.coerceAtLeast(1), batchExtCurrentName),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            LinearProgressIndicator(
+                                progress = {
+                                    if (batchExtTotal > 0) batchExtDone.toFloat() / batchExtTotal.toFloat() else 0f
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        resolvingMissingExts -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.width(18.dp).height(18.dp), strokeWidth = 2.dp)
+                                Text(appString(R.string.label_resolving_exts), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        matchedMissingExts.isNotEmpty() -> {
+                            Text(
+                                text = appString(R.string.label_matched_exts_count, matchedMissingExts.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = matchedMissingExts.joinToString(", ") { it.name },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        else -> {
+                            Text(
+                                text = appString(R.string.label_no_missing_exts),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    val goBrowse = s.missingSourceNames.isNotEmpty() || s.reposAdded > 0
-                    komikkuSummary = null
-                    if (goBrowse) {
-                        onShowSettingsScreen(false)
-                        browseSubTab = if (s.reposAdded > 0) 2 else 1
-                        onSelectTab(ReaderTab.BROWSE)
+                if (matchedMissingExts.isNotEmpty() && !batchInstallingExts) {
+                    Button(
+                        onClick = {
+                            val toInstall = matchedMissingExts
+                            scope.launch {
+                                batchInstallingExts = true
+                                batchExtTotal = toInstall.size
+                                batchExtDone = 0
+                                var okCount = 0
+                                var failCount = 0
+                                toInstall.forEachIndexed { idx, ext ->
+                                    batchExtCurrentName = ext.name
+                                    batchExtDone = idx
+                                    val r = repository.extensionLoader.installExtensionSmart(ext, preferShizuku = true)
+                                    if (r.isSuccess) okCount++ else failCount++
+                                }
+                                batchExtDone = toInstall.size
+                                batchInstallingExts = false
+                                matchedMissingExts = emptyList()
+                                komikkuSummary = null
+                                showMissingExtDialog = false
+                                showMessage(appResources.getString(R.string.msg_batch_ext_done, okCount, failCount))
+                            }
+                        },
+                    ) {
+                        Text(appString(R.string.btn_install_all_count, matchedMissingExts.size))
                     }
-                }) {
-                    Text(appString(if (s.missingSourceNames.isNotEmpty()) R.string.btn_open_extensions else R.string.btn_close))
+                } else {
+                    TextButton(
+                        enabled = !batchInstallingExts,
+                        onClick = {
+                            val goBrowse = (summary?.missingSourceNames?.isNotEmpty() == true) || ((summary?.reposAdded ?: 0) > 0)
+                            closeDialog()
+                            if (goBrowse) {
+                                onShowSettingsScreen(false)
+                                browseSubTab = if ((summary?.reposAdded ?: 0) > 0) 2 else 1
+                                onSelectTab(ReaderTab.BROWSE)
+                            }
+                        },
+                    ) {
+                        Text(appString(if (summary?.missingSourceNames?.isNotEmpty() == true) R.string.btn_open_extensions else R.string.btn_close))
+                    }
                 }
             },
             dismissButton = {
-                if (s.missingSourceNames.isNotEmpty()) {
-                    TextButton(onClick = { komikkuSummary = null }) { Text(appString(R.string.btn_close)) }
+                if (!batchInstallingExts && matchedMissingExts.isNotEmpty()) {
+                    TextButton(onClick = closeDialog) { Text(appString(R.string.btn_close)) }
                 }
             },
         )

@@ -34,16 +34,14 @@
             android:orientation="horizontal"
             android:paddingHorizontal="16dp">
 
-            <TextView
+            <ImageView
                 android:id="@+id/kw_search_badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingEnd="10dp"
-                android:paddingStart="0dp"
-                android:text="Q"
-                android:textColor="#FF6D1A"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="10dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_kw_search" />
 
             <TextView
                 android:id="@+id/kw_search_label"

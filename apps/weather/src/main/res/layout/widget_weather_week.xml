@@ -82,31 +82,31 @@
 
             <LinearLayout android:id="@+id/day_0_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                 <TextView android:id="@+id/day_0_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CBD5E1" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:id="@+id/day_0_emoji" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
+                <ImageView android:id="@+id/day_0_icon" android:layout_width="18dp" android:layout_height="18dp" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:contentDescription="@null" android:scaleType="fitCenter" />
                 <TextView android:id="@+id/day_0_temps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                 <TextView android:id="@+id/day_0_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#7DD3FC" android:textSize="9sp" />
             </LinearLayout>
             <LinearLayout android:id="@+id/day_1_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                 <TextView android:id="@+id/day_1_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CBD5E1" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:id="@+id/day_1_emoji" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
+                <ImageView android:id="@+id/day_1_icon" android:layout_width="18dp" android:layout_height="18dp" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:contentDescription="@null" android:scaleType="fitCenter" />
                 <TextView android:id="@+id/day_1_temps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                 <TextView android:id="@+id/day_1_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#7DD3FC" android:textSize="9sp" />
             </LinearLayout>
             <LinearLayout android:id="@+id/day_2_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                 <TextView android:id="@+id/day_2_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CBD5E1" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:id="@+id/day_2_emoji" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
+                <ImageView android:id="@+id/day_2_icon" android:layout_width="18dp" android:layout_height="18dp" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:contentDescription="@null" android:scaleType="fitCenter" />
                 <TextView android:id="@+id/day_2_temps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                 <TextView android:id="@+id/day_2_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#7DD3FC" android:textSize="9sp" />
             </LinearLayout>
             <LinearLayout android:id="@+id/day_3_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                 <TextView android:id="@+id/day_3_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CBD5E1" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:id="@+id/day_3_emoji" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
+                <ImageView android:id="@+id/day_3_icon" android:layout_width="18dp" android:layout_height="18dp" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:contentDescription="@null" android:scaleType="fitCenter" />
                 <TextView android:id="@+id/day_3_temps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                 <TextView android:id="@+id/day_3_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#7DD3FC" android:textSize="9sp" />
             </LinearLayout>
             <LinearLayout android:id="@+id/day_4_col" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
                 <TextView android:id="@+id/day_4_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CBD5E1" android:textSize="10sp" android:textStyle="bold" />
-                <TextView android:id="@+id/day_4_emoji" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
+                <ImageView android:id="@+id/day_4_icon" android:layout_width="18dp" android:layout_height="18dp" android:layout_marginTop="2dp" android:layout_marginBottom="2dp" android:contentDescription="@null" android:scaleType="fitCenter" />
                 <TextView android:id="@+id/day_4_temps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                 <TextView android:id="@+id/day_4_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#7DD3FC" android:textSize="9sp" />
             </LinearLayout>

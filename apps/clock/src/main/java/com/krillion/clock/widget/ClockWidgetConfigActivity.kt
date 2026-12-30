@@ -23,13 +23,14 @@ class ClockWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
         )
 
     override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
-        val (badge, sub, extras) = ClockWidgetProvider.loadClockInfo(context, config.mode)
+        val info = ClockWidgetProvider.loadClockInfo(context, config.mode)
         return KrillionWidgetPreviewData(
             headerTitle = defaultTitle,
-            badgeText = badge,
+            badgeText = info.badgeText,
+            badgeIconRes = info.badgeIconRes,
             heroValue = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")),
-            heroSubtitle = sub,
-            rows = extras.map { it to "" },
+            heroSubtitle = info.subtitle,
+            rows = info.extras.map { it to "" },
         )
     }
 

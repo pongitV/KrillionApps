@@ -18,11 +18,13 @@ import java.security.MessageDigest
 import java.util.zip.ZipFile
 
 /**
- * Carregador e cache em memória + disco de capas de mangás, livros EPUB, CBZ e PDFs literários.
+ * Carregador e cache em memoria + disco de capas de mangas, livros EPUB, CBZ e PDFs literarios.
+ * Sempre decodifica com downsampling seguro (`inSampleSize`) e protege contra OOM e bitmaps reciclados.
  */
 object CoverImageLoader {
-    private val memoryCache = object : LruCache<String, Bitmap>(32 * 1024 * 1024) {
-        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    private val memoryCache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int =
+            if (value.isRecycled) 1 else value.allocationByteCount.coerceAtLeast(1)
     }
 
     private fun coversDir(context: Context): File =
@@ -33,7 +35,7 @@ object CoverImageLoader {
             .take(12).joinToString("") { "%02x".format(it) }
 
     fun generateLocalCover(context: Context, workFile: File, format: DocumentFormat, workId: String): String? {
-        return runCatching {
+        return try {
             val rawBmp: Bitmap? = when (format) {
                 DocumentFormat.PDF -> PdfAndCbzLoader.renderPdfPage(workFile, 0, targetWidthPx = 420)
                 DocumentFormat.CBZ -> {
@@ -46,49 +48,63 @@ object CoverImageLoader {
             if (rawBmp == null) return null
             val fileName = "cover_${hashKey(workId)}.jpg"
             val outFile = File(coversDir(context), fileName)
-            outFile.outputStream().use { rawBmp.compress(Bitmap.CompressFormat.JPEG, 82, it) }
+            val tmpFile = File(coversDir(context), "$fileName.${Thread.currentThread().id}.tmp")
+            tmpFile.outputStream().use { rawBmp.compress(Bitmap.CompressFormat.JPEG, 82, it) }
+            if (!tmpFile.renameTo(outFile)) {
+                tmpFile.copyTo(outFile, overwrite = true)
+                tmpFile.delete()
+            }
             memoryCache.put(fileName, rawBmp)
             fileName
-        }.getOrNull()
+        } catch (_: Throwable) {
+            null
+        }
     }
 
     suspend fun loadCover(
         context: Context,
         work: ReaderWork,
         source: HttpSource? = null,
+        reqWidth: Int = 420,
     ): Bitmap? = withContext(Dispatchers.IO) {
+        val safeReqW = reqWidth.coerceIn(120, 640)
         val localName = work.localCoverFile
         if (!localName.isNullOrBlank()) {
-            memoryCache.get(localName)?.let { if (!it.isRecycled) return@withContext it }
+            val memKey = "${localName}_$safeReqW"
+            memoryCache.get(memKey)?.let { if (!it.isRecycled) return@withContext it }
             val f = File(coversDir(context), localName)
-            if (f.exists()) {
-                val bmp = BitmapFactory.decodeFile(f.absolutePath)
+            if (f.exists() && f.length() > 0L) {
+                val bmp = decodeSampledFile(f, reqWidth = safeReqW)
                 if (bmp != null) {
-                    memoryCache.put(localName, bmp)
+                    memoryCache.put(memKey, bmp)
                     return@withContext bmp
                 }
             }
         }
         val url = work.coverUrl?.takeIf { it.startsWith("http") } ?: return@withContext null
-        loadRemoteCover(context, url, source)
+        loadRemoteCover(context, url, source, reqWidth = safeReqW)
     }
 
     suspend fun loadRemoteCover(
         context: Context,
         url: String,
         source: HttpSource? = null,
+        reqWidth: Int = 420,
     ): Bitmap? = withContext(Dispatchers.IO) {
-        val cacheKey = "url_${hashKey(url)}"
-        memoryCache.get(cacheKey)?.let { if (!it.isRecycled) return@withContext it }
-        val diskFile = File(coversDir(context), "$cacheKey.img")
+        val safeReqW = reqWidth.coerceIn(120, 640)
+        val baseKey = "url_${hashKey(url)}"
+        val memKey = "${baseKey}_$safeReqW"
+        memoryCache.get(memKey)?.let { if (!it.isRecycled) return@withContext it }
+        val dir = coversDir(context)
+        val diskFile = File(dir, "$baseKey.img")
         if (diskFile.exists() && diskFile.length() > 0L) {
-            val bmp = BitmapFactory.decodeFile(diskFile.absolutePath)
+            val bmp = decodeSampledFile(diskFile, reqWidth = safeReqW)
             if (bmp != null) {
-                memoryCache.put(cacheKey, bmp)
+                memoryCache.put(memKey, bmp)
                 return@withContext bmp
             }
         }
-        runCatching {
+        try {
             val client = source?.client ?: Injekt.get<NetworkHelper>().client
             val reqBuilder = Request.Builder().url(url)
             source?.headers?.let { reqBuilder.headers(it) }
@@ -96,16 +112,48 @@ object CoverImageLoader {
                 if (!resp.isSuccessful) return@use null
                 val bytes = resp.body.bytes()
                 if (bytes.isEmpty()) return@use null
-                diskFile.writeBytes(bytes)
-                val decoded = decodeSampled(bytes, 420)
-                if (decoded != null) memoryCache.put(cacheKey, decoded)
+                val tmp = File(dir, "$baseKey.${Thread.currentThread().id}.tmp")
+                try {
+                    tmp.writeBytes(bytes)
+                    if (!tmp.renameTo(diskFile)) {
+                        tmp.copyTo(diskFile, overwrite = true)
+                        tmp.delete()
+                    }
+                } catch (_: Throwable) {
+                    runCatching { tmp.delete() }
+                }
+                val decoded = decodeSampled(bytes, reqWidth = safeReqW, reqHeight = (safeReqW * 1.6f).toInt())
+                if (decoded != null) memoryCache.put(memKey, decoded)
                 decoded
             }
-        }.getOrNull()
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun decodeSampledFile(
+        file: File,
+        reqWidth: Int,
+        reqHeight: Int = (reqWidth * 1.6f).toInt(),
+    ): Bitmap? = try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= reqWidth && bounds.outHeight / (sample * 2) >= reqHeight) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+        BitmapFactory.decodeFile(file.absolutePath, opts)
+    } catch (_: Throwable) {
+        null
     }
 
     private fun extractEpubCoverBitmap(epubFile: File): Bitmap? {
-        return runCatching {
+        return try {
             ZipFile(epubFile).use { zip ->
                 val entries = zip.entries().toList().filter { !it.isDirectory }
                 val coverCandidate = entries.firstOrNull { e ->
@@ -115,19 +163,33 @@ object CoverImageLoader {
                 } ?: return null
                 zip.getInputStream(coverCandidate).use { input ->
                     val bytes = input.readBytes()
-                    decodeSampled(bytes, 420)
+                    decodeSampled(bytes, 420, 672)
                 }
             }
-        }.getOrNull()
+        } catch (_: Throwable) {
+            null
+        }
     }
 
-    private fun decodeSampled(bytes: ByteArray, reqWidth: Int): Bitmap? {
+    private fun decodeSampled(
+        bytes: ByteArray,
+        reqWidth: Int,
+        reqHeight: Int = (reqWidth * 1.6f).toInt(),
+    ): Bitmap? = try {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
-        while (bounds.outWidth / (sample * 2) >= reqWidth) sample *= 2
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+        while (bounds.outWidth / (sample * 2) >= reqWidth && bounds.outHeight / (sample * 2) >= reqHeight) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+    } catch (_: Throwable) {
+        null
     }
 
     private fun downsample(src: Bitmap, maxWidth: Int): Bitmap {

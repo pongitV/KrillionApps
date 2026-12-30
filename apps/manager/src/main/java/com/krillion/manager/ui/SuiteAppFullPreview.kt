@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.List
@@ -801,7 +802,7 @@ private fun FullPreviewContent(
                     }
                 }
                 val keyRows = listOf(
-                    listOf("C", "DEL", "%", "÷"),
+                    listOf("C", "BACKSPACE", "%", "÷"),
                     listOf("7", "8", "9", "×"),
                     listOf("4", "5", "6", "−"),
                     listOf("1", "2", "3", "+"),
@@ -828,16 +829,25 @@ private fun FullPreviewContent(
                                     .height(48.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = k,
-                                        fontSize = 20.sp,
-                                        fontWeight = if (isEq || isOp) FontWeight.Bold else FontWeight.Medium,
-                                        color = when {
-                                            isEq -> MaterialTheme.colorScheme.onPrimary
-                                            isOp -> MaterialTheme.colorScheme.primary
-                                            else -> MaterialTheme.colorScheme.onSurface
-                                        },
-                                    )
+                                    if (k == "BACKSPACE") {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Outlined.Backspace,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    } else {
+                                        Text(
+                                            text = k,
+                                            fontSize = 20.sp,
+                                            fontWeight = if (isEq || isOp) FontWeight.Bold else FontWeight.Medium,
+                                            color = when {
+                                                isEq -> MaterialTheme.colorScheme.onPrimary
+                                                isOp -> MaterialTheme.colorScheme.primary
+                                                else -> MaterialTheme.colorScheme.onSurface
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }

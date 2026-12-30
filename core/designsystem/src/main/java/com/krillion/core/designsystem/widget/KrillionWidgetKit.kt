@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -93,6 +94,9 @@ data class KrillionWidgetPreviewData(
     val heroSubtitle: String = "",
     val rows: List<Pair<String, String>> = emptyList(),
     val actions: List<String> = emptyList(),
+    val badgeIconRes: Int? = null,
+    val rowIcons: List<Pair<Int, Color?>?> = emptyList(),
+    val actionIconRes: List<Int> = emptyList(),
 )
 
 /**
@@ -123,10 +127,20 @@ object KrillionWidgetRemoteHelper {
         R.id.kw_row_4_sub,
         R.id.kw_row_5_sub,
     )
+    private val rowIconIds = intArrayOf(
+        R.id.kw_row_0_icon,
+        R.id.kw_row_1_icon,
+        R.id.kw_row_2_icon,
+        R.id.kw_row_3_icon,
+        R.id.kw_row_4_icon,
+        R.id.kw_row_5_icon,
+    )
     private val metricColIds = intArrayOf(R.id.kw_m0_col, R.id.kw_m1_col, R.id.kw_m2_col)
     private val metricLabelIds = intArrayOf(R.id.kw_m0_label, R.id.kw_m1_label, R.id.kw_m2_label)
     private val metricValIds = intArrayOf(R.id.kw_m0_val, R.id.kw_m1_val, R.id.kw_m2_val)
+    private val actionWrapIds = intArrayOf(R.id.kw_act_0_wrap, R.id.kw_act_1_wrap, R.id.kw_act_2_wrap)
     private val actionBtnIds = intArrayOf(R.id.kw_act_0, R.id.kw_act_1, R.id.kw_act_2)
+    private val actionIconIds = intArrayOf(R.id.kw_act_0_icon, R.id.kw_act_1_icon, R.id.kw_act_2_icon)
 
     fun extractWidgetSizeDp(manager: AppWidgetManager, appWidgetId: Int, override: Bundle? = null): Pair<Int, Int> {
         val options = override ?: runCatching { manager.getAppWidgetOptions(appWidgetId) }.getOrNull()
@@ -223,6 +237,7 @@ object KrillionWidgetRemoteHelper {
         footerClick: PendingIntent? = null,
         optionsOverride: Bundle? = null,
         rowClicks: List<PendingIntent?> = emptyList(),
+        rowIcons: List<Pair<Int, Int?>?> = emptyList(),
     ) {
         val (wDp, hDp) = extractWidgetSizeDp(manager, appWidgetId, optionsOverride)
         val metrics = KrillionWidgetConfigStore.computeWidgetMetrics(wDp, hDp, config.maxItems)
@@ -254,6 +269,14 @@ object KrillionWidgetRemoteHelper {
                     views.setViewVisibility(rowId, View.VISIBLE)
                     rowClicks.getOrNull(idx)?.let { clickPi ->
                         views.setOnClickPendingIntent(rowId, clickPi)
+                    }
+                    val iconSpec = rowIcons.getOrNull(idx)
+                    if (iconSpec != null) {
+                        views.setViewVisibility(rowIconIds[idx], View.VISIBLE)
+                        views.setImageViewResource(rowIconIds[idx], iconSpec.first)
+                        views.setInt(rowIconIds[idx], "setColorFilter", iconSpec.second ?: palette.accentText)
+                    } else {
+                        views.setViewVisibility(rowIconIds[idx], View.GONE)
                     }
                     views.setTextViewText(rowTitleIds[idx], pair.first)
                     views.setTextColor(rowTitleIds[idx], palette.primaryText)
@@ -295,6 +318,8 @@ object KrillionWidgetRemoteHelper {
         actions: List<Pair<String, PendingIntent>> = emptyList(),
         rootClick: PendingIntent,
         optionsOverride: Bundle? = null,
+        badgeIconRes: Int? = null,
+        actionIcons: List<Pair<Int, PendingIntent>> = emptyList(),
     ) {
         val (wDp, hDp) = extractWidgetSizeDp(manager, appWidgetId, optionsOverride)
         val metrics = KrillionWidgetConfigStore.computeWidgetMetrics(wDp, hDp, config.maxItems)
@@ -306,9 +331,7 @@ object KrillionWidgetRemoteHelper {
         views.setTextViewText(R.id.kw_title, config.titleOverride.ifBlank { defaultTitle })
         views.setTextColor(R.id.kw_title, palette.primaryText)
         views.setTextViewTextSize(R.id.kw_title, TypedValue.COMPLEX_UNIT_SP, metrics.titleSp)
-        views.setTextViewText(R.id.kw_badge, badgeText)
-        views.setTextColor(R.id.kw_badge, palette.accentText)
-        views.setViewVisibility(R.id.kw_badge, if (badgeText.isNotBlank()) View.VISIBLE else View.GONE)
+        applyBadgeContent(context, views, badgeText, badgeIconRes, palette.accentText)
 
         views.setTextViewText(R.id.kw_hero_value, heroValue)
         views.setTextColor(R.id.kw_hero_value, palette.accentText)
@@ -338,23 +361,77 @@ object KrillionWidgetRemoteHelper {
             }
         }
 
-        val showActions = actions.isNotEmpty() && metrics.showActionRow
+        val showActions = (actions.isNotEmpty() || actionIcons.isNotEmpty()) && metrics.showActionRow
         views.setViewVisibility(R.id.kw_actions_row, if (showActions) View.VISIBLE else View.GONE)
         if (showActions) {
-            actionBtnIds.forEachIndexed { idx, btnId ->
-                val act = actions.getOrNull(idx)
-                if (act == null) {
-                    views.setViewVisibility(btnId, View.GONE)
-                } else {
-                    views.setViewVisibility(btnId, View.VISIBLE)
-                    views.setTextViewText(btnId, act.first)
-                    views.setTextColor(btnId, if (idx == 1) palette.accentText else palette.primaryText)
-                    views.setOnClickPendingIntent(btnId, act.second)
+            if (actionIcons.isNotEmpty()) {
+                actionWrapIds.forEachIndexed { idx, wrapId ->
+                    val act = actionIcons.getOrNull(idx)
+                    if (act == null) {
+                        views.setViewVisibility(wrapId, View.GONE)
+                    } else {
+                        views.setViewVisibility(wrapId, View.VISIBLE)
+                        views.setViewVisibility(actionBtnIds[idx], View.GONE)
+                        views.setViewVisibility(actionIconIds[idx], View.VISIBLE)
+                        views.setImageViewResource(actionIconIds[idx], act.first)
+                        views.setInt(actionIconIds[idx], "setColorFilter", if (idx == 1) palette.accentText else palette.primaryText)
+                        views.setOnClickPendingIntent(wrapId, act.second)
+                    }
+                }
+            } else {
+                actionWrapIds.forEachIndexed { idx, wrapId ->
+                    val act = actions.getOrNull(idx)
+                    if (act == null) {
+                        views.setViewVisibility(wrapId, View.GONE)
+                    } else {
+                        views.setViewVisibility(wrapId, View.VISIBLE)
+                        views.setViewVisibility(actionIconIds[idx], View.GONE)
+                        views.setViewVisibility(actionBtnIds[idx], View.VISIBLE)
+                        views.setTextViewText(actionBtnIds[idx], act.first)
+                        views.setTextColor(actionBtnIds[idx], if (idx == 1) palette.accentText else palette.primaryText)
+                        views.setOnClickPendingIntent(wrapId, act.second)
+                    }
                 }
             }
         }
 
         manager.updateAppWidget(appWidgetId, views)
+    }
+
+    private fun applyBadgeContent(
+        context: Context,
+        views: RemoteViews,
+        badgeText: String,
+        badgeIconRes: Int?,
+        tintColor: Int,
+    ) {
+        val hasText = badgeText.isNotBlank()
+        val hasIcon = badgeIconRes != null
+        views.setViewVisibility(R.id.kw_badge_wrap, if (hasText || hasIcon) View.VISIBLE else View.GONE)
+        if (hasIcon) {
+            views.setViewVisibility(R.id.kw_badge_icon, View.VISIBLE)
+            views.setImageViewResource(R.id.kw_badge_icon, badgeIconRes)
+            views.setInt(R.id.kw_badge_icon, "setColorFilter", tintColor)
+            val endPadPx = if (hasText) {
+                TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP,
+                    4f,
+                    context.resources.displayMetrics,
+                ).toInt()
+            } else {
+                0
+            }
+            views.setViewPadding(R.id.kw_badge_icon, 0, 0, endPadPx, 0)
+        } else {
+            views.setViewVisibility(R.id.kw_badge_icon, View.GONE)
+        }
+        if (hasText) {
+            views.setViewVisibility(R.id.kw_badge, View.VISIBLE)
+            views.setTextViewText(R.id.kw_badge, badgeText)
+            views.setTextColor(R.id.kw_badge, tintColor)
+        } else {
+            views.setViewVisibility(R.id.kw_badge, View.GONE)
+        }
     }
 
     fun renderClockWidget(
@@ -367,6 +444,7 @@ object KrillionWidgetRemoteHelper {
         extraLines: List<String> = emptyList(),
         rootClick: PendingIntent,
         optionsOverride: Bundle? = null,
+        badgeIconRes: Int? = null,
     ) {
         val (wDp, hDp) = extractWidgetSizeDp(manager, appWidgetId, optionsOverride)
         val metrics = KrillionWidgetConfigStore.computeWidgetMetrics(wDp, hDp, config.maxItems)
@@ -377,9 +455,7 @@ object KrillionWidgetRemoteHelper {
 
         views.setTextColor(R.id.kw_clock_time, palette.accentText)
         views.setTextColor(R.id.kw_clock_date, palette.primaryText)
-        views.setTextViewText(R.id.kw_badge, badgeText)
-        views.setTextColor(R.id.kw_badge, palette.primaryText)
-        views.setViewVisibility(R.id.kw_badge, if (badgeText.isNotBlank()) View.VISIBLE else View.GONE)
+        applyBadgeContent(context, views, badgeText, badgeIconRes, palette.primaryText)
         views.setTextViewText(R.id.kw_clock_sub, subtitleText)
         views.setTextColor(R.id.kw_clock_sub, palette.secondaryText)
         views.setViewVisibility(R.id.kw_clock_sub, if (subtitleText.isNotBlank()) View.VISIBLE else View.GONE)
@@ -416,7 +492,7 @@ object KrillionWidgetRemoteHelper {
         views.setOnClickPendingIntent(R.id.kw_search_root, rootClick)
         views.setTextViewText(R.id.kw_search_label, config.titleOverride.ifBlank { defaultLabel })
         views.setTextColor(R.id.kw_search_label, palette.secondaryText)
-        views.setTextColor(R.id.kw_search_badge, palette.accentText)
+        views.setInt(R.id.kw_search_badge, "setColorFilter", palette.accentText)
         manager.updateAppWidget(appWidgetId, views)
     }
 }
@@ -601,18 +677,33 @@ private fun KrillionWidgetEditorScreen(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
-                            if (preview.badgeText.isNotBlank()) {
+                            if (preview.badgeText.isNotBlank() || preview.badgeIconRes != null) {
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
                                     color = accentColor.copy(alpha = 0.18f),
                                 ) {
-                                    Text(
-                                        text = preview.badgeText,
-                                        color = accentColor,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                    )
+                                    ) {
+                                        preview.badgeIconRes?.let { res ->
+                                            Icon(
+                                                painter = painterResource(res),
+                                                contentDescription = null,
+                                                tint = accentColor,
+                                                modifier = Modifier.size(12.dp),
+                                            )
+                                        }
+                                        if (preview.badgeText.isNotBlank()) {
+                                            Text(
+                                                text = preview.badgeText,
+                                                color = accentColor,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -633,15 +724,55 @@ private fun KrillionWidgetEditorScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        preview.rows.take(maxItems).forEach { (title, sub) ->
-                            Column(modifier = Modifier.padding(vertical = 1.dp)) {
-                                Text(title, color = primaryColor, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (showMeta && sub.isNotBlank()) {
-                                    Text(sub, color = secondaryColor, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        preview.rows.take(maxItems).forEachIndexed { idx, (title, sub) ->
+                            val iconSpec = preview.rowIcons.getOrNull(idx)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(vertical = 1.dp),
+                            ) {
+                                if (iconSpec != null) {
+                                    Icon(
+                                        painter = painterResource(iconSpec.first),
+                                        contentDescription = null,
+                                        tint = iconSpec.second ?: accentColor,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                }
+                                Column {
+                                    Text(title, color = primaryColor, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (showMeta && sub.isNotBlank()) {
+                                        Text(sub, color = secondaryColor, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
                                 }
                             }
                         }
-                        if (preview.actions.isNotEmpty()) {
+                        if (preview.actionIconRes.isNotEmpty()) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                            ) {
+                                preview.actionIconRes.forEachIndexed { idx, res ->
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = Color.White.copy(alpha = 0.14f),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier.padding(vertical = 5.dp),
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(res),
+                                                contentDescription = null,
+                                                tint = if (idx == 1) accentColor else primaryColor,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else if (preview.actions.isNotEmpty()) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),

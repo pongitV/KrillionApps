@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.reader.data.ReaderRepository
@@ -30,6 +31,11 @@ class MainActivity : KrillionActivity() {
         if (intent.action == Intent.ACTION_VIEW) {
             incomingUri = intent.data
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        KrillionShizukuBridge.refresh(applicationContext)
     }
 
     @Composable

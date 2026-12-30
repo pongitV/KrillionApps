@@ -73,16 +73,17 @@ fun WorkCoverImage(
     work: ReaderWork,
     source: HttpSource? = null,
     modifier: Modifier = Modifier,
+    reqWidth: Int = 420,
 ) {
     val context = LocalContext.current
-    var bitmap by remember(work.id, work.localCoverFile, work.coverUrl) { mutableStateOf<Bitmap?>(null) }
+    var bitmap by remember(work.id, work.localCoverFile, work.coverUrl, reqWidth) { mutableStateOf<Bitmap?>(null) }
 
-    LaunchedEffect(work.id, work.localCoverFile, work.coverUrl, source) {
-        bitmap = CoverImageLoader.loadCover(context, work, source)
+    LaunchedEffect(work.id, work.localCoverFile, work.coverUrl, source, reqWidth) {
+        bitmap = CoverImageLoader.loadCover(context, work, source, reqWidth = reqWidth)
     }
 
     val bmp = bitmap
-    if (bmp != null) {
+    if (bmp != null && !bmp.isRecycled) {
         Image(
             bitmap = bmp.asImageBitmap(),
             contentDescription = work.title,
@@ -142,7 +143,7 @@ fun RemoteCoverImage(
     }
 
     val bmp = bitmap
-    if (bmp != null) {
+    if (bmp != null && !bmp.isRecycled) {
         Image(
             bitmap = bmp.asImageBitmap(),
             contentDescription = title,

@@ -12,6 +12,7 @@ import com.krillion.clock.model.ClockJsonCodec
 import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionWidgetConfig
 import com.krillion.core.common.KrillionWidgetConfigStore
+import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.widget.KrillionWidgetRemoteHelper
 import java.io.File
 import java.time.ZoneId
@@ -44,7 +45,14 @@ class ClockWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val DB_FILE_NAME = "krillion_clock_db.json"
 
-        fun loadClockInfo(context: Context, mode: String): Triple<String, String, List<String>> {
+        data class ClockWidgetInfo(
+            val badgeText: String,
+            val subtitle: String,
+            val extras: List<String>,
+            val badgeIconRes: Int? = null,
+        )
+
+        fun loadClockInfo(context: Context, mode: String): ClockWidgetInfo {
             val dbFile = File(context.filesDir, DB_FILE_NAME)
             val db = AtomicFileStore.readTextOrNull(dbFile)?.let { raw ->
                 runCatching { ClockJsonCodec.decode(raw) }.getOrNull()
@@ -68,16 +76,18 @@ class ClockWidgetProvider : AppWidgetProvider() {
             }
 
             return if (mode == "world") {
-                Triple(
-                    if (nextAlarm != null) String.format(Locale.US, "%02d:%02d", nextAlarm.hour, nextAlarm.minute) else "",
-                    worldLines.firstOrNull() ?: alarmLabel,
-                    worldLines.drop(1),
+                ClockWidgetInfo(
+                    badgeText = if (nextAlarm != null) String.format(Locale.US, "%02d:%02d", nextAlarm.hour, nextAlarm.minute) else "",
+                    subtitle = worldLines.firstOrNull() ?: alarmLabel,
+                    extras = worldLines.drop(1),
+                    badgeIconRes = if (nextAlarm != null) DesignR.drawable.ic_kw_alarm else null,
                 )
             } else {
-                Triple(
-                    context.getString(R.string.app_name),
-                    alarmLabel,
-                    worldLines.take(2),
+                ClockWidgetInfo(
+                    badgeText = context.getString(R.string.app_name),
+                    subtitle = alarmLabel,
+                    extras = worldLines.take(2),
+                    badgeIconRes = null,
                 )
             }
         }
@@ -89,18 +99,19 @@ class ClockWidgetProvider : AppWidgetProvider() {
             config: KrillionWidgetConfig,
             optionsOverride: Bundle? = null,
         ) {
-            val (badge, sub, extras) = loadClockInfo(context, config.mode)
+            val info = loadClockInfo(context, config.mode)
             val rootClick = KrillionWidgetRemoteHelper.launchActivityPendingIntent(context, MainActivity::class.java)
             KrillionWidgetRemoteHelper.renderClockWidget(
                 context = context,
                 manager = manager,
                 appWidgetId = appWidgetId,
                 config = config,
-                badgeText = badge,
-                subtitleText = sub,
-                extraLines = extras,
+                badgeText = info.badgeText,
+                subtitleText = info.subtitle,
+                extraLines = info.extras,
                 rootClick = rootClick,
                 optionsOverride = optionsOverride,
+                badgeIconRes = info.badgeIconRes,
             )
         }
 

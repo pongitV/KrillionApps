@@ -39,19 +39,19 @@ object WeatherWidgetUpdater {
     private val dbWriteLock = Any()
 
     private val hourlyIds = listOf(
-        Triple(R.id.slot_0_label, R.id.slot_0_emoji, R.id.slot_0_temp) to R.id.slot_0_rain,
-        Triple(R.id.slot_1_label, R.id.slot_1_emoji, R.id.slot_1_temp) to R.id.slot_1_rain,
-        Triple(R.id.slot_2_label, R.id.slot_2_emoji, R.id.slot_2_temp) to R.id.slot_2_rain,
-        Triple(R.id.slot_3_label, R.id.slot_3_emoji, R.id.slot_3_temp) to R.id.slot_3_rain,
-        Triple(R.id.slot_4_label, R.id.slot_4_emoji, R.id.slot_4_temp) to R.id.slot_4_rain,
+        Triple(R.id.slot_0_label, R.id.slot_0_icon, R.id.slot_0_temp) to R.id.slot_0_rain,
+        Triple(R.id.slot_1_label, R.id.slot_1_icon, R.id.slot_1_temp) to R.id.slot_1_rain,
+        Triple(R.id.slot_2_label, R.id.slot_2_icon, R.id.slot_2_temp) to R.id.slot_2_rain,
+        Triple(R.id.slot_3_label, R.id.slot_3_icon, R.id.slot_3_temp) to R.id.slot_3_rain,
+        Triple(R.id.slot_4_label, R.id.slot_4_icon, R.id.slot_4_temp) to R.id.slot_4_rain,
     )
 
     private val dailyIds = listOf(
-        Triple(R.id.day_0_label, R.id.day_0_emoji, R.id.day_0_temps) to R.id.day_0_rain,
-        Triple(R.id.day_1_label, R.id.day_1_emoji, R.id.day_1_temps) to R.id.day_1_rain,
-        Triple(R.id.day_2_label, R.id.day_2_emoji, R.id.day_2_temps) to R.id.day_2_rain,
-        Triple(R.id.day_3_label, R.id.day_3_emoji, R.id.day_3_temps) to R.id.day_3_rain,
-        Triple(R.id.day_4_label, R.id.day_4_emoji, R.id.day_4_temps) to R.id.day_4_rain,
+        Triple(R.id.day_0_label, R.id.day_0_icon, R.id.day_0_temps) to R.id.day_0_rain,
+        Triple(R.id.day_1_label, R.id.day_1_icon, R.id.day_1_temps) to R.id.day_1_rain,
+        Triple(R.id.day_2_label, R.id.day_2_icon, R.id.day_2_temps) to R.id.day_2_rain,
+        Triple(R.id.day_3_label, R.id.day_3_icon, R.id.day_3_temps) to R.id.day_3_rain,
+        Triple(R.id.day_4_label, R.id.day_4_icon, R.id.day_4_temps) to R.id.day_4_rain,
     )
 
     private val hourlyColIds = listOf(
@@ -351,11 +351,12 @@ object WeatherWidgetUpdater {
 
         when (config.kind) {
             WeatherWidgetKind.SIMPLE -> {
-                views.setTextViewText(R.id.widget_weather_emoji, data.emoji)
-                views.setTextViewTextSize(R.id.widget_weather_emoji, TypedValue.COMPLEX_UNIT_SP, layout.emojiSp)
-                views.setViewVisibility(
-                    R.id.widget_weather_emoji,
-                    if (layout.showSimpleEmoji) View.VISIBLE else View.GONE,
+                applyWeatherIcon(
+                    views = views,
+                    viewId = R.id.widget_weather_icon,
+                    icon = data.icon,
+                    sizeDp = layout.emojiSp * 1.18f,
+                    visible = layout.showSimpleEmoji,
                 )
                 views.setTextViewText(
                     R.id.widget_weather_meta,
@@ -370,8 +371,13 @@ object WeatherWidgetUpdater {
             }
 
             WeatherWidgetKind.DETAILED -> {
-                views.setTextViewText(R.id.widget_weather_emoji, data.emoji)
-                views.setTextViewTextSize(R.id.widget_weather_emoji, TypedValue.COMPLEX_UNIT_SP, layout.emojiSp)
+                applyWeatherIcon(
+                    views = views,
+                    viewId = R.id.widget_weather_icon,
+                    icon = data.icon,
+                    sizeDp = layout.emojiSp * 1.18f,
+                    visible = true,
+                )
                 views.setTextViewText(R.id.widget_weather_feels, context.getString(R.string.widget_feels_short, data.feelsLike))
                 views.setTextColor(R.id.widget_weather_feels, secondaryText)
                 views.setTextViewTextSize(R.id.widget_weather_feels, TypedValue.COMPLEX_UNIT_SP, layout.metaSp)
@@ -413,8 +419,13 @@ object WeatherWidgetUpdater {
             }
 
             WeatherWidgetKind.DAY_HOURLY -> {
-                views.setTextViewText(R.id.widget_weather_emoji, data.emoji)
-                views.setTextViewTextSize(R.id.widget_weather_emoji, TypedValue.COMPLEX_UNIT_SP, layout.emojiSp)
+                applyWeatherIcon(
+                    views = views,
+                    viewId = R.id.widget_weather_icon,
+                    icon = data.icon,
+                    sizeDp = layout.emojiSp * 1.18f,
+                    visible = true,
+                )
                 views.setViewVisibility(
                     R.id.widget_day_slots_row,
                     if (layout.showForecastRow) View.VISIBLE else View.GONE,
@@ -428,8 +439,14 @@ object WeatherWidgetUpdater {
                     views.setTextViewText(triple.first, slot.hourLabel)
                     views.setTextColor(triple.first, secondaryText)
                     views.setTextViewTextSize(triple.first, TypedValue.COMPLEX_UNIT_SP, layout.slotLabelSp)
-                    views.setTextViewText(triple.second, slot.emoji)
-                    views.setTextViewTextSize(triple.second, TypedValue.COMPLEX_UNIT_SP, layout.slotEmojiSp)
+                    applyWeatherIcon(
+                        views = views,
+                        viewId = triple.second,
+                        icon = slot.icon,
+                        sizeDp = layout.slotEmojiSp * 1.18f,
+                        visible = true,
+                        invisibleWhenNone = true,
+                    )
                     views.setTextViewText(triple.third, slot.tempLabel)
                     views.setTextColor(triple.third, primaryText)
                     views.setTextViewTextSize(triple.third, TypedValue.COMPLEX_UNIT_SP, layout.slotTempSp)
@@ -461,8 +478,14 @@ object WeatherWidgetUpdater {
                     views.setTextViewText(triple.first, day.dayLabel)
                     views.setTextColor(triple.first, secondaryText)
                     views.setTextViewTextSize(triple.first, TypedValue.COMPLEX_UNIT_SP, layout.slotLabelSp)
-                    views.setTextViewText(triple.second, day.emoji)
-                    views.setTextViewTextSize(triple.second, TypedValue.COMPLEX_UNIT_SP, layout.slotEmojiSp)
+                    applyWeatherIcon(
+                        views = views,
+                        viewId = triple.second,
+                        icon = day.icon,
+                        sizeDp = layout.slotEmojiSp * 1.18f,
+                        visible = true,
+                        invisibleWhenNone = true,
+                    )
                     views.setTextViewText(triple.third, "${day.maxLabel}/${day.minLabel}")
                     views.setTextColor(triple.third, primaryText)
                     views.setTextViewTextSize(triple.third, TypedValue.COMPLEX_UNIT_SP, layout.slotTempSp)
@@ -475,6 +498,31 @@ object WeatherWidgetUpdater {
         }
 
         manager.updateAppWidget(config.appWidgetId, views)
+    }
+
+    private fun applyWeatherIcon(
+        views: RemoteViews,
+        viewId: Int,
+        icon: WeatherIconType,
+        sizeDp: Float,
+        visible: Boolean = true,
+        invisibleWhenNone: Boolean = false,
+    ) {
+        val res = WeatherWidgetConfigStore.drawableResFor(icon)
+        if (!visible) {
+            views.setViewVisibility(viewId, View.GONE)
+            return
+        }
+        if (res == null) {
+            views.setViewVisibility(viewId, if (invisibleWhenNone) View.INVISIBLE else View.GONE)
+            return
+        }
+        views.setImageViewResource(viewId, res)
+        views.setViewVisibility(viewId, View.VISIBLE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setViewLayoutWidth(viewId, sizeDp, TypedValue.COMPLEX_UNIT_DIP)
+            views.setViewLayoutHeight(viewId, sizeDp, TypedValue.COMPLEX_UNIT_DIP)
+        }
     }
 
     fun cleanupCachedFrames(context: Context, appWidgetIds: IntArray) {

@@ -183,6 +183,8 @@ data class KomikkuImportSummary(
     val reposAdded: Int,
     val historyAdded: Int,
     val missingSourceNames: List<String>,
+    val missingSourceIds: Set<Long> = emptySet(),
+    val repoUrls: List<String> = emptyList(),
 )
 
 data class ParsedChapter(

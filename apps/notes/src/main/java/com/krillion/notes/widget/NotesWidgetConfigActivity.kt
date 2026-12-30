@@ -2,6 +2,7 @@ package com.krillion.notes.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import androidx.compose.ui.graphics.Color
 import com.krillion.core.common.KrillionWidgetConfig
 import com.krillion.core.designsystem.widget.KrillionBaseWidgetConfigActivity
 import com.krillion.core.designsystem.widget.KrillionWidgetModeOption
@@ -19,11 +20,12 @@ class NotesWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
         )
 
     override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
-        val (count, rows) = NotesWidgetProvider.loadRows(context, config.mode)
+        val (count, rows, rowIcons) = NotesWidgetProvider.loadRows(context, config.mode)
         return KrillionWidgetPreviewData(
             headerTitle = defaultTitle,
             badgeText = count.toString(),
             rows = if (rows.isNotEmpty()) rows else listOf(context.getString(R.string.widget_notes_empty) to ""),
+            rowIcons = if (rows.isNotEmpty()) rowIcons.map { spec -> spec?.let { it.first to it.second?.let { c -> Color(c) } } } else emptyList(),
         )
     }
 
