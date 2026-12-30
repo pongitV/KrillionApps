@@ -28,8 +28,8 @@ object KeyboardLayoutEngine {
         shiftState: ShiftState,
         showNumberRow: Boolean,
         spaceLabel: String,
-        variant: KeyboardVariant = if (language == KeyboardLanguage.PT_BR) KeyboardVariant.QWERTY_BR else KeyboardVariant.QWERTY,
-        showEmojiKey: Boolean = true,
+        variant: KeyboardVariant = KeyboardVariant.QWERTY,
+        showEmojiKey: Boolean = false,
         splitMode: Boolean = false,
     ): List<List<KeySpec>> {
         val upper = shiftState != ShiftState.OFF
@@ -48,19 +48,21 @@ object KeyboardLayoutEngine {
                 rows += rowOfChars(row1Chars, upper)
                 rows += rowOfChars(row2Chars, upper)
                 val zRow = mutableListOf(
-                    KeySpec("SH", action = KeyAction.SHIFT, weight = 1.45f, isSpecial = true, isAccent = shiftState != ShiftState.OFF),
+                    KeySpec("SH", action = KeyAction.SHIFT, weight = 1.5f, isSpecial = true, isAccent = shiftState != ShiftState.OFF),
                 )
                 zRow += rowOfChars(row3Chars, upper)
-                zRow += KeySpec("DEL", action = KeyAction.BACKSPACE, weight = 1.45f, isSpecial = true)
+                zRow += KeySpec("DEL", action = KeyAction.BACKSPACE, weight = 1.5f, isSpecial = true)
                 rows += zRow
 
                 val bottomRow = mutableListOf<KeySpec>()
-                bottomRow += KeySpec("?123", action = KeyAction.TOGGLE_SYMBOLS_1, weight = 1.4f, isSpecial = true)
-                bottomRow += KeySpec(",", popupChars = listOf(";", ":"))
+                bottomRow += KeySpec("!#1", action = KeyAction.TOGGLE_SYMBOLS_1, weight = 1.45f, isSpecial = true)
                 if (showEmojiKey) {
                     bottomRow += KeySpec("EMO", action = KeyAction.EMOJI, weight = 1.0f, isSpecial = true)
+                } else {
+                    bottomRow += KeySpec(language.label, action = KeyAction.SWITCH_LANG, weight = 1.0f, isSpecial = true)
                 }
-                val spaceWeight = if (showEmojiKey) 4.2f else 5.2f
+                bottomRow += KeySpec(",", popupChars = listOf(";", ":"), weight = 1.0f)
+                val spaceWeight = 3.9f
                 if (splitMode) {
                     val halfWeight = spaceWeight / 2f
                     bottomRow += KeySpec(spaceLabel, output = " ", action = KeyAction.SPACE, weight = halfWeight)
@@ -68,8 +70,8 @@ object KeyboardLayoutEngine {
                 } else {
                     bottomRow += KeySpec(spaceLabel, output = " ", action = KeyAction.SPACE, weight = spaceWeight)
                 }
-                bottomRow += KeySpec(".", popupChars = listOf("?", "!", ",", ":", ";", "-", "'"))
-                bottomRow += KeySpec("OK", action = KeyAction.ENTER, weight = 1.5f, isAccent = true)
+                bottomRow += KeySpec(".", popupChars = listOf("?", "!", ",", ":", ";", "-", "'"), weight = 1.0f)
+                bottomRow += KeySpec("OK", action = KeyAction.ENTER, weight = 1.65f, isSpecial = true)
                 rows += bottomRow
                 rows
             }
@@ -136,6 +138,27 @@ object KeyboardLayoutEngine {
             )
             KeyboardLayer.EMOJI, KeyboardLayer.CLIPBOARD -> emptyList()
         }
+    }
+
+    fun shouldInsertNewlineOnEnter(
+        inputType: Int,
+        imeOptions: Int,
+        enterKeySends: Boolean,
+        imeMaskAction: Int,
+        imeActionNone: Int,
+        imeActionUnspecified: Int,
+        imeActionSend: Int,
+        imeFlagNoEnterAction: Int,
+        typeTextFlagMultiLine: Int,
+    ): Boolean {
+        val noEnterAction = (imeOptions and imeFlagNoEnterAction) != 0
+        if (noEnterAction) return true
+        val isMultiLine = (inputType and typeTextFlagMultiLine) != 0
+        val actionId = imeOptions and imeMaskAction
+        if (actionId == imeActionNone || actionId == imeActionUnspecified) return true
+        if (actionId == imeActionSend && !enterKeySends) return true
+        if (isMultiLine && !enterKeySends) return true
+        return false
     }
 
     fun splitRowIndex(row: List<KeySpec>): Int {

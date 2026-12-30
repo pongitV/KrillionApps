@@ -37,6 +37,7 @@ object KeyboardJsonCodec {
         sb.append(",\"spaceCursorSwipe\":").append(s.spaceCursorSwipe)
         sb.append(",\"backspaceSwipeDeleteWord\":").append(s.backspaceSwipeDeleteWord)
         sb.append(",\"longPressDelayMs\":").append(s.longPressDelayMs)
+        sb.append(",\"enterKeySends\":").append(s.enterKeySends)
         sb.append(",\"autoCapitalize\":").append(s.autoCapitalize)
         sb.append(",\"doubleSpacePeriod\":").append(s.doubleSpacePeriod)
         sb.append(",\"showSuggestions\":").append(s.showSuggestions)
@@ -66,7 +67,7 @@ object KeyboardJsonCodec {
         val lang = KeyboardLanguage.entries.firstOrNull { it.name == sm?.get("language") as? String }
             ?: KeyboardLanguage.PT_BR
         val variant = KeyboardVariant.entries.firstOrNull { it.name == sm?.get("variant") as? String }
-            ?: if (lang == KeyboardLanguage.PT_BR) KeyboardVariant.QWERTY_BR else KeyboardVariant.QWERTY
+            ?: KeyboardVariant.QWERTY
         val oneHanded = OneHandedMode.entries.firstOrNull { it.name == sm?.get("oneHandedMode") as? String }
             ?: OneHandedMode.OFF
         val rawLayoutMode = sm?.get("layoutMode") as? String
@@ -103,27 +104,28 @@ object KeyboardJsonCodec {
             widthPercent = ((sm?.get("widthPercent") as? Number)?.toInt() ?: 100).coerceIn(70, 100),
             splitGapDp = ((sm?.get("splitGapDp") as? Number)?.toInt() ?: 44).coerceIn(16, 96),
             sidePaddingDp = ((sm?.get("sidePaddingDp") as? Number)?.toInt() ?: 4).coerceIn(0, 24),
-            keyHeightDp = ((sm?.get("keyHeightDp") as? Number)?.toInt() ?: 46).coerceIn(34, 68),
-            cornerRadiusDp = ((sm?.get("cornerRadiusDp") as? Number)?.toInt() ?: 9).coerceIn(0, 24),
-            keyGapDp = ((sm?.get("keyGapDp") as? Number)?.toInt() ?: 4).coerceIn(1, 10),
-            bottomPaddingDp = ((sm?.get("bottomPaddingDp") as? Number)?.toInt() ?: 10).coerceIn(0, 44),
+            keyHeightDp = ((sm?.get("keyHeightDp") as? Number)?.toInt() ?: 50).coerceIn(34, 68),
+            cornerRadiusDp = ((sm?.get("cornerRadiusDp") as? Number)?.toInt() ?: 8).coerceIn(0, 24),
+            keyGapDp = ((sm?.get("keyGapDp") as? Number)?.toInt() ?: 5).coerceIn(1, 10),
+            bottomPaddingDp = ((sm?.get("bottomPaddingDp") as? Number)?.toInt() ?: 12).coerceIn(0, 44),
             keyOpacityPercent = ((sm?.get("keyOpacityPercent") as? Number)?.toInt() ?: 100).coerceIn(40, 100),
-            keyTextSizeSp = ((sm?.get("keyTextSizeSp") as? Number)?.toInt() ?: 19).coerceIn(14, 26),
+            keyTextSizeSp = ((sm?.get("keyTextSizeSp") as? Number)?.toInt() ?: 21).coerceIn(14, 26),
             boldKeyLabels = sm?.get("boldKeyLabels") as? Boolean ?: false,
-            showKeyHints = sm?.get("showKeyHints") as? Boolean ?: true,
-            showBorders = sm?.get("showBorders") as? Boolean ?: true,
+            showKeyHints = sm?.get("showKeyHints") as? Boolean ?: false,
+            showBorders = sm?.get("showBorders") as? Boolean ?: false,
             borderWidthDp = ((sm?.get("borderWidthDp") as? Number)?.toInt() ?: 1).coerceIn(1, 3),
             keyShadow = sm?.get("keyShadow") as? Boolean ?: false,
             oneHandedMode = oneHanded,
             showNumberRow = sm?.get("showNumberRow") as? Boolean ?: true,
             showToolbar = sm?.get("showToolbar") as? Boolean ?: true,
-            showEmojiKey = sm?.get("showEmojiKey") as? Boolean ?: true,
+            showEmojiKey = sm?.get("showEmojiKey") as? Boolean ?: false,
             hapticMs = ((sm?.get("hapticMs") as? Number)?.toInt() ?: 12).coerceIn(0, 50),
             keySound = sm?.get("keySound") as? Boolean ?: false,
             showKeyPopup = sm?.get("showKeyPopup") as? Boolean ?: true,
             spaceCursorSwipe = sm?.get("spaceCursorSwipe") as? Boolean ?: true,
             backspaceSwipeDeleteWord = sm?.get("backspaceSwipeDeleteWord") as? Boolean ?: true,
             longPressDelayMs = ((sm?.get("longPressDelayMs") as? Number)?.toInt() ?: 300).coerceIn(180, 550),
+            enterKeySends = sm?.get("enterKeySends") as? Boolean ?: false,
             autoCapitalize = sm?.get("autoCapitalize") as? Boolean ?: true,
             doubleSpacePeriod = sm?.get("doubleSpacePeriod") as? Boolean ?: true,
             showSuggestions = sm?.get("showSuggestions") as? Boolean ?: true,

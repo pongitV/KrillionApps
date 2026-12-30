@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.Keyboard
@@ -97,6 +98,7 @@ import com.krillion.keyboard.model.KeyboardLanguage
 import com.krillion.keyboard.model.KeyboardLayer
 import com.krillion.keyboard.model.KeyboardLayoutEngine
 import com.krillion.keyboard.model.KeyboardLayoutMode
+import com.krillion.keyboard.model.KeyboardSettings
 import com.krillion.keyboard.model.KeyboardThemeColors
 import com.krillion.keyboard.model.KeyboardThemePreset
 import com.krillion.keyboard.model.KeyboardVariant
@@ -104,6 +106,9 @@ import com.krillion.keyboard.model.OneHandedMode
 import com.krillion.keyboard.model.ShiftState
 import com.krillion.keyboard.widget.KeyboardWidgetProvider
 import kotlinx.coroutines.launch
+
+private val DefaultSettings = KeyboardSettings()
+private val DefaultColors = KeyboardThemeColors()
 
 enum class KeyboardTab(
     @param:StringRes val labelRes: Int,
@@ -278,6 +283,8 @@ fun KeyboardApp(
                                         value = testText,
                                         onValueChange = { testText = it },
                                         label = { Text(appString(R.string.label_test_field)) },
+                                        minLines = 2,
+                                        maxLines = 4,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                 }
@@ -291,7 +298,6 @@ fun KeyboardApp(
                             Column(
                                 modifier = Modifier.fillMaxSize().padding(innerPadding.withoutBottom()),
                             ) {
-                                // Previa interativa fixada no topo para ver mudancas em tempo real
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -307,6 +313,14 @@ fun KeyboardApp(
                                 ) {
                                     item {
                                         KrillionSettingsGroup(title = appString(R.string.section_kb_presets)) {
+                                            ResettableHeader(
+                                                label = appString(R.string.label_theme_preset),
+                                                isModified = s.themePreset != DefaultSettings.themePreset,
+                                                onReset = {
+                                                    repository.updateSettings { it.copy(themePreset = DefaultSettings.themePreset) }
+                                                    KeyboardWidgetProvider.requestUpdate(context)
+                                                },
+                                            )
                                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 KeyboardThemePreset.entries.forEach { preset ->
                                                     val accent = Color(KeyboardLayoutEngine.parseHexColor(preset.accentHex, AndroidColor.parseColor("#FF6D1A")))
@@ -331,22 +345,22 @@ fun KeyboardApp(
                                             }
                                             if (s.themePreset == KeyboardThemePreset.CUSTOM) {
                                                 Text(appString(R.string.label_custom_colors), style = MaterialTheme.typography.labelLarge)
-                                                HexField(appString(R.string.label_bg_hex), s.customColors.bgHex) { hex ->
+                                                HexField(appString(R.string.label_bg_hex), s.customColors.bgHex, DefaultColors.bgHex) { hex ->
                                                     repository.updateSettings { it.copy(customColors = it.customColors.copy(bgHex = hex)) }
                                                 }
-                                                HexField(appString(R.string.label_key_hex), s.customColors.keyHex) { hex ->
+                                                HexField(appString(R.string.label_key_hex), s.customColors.keyHex, DefaultColors.keyHex) { hex ->
                                                     repository.updateSettings { it.copy(customColors = it.customColors.copy(keyHex = hex)) }
                                                 }
-                                                HexField(appString(R.string.label_special_key_hex), s.customColors.specialKeyHex) { hex ->
+                                                HexField(appString(R.string.label_special_key_hex), s.customColors.specialKeyHex, DefaultColors.specialKeyHex) { hex ->
                                                     repository.updateSettings { it.copy(customColors = it.customColors.copy(specialKeyHex = hex)) }
                                                 }
-                                                HexField(appString(R.string.label_accent_hex), s.customColors.accentHex) { hex ->
+                                                HexField(appString(R.string.label_accent_hex), s.customColors.accentHex, DefaultColors.accentHex) { hex ->
                                                     repository.updateSettings { it.copy(customColors = it.customColors.copy(accentHex = hex)) }
                                                 }
-                                                HexField(appString(R.string.label_text_hex), s.customColors.textHex) { hex ->
+                                                HexField(appString(R.string.label_text_hex), s.customColors.textHex, DefaultColors.textHex) { hex ->
                                                     repository.updateSettings { it.copy(customColors = it.customColors.copy(textHex = hex)) }
                                                 }
-                                                HexField(appString(R.string.label_border_hex), s.customColors.borderHex) { hex ->
+                                                HexField(appString(R.string.label_border_hex), s.customColors.borderHex, DefaultColors.borderHex) { hex ->
                                                     repository.updateSettings { it.copy(customColors = it.customColors.copy(borderHex = hex)) }
                                                 }
                                             }
@@ -356,6 +370,15 @@ fun KeyboardApp(
                                     item {
                                         val effectiveMode = s.effectiveLayoutMode()
                                         KrillionSettingsGroup(title = appString(R.string.section_kb_layout_mode)) {
+                                            ResettableHeader(
+                                                label = appString(R.string.section_kb_layout_mode),
+                                                isModified = effectiveMode != DefaultSettings.layoutMode,
+                                                onReset = {
+                                                    repository.updateSettings {
+                                                        it.copy(layoutMode = KeyboardLayoutMode.NORMAL, oneHandedMode = OneHandedMode.OFF)
+                                                    }
+                                                },
+                                            )
                                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 val modeOptions = listOf(
                                                     KeyboardLayoutMode.NORMAL to R.string.layout_mode_normal,
@@ -380,22 +403,30 @@ fun KeyboardApp(
                                                     )
                                                 }
                                             }
-                                            Text(appString(R.string.label_kb_width, s.widthPercent))
-                                            Slider(
+                                            ResettableSlider(
+                                                label = appString(R.string.label_kb_width, s.widthPercent),
                                                 value = s.widthPercent.toFloat(),
-                                                onValueChange = { v -> repository.updateSettings { it.copy(widthPercent = v.toInt()) } },
                                                 valueRange = 70f..100f,
+                                                isModified = s.widthPercent != DefaultSettings.widthPercent,
+                                                onValueChange = { v -> repository.updateSettings { it.copy(widthPercent = v.toInt()) } },
+                                                onReset = { repository.updateSettings { it.copy(widthPercent = DefaultSettings.widthPercent) } },
                                             )
                                             if (effectiveMode == KeyboardLayoutMode.SPLIT) {
-                                                Text(appString(R.string.label_split_gap, s.splitGapDp))
-                                                Slider(
+                                                ResettableSlider(
+                                                    label = appString(R.string.label_split_gap, s.splitGapDp),
                                                     value = s.splitGapDp.toFloat(),
-                                                    onValueChange = { v -> repository.updateSettings { it.copy(splitGapDp = v.toInt()) } },
                                                     valueRange = 16f..96f,
+                                                    isModified = s.splitGapDp != DefaultSettings.splitGapDp,
+                                                    onValueChange = { v -> repository.updateSettings { it.copy(splitGapDp = v.toInt()) } },
+                                                    onReset = { repository.updateSettings { it.copy(splitGapDp = DefaultSettings.splitGapDp) } },
                                                 )
                                             }
                                             if (effectiveMode == KeyboardLayoutMode.NORMAL && s.widthPercent < 100) {
-                                                Text(appString(R.string.label_kb_alignment), style = MaterialTheme.typography.labelLarge)
+                                                ResettableHeader(
+                                                    label = appString(R.string.label_kb_alignment),
+                                                    isModified = s.alignment != DefaultSettings.alignment,
+                                                    onReset = { repository.updateSettings { it.copy(alignment = DefaultSettings.alignment) } },
+                                                )
                                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                     KeyboardAlignment.entries.forEach { align ->
                                                         FilterChip(
@@ -416,109 +447,133 @@ fun KeyboardApp(
                                                     }
                                                 }
                                             }
-                                            Text(appString(R.string.label_side_padding, s.sidePaddingDp))
-                                            Slider(
+                                            ResettableSlider(
+                                                label = appString(R.string.label_side_padding, s.sidePaddingDp),
                                                 value = s.sidePaddingDp.toFloat(),
-                                                onValueChange = { v -> repository.updateSettings { it.copy(sidePaddingDp = v.toInt()) } },
                                                 valueRange = 0f..24f,
+                                                isModified = s.sidePaddingDp != DefaultSettings.sidePaddingDp,
+                                                onValueChange = { v -> repository.updateSettings { it.copy(sidePaddingDp = v.toInt()) } },
+                                                onReset = { repository.updateSettings { it.copy(sidePaddingDp = DefaultSettings.sidePaddingDp) } },
                                             )
                                         }
                                     }
 
                                     item {
                                         KrillionSettingsGroup(title = appString(R.string.section_kb_geometry)) {
-                                            Text(appString(R.string.label_key_height, s.keyHeightDp))
-                                            Slider(
+                                            ResettableSlider(
+                                                label = appString(R.string.label_key_height, s.keyHeightDp),
                                                 value = s.keyHeightDp.toFloat(),
-                                                onValueChange = { v -> repository.updateSettings { it.copy(keyHeightDp = v.toInt()) } },
                                                 valueRange = 34f..68f,
+                                                isModified = s.keyHeightDp != DefaultSettings.keyHeightDp,
+                                                onValueChange = { v -> repository.updateSettings { it.copy(keyHeightDp = v.toInt()) } },
+                                                onReset = { repository.updateSettings { it.copy(keyHeightDp = DefaultSettings.keyHeightDp) } },
                                             )
-                                            Text(appString(R.string.label_corner_radius, s.cornerRadiusDp))
-                                            Slider(
+                                            ResettableSlider(
+                                                label = appString(R.string.label_corner_radius, s.cornerRadiusDp),
                                                 value = s.cornerRadiusDp.toFloat(),
-                                                onValueChange = { v -> repository.updateSettings { it.copy(cornerRadiusDp = v.toInt()) } },
                                                 valueRange = 0f..24f,
+                                                isModified = s.cornerRadiusDp != DefaultSettings.cornerRadiusDp,
+                                                onValueChange = { v -> repository.updateSettings { it.copy(cornerRadiusDp = v.toInt()) } },
+                                                onReset = { repository.updateSettings { it.copy(cornerRadiusDp = DefaultSettings.cornerRadiusDp) } },
                                             )
-                                            Text(appString(R.string.label_key_gap, s.keyGapDp))
-                                            Slider(
+                                            ResettableSlider(
+                                                label = appString(R.string.label_key_gap, s.keyGapDp),
                                                 value = s.keyGapDp.toFloat(),
-                                                onValueChange = { v -> repository.updateSettings { it.copy(keyGapDp = v.toInt()) } },
                                                 valueRange = 1f..10f,
+                                                isModified = s.keyGapDp != DefaultSettings.keyGapDp,
+                                                onValueChange = { v -> repository.updateSettings { it.copy(keyGapDp = v.toInt()) } },
+                                                onReset = { repository.updateSettings { it.copy(keyGapDp = DefaultSettings.keyGapDp) } },
                                             )
-                                            Text(appString(R.string.label_bottom_padding, s.bottomPaddingDp))
-                                            Slider(
+                                            ResettableSlider(
+                                                label = appString(R.string.label_bottom_padding, s.bottomPaddingDp),
                                                 value = s.bottomPaddingDp.toFloat(),
-                                                onValueChange = { v -> repository.updateSettings { it.copy(bottomPaddingDp = v.toInt()) } },
                                                 valueRange = 0f..44f,
+                                                isModified = s.bottomPaddingDp != DefaultSettings.bottomPaddingDp,
+                                                onValueChange = { v -> repository.updateSettings { it.copy(bottomPaddingDp = v.toInt()) } },
+                                                onReset = { repository.updateSettings { it.copy(bottomPaddingDp = DefaultSettings.bottomPaddingDp) } },
                                             )
-                                            Text(appString(R.string.label_key_text_size, s.keyTextSizeSp))
-                                            Slider(
+                                            ResettableSlider(
+                                                label = appString(R.string.label_key_text_size, s.keyTextSizeSp),
                                                 value = s.keyTextSizeSp.toFloat(),
-                                                onValueChange = { v -> repository.updateSettings { it.copy(keyTextSizeSp = v.toInt()) } },
                                                 valueRange = 14f..26f,
+                                                isModified = s.keyTextSizeSp != DefaultSettings.keyTextSizeSp,
+                                                onValueChange = { v -> repository.updateSettings { it.copy(keyTextSizeSp = v.toInt()) } },
+                                                onReset = { repository.updateSettings { it.copy(keyTextSizeSp = DefaultSettings.keyTextSizeSp) } },
                                             )
-                                            KrillionSwitchRow(
+                                            ResettableSwitchRow(
                                                 title = appString(R.string.label_bold_keys),
                                                 checked = s.boldKeyLabels,
+                                                defaultChecked = DefaultSettings.boldKeyLabels,
                                                 onCheckedChange = { c -> repository.updateSettings { it.copy(boldKeyLabels = c) } },
+                                                onReset = { repository.updateSettings { it.copy(boldKeyLabels = DefaultSettings.boldKeyLabels) } },
                                             )
-                                            KrillionSwitchRow(
+                                            ResettableSwitchRow(
                                                 title = appString(R.string.label_key_hints),
                                                 checked = s.showKeyHints,
+                                                defaultChecked = DefaultSettings.showKeyHints,
                                                 onCheckedChange = { c -> repository.updateSettings { it.copy(showKeyHints = c) } },
+                                                onReset = { repository.updateSettings { it.copy(showKeyHints = DefaultSettings.showKeyHints) } },
                                             )
                                         }
                                     }
 
                                     item {
                                         KrillionSettingsGroup(title = appString(R.string.section_kb_borders_mode)) {
-                                            Text(appString(R.string.label_key_opacity, s.keyOpacityPercent))
-                                            Slider(
+                                            ResettableSlider(
+                                                label = appString(R.string.label_key_opacity, s.keyOpacityPercent),
                                                 value = s.keyOpacityPercent.toFloat(),
-                                                onValueChange = { v -> repository.updateSettings { it.copy(keyOpacityPercent = v.toInt()) } },
                                                 valueRange = 40f..100f,
+                                                isModified = s.keyOpacityPercent != DefaultSettings.keyOpacityPercent,
+                                                onValueChange = { v -> repository.updateSettings { it.copy(keyOpacityPercent = v.toInt()) } },
+                                                onReset = { repository.updateSettings { it.copy(keyOpacityPercent = DefaultSettings.keyOpacityPercent) } },
                                             )
-                                            KrillionSwitchRow(
+                                            ResettableSwitchRow(
                                                 title = appString(R.string.label_show_borders),
                                                 checked = s.showBorders,
+                                                defaultChecked = DefaultSettings.showBorders,
                                                 onCheckedChange = { checked -> repository.updateSettings { it.copy(showBorders = checked) } },
+                                                onReset = { repository.updateSettings { it.copy(showBorders = DefaultSettings.showBorders) } },
                                             )
                                             if (s.showBorders) {
-                                                Text(appString(R.string.label_border_width, s.borderWidthDp))
-                                                Slider(
+                                                ResettableSlider(
+                                                    label = appString(R.string.label_border_width, s.borderWidthDp),
                                                     value = s.borderWidthDp.toFloat(),
-                                                    onValueChange = { v -> repository.updateSettings { it.copy(borderWidthDp = v.toInt()) } },
                                                     valueRange = 1f..3f,
+                                                    isModified = s.borderWidthDp != DefaultSettings.borderWidthDp,
+                                                    onValueChange = { v -> repository.updateSettings { it.copy(borderWidthDp = v.toInt()) } },
+                                                    onReset = { repository.updateSettings { it.copy(borderWidthDp = DefaultSettings.borderWidthDp) } },
                                                 )
                                             }
-                                            KrillionSwitchRow(
+                                            ResettableSwitchRow(
                                                 title = appString(R.string.label_key_shadow),
                                                 checked = s.keyShadow,
+                                                defaultChecked = DefaultSettings.keyShadow,
                                                 onCheckedChange = { c -> repository.updateSettings { it.copy(keyShadow = c) } },
+                                                onReset = { repository.updateSettings { it.copy(keyShadow = DefaultSettings.keyShadow) } },
                                             )
                                             OutlinedButton(
                                                 onClick = {
                                                     repository.updateSettings {
                                                         it.copy(
-                                                            themePreset = KeyboardThemePreset.AMOLED,
-                                                            customColors = KeyboardThemeColors(),
-                                                            layoutMode = KeyboardLayoutMode.NORMAL,
-                                                            alignment = KeyboardAlignment.CENTER,
-                                                            widthPercent = 100,
-                                                            splitGapDp = 44,
-                                                            sidePaddingDp = 4,
-                                                            keyHeightDp = 46,
-                                                            cornerRadiusDp = 9,
-                                                            keyGapDp = 4,
-                                                            bottomPaddingDp = 10,
-                                                            keyOpacityPercent = 100,
-                                                            keyTextSizeSp = 19,
-                                                            boldKeyLabels = false,
-                                                            showKeyHints = true,
-                                                            showBorders = true,
-                                                            borderWidthDp = 1,
-                                                            keyShadow = false,
-                                                            oneHandedMode = OneHandedMode.OFF,
+                                                            themePreset = DefaultSettings.themePreset,
+                                                            customColors = DefaultColors,
+                                                            layoutMode = DefaultSettings.layoutMode,
+                                                            alignment = DefaultSettings.alignment,
+                                                            widthPercent = DefaultSettings.widthPercent,
+                                                            splitGapDp = DefaultSettings.splitGapDp,
+                                                            sidePaddingDp = DefaultSettings.sidePaddingDp,
+                                                            keyHeightDp = DefaultSettings.keyHeightDp,
+                                                            cornerRadiusDp = DefaultSettings.cornerRadiusDp,
+                                                            keyGapDp = DefaultSettings.keyGapDp,
+                                                            bottomPaddingDp = DefaultSettings.bottomPaddingDp,
+                                                            keyOpacityPercent = DefaultSettings.keyOpacityPercent,
+                                                            keyTextSizeSp = DefaultSettings.keyTextSizeSp,
+                                                            boldKeyLabels = DefaultSettings.boldKeyLabels,
+                                                            showKeyHints = DefaultSettings.showKeyHints,
+                                                            showBorders = DefaultSettings.showBorders,
+                                                            borderWidthDp = DefaultSettings.borderWidthDp,
+                                                            keyShadow = DefaultSettings.keyShadow,
+                                                            oneHandedMode = DefaultSettings.oneHandedMode,
                                                         )
                                                     }
                                                 },
@@ -538,20 +593,31 @@ fun KeyboardApp(
                             ) {
                                 item {
                                     KrillionSettingsGroup(title = appString(R.string.section_kb_lang_layout)) {
+                                        ResettableHeader(
+                                            label = appString(R.string.label_layout_lang),
+                                            isModified = s.language != DefaultSettings.language,
+                                            onReset = {
+                                                repository.updateSettings { it.copy(language = DefaultSettings.language) }
+                                                KeyboardWidgetProvider.requestUpdate(context)
+                                            },
+                                        )
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             KeyboardLanguage.entries.forEach { lang ->
                                                 FilterChip(
                                                     selected = s.language == lang,
                                                     onClick = {
-                                                        val defaultVar = if (lang == KeyboardLanguage.PT_BR) KeyboardVariant.QWERTY_BR else KeyboardVariant.QWERTY
-                                                        repository.updateSettings { it.copy(language = lang, variant = defaultVar) }
+                                                        repository.updateSettings { it.copy(language = lang) }
                                                         KeyboardWidgetProvider.requestUpdate(context)
                                                     },
                                                     label = { Text(lang.label) },
                                                 )
                                             }
                                         }
-                                        Text(appString(R.string.label_layout_variant), style = MaterialTheme.typography.labelLarge)
+                                        ResettableHeader(
+                                            label = appString(R.string.label_layout_variant),
+                                            isModified = s.variant != DefaultSettings.variant,
+                                            onReset = { repository.updateSettings { it.copy(variant = DefaultSettings.variant) } },
+                                        )
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             KeyboardVariant.entries.forEach { v ->
                                                 FilterChip(
@@ -561,100 +627,140 @@ fun KeyboardApp(
                                                 )
                                             }
                                         }
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_number_row),
                                             checked = s.showNumberRow,
+                                            defaultChecked = DefaultSettings.showNumberRow,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(showNumberRow = c) } },
+                                            onReset = { repository.updateSettings { it.copy(showNumberRow = DefaultSettings.showNumberRow) } },
                                         )
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_show_toolbar),
                                             checked = s.showToolbar,
+                                            defaultChecked = DefaultSettings.showToolbar,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(showToolbar = c) } },
+                                            onReset = { repository.updateSettings { it.copy(showToolbar = DefaultSettings.showToolbar) } },
                                         )
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_show_emoji_key),
                                             checked = s.showEmojiKey,
+                                            defaultChecked = DefaultSettings.showEmojiKey,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(showEmojiKey = c) } },
+                                            onReset = { repository.updateSettings { it.copy(showEmojiKey = DefaultSettings.showEmojiKey) } },
                                         )
                                     }
                                 }
                                 item {
                                     KrillionSettingsGroup(title = appString(R.string.section_kb_feedback)) {
-                                        Text(appString(R.string.label_haptic_ms, s.hapticMs))
-                                        Slider(
+                                        ResettableSlider(
+                                            label = appString(R.string.label_haptic_ms, s.hapticMs),
                                             value = s.hapticMs.toFloat(),
-                                            onValueChange = { v -> repository.updateSettings { it.copy(hapticMs = v.toInt()) } },
                                             valueRange = 0f..50f,
+                                            isModified = s.hapticMs != DefaultSettings.hapticMs,
+                                            onValueChange = { v -> repository.updateSettings { it.copy(hapticMs = v.toInt()) } },
+                                            onReset = { repository.updateSettings { it.copy(hapticMs = DefaultSettings.hapticMs) } },
                                         )
-                                        Text(appString(R.string.label_long_press_ms, s.longPressDelayMs))
-                                        Slider(
+                                        ResettableSlider(
+                                            label = appString(R.string.label_long_press_ms, s.longPressDelayMs),
                                             value = s.longPressDelayMs.toFloat(),
-                                            onValueChange = { v -> repository.updateSettings { it.copy(longPressDelayMs = v.toInt()) } },
                                             valueRange = 180f..550f,
+                                            isModified = s.longPressDelayMs != DefaultSettings.longPressDelayMs,
+                                            onValueChange = { v -> repository.updateSettings { it.copy(longPressDelayMs = v.toInt()) } },
+                                            onReset = { repository.updateSettings { it.copy(longPressDelayMs = DefaultSettings.longPressDelayMs) } },
                                         )
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
+                                            title = appString(R.string.label_enter_sends),
+                                            subtitle = appString(R.string.label_enter_sends_sub),
+                                            checked = s.enterKeySends,
+                                            defaultChecked = DefaultSettings.enterKeySends,
+                                            onCheckedChange = { c -> repository.updateSettings { it.copy(enterKeySends = c) } },
+                                            onReset = { repository.updateSettings { it.copy(enterKeySends = DefaultSettings.enterKeySends) } },
+                                        )
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_sound),
                                             checked = s.keySound,
+                                            defaultChecked = DefaultSettings.keySound,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(keySound = c) } },
+                                            onReset = { repository.updateSettings { it.copy(keySound = DefaultSettings.keySound) } },
                                         )
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_popup),
                                             checked = s.showKeyPopup,
+                                            defaultChecked = DefaultSettings.showKeyPopup,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(showKeyPopup = c) } },
+                                            onReset = { repository.updateSettings { it.copy(showKeyPopup = DefaultSettings.showKeyPopup) } },
                                         )
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_space_swipe),
                                             checked = s.spaceCursorSwipe,
+                                            defaultChecked = DefaultSettings.spaceCursorSwipe,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(spaceCursorSwipe = c) } },
+                                            onReset = { repository.updateSettings { it.copy(spaceCursorSwipe = DefaultSettings.spaceCursorSwipe) } },
                                         )
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_backspace_swipe),
                                             checked = s.backspaceSwipeDeleteWord,
+                                            defaultChecked = DefaultSettings.backspaceSwipeDeleteWord,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(backspaceSwipeDeleteWord = c) } },
+                                            onReset = { repository.updateSettings { it.copy(backspaceSwipeDeleteWord = DefaultSettings.backspaceSwipeDeleteWord) } },
                                         )
                                     }
                                 }
                                 item {
                                     KrillionSettingsGroup(title = appString(R.string.section_kb_smart)) {
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_incognito),
                                             subtitle = appString(R.string.label_incognito_sub),
                                             checked = s.incognitoMode,
+                                            defaultChecked = DefaultSettings.incognitoMode,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(incognitoMode = c) } },
+                                            onReset = { repository.updateSettings { it.copy(incognitoMode = DefaultSettings.incognitoMode) } },
                                         )
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_dictionary_enabled),
                                             checked = s.dictionaryEnabled,
+                                            defaultChecked = DefaultSettings.dictionaryEnabled,
                                             enabled = !s.incognitoMode,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(dictionaryEnabled = c) } },
+                                            onReset = { repository.updateSettings { it.copy(dictionaryEnabled = DefaultSettings.dictionaryEnabled) } },
                                         )
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_personal_dict_enabled),
                                             checked = s.personalDictionaryEnabled,
+                                            defaultChecked = DefaultSettings.personalDictionaryEnabled,
                                             enabled = !s.incognitoMode,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(personalDictionaryEnabled = c) } },
+                                            onReset = { repository.updateSettings { it.copy(personalDictionaryEnabled = DefaultSettings.personalDictionaryEnabled) } },
                                         )
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_suggestions),
                                             checked = s.showSuggestions,
+                                            defaultChecked = DefaultSettings.showSuggestions,
                                             enabled = !s.incognitoMode,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(showSuggestions = c) } },
+                                            onReset = { repository.updateSettings { it.copy(showSuggestions = DefaultSettings.showSuggestions) } },
                                         )
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_clipboard),
                                             checked = s.clipboardHistoryEnabled,
+                                            defaultChecked = DefaultSettings.clipboardHistoryEnabled,
                                             enabled = !s.incognitoMode,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(clipboardHistoryEnabled = c) } },
+                                            onReset = { repository.updateSettings { it.copy(clipboardHistoryEnabled = DefaultSettings.clipboardHistoryEnabled) } },
                                         )
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_auto_cap),
                                             checked = s.autoCapitalize,
+                                            defaultChecked = DefaultSettings.autoCapitalize,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(autoCapitalize = c) } },
+                                            onReset = { repository.updateSettings { it.copy(autoCapitalize = DefaultSettings.autoCapitalize) } },
                                         )
-                                        KrillionSwitchRow(
+                                        ResettableSwitchRow(
                                             title = appString(R.string.label_double_space),
                                             checked = s.doubleSpacePeriod,
+                                            defaultChecked = DefaultSettings.doubleSpacePeriod,
                                             onCheckedChange = { c -> repository.updateSettings { it.copy(doubleSpacePeriod = c) } },
+                                            onReset = { repository.updateSettings { it.copy(doubleSpacePeriod = DefaultSettings.doubleSpacePeriod) } },
                                         )
                                     }
                                 }
@@ -686,10 +792,12 @@ fun KeyboardApp(
                                                     }
                                                 }
                                             }
-                                            KrillionSwitchRow(
+                                            ResettableSwitchRow(
                                                 title = appString(R.string.label_personal_dict_enabled),
                                                 checked = s.personalDictionaryEnabled,
+                                                defaultChecked = DefaultSettings.personalDictionaryEnabled,
                                                 onCheckedChange = { c -> repository.updateSettings { it.copy(personalDictionaryEnabled = c) } },
+                                                onReset = { repository.updateSettings { it.copy(personalDictionaryEnabled = DefaultSettings.personalDictionaryEnabled) } },
                                             )
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
@@ -746,10 +854,12 @@ fun KeyboardApp(
                                                     }
                                                 }
                                             }
-                                            KrillionSwitchRow(
+                                            ResettableSwitchRow(
                                                 title = appString(R.string.label_clipboard),
                                                 checked = s.clipboardHistoryEnabled,
+                                                defaultChecked = DefaultSettings.clipboardHistoryEnabled,
                                                 onCheckedChange = { c -> repository.updateSettings { it.copy(clipboardHistoryEnabled = c) } },
+                                                onReset = { repository.updateSettings { it.copy(clipboardHistoryEnabled = DefaultSettings.clipboardHistoryEnabled) } },
                                             )
                                             if (database.clipboardHistory.isEmpty()) {
                                                 Text(
@@ -789,6 +899,106 @@ fun KeyboardApp(
 }
 
 @Composable
+private fun ResetParamButton(
+    isModified: Boolean,
+    onReset: () -> Unit,
+) {
+    IconButton(
+        onClick = onReset,
+        enabled = isModified,
+        modifier = Modifier.size(32.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.RestartAlt,
+            contentDescription = appString(R.string.cd_reset_param),
+            tint = if (isModified) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f)
+            },
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+private fun ResettableHeader(
+    label: String,
+    isModified: Boolean,
+    onReset: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.weight(1f),
+        )
+        ResetParamButton(isModified = isModified, onReset = onReset)
+    }
+}
+
+@Composable
+private fun ResettableSlider(
+    label: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    isModified: Boolean,
+    onValueChange: (Float) -> Unit,
+    onReset: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            ResetParamButton(isModified = isModified, onReset = onReset)
+        }
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+        )
+    }
+}
+
+@Composable
+private fun ResettableSwitchRow(
+    title: String,
+    checked: Boolean,
+    defaultChecked: Boolean,
+    subtitle: String? = null,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit,
+    onReset: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        KrillionSwitchRow(
+            title = title,
+            subtitle = subtitle,
+            checked = checked,
+            enabled = enabled,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.weight(1f),
+        )
+        ResetParamButton(isModified = checked != defaultChecked, onReset = onReset)
+    }
+}
+
+@Composable
 private fun LiveKeyboardStudioPreview(
     database: KeyboardDatabase,
     interactive: Boolean,
@@ -815,7 +1025,7 @@ private fun LiveKeyboardStudioPreview(
                 )
                 listOf(
                     KeyboardLayer.ALPHA to "ABC",
-                    KeyboardLayer.SYMBOLS_1 to "?123",
+                    KeyboardLayer.SYMBOLS_1 to "!#1",
                     KeyboardLayer.NUMPAD to "123",
                 ).forEach { (layerOpt, lbl) ->
                     Surface(
@@ -846,7 +1056,7 @@ private fun LiveKeyboardStudioPreview(
                         Text(
                             text = previewTyped,
                             style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
@@ -864,10 +1074,10 @@ private fun LiveKeyboardStudioPreview(
                                 override fun onKeyPressed(key: KeySpec) {
                                     when (key.action) {
                                         KeyAction.CHAR -> {
-                                            previewTyped = (previewTyped + key.output).takeLast(60)
+                                            previewTyped = (previewTyped + key.output).takeLast(80)
                                             if (previewShift == ShiftState.SHIFT) previewShift = ShiftState.OFF
                                         }
-                                        KeyAction.SPACE -> previewTyped = "$previewTyped ".takeLast(60)
+                                        KeyAction.SPACE -> previewTyped = "$previewTyped ".takeLast(80)
                                         KeyAction.BACKSPACE -> previewTyped = previewTyped.dropLast(1)
                                         KeyAction.SHIFT -> {
                                             previewShift = when (previewShift) {
@@ -876,7 +1086,7 @@ private fun LiveKeyboardStudioPreview(
                                                 ShiftState.CAPS_LOCK -> ShiftState.OFF
                                             }
                                         }
-                                        KeyAction.ENTER -> previewTyped = ""
+                                        KeyAction.ENTER -> previewTyped = "$previewTyped\n".takeLast(80)
                                         KeyAction.TOGGLE_SYMBOLS_1 -> previewLayer = KeyboardLayer.SYMBOLS_1
                                         KeyAction.TOGGLE_SYMBOLS_2 -> previewLayer = KeyboardLayer.SYMBOLS_2
                                         KeyAction.TOGGLE_ALPHA -> previewLayer = KeyboardLayer.ALPHA
@@ -885,17 +1095,17 @@ private fun LiveKeyboardStudioPreview(
                                     }
                                 }
                                 override fun onCharCommitted(text: String) {
-                                    previewTyped = (previewTyped + text).takeLast(60)
+                                    previewTyped = (previewTyped + text).takeLast(80)
                                 }
                                 override fun onCursorMove(deltaChars: Int) = Unit
                                 override fun onDeletePreviousWord() {
                                     previewTyped = previewTyped.trimEnd().substringBeforeLast(' ', "")
                                 }
                                 override fun onSuggestionPicked(word: String) {
-                                    previewTyped = "$previewTyped$word ".takeLast(60)
+                                    previewTyped = "$previewTyped$word ".takeLast(80)
                                 }
                                 override fun onClipboardPicked(text: String) {
-                                    previewTyped = (previewTyped + text).takeLast(60)
+                                    previewTyped = (previewTyped + text).takeLast(80)
                                 }
                                 override fun onToolbarLayer(layer: KeyboardLayer) {
                                     previewLayer = layer
@@ -923,7 +1133,12 @@ private fun LiveKeyboardStudioPreview(
 }
 
 @Composable
-private fun HexField(label: String, value: String, onValidHex: (String) -> Unit) {
+private fun HexField(
+    label: String,
+    value: String,
+    defaultValue: String,
+    onValidHex: (String) -> Unit,
+) {
     var draft by remember(value) { mutableStateOf(value) }
     val swatch = Color(KeyboardLayoutEngine.parseHexColor(value, AndroidColor.DKGRAY))
     Row(
@@ -948,6 +1163,12 @@ private fun HexField(label: String, value: String, onValidHex: (String) -> Unit)
                 }
             },
             label = { Text(label) },
+            trailingIcon = {
+                ResetParamButton(
+                    isModified = !value.equals(defaultValue, ignoreCase = true),
+                    onReset = { onValidHex(defaultValue) },
+                )
+            },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )

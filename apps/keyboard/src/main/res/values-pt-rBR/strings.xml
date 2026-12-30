@@ -17,6 +17,9 @@
     <string name="btn_clear_dict">Limpar tudo</string>
     <string name="btn_clear_clipboard">Limpar histórico</string>
     <string name="btn_reset_theme">Resetar visual</string>
+    <string name="cd_reset_param">Redefinir padrão</string>
+    <string name="label_enter_sends">Tecla Enter envia mensagem</string>
+    <string name="label_enter_sends_sub">Desligado, o Enter sempre quebra linha</string>
 
     <string name="label_test_field">Teste digitando aqui</string>
     <string name="label_ime_enabled">Teclado ativado</string>

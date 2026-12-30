@@ -23,16 +23,32 @@ import org.junit.Test
 class KeyboardEngineTest {
     @Test
     fun ptBrLayoutIncludesCedillaAndNumberRow() {
-        val rows = KeyboardLayoutEngine.buildRows(
+        val samsungDefault = KeyboardLayoutEngine.buildRows(
             layer = KeyboardLayer.ALPHA,
             language = KeyboardLanguage.PT_BR,
             shiftState = ShiftState.OFF,
             showNumberRow = true,
             spaceLabel = "PT-BR",
         )
-        assertEquals(5, rows.size)
-        val homeRow = rows[2].map { it.label }
-        assertTrue(homeRow.contains("ç"))
+        assertEquals(5, samsungDefault.size)
+        assertEquals(9, samsungDefault[2].size) // staggered 9-key home row
+        assertEquals(KeyAction.TOGGLE_SYMBOLS_1, samsungDefault[4].first().action)
+        assertEquals("!#1", samsungDefault[4].first().label)
+        assertEquals(KeyAction.SWITCH_LANG, samsungDefault[4][1].action)
+        assertEquals(KeyAction.ENTER, samsungDefault[4].last().action)
+        assertEquals(10.0f, samsungDefault[1].sumOf { it.weight.toDouble() }.toFloat(), 0.01f)
+        assertEquals(10.0f, samsungDefault[3].sumOf { it.weight.toDouble() }.toFloat(), 0.01f)
+        assertEquals(10.0f, samsungDefault[4].sumOf { it.weight.toDouble() }.toFloat(), 0.01f)
+
+        val ptBrRows = KeyboardLayoutEngine.buildRows(
+            layer = KeyboardLayer.ALPHA,
+            language = KeyboardLanguage.PT_BR,
+            shiftState = ShiftState.OFF,
+            showNumberRow = true,
+            spaceLabel = "PT-BR",
+            variant = KeyboardVariant.QWERTY_BR,
+        )
+        assertTrue(ptBrRows[2].map { it.label }.contains("ç"))
     }
 
     @Test
@@ -68,6 +84,7 @@ class KeyboardEngineTest {
                 showToolbar = false,
                 showEmojiKey = false,
                 longPressDelayMs = 240,
+                enterKeySends = true,
                 dictionaryEnabled = false,
                 personalDictionaryEnabled = false,
                 incognitoMode = true,
@@ -96,6 +113,7 @@ class KeyboardEngineTest {
         assertTrue(!s.showToolbar)
         assertTrue(!s.showEmojiKey)
         assertEquals(240, s.longPressDelayMs)
+        assertTrue(s.enterKeySends)
         assertTrue(!s.dictionaryEnabled)
         assertTrue(!s.personalDictionaryEnabled)
         assertTrue(s.incognitoMode)
@@ -150,6 +168,58 @@ class KeyboardEngineTest {
                 useBuiltInDictionary = true,
                 usePersonalDictionary = false,
             ).none { it.equals("krillion", ignoreCase = true) },
+        )
+    }
+
+    @Test
+    fun enterKeyDefaultsToNewlineForMultilineAndSendFields() {
+        val mask = 0xFF
+        val none = 0
+        val unspec = 1
+        val send = 4
+        val search = 3
+        val flagNoEnter = 0x40000000
+        val multiLine = 0x00020000
+
+        // Send action with enterKeySends=false must insert newline
+        assertTrue(
+            KeyboardLayoutEngine.shouldInsertNewlineOnEnter(
+                inputType = 0, imeOptions = send, enterKeySends = false,
+                imeMaskAction = mask, imeActionNone = none, imeActionUnspecified = unspec,
+                imeActionSend = send, imeFlagNoEnterAction = flagNoEnter, typeTextFlagMultiLine = multiLine,
+            ),
+        )
+        // Send action with enterKeySends=true sends
+        assertTrue(
+            !KeyboardLayoutEngine.shouldInsertNewlineOnEnter(
+                inputType = 0, imeOptions = send, enterKeySends = true,
+                imeMaskAction = mask, imeActionNone = none, imeActionUnspecified = unspec,
+                imeActionSend = send, imeFlagNoEnterAction = flagNoEnter, typeTextFlagMultiLine = multiLine,
+            ),
+        )
+        // Multi-line field always breaks line when enterKeySends=false
+        assertTrue(
+            KeyboardLayoutEngine.shouldInsertNewlineOnEnter(
+                inputType = multiLine, imeOptions = search, enterKeySends = false,
+                imeMaskAction = mask, imeActionNone = none, imeActionUnspecified = unspec,
+                imeActionSend = send, imeFlagNoEnterAction = flagNoEnter, typeTextFlagMultiLine = multiLine,
+            ),
+        )
+        // Single-line Search action performs search
+        assertTrue(
+            !KeyboardLayoutEngine.shouldInsertNewlineOnEnter(
+                inputType = 0, imeOptions = search, enterKeySends = false,
+                imeMaskAction = mask, imeActionNone = none, imeActionUnspecified = unspec,
+                imeActionSend = send, imeFlagNoEnterAction = flagNoEnter, typeTextFlagMultiLine = multiLine,
+            ),
+        )
+        // IME_FLAG_NO_ENTER_ACTION always inserts newline
+        assertTrue(
+            KeyboardLayoutEngine.shouldInsertNewlineOnEnter(
+                inputType = 0, imeOptions = send or flagNoEnter, enterKeySends = true,
+                imeMaskAction = mask, imeActionNone = none, imeActionUnspecified = unspec,
+                imeActionSend = send, imeFlagNoEnterAction = flagNoEnter, typeTextFlagMultiLine = multiLine,
+            ),
         )
     }
 }

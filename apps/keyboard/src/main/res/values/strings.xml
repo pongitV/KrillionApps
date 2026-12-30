@@ -17,6 +17,9 @@
     <string name="btn_clear_dict">Clear all</string>
     <string name="btn_clear_clipboard">Clear history</string>
     <string name="btn_reset_theme">Reset theme</string>
+    <string name="cd_reset_param">Reset to default</string>
+    <string name="label_enter_sends">Enter key sends message</string>
+    <string name="label_enter_sends_sub">When off, Enter always inserts a new line</string>
 
     <string name="label_test_field">Try typing here</string>
     <string name="label_ime_enabled">Keyboard enabled</string>

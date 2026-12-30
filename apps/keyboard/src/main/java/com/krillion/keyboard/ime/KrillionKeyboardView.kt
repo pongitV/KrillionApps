@@ -188,16 +188,19 @@ class KrillionKeyboardView(
 
     private fun toolbarHeightPx(): Float = if (shouldShowToolbar()) dp(40f) else 0f
 
+    private fun numberRowHeightPx(): Float = dp((settings.keyHeightDp * 0.82f).coerceAtLeast(30f))
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        val rowsCount = when (layer) {
-            KeyboardLayer.ALPHA -> if (settings.showNumberRow) 5 else 4
-            else -> 4
-        }
         val keyH = dp(settings.keyHeightDp.toFloat())
         val gap = dp(settings.keyGapDp.toFloat())
         val bottomPad = dp(settings.bottomPaddingDp.toFloat())
-        val height = (toolbarHeightPx() + rowsCount * (keyH + gap) + gap * 2f + bottomPad).toInt()
+        val rowsHeight = if (layer == KeyboardLayer.ALPHA && settings.showNumberRow) {
+            numberRowHeightPx() + gap + 4f * (keyH + gap)
+        } else {
+            4f * (keyH + gap)
+        }
+        val height = (toolbarHeightPx() + rowsHeight + gap * 2f + bottomPad).toInt()
         setMeasuredDimension(width, height)
     }
 
@@ -317,8 +320,14 @@ class KrillionKeyboardView(
                     splitMode = isSplit,
                 )
                 val keyH = dp(settings.keyHeightDp.toFloat())
+                val numRowH = numberRowHeightPx()
                 var y = contentTopPx
-                for (row in rows) {
+                for ((rowIdx, row) in rows.withIndex()) {
+                    val rowH = if (layer == KeyboardLayer.ALPHA && settings.showNumberRow && rowIdx == 0) {
+                        numRowH
+                    } else {
+                        keyH
+                    }
                     if (isSplit) {
                         val splitIdx = KeyboardLayoutEngine.splitRowIndex(row)
                         val leftKeys = row.subList(0, splitIdx)
@@ -334,14 +343,23 @@ class KrillionKeyboardView(
                         var x = areaLeftPx + gap
                         for (spec in leftKeys) {
                             val kw = leftSpan * (spec.weight / leftWeight)
-                            keyRects += KeyRect(spec, RectF(x, y, x + kw, y + keyH))
+                            keyRects += KeyRect(spec, RectF(x, y, x + kw, y + rowH))
                             x += kw + gap
                         }
                         x += splitGapPx
                         for (spec in rightKeys) {
                             val kw = rightSpan * (spec.weight / rightWeight)
-                            keyRects += KeyRect(spec, RectF(x, y, x + kw, y + keyH))
+                            keyRects += KeyRect(spec, RectF(x, y, x + kw, y + rowH))
                             x += kw + gap
+                        }
+                    } else if (layer == KeyboardLayer.ALPHA && row.size == 9 && row.all { it.action == KeyAction.CHAR }) {
+                        // Recuo anatomico de 0.5 tecla na fileira central (estilo Samsung Keyboard)
+                        val unitKeyW = (areaWidthPx - gap * 11f) / 10f
+                        val rowTotalW = 9f * unitKeyW + 8f * gap
+                        var x = areaLeftPx + (areaWidthPx - rowTotalW) / 2f
+                        for (spec in row) {
+                            keyRects += KeyRect(spec, RectF(x, y, x + unitKeyW, y + rowH))
+                            x += unitKeyW + gap
                         }
                     } else {
                         val totalWeight = row.sumOf { it.weight.toDouble() }.toFloat().coerceAtLeast(1f)
@@ -349,11 +367,11 @@ class KrillionKeyboardView(
                         var x = areaLeftPx + gap
                         for (spec in row) {
                             val kw = availW * (spec.weight / totalWeight)
-                            keyRects += KeyRect(spec, RectF(x, y, x + kw, y + keyH))
+                            keyRects += KeyRect(spec, RectF(x, y, x + kw, y + rowH))
                             x += kw + gap
                         }
                     }
-                    y += keyH + gap
+                    y += rowH + gap
                 }
             }
         }

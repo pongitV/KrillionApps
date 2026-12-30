@@ -20,6 +20,7 @@ import com.krillion.keyboard.model.KeyAction
 import com.krillion.keyboard.model.KeySpec
 import com.krillion.keyboard.model.KeyboardLanguage
 import com.krillion.keyboard.model.KeyboardLayer
+import com.krillion.keyboard.model.KeyboardLayoutEngine
 import com.krillion.keyboard.model.KeyboardLayoutMode
 import com.krillion.keyboard.model.KeyboardSuggestionEngine
 import com.krillion.keyboard.model.OneHandedMode
@@ -273,12 +274,30 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
                 composingWord.setLength(0)
             }
             KeyAction.ENTER -> {
-                val actionId = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
-                if (actionId != EditorInfo.IME_ACTION_NONE && actionId != EditorInfo.IME_ACTION_UNSPECIFIED) {
-                    ic.performEditorAction(actionId)
+                val info = currentInputEditorInfo
+                val inputType = info?.inputType ?: 0
+                val imeOptions = info?.imeOptions ?: 0
+                val insertNewline = KeyboardLayoutEngine.shouldInsertNewlineOnEnter(
+                    inputType = inputType,
+                    imeOptions = imeOptions,
+                    enterKeySends = s.enterKeySends,
+                    imeMaskAction = EditorInfo.IME_MASK_ACTION,
+                    imeActionNone = EditorInfo.IME_ACTION_NONE,
+                    imeActionUnspecified = EditorInfo.IME_ACTION_UNSPECIFIED,
+                    imeActionSend = EditorInfo.IME_ACTION_SEND,
+                    imeFlagNoEnterAction = EditorInfo.IME_FLAG_NO_ENTER_ACTION,
+                    typeTextFlagMultiLine = InputType.TYPE_TEXT_FLAG_MULTI_LINE,
+                )
+                if (insertNewline) {
+                    if (inputType == InputType.TYPE_NULL) {
+                        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+                        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+                    } else {
+                        ic.commitText("\n", 1)
+                    }
                 } else {
-                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
-                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+                    val actionId = imeOptions and EditorInfo.IME_MASK_ACTION
+                    ic.performEditorAction(actionId)
                 }
                 composingWord.setLength(0)
                 lastCommittedChar = '\n'
