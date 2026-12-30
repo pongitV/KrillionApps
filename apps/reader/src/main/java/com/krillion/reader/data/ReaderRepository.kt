@@ -30,6 +30,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import uy.kohesive.injekt.Injekt
@@ -37,12 +39,356 @@ import uy.kohesive.injekt.api.get
 import java.io.File
 import java.util.UUID
 
+/**
+ * Mapeador puro JVM entre `ReaderDatabase` e `KomikkuBackupData` (`.tachibk`).
+ * Permite testar integralmente importacao, mesclagem e exportacao na JVM sem `Context`.
+ */
+object KomikkuBackupMapper {
+    const val MAX_HISTORY_ENTRIES = 10_000
+
+    fun mergeKomikkuIntoDatabase(
+        current: ReaderDatabase,
+        decoded: KomikkuBackupData,
+        installedSourceIds: Set<Long> = emptySet(),
+    ): Pair<ReaderDatabase, KomikkuImportSummary> {
+        // 1) Merge repos
+        val repoMap = LinkedHashMap<String, ExtensionRepo>()
+        current.extensionRepos.forEach { repoMap[it.baseUrl] = it }
+        var reposAdded = 0
+        decoded.extensionRepos.forEach { br ->
+            val existing = repoMap[br.baseUrl]
+            if (existing == null) {
+                repoMap[br.baseUrl] = KomikkuBackupCodec.toExtensionRepo(br)
+                reposAdded++
+            } else if (existing.signingKeyFingerprint.isBlank() && br.signingKeyFingerprint.isNotBlank()) {
+                repoMap[br.baseUrl] = existing.copy(
+                    name = existing.name.ifBlank { br.name },
+                    shortName = existing.shortName.ifBlank { br.shortName },
+                    website = existing.website.ifBlank { br.website },
+                    signingKeyFingerprint = br.signingKeyFingerprint,
+                )
+            }
+        }
+
+        // 2) Merge known sources
+        val sourceMap = LinkedHashMap<Long, String>()
+        sourceMap.putAll(current.knownSources)
+        decoded.sources.forEach { src ->
+            if (src.name.isNotBlank()) sourceMap[src.sourceId] = src.name
+        }
+
+        // 3) Merge categories -> Named Shelves
+        val shelves = current.shelves.distinctBy { it.id }.toMutableList()
+        val orderToShelfId = mutableMapOf<Long, String>()
+        var shelvesAdded = 0
+        decoded.categories.forEach { cat ->
+            val existingIdx = shelves.indexOfFirst {
+                it.name.equals(cat.name, ignoreCase = true) ||
+                    (it.komikkuOrder != null && it.komikkuOrder == cat.order) ||
+                    (cat.id > 0L && it.komikkuId != null && it.komikkuId == cat.id)
+            }
+            if (existingIdx >= 0) {
+                val ex = shelves[existingIdx]
+                shelves[existingIdx] = ex.copy(
+                    komikkuOrder = ex.komikkuOrder ?: cat.order,
+                    komikkuId = ex.komikkuId ?: cat.id.takeIf { it > 0L },
+                    komikkuFlags = if (ex.komikkuFlags != 0L) ex.komikkuFlags else cat.flags,
+                )
+                orderToShelfId[cat.order] = ex.id
+            } else {
+                val created = ReaderShelf(
+                    name = cat.name,
+                    order = shelves.size,
+                    komikkuOrder = cat.order,
+                    komikkuId = cat.id.takeIf { it > 0L },
+                    komikkuFlags = if (cat.flags != 0L) cat.flags else 64L,
+                )
+                shelves += created
+                orderToShelfId[cat.order] = created.id
+                shelvesAdded++
+            }
+        }
+
+        // 4) Merge manga + chapters + history (O(N))
+        val works = current.works.distinctBy { it.id }.toMutableList()
+        val workIndexByKey = HashMap<Pair<Long, String>, Int>(works.size * 2 + 16)
+        works.forEachIndexed { idx, w ->
+            if (w.sourceId != 0L && w.remoteUrl.isNotBlank()) {
+                workIndexByKey[w.sourceId to w.remoteUrl] = idx
+            }
+        }
+
+        val history = current.history.distinctBy { it.id }.toMutableList()
+        val historyKeys = HashSet<Pair<String, String>>(history.size * 2 + 16)
+        history.forEach { historyKeys.add(it.workId to it.chapterUrl) }
+
+        var worksAdded = 0
+        var worksUpdated = 0
+        var historyAdded = 0
+
+        decoded.mangas.forEach { bm ->
+            val sName = sourceMap[bm.sourceId].orEmpty()
+            val mappedShelves = bm.categories.mapNotNull { orderToShelfId[it] }.distinct()
+            val chapters = bm.chapters.map { ch ->
+                ReaderChapter(
+                    url = ch.url,
+                    name = ch.name,
+                    scanlator = ch.scanlator,
+                    chapterNumber = ch.chapterNumber,
+                    dateFetch = ch.dateFetch,
+                    dateUpload = ch.dateUpload,
+                    read = ch.read,
+                    bookmarked = ch.bookmark,
+                    lastPageRead = ch.lastPageRead,
+                    sourceOrder = ch.sourceOrder,
+                    lastModifiedAt = ch.lastModifiedAt,
+                )
+            }
+            val latestHist = bm.history.maxOfOrNull { it.lastRead } ?: bm.dateAdded
+            val key = bm.sourceId to bm.url
+            val existingIdx = workIndexByKey[key]
+            val workId = if (existingIdx != null) {
+                val ex = works[existingIdx]
+                val mergedChapters = mergeChapters(ex.chapters, chapters)
+                works[existingIdx] = ex.copy(
+                    title = bm.title.ifBlank { ex.title },
+                    author = bm.author.ifBlank { ex.author },
+                    artist = bm.artist.ifBlank { ex.artist },
+                    description = bm.description.ifBlank { ex.description },
+                    genres = bm.genres.ifEmpty { ex.genres },
+                    status = if (bm.status != 0) bm.status else ex.status,
+                    coverUrl = bm.thumbnailUrl.ifBlank { ex.coverUrl },
+                    sourceName = sName.ifBlank { ex.sourceName },
+                    shelfIds = (ex.shelfIds + mappedShelves).distinct(),
+                    isFavorite = ex.isFavorite || bm.favorite,
+                    inLibrary = ex.inLibrary || bm.favorite,
+                    lastOpenedMillis = maxOf(ex.lastOpenedMillis, latestHist),
+                    chapters = mergedChapters,
+                    notes = bm.notes.ifBlank { ex.notes },
+                    viewerFlags = if (bm.viewerFlags != 0) bm.viewerFlags else ex.viewerFlags,
+                    chapterFlags = if (bm.chapterFlags != 0) bm.chapterFlags else ex.chapterFlags,
+                    lastModifiedAtSec = maxOf(ex.lastModifiedAtSec, bm.lastModifiedAt),
+                    favoriteModifiedAtSec = maxOf(ex.favoriteModifiedAtSec, bm.favoriteModifiedAt),
+                    version = maxOf(ex.version, bm.version),
+                    initialized = ex.initialized || bm.initialized || mergedChapters.isNotEmpty(),
+                )
+                worksUpdated++
+                ex.id
+            } else {
+                val created = ReaderWork(
+                    type = LibraryItemType.EXTENSION_MANGA,
+                    title = bm.title,
+                    author = bm.author,
+                    artist = bm.artist,
+                    description = bm.description,
+                    genres = bm.genres,
+                    status = bm.status,
+                    coverUrl = bm.thumbnailUrl.ifBlank { null },
+                    sourceId = bm.sourceId,
+                    sourceName = sName,
+                    remoteUrl = bm.url,
+                    isFavorite = bm.favorite,
+                    inLibrary = bm.favorite,
+                    shelfIds = mappedShelves,
+                    dateAddedMillis = if (bm.dateAdded > 0L) bm.dateAdded else System.currentTimeMillis(),
+                    lastOpenedMillis = latestHist,
+                    chapters = chapters,
+                    notes = bm.notes,
+                    viewerFlags = bm.viewerFlags,
+                    chapterFlags = bm.chapterFlags,
+                    lastModifiedAtSec = bm.lastModifiedAt,
+                    favoriteModifiedAtSec = bm.favoriteModifiedAt,
+                    version = bm.version,
+                    initialized = bm.initialized || chapters.isNotEmpty(),
+                )
+                workIndexByKey[key] = works.size
+                works += created
+                worksAdded++
+                created.id
+            }
+
+            if (bm.history.isNotEmpty()) {
+                val chNameByUrl = HashMap<String, String>(bm.chapters.size * 2 + 4)
+                bm.chapters.forEach { if (it.name.isNotBlank()) chNameByUrl[it.url] = it.name }
+                bm.history.forEach { h ->
+                    val hKey = workId to h.url
+                    if (h.lastRead > 0L && historyKeys.add(hKey)) {
+                        val chName = chNameByUrl[h.url] ?: h.url.substringAfterLast('/')
+                        history += ReaderHistoryEntry(
+                            workId = workId,
+                            chapterUrl = h.url,
+                            chapterName = chName,
+                            lastReadMillis = h.lastRead,
+                            readDurationMillis = h.readDuration,
+                        )
+                        historyAdded++
+                    }
+                }
+            }
+        }
+
+        val missingSourceIds = (
+            decoded.sources.asSequence().map { it.sourceId } +
+                decoded.mangas.asSequence().map { it.sourceId }
+            )
+            .filter { it != 0L && it !in installedSourceIds }
+            .toSet()
+        val missingSources = decoded.sources
+            .filter { it.sourceId !in installedSourceIds && it.name.isNotBlank() }
+            .map { it.name }
+            .distinct()
+
+        val nextDb = current.copy(
+            works = works,
+            shelves = shelves,
+            history = history.sortedByDescending { it.lastReadMillis }.take(MAX_HISTORY_ENTRIES),
+            extensionRepos = repoMap.values.toList(),
+            knownSources = sourceMap,
+        )
+        return nextDb to KomikkuImportSummary(
+            worksAdded = worksAdded,
+            worksUpdated = worksUpdated,
+            shelvesAdded = shelvesAdded,
+            reposAdded = reposAdded,
+            historyAdded = historyAdded,
+            missingSourceNames = missingSources,
+            missingSourceIds = missingSourceIds,
+            repoUrls = repoMap.keys.toList(),
+        )
+    }
+
+    fun buildKomikkuBackupData(
+        db: ReaderDatabase,
+        installedSources: Map<Long, String> = emptyMap(),
+    ): KomikkuBackupData {
+        val orderedShelves = db.shelves.distinctBy { it.id }.sortedBy { it.order }
+        val shelfOrderById = LinkedHashMap<String, Long>(orderedShelves.size)
+        val categories = orderedShelves.mapIndexed { idx, s ->
+            val exportedOrder = idx.toLong()
+            shelfOrderById[s.id] = exportedOrder
+            KomikkuBackupCategory(
+                name = s.name,
+                order = exportedOrder,
+                id = s.komikkuId ?: (idx + 1).toLong(),
+                flags = if (s.komikkuFlags != 0L) s.komikkuFlags else 64L,
+            )
+        }
+
+        val historyByWork = db.history
+            .filter { it.chapterUrl.isNotBlank() && !it.chapterUrl.startsWith("unit:") }
+            .groupBy { it.workId }
+
+        val exportWorks = db.works
+            .distinctBy { it.id }
+            .filter { it.type == LibraryItemType.EXTENSION_MANGA && it.remoteUrl.isNotBlank() && it.sourceId != 0L }
+
+        val mangas = exportWorks.map { w ->
+            val wHist = historyByWork[w.id].orEmpty().map { h ->
+                KomikkuBackupHistory(
+                    url = h.chapterUrl,
+                    lastRead = h.lastReadMillis,
+                    readDuration = h.readDurationMillis,
+                )
+            }
+            KomikkuBackupManga(
+                sourceId = w.sourceId,
+                url = w.remoteUrl,
+                title = w.title,
+                artist = w.artist,
+                author = w.author,
+                description = w.description,
+                genres = w.genres,
+                status = w.status,
+                thumbnailUrl = w.coverUrl.orEmpty(),
+                dateAdded = w.dateAddedMillis,
+                viewerFlags = w.viewerFlags,
+                chapters = w.chapters.map { ch ->
+                    KomikkuBackupChapter(
+                        url = ch.url,
+                        name = ch.name,
+                        scanlator = ch.scanlator,
+                        read = ch.read,
+                        bookmark = ch.bookmarked,
+                        lastPageRead = ch.lastPageRead,
+                        dateFetch = ch.dateFetch,
+                        dateUpload = ch.dateUpload,
+                        chapterNumber = ch.chapterNumber,
+                        sourceOrder = ch.sourceOrder,
+                        lastModifiedAt = ch.lastModifiedAt,
+                    )
+                },
+                categories = w.shelfIds.mapNotNull { shelfOrderById[it] }.distinct(),
+                favorite = w.inLibrary,
+                chapterFlags = w.chapterFlags,
+                history = wHist,
+                lastModifiedAt = w.lastModifiedAtSec,
+                favoriteModifiedAt = w.favoriteModifiedAtSec,
+                version = w.version,
+                notes = w.notes,
+                initialized = w.initialized || w.chapters.isNotEmpty(),
+            )
+        }
+
+        val sourceMap = LinkedHashMap<Long, String>()
+        db.knownSources.forEach { (id, name) ->
+            if (id != 0L && name.isNotBlank()) sourceMap[id] = name
+        }
+        installedSources.forEach { (id, name) ->
+            if (id != 0L && name.isNotBlank() && !sourceMap.containsKey(id)) sourceMap[id] = name
+        }
+        exportWorks.forEach { w ->
+            if (w.sourceId != 0L && !sourceMap.containsKey(w.sourceId)) {
+                sourceMap[w.sourceId] = w.sourceName.ifBlank { w.sourceId.toString() }
+            }
+        }
+        val sources = sourceMap.entries.map { (id, name) -> KomikkuBackupSource(name = name, sourceId = id) }
+
+        val repos = db.extensionRepos
+            .filter { it.baseUrl.isNotBlank() && it.signingKeyFingerprint.isNotBlank() }
+            .distinctBy { it.baseUrl }
+            .map { r ->
+                KomikkuBackupRepo(
+                    baseUrl = r.baseUrl,
+                    name = r.name.ifBlank { r.baseUrl.substringAfter("://").substringBefore('/') },
+                    shortName = r.shortName,
+                    website = r.website.ifBlank { r.baseUrl },
+                    signingKeyFingerprint = r.signingKeyFingerprint,
+                )
+            }
+
+        return KomikkuBackupData(
+            mangas = mangas,
+            categories = categories,
+            sources = sources,
+            extensionRepos = repos,
+        )
+    }
+
+    private fun mergeChapters(existing: List<ReaderChapter>, incoming: List<ReaderChapter>): List<ReaderChapter> {
+        val map = LinkedHashMap<String, ReaderChapter>(maxOf(existing.size, incoming.size) + 4)
+        existing.forEach { map[it.url] = it }
+        incoming.forEach { inc ->
+            val ex = map[inc.url]
+            map[inc.url] = if (ex == null) inc else inc.copy(
+                read = ex.read || inc.read,
+                bookmarked = ex.bookmarked || inc.bookmarked,
+                lastPageRead = maxOf(ex.lastPageRead, inc.lastPageRead),
+                dateFetch = maxOf(ex.dateFetch, inc.dateFetch),
+                downloaded = ex.downloaded || inc.downloaded,
+                lastModifiedAt = maxOf(ex.lastModifiedAt, inc.lastModifiedAt),
+            )
+        }
+        return map.values.toList()
+    }
+}
+
 class ReaderRepository private constructor(context: Context) {
     private val appContext = context.applicationContext
     private val dbFile = File(appContext.filesDir, "reader_db.json")
     val booksDir: File = File(appContext.filesDir, "books").apply { mkdirs() }
     val extensionLoader = TachiyomiExtensionLoader(appContext)
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val saveMutex = Mutex()
 
     private val _database = MutableStateFlow(loadDatabase())
     val database: StateFlow<ReaderDatabase> = _database.asStateFlow()
@@ -61,6 +407,12 @@ class ReaderRepository private constructor(context: Context) {
     private fun save(next: ReaderDatabase) {
         _database.value = next
         ioScope.launch {
+            persistNow(next)
+        }
+    }
+
+    private suspend fun persistNow(next: ReaderDatabase) = withContext(Dispatchers.IO) {
+        saveMutex.withLock {
             runCatching {
                 AtomicFileStore.writeTextAtomic(dbFile, ReaderJsonCodec.encode(next))
             }
@@ -291,7 +643,7 @@ class ReaderRepository private constructor(context: Context) {
                         )
                     } else w
                 },
-                history = nextHistory.take(500),
+                history = nextHistory.take(KomikkuBackupMapper.MAX_HISTORY_ENTRIES),
             ),
         )
         if (target.title.isNotEmpty()) {
@@ -331,7 +683,7 @@ class ReaderRepository private constructor(context: Context) {
                 lastReadMillis = now,
             ),
         ) + current.history.filterNot { it.workId == workId && it.chapterUrl == chapterUrl }
-        save(current.copy(works = nextWorks, history = nextHistory.take(500)))
+        save(current.copy(works = nextWorks, history = nextHistory.take(KomikkuBackupMapper.MAX_HISTORY_ENTRIES)))
     }
 
     fun setChapterRead(workId: String, chapterUrl: String, read: Boolean) {
@@ -534,245 +886,22 @@ class ReaderRepository private constructor(context: Context) {
     suspend fun importKomikkuBackup(rawBytes: ByteArray): KomikkuImportSummary = withContext(Dispatchers.IO) {
         val decoded = KomikkuBackupCodec.decode(rawBytes)
         val current = _database.value
-
-        // 1) Merge repos
-        val repoMap = LinkedHashMap<String, ExtensionRepo>()
-        current.extensionRepos.forEach { repoMap[it.baseUrl] = it }
-        var reposAdded = 0
-        decoded.extensionRepos.forEach { br ->
-            if (!repoMap.containsKey(br.baseUrl)) {
-                repoMap[br.baseUrl] = KomikkuBackupCodec.toExtensionRepo(br)
-                reposAdded++
-            }
-        }
-
-        // 2) Merge known sources
-        val sourceMap = LinkedHashMap<Long, String>()
-        sourceMap.putAll(current.knownSources)
-        decoded.sources.forEach { src ->
-            if (src.name.isNotBlank()) sourceMap[src.sourceId] = src.name
-        }
-
-        // 3) Merge categories -> Named Shelves
-        val shelves = current.shelves.toMutableList()
-        val orderToShelfId = mutableMapOf<Long, String>()
-        var shelvesAdded = 0
-        decoded.categories.forEach { cat ->
-            val existing = shelves.firstOrNull {
-                it.name.equals(cat.name, ignoreCase = true) || (it.komikkuOrder != null && it.komikkuOrder == cat.order)
-            }
-            if (existing != null) {
-                orderToShelfId[cat.order] = existing.id
-            } else {
-                val created = ReaderShelf(
-                    name = cat.name,
-                    order = shelves.size,
-                    komikkuOrder = cat.order,
-                )
-                shelves += created
-                orderToShelfId[cat.order] = created.id
-                shelvesAdded++
-            }
-        }
-
-        // 4) Merge manga + chapters + history
-        val works = current.works.toMutableList()
-        val history = current.history.toMutableList()
-        var worksAdded = 0
-        var worksUpdated = 0
-        var historyAdded = 0
-
-        decoded.mangas.forEach { bm ->
-            val sName = sourceMap[bm.sourceId].orEmpty()
-            val mappedShelves = bm.categories.mapNotNull { orderToShelfId[it] }.distinct()
-            val chapters = bm.chapters.map { ch ->
-                ReaderChapter(
-                    url = ch.url,
-                    name = ch.name,
-                    scanlator = ch.scanlator,
-                    chapterNumber = ch.chapterNumber,
-                    dateUpload = ch.dateUpload,
-                    read = ch.read,
-                    bookmarked = ch.bookmark,
-                    lastPageRead = ch.lastPageRead,
-                    sourceOrder = ch.sourceOrder,
-                )
-            }
-            val latestHist = bm.history.maxOfOrNull { it.lastRead } ?: bm.dateAdded
-            val existingIdx = works.indexOfFirst { it.sourceId == bm.sourceId && it.remoteUrl == bm.url }
-            val workId = if (existingIdx >= 0) {
-                val ex = works[existingIdx]
-                val mergedChapters = mergeChapters(ex.chapters, chapters)
-                works[existingIdx] = ex.copy(
-                    title = bm.title.ifBlank { ex.title },
-                    author = bm.author.ifBlank { ex.author },
-                    artist = bm.artist.ifBlank { ex.artist },
-                    description = bm.description.ifBlank { ex.description },
-                    genres = bm.genres.ifEmpty { ex.genres },
-                    status = if (bm.status != 0) bm.status else ex.status,
-                    coverUrl = bm.thumbnailUrl.ifBlank { ex.coverUrl },
-                    sourceName = sName.ifBlank { ex.sourceName },
-                    shelfIds = (ex.shelfIds + mappedShelves).distinct(),
-                    isFavorite = ex.isFavorite || bm.favorite,
-                    inLibrary = true,
-                    lastOpenedMillis = maxOf(ex.lastOpenedMillis, latestHist),
-                    chapters = mergedChapters,
-                    notes = bm.notes.ifBlank { ex.notes },
-                )
-                worksUpdated++
-                ex.id
-            } else {
-                val created = ReaderWork(
-                    type = LibraryItemType.EXTENSION_MANGA,
-                    title = bm.title,
-                    author = bm.author,
-                    artist = bm.artist,
-                    description = bm.description,
-                    genres = bm.genres,
-                    status = bm.status,
-                    coverUrl = bm.thumbnailUrl.ifBlank { null },
-                    sourceId = bm.sourceId,
-                    sourceName = sName,
-                    remoteUrl = bm.url,
-                    isFavorite = bm.favorite,
-                    inLibrary = true,
-                    shelfIds = mappedShelves,
-                    dateAddedMillis = if (bm.dateAdded > 0L) bm.dateAdded else System.currentTimeMillis(),
-                    lastOpenedMillis = latestHist,
-                    chapters = chapters,
-                    notes = bm.notes,
-                )
-                works += created
-                worksAdded++
-                created.id
-            }
-
-            bm.history.forEach { h ->
-                if (h.lastRead > 0L && history.none { it.workId == workId && it.chapterUrl == h.url }) {
-                    val chName = bm.chapters.firstOrNull { it.url == h.url }?.name ?: h.url.substringAfterLast('/')
-                    history += ReaderHistoryEntry(
-                        workId = workId,
-                        chapterUrl = h.url,
-                        chapterName = chName,
-                        lastReadMillis = h.lastRead,
-                        readDurationMillis = h.readDuration,
-                    )
-                    historyAdded++
-                }
-            }
-        }
-
         val installedSourceIds = extensionLoader.allSources().map { it.id }.toSet()
-        val missingSourceIds = (
-            decoded.sources.asSequence().map { it.sourceId } +
-                decoded.mangas.asSequence().map { it.sourceId }
-            )
-            .filter { it != 0L && it !in installedSourceIds }
-            .toSet()
-        val missingSources = decoded.sources
-            .filter { it.sourceId !in installedSourceIds && it.name.isNotBlank() }
-            .map { it.name }
-            .distinct()
-
-        val nextDb = current.copy(
-            works = works,
-            shelves = shelves,
-            history = history.sortedByDescending { it.lastReadMillis }.take(500),
-            extensionRepos = repoMap.values.toList(),
-            knownSources = sourceMap,
+        val (nextDb, summary) = KomikkuBackupMapper.mergeKomikkuIntoDatabase(
+            current = current,
+            decoded = decoded,
+            installedSourceIds = installedSourceIds,
         )
-        save(nextDb)
-        KomikkuImportSummary(
-            worksAdded = worksAdded,
-            worksUpdated = worksUpdated,
-            shelvesAdded = shelvesAdded,
-            reposAdded = reposAdded,
-            historyAdded = historyAdded,
-            missingSourceNames = missingSources,
-            missingSourceIds = missingSourceIds,
-            repoUrls = repoMap.keys.toList(),
-        )
+        _database.value = nextDb
+        persistNow(nextDb)
+        summary
     }
 
     fun exportKomikkuBackup(): ByteArray {
         val db = _database.value
-        val shelfOrderById = db.shelves.mapIndexed { idx, s -> s.id to (s.komikkuOrder ?: idx.toLong()) }.toMap()
-        val categories = db.shelves.mapIndexed { idx, s ->
-            KomikkuBackupCategory(
-                name = s.name,
-                order = s.komikkuOrder ?: idx.toLong(),
-                id = (idx + 1).toLong(),
-            )
-        }
-        val mangas = db.works
-            .filter { it.type == LibraryItemType.EXTENSION_MANGA && it.remoteUrl.isNotBlank() }
-            .map { w ->
-                val wHist = db.history.filter { it.workId == w.id }.map { h ->
-                    KomikkuBackupHistory(url = h.chapterUrl, lastRead = h.lastReadMillis, readDuration = h.readDurationMillis)
-                }
-                KomikkuBackupManga(
-                    sourceId = w.sourceId,
-                    url = w.remoteUrl,
-                    title = w.title,
-                    artist = w.artist,
-                    author = w.author,
-                    description = w.description,
-                    genres = w.genres,
-                    status = w.status,
-                    thumbnailUrl = w.coverUrl.orEmpty(),
-                    dateAdded = w.dateAddedMillis,
-                    chapters = w.chapters.map { ch ->
-                        KomikkuBackupChapter(
-                            url = ch.url,
-                            name = ch.name,
-                            scanlator = ch.scanlator,
-                            read = ch.read,
-                            bookmark = ch.bookmarked,
-                            lastPageRead = ch.lastPageRead,
-                            dateUpload = ch.dateUpload,
-                            chapterNumber = ch.chapterNumber,
-                            sourceOrder = ch.sourceOrder,
-                        )
-                    },
-                    categories = w.shelfIds.mapNotNull { shelfOrderById[it] },
-                    favorite = w.inLibrary,
-                    history = wHist,
-                    notes = w.notes,
-                )
-            }
-        val sources = db.knownSources.entries.map { (id, name) -> KomikkuBackupSource(name = name, sourceId = id) }
-        val repos = db.extensionRepos.map { r ->
-            KomikkuBackupRepo(
-                baseUrl = r.baseUrl,
-                name = r.name,
-                shortName = r.shortName,
-                website = r.website,
-                signingKeyFingerprint = r.signingKeyFingerprint,
-            )
-        }
-        return KomikkuBackupCodec.encode(
-            KomikkuBackupData(
-                mangas = mangas,
-                categories = categories,
-                sources = sources,
-                extensionRepos = repos,
-            ),
-        )
-    }
-
-    private fun mergeChapters(existing: List<ReaderChapter>, incoming: List<ReaderChapter>): List<ReaderChapter> {
-        val map = LinkedHashMap<String, ReaderChapter>()
-        existing.forEach { map[it.url] = it }
-        incoming.forEach { inc ->
-            val ex = map[inc.url]
-            map[inc.url] = if (ex == null) inc else inc.copy(
-                read = ex.read || inc.read,
-                bookmarked = ex.bookmarked || inc.bookmarked,
-                lastPageRead = maxOf(ex.lastPageRead, inc.lastPageRead),
-                downloaded = ex.downloaded || inc.downloaded,
-            )
-        }
-        return map.values.toList()
+        val installedSources = extensionLoader.allSources().associate { it.id to it.name }
+        val payload = KomikkuBackupMapper.buildKomikkuBackupData(db, installedSources)
+        return KomikkuBackupCodec.encode(payload)
     }
 
     fun exportLibraryJson(): String = ReaderJsonCodec.encode(_database.value)
@@ -781,6 +910,13 @@ class ReaderRepository private constructor(context: Context) {
         val decoded = ReaderJsonCodec.decode(raw) ?: return false
         save(decoded)
         return true
+    }
+
+    suspend fun importLibraryJsonSuspend(raw: String): Boolean = withContext(Dispatchers.IO) {
+        val decoded = ReaderJsonCodec.decode(raw) ?: return@withContext false
+        _database.value = decoded
+        persistNow(decoded)
+        true
     }
 
     companion object {

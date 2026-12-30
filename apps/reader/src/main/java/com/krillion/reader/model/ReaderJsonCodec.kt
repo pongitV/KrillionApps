@@ -7,9 +7,15 @@ import com.krillion.reader.extensions.RepoExtensionInfo
 import com.krillion.reader.extensions.RepoSourceInfo
 
 object ReaderJsonCodec {
+    private const val MAX_HISTORY_ENTRIES = 10_000
+
     fun encode(db: ReaderDatabase): String {
+        val uniqueShelves = db.shelves.distinctBy { it.id }
+        val uniqueWorks = db.works.distinctBy { it.id }
+        val uniqueHistory = db.history.distinctBy { it.id }.take(MAX_HISTORY_ENTRIES)
+
         val sb = StringBuilder(4096)
-        sb.append("{\"schema\":2,\"settings\":{")
+        sb.append("{\"app\":\"krillion-reader\",\"schema\":3,\"settings\":{")
         sb.append("\"themeMode\":"); KrillionJson.appendQuoted(sb, db.settings.themeMode.name)
         sb.append(",\"fontFamily\":"); KrillionJson.appendQuoted(sb, db.settings.fontFamily.name)
         sb.append(",\"fontSizeSp\":").append(db.settings.fontSizeSp)
@@ -22,12 +28,14 @@ object ReaderJsonCodec {
         sb.append(",\"volumeKeyNavigation\":").append(db.settings.volumeKeyNavigation)
         sb.append(",\"showNsfwExtensions\":").append(db.settings.showNsfwExtensions)
         sb.append("},\"shelves\":[")
-        db.shelves.forEachIndexed { idx, s ->
+        uniqueShelves.forEachIndexed { idx, s ->
             if (idx > 0) sb.append(',')
             sb.append("{\"id\":"); KrillionJson.appendQuoted(sb, s.id)
             sb.append(",\"name\":"); KrillionJson.appendQuoted(sb, s.name)
             sb.append(",\"order\":").append(s.order)
             if (s.komikkuOrder != null) sb.append(",\"komikkuOrder\":").append(s.komikkuOrder)
+            if (s.komikkuId != null) sb.append(",\"komikkuId\":").append(s.komikkuId)
+            if (s.komikkuFlags != 64L) sb.append(",\"komikkuFlags\":").append(s.komikkuFlags)
             if (s.displayModeOverride != null) {
                 sb.append(",\"displayModeOverride\":"); KrillionJson.appendQuoted(sb, s.displayModeOverride.name)
             }
@@ -83,7 +91,7 @@ object ReaderJsonCodec {
             sb.append('}')
         }
         sb.append("],\"history\":[")
-        db.history.take(500).forEachIndexed { idx, h ->
+        uniqueHistory.forEachIndexed { idx, h ->
             if (idx > 0) sb.append(',')
             sb.append("{\"id\":"); KrillionJson.appendQuoted(sb, h.id)
             sb.append(",\"workId\":"); KrillionJson.appendQuoted(sb, h.workId)
@@ -94,7 +102,7 @@ object ReaderJsonCodec {
             sb.append('}')
         }
         sb.append("],\"works\":[")
-        db.works.forEachIndexed { idx, w ->
+        uniqueWorks.forEachIndexed { idx, w ->
             if (idx > 0) sb.append(',')
             sb.append("{\"id\":"); KrillionJson.appendQuoted(sb, w.id)
             sb.append(",\"type\":"); KrillionJson.appendQuoted(sb, w.type.name)
@@ -132,6 +140,12 @@ object ReaderJsonCodec {
             sb.append(",\"dateAdded\":").append(w.dateAddedMillis)
             sb.append(",\"lastOpened\":").append(w.lastOpenedMillis)
             sb.append(",\"notes\":"); KrillionJson.appendQuoted(sb, w.notes)
+            if (w.viewerFlags != 0) sb.append(",\"viewerFlags\":").append(w.viewerFlags)
+            if (w.chapterFlags != 0) sb.append(",\"chapterFlags\":").append(w.chapterFlags)
+            if (w.lastModifiedAtSec != 0L) sb.append(",\"lastModifiedAtSec\":").append(w.lastModifiedAtSec)
+            if (w.favoriteModifiedAtSec != 0L) sb.append(",\"favoriteModifiedAtSec\":").append(w.favoriteModifiedAtSec)
+            if (w.version != 0L) sb.append(",\"version\":").append(w.version)
+            if (w.initialized) sb.append(",\"initialized\":true")
             sb.append(",\"chapters\":[")
             w.chapters.forEachIndexed { cIdx, ch ->
                 if (cIdx > 0) sb.append(',')
@@ -139,6 +153,7 @@ object ReaderJsonCodec {
                 sb.append(",\"n\":"); KrillionJson.appendQuoted(sb, ch.name)
                 if (ch.scanlator.isNotEmpty()) { sb.append(",\"s\":"); KrillionJson.appendQuoted(sb, ch.scanlator) }
                 sb.append(",\"cn\":").append(if (ch.chapterNumber.isFinite()) ch.chapterNumber else -1f)
+                if (ch.dateFetch != 0L) sb.append(",\"df\":").append(ch.dateFetch)
                 if (ch.dateUpload != 0L) sb.append(",\"du\":").append(ch.dateUpload)
                 if (ch.read) sb.append(",\"r\":true")
                 if (ch.bookmarked) sb.append(",\"b\":true")
@@ -146,6 +161,7 @@ object ReaderJsonCodec {
                 if (ch.totalPages != 0) sb.append(",\"tp\":").append(ch.totalPages)
                 if (ch.downloaded) sb.append(",\"dl\":true")
                 if (ch.sourceOrder != 0) sb.append(",\"so\":").append(ch.sourceOrder)
+                if (ch.lastModifiedAt != 0L) sb.append(",\"lm\":").append(ch.lastModifiedAt)
                 sb.append('}')
             }
             sb.append("],\"bookmarks\":[")
@@ -164,7 +180,17 @@ object ReaderJsonCodec {
     }
 
     fun decode(rawJson: String): ReaderDatabase? {
-        val root = KrillionJson.parseObject(rawJson) ?: return null
+        val cleaned = rawJson.removePrefix("\uFEFF").trim()
+        if (cleaned.isEmpty()) return null
+        val root = runCatching { KrillionJson.parseObject(cleaned) }.getOrNull() ?: return null
+        val appTag = root["app"] as? String
+        if (appTag != null && appTag != "krillion-reader") return null
+        val hasReaderMarker = root.containsKey("schema") ||
+            root.containsKey("works") ||
+            root.containsKey("books") ||
+            root.containsKey("shelves") ||
+            root.containsKey("extensionRepos")
+        if (!hasReaderMarker) return null
         val sm = root["settings"] as? Map<*, *>
         val settings = ReaderSettings(
             themeMode = ReaderThemeMode.entries.firstOrNull { it.name == sm?.get("themeMode") as? String }
@@ -195,11 +221,13 @@ object ReaderJsonCodec {
                 name = name,
                 order = (m["order"] as? Number)?.toInt() ?: 0,
                 komikkuOrder = (m["komikkuOrder"] as? Number)?.toLong(),
+                komikkuId = (m["komikkuId"] as? Number)?.toLong(),
+                komikkuFlags = (m["komikkuFlags"] as? Number)?.toLong() ?: 64L,
                 displayModeOverride = LibraryDisplayMode.entries.firstOrNull {
                     it.name == m["displayModeOverride"] as? String
                 },
             )
-        }.orEmpty()
+        }.orEmpty().distinctBy { it.id }
 
         val knownSources = LinkedHashMap<Long, String>()
         (root["knownSources"] as? Map<*, *>)?.forEach { (k, v) ->
@@ -266,12 +294,12 @@ object ReaderJsonCodec {
                 lastReadMillis = (m["lastRead"] as? Number)?.toLong() ?: 0L,
                 readDurationMillis = (m["dur"] as? Number)?.toLong() ?: 0L,
             )
-        }.orEmpty()
+        }.orEmpty().distinctBy { it.id }
 
-        val works = (root["works"] as? List<*>)?.mapNotNull { decodeWork(it) }.orEmpty()
+        val works = (root["works"] as? List<*>)?.mapNotNull { decodeWork(it) }.orEmpty().distinctBy { it.id }
         // Migração retrocompatível do schema v1 (`books`)
         val legacyBooks = if (works.isEmpty()) {
-            (root["books"] as? List<*>)?.mapNotNull { decodeLegacyBook(it) }.orEmpty()
+            (root["books"] as? List<*>)?.mapNotNull { decodeLegacyBook(it) }.orEmpty().distinctBy { it.id }
         } else {
             emptyList()
         }
@@ -302,6 +330,7 @@ object ReaderJsonCodec {
                 name = (cm["n"] as? String).orEmpty(),
                 scanlator = (cm["s"] as? String).orEmpty(),
                 chapterNumber = (cm["cn"] as? Number)?.toFloat() ?: -1f,
+                dateFetch = (cm["df"] as? Number)?.toLong() ?: 0L,
                 dateUpload = (cm["du"] as? Number)?.toLong() ?: 0L,
                 read = cm["r"] as? Boolean ?: false,
                 bookmarked = cm["b"] as? Boolean ?: false,
@@ -309,6 +338,7 @@ object ReaderJsonCodec {
                 totalPages = (cm["tp"] as? Number)?.toInt() ?: 0,
                 downloaded = cm["dl"] as? Boolean ?: false,
                 sourceOrder = (cm["so"] as? Number)?.toInt() ?: 0,
+                lastModifiedAt = (cm["lm"] as? Number)?.toLong() ?: 0L,
             )
         }.orEmpty()
         val bookmarks = (m["bookmarks"] as? List<*>)?.mapNotNull { bItem ->
@@ -349,6 +379,12 @@ object ReaderJsonCodec {
             chapters = chapters,
             bookmarks = bookmarks,
             notes = (m["notes"] as? String).orEmpty(),
+            viewerFlags = (m["viewerFlags"] as? Number)?.toInt() ?: 0,
+            chapterFlags = (m["chapterFlags"] as? Number)?.toInt() ?: 0,
+            lastModifiedAtSec = (m["lastModifiedAtSec"] as? Number)?.toLong() ?: 0L,
+            favoriteModifiedAtSec = (m["favoriteModifiedAtSec"] as? Number)?.toLong() ?: 0L,
+            version = (m["version"] as? Number)?.toLong() ?: 0L,
+            initialized = m["initialized"] as? Boolean ?: false,
         )
     }
 

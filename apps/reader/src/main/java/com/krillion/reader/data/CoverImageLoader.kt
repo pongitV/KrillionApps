@@ -9,6 +9,8 @@ import com.krillion.reader.model.ReaderWork
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import uy.kohesive.injekt.Injekt
@@ -22,10 +24,15 @@ import java.util.zip.ZipFile
  * Sempre decodifica com downsampling seguro (`inSampleSize`) e protege contra OOM e bitmaps reciclados.
  */
 object CoverImageLoader {
+    private val remoteSemaphore = Semaphore(permits = 4)
+
     private val memoryCache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int =
             if (value.isRecycled) 1 else value.allocationByteCount.coerceAtLeast(1)
     }
+
+    private fun isUsable(bitmap: Bitmap?): Boolean =
+        bitmap != null && !bitmap.isRecycled && bitmap.width > 0 && bitmap.height > 0
 
     private fun coversDir(context: Context): File =
         File(context.filesDir, "covers").apply { mkdirs() }
@@ -71,12 +78,12 @@ object CoverImageLoader {
         val localName = work.localCoverFile
         if (!localName.isNullOrBlank()) {
             val memKey = "${localName}_$safeReqW"
-            memoryCache.get(memKey)?.let { if (!it.isRecycled) return@withContext it }
+            memoryCache.get(memKey)?.let { if (isUsable(it)) return@withContext it }
             val f = File(coversDir(context), localName)
             if (f.exists() && f.length() > 0L) {
                 val bmp = decodeSampledFile(f, reqWidth = safeReqW)
-                if (bmp != null) {
-                    memoryCache.put(memKey, bmp)
+                if (isUsable(bmp)) {
+                    memoryCache.put(memKey, bmp!!)
                     return@withContext bmp
                 }
             }
@@ -94,40 +101,47 @@ object CoverImageLoader {
         val safeReqW = reqWidth.coerceIn(120, 640)
         val baseKey = "url_${hashKey(url)}"
         val memKey = "${baseKey}_$safeReqW"
-        memoryCache.get(memKey)?.let { if (!it.isRecycled) return@withContext it }
-        val dir = coversDir(context)
-        val diskFile = File(dir, "$baseKey.img")
-        if (diskFile.exists() && diskFile.length() > 0L) {
-            val bmp = decodeSampledFile(diskFile, reqWidth = safeReqW)
-            if (bmp != null) {
-                memoryCache.put(memKey, bmp)
-                return@withContext bmp
-            }
-        }
-        try {
-            val client = source?.client ?: Injekt.get<NetworkHelper>().client
-            val reqBuilder = Request.Builder().url(url)
-            source?.headers?.let { reqBuilder.headers(it) }
-            client.newCall(reqBuilder.build()).execute().use { resp ->
-                if (!resp.isSuccessful) return@use null
-                val bytes = resp.body.bytes()
-                if (bytes.isEmpty()) return@use null
-                val tmp = File(dir, "$baseKey.${Thread.currentThread().id}.tmp")
-                try {
-                    tmp.writeBytes(bytes)
-                    if (!tmp.renameTo(diskFile)) {
-                        tmp.copyTo(diskFile, overwrite = true)
-                        tmp.delete()
-                    }
-                } catch (_: Throwable) {
-                    runCatching { tmp.delete() }
+        memoryCache.get(memKey)?.let { if (isUsable(it)) return@withContext it }
+        remoteSemaphore.withPermit {
+            memoryCache.get(memKey)?.let { if (isUsable(it)) return@withPermit it }
+            val dir = coversDir(context)
+            val diskFile = File(dir, "$baseKey.img")
+            if (diskFile.exists() && diskFile.length() > 0L) {
+                val bmp = decodeSampledFile(diskFile, reqWidth = safeReqW)
+                if (isUsable(bmp)) {
+                    memoryCache.put(memKey, bmp!!)
+                    return@withPermit bmp
                 }
-                val decoded = decodeSampled(bytes, reqWidth = safeReqW, reqHeight = (safeReqW * 1.6f).toInt())
-                if (decoded != null) memoryCache.put(memKey, decoded)
-                decoded
             }
-        } catch (_: Throwable) {
-            null
+            try {
+                val client = source?.client ?: Injekt.get<NetworkHelper>().client
+                val reqBuilder = Request.Builder().url(url)
+                source?.headers?.let { reqBuilder.headers(it) }
+                client.newCall(reqBuilder.build()).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use null
+                    val bytes = resp.body.bytes()
+                    if (bytes.isEmpty()) return@use null
+                    val tmp = File(dir, "$baseKey.${Thread.currentThread().id}.tmp")
+                    try {
+                        tmp.writeBytes(bytes)
+                        if (!tmp.renameTo(diskFile)) {
+                            tmp.copyTo(diskFile, overwrite = true)
+                            tmp.delete()
+                        }
+                    } catch (_: Throwable) {
+                        runCatching { tmp.delete() }
+                    }
+                    val decoded = decodeSampled(bytes, reqWidth = safeReqW, reqHeight = (safeReqW * 1.6f).toInt())
+                    if (isUsable(decoded)) {
+                        memoryCache.put(memKey, decoded!!)
+                        decoded
+                    } else {
+                        null
+                    }
+                }
+            } catch (_: Throwable) {
+                null
+            }
         }
     }
 
@@ -147,7 +161,8 @@ object CoverImageLoader {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.RGB_565
         }
-        BitmapFactory.decodeFile(file.absolutePath, opts)
+        val decoded = BitmapFactory.decodeFile(file.absolutePath, opts)
+        decoded?.takeIf { isUsable(it) }
     } catch (_: Throwable) {
         null
     }
@@ -187,7 +202,8 @@ object CoverImageLoader {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.RGB_565
         }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+        decoded?.takeIf { isUsable(it) }
     } catch (_: Throwable) {
         null
     }

@@ -1,15 +1,12 @@
 package com.krillion.reader.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -20,7 +17,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -60,9 +56,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +75,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -105,6 +106,9 @@ import kotlin.math.sign
  * sobrepostas como volumes apoiados lado a lado. Ao deslizar o dedo sobre uma prateleira,
  * ela entra em foco (escurece o restante da tela), amplia a capa sob o dedo de forma fluida,
  * faz wrap-around suave ao final voltando ao inicio, e deslizar para cima abre a obra.
+ *
+ * Implementada sem subcomposicoes aninhadas (`BoxWithConstraints` / `AnimatedVisibility`)
+ * dentro de itens do `LazyColumn` para garantir estabilidade total no Compose runtime.
  */
 @Composable
 fun ShelvesOverviewScreen(
@@ -118,12 +122,21 @@ fun ShelvesOverviewScreen(
     onDeleteShelf: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
     val uniqueShelves = remember(shelves) { shelves.distinctBy { it.id }.sortedBy { it.order } }
     val uniqueWorks = remember(works) { works.distinctBy { it.id } }
 
     var showCreateDialog by remember { mutableStateOf(false) }
     var renamingShelf by remember { mutableStateOf<ReaderShelf?>(null) }
     var focusedShelfId by remember { mutableStateOf<String?>(null) }
+
+    val fallbackOuterWidthPx = remember(configuration.screenWidthDp, density) {
+        with(density) { configuration.screenWidthDp.dp.toPx() }.coerceAtLeast(320f)
+    }
+    var outerWidthPx by remember(fallbackOuterWidthPx) { mutableFloatStateOf(fallbackOuterWidthPx) }
+    val horizontalPadPx = with(density) { 28.dp.toPx() }
+    val shelfWidthPx = (outerWidthPx - horizontalPadPx).coerceAtLeast(240f)
 
     LaunchedEffect(uniqueShelves) {
         if (focusedShelfId != null && uniqueShelves.none { it.id == focusedShelfId }) {
@@ -152,7 +165,12 @@ fun ShelvesOverviewScreen(
             )
         }
     } else {
-        Box(modifier = modifier.fillMaxSize()) {
+        val anyFocused = focusedShelfId != null
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .onSizeChanged { if (it.width > 0) outerWidthPx = it.width.toFloat() },
+        ) {
             if (dimAlpha > 0.01f) {
                 Box(
                     modifier = Modifier
@@ -172,10 +190,11 @@ fun ShelvesOverviewScreen(
             ) {
                 items(uniqueShelves, key = { it.id }) { shelf ->
                     val shelfWorks = remember(uniqueWorks, shelf.id) {
-                        uniqueWorks.filter { shelf.id in it.shelfIds }.sortedByDescending { it.lastOpenedMillis }
+                        uniqueWorks
+                            .filter { shelf.id in it.shelfIds }
+                            .sortedByDescending { it.lastOpenedMillis }
                     }
                     val isFocused = focusedShelfId == shelf.id
-                    val anyFocused = focusedShelfId != null
 
                     Box(
                         modifier = Modifier
@@ -192,7 +211,9 @@ fun ShelvesOverviewScreen(
                         PhysicalBookshelfItem(
                             shelf = shelf,
                             works = shelfWorks,
+                            shelfWidthPx = shelfWidthPx,
                             isFocused = isFocused,
+                            anyFocused = anyFocused,
                             sourceProvider = sourceProvider,
                             onFocus = {
                                 if (shelfWorks.isNotEmpty()) {
@@ -201,36 +222,37 @@ fun ShelvesOverviewScreen(
                             },
                             onDismissFocus = { focusedShelfId = null },
                             onOpenShelf = {
-                                focusedShelfId = null
-                                onOpenShelf(shelf)
+                                if (anyFocused && !isFocused) {
+                                    focusedShelfId = null
+                                } else {
+                                    focusedShelfId = null
+                                    onOpenShelf(shelf)
+                                }
                             },
                             onOpenWork = { work ->
                                 focusedShelfId = null
                                 onOpenWork(work)
                             },
-                            onRename = { renamingShelf = shelf },
+                            onRename = {
+                                if (anyFocused && !isFocused) {
+                                    focusedShelfId = null
+                                } else {
+                                    renamingShelf = shelf
+                                }
+                            },
                             onDelete = {
-                                if (focusedShelfId == shelf.id) focusedShelfId = null
-                                onDeleteShelf(shelf.id)
+                                if (anyFocused && !isFocused) {
+                                    focusedShelfId = null
+                                } else {
+                                    if (focusedShelfId == shelf.id) focusedShelfId = null
+                                    onDeleteShelf(shelf.id)
+                                }
                             },
                         )
-
-                        if (anyFocused && !isFocused) {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                    ) { focusedShelfId = null },
-                            )
-                        }
                     }
                 }
 
                 item(key = "add_shelf_btn") {
-                    val anyFocused = focusedShelfId != null
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -292,7 +314,9 @@ fun ShelvesOverviewScreen(
 private fun PhysicalBookshelfItem(
     shelf: ReaderShelf,
     works: List<ReaderWork>,
+    shelfWidthPx: Float,
     isFocused: Boolean,
+    anyFocused: Boolean,
     sourceProvider: (Long) -> HttpSource?,
     onFocus: () -> Unit,
     onDismissFocus: () -> Unit,
@@ -312,9 +336,17 @@ private fun PhysicalBookshelfItem(
     val swipeUpOffsetPx = remember(shelf.id) { Animatable(0f) }
     val focusAnim by animateFloatAsState(
         targetValue = if (isFocused) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
         label = "shelf_focus_anim",
     )
+
+    val latestIsFocused by rememberUpdatedState(isFocused)
+    val latestAnyFocused by rememberUpdatedState(anyFocused)
+    val latestWorks by rememberUpdatedState(works)
+    val latestShelfWidthPx by rememberUpdatedState(shelfWidthPx)
+    val latestOnFocus by rememberUpdatedState(onFocus)
+    val latestOnDismissFocus by rememberUpdatedState(onDismissFocus)
+    val latestOnOpenWork by rememberUpdatedState(onOpenWork)
 
     LaunchedEffect(works.size) {
         if (works.isEmpty()) {
@@ -337,7 +369,20 @@ private fun PhysicalBookshelfItem(
     val plankBottom = if (isDark) Color(0xFF322116) else Color(0xFF8C6643)
     val plankHighlight = if (isDark) Color(0xFF7D5C43) else Color(0xFFDFBE99)
     val grainColor = if (isDark) Color(0x28000000) else Color(0x225E3F24)
-    val shelfShape = RoundedCornerShape(16.dp)
+
+    val baseCoverWidth = 74.dp
+    val baseCoverHeight = 112.dp
+    val coverWidthPx = with(density) { baseCoverWidth.toPx() }
+    val restingStepPx = with(density) { 46.dp.toPx() }
+    val focusedStepPx = with(density) { 68.dp.toPx() }
+    val touchSlop = with(density) { 10.dp.toPx() }
+    val openThresholdPx = with(density) { 72.dp.toPx() }
+    val dismissThresholdPx = with(density) { 64.dp.toPx() }
+
+    val safeContainerWidthPx = shelfWidthPx.coerceAtLeast(240f)
+    val maxRestingSlots = remember(safeContainerWidthPx, restingStepPx) {
+        ((safeContainerWidthPx - with(density) { 40.dp.toPx() }) / restingStepPx).toInt().coerceIn(1, 10)
+    }
 
     Column(
         modifier = Modifier
@@ -392,7 +437,9 @@ private fun PhysicalBookshelfItem(
             }
             Box {
                 IconButton(
-                    onClick = { menuOpen = true },
+                    onClick = {
+                        if (anyFocused && !isFocused) onDismissFocus() else menuOpen = true
+                    },
                     modifier = Modifier.size(34.dp),
                 ) {
                     Icon(
@@ -429,7 +476,6 @@ private fun PhysicalBookshelfItem(
                 .fillMaxWidth()
                 .graphicsLayer { clip = false },
         ) {
-            // Fundo do nicho com laterais de madeira
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -443,7 +489,6 @@ private fun PhysicalBookshelfItem(
                         shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
                     ),
             ) {
-                // Sombra interna superior do nicho
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -454,7 +499,6 @@ private fun PhysicalBookshelfItem(
                             ),
                         ),
                 )
-                // Laterais de madeira da estante
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
@@ -486,25 +530,37 @@ private fun PhysicalBookshelfItem(
                     )
                 }
             } else {
-                val baseCoverWidth = 74.dp
-                val baseCoverHeight = 112.dp
-                val restingStepPx = with(density) { 46.dp.toPx() }
-                val focusedStepPx = with(density) { 68.dp.toPx() }
-                val touchSlop = with(density) { 10.dp.toPx() }
-                val openThresholdPx = with(density) { 72.dp.toPx() }
-                val dismissThresholdPx = with(density) { 64.dp.toPx() }
-
-                BoxWithConstraints(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(148.dp)
                         .graphicsLayer { clip = false }
-                        .pointerInput(shelf.id, works.size, isFocused) {
+                        .pointerInput(shelf.id) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
+                                val worksAtStart = latestWorks
+                                if (worksAtStart.isEmpty()) return@awaitEachGesture
+
+                                // Se outra prateleira esta em foco, qualquer toque fecha o foco dela
+                                if (latestAnyFocused && !latestIsFocused) {
+                                    var moved = false
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!change.pressed) break
+                                        val delta = change.positionChange()
+                                        if (abs(delta.x) > touchSlop || abs(delta.y) > touchSlop) {
+                                            moved = true
+                                        }
+                                    }
+                                    if (!moved) latestOnDismissFocus()
+                                    return@awaitEachGesture
+                                }
+
                                 var totalDx = 0f
                                 var totalDy = 0f
                                 var mode = 0 // 0=undecided, 1=horizontal scrub, 2=vertical lift/dismiss
+                                var startedFocused = latestIsFocused
                                 val downX = down.position.x
                                 var pointerUp = false
 
@@ -515,6 +571,8 @@ private fun PhysicalBookshelfItem(
                                         pointerUp = true
                                         break
                                     }
+                                    val currentWorks = latestWorks
+                                    if (currentWorks.isEmpty()) break
                                     val delta = change.positionChange()
                                     totalDx += delta.x
                                     totalDy += delta.y
@@ -522,23 +580,23 @@ private fun PhysicalBookshelfItem(
                                     if (mode == 0) {
                                         if (abs(totalDx) > touchSlop && abs(totalDx) >= abs(totalDy)) {
                                             mode = 1
-                                            if (!isFocused) {
-                                                onFocus()
+                                            if (!latestIsFocused) {
+                                                latestOnFocus()
+                                                startedFocused = true
                                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             }
-                                        } else if (isFocused && abs(totalDy) > touchSlop && abs(totalDy) > abs(totalDx)) {
+                                        } else if (latestIsFocused && abs(totalDy) > touchSlop && abs(totalDy) > abs(totalDx)) {
                                             mode = 2
                                         }
                                     }
 
                                     if (mode == 1) {
                                         change.consume()
-                                        val stepPx = focusedStepPx
-                                        val rawNext = scrubIndex.value - (delta.x / stepPx)
-                                        val bounded = if (works.size == 1) {
+                                        val rawNext = scrubIndex.value - (delta.x / focusedStepPx)
+                                        val bounded = if (currentWorks.size == 1) {
                                             rawNext.coerceIn(-0.25f, 0.25f)
                                         } else {
-                                            rawNext.coerceIn(-0.75f, works.lastIndex + 0.75f)
+                                            rawNext.coerceIn(-0.75f, currentWorks.lastIndex + 0.75f)
                                         }
                                         scope.launch { scrubIndex.snapTo(bounded) }
                                     } else if (mode == 2) {
@@ -549,25 +607,25 @@ private fun PhysicalBookshelfItem(
                                     }
                                 }
 
+                                val currentWorks = latestWorks
+                                if (currentWorks.isEmpty()) return@awaitEachGesture
+
                                 when (mode) {
                                     1 -> {
                                         val cur = scrubIndex.value
                                         val target = when {
-                                            works.size == 1 -> 0f
-                                            cur > works.lastIndex + 0.35f -> 0f
-                                            cur < -0.35f -> works.lastIndex.toFloat()
-                                            else -> cur.roundToInt().coerceIn(0, works.lastIndex).toFloat()
+                                            currentWorks.size == 1 -> 0f
+                                            cur > currentWorks.lastIndex + 0.35f -> 0f
+                                            cur < -0.35f -> currentWorks.lastIndex.toFloat()
+                                            else -> cur.roundToInt().coerceIn(0, currentWorks.lastIndex).toFloat()
                                         }
-                                        if (works.size > 1 && (cur > works.lastIndex + 0.35f || cur < -0.35f)) {
+                                        if (currentWorks.size > 1 && (cur > currentWorks.lastIndex + 0.35f || cur < -0.35f)) {
                                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         }
                                         scope.launch {
                                             scrubIndex.animateTo(
                                                 targetValue = target,
-                                                animationSpec = spring(
-                                                    dampingRatio = 0.76f,
-                                                    stiffness = 280f,
-                                                ),
+                                                animationSpec = spring(dampingRatio = 0.76f, stiffness = 280f),
                                             )
                                         }
                                     }
@@ -575,14 +633,14 @@ private fun PhysicalBookshelfItem(
                                     2 -> {
                                         val offset = swipeUpOffsetPx.value
                                         if (offset <= -openThresholdPx) {
-                                            val activeIdx = scrubIndex.value.roundToInt().coerceIn(0, works.lastIndex)
-                                            val work = works[activeIdx]
+                                            val activeIdx = scrubIndex.value.roundToInt().coerceIn(0, currentWorks.lastIndex)
+                                            val work = currentWorks[activeIdx]
                                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                             scope.launch { swipeUpOffsetPx.snapTo(0f) }
-                                            onOpenWork(work)
+                                            latestOnOpenWork(work)
                                         } else if (offset >= dismissThresholdPx) {
                                             scope.launch { swipeUpOffsetPx.snapTo(0f) }
-                                            onDismissFocus()
+                                            latestOnDismissFocus()
                                         } else {
                                             scope.launch {
                                                 swipeUpOffsetPx.animateTo(
@@ -594,15 +652,18 @@ private fun PhysicalBookshelfItem(
                                     }
 
                                     0 -> {
-                                        // Tap simples
-                                        val widthPx = size.width.toFloat().coerceAtLeast(1f)
-                                        if (!isFocused) {
-                                            val maxResting = ((widthPx - with(density) { 40.dp.toPx() }) / restingStepPx).toInt().coerceAtLeast(1)
-                                            val visibleCount = minOf(works.size, maxResting)
-                                            val totalRowW = with(density) { baseCoverWidth.toPx() } + (visibleCount - 1).coerceAtLeast(0) * restingStepPx
-                                            val startX = with(density) { 16.dp.toPx() } + ((widthPx - with(density) { 32.dp.toPx() } - totalRowW).coerceAtLeast(0f) / 2f)
-                                            val tapped = ((downX - startX) / restingStepPx).toInt().coerceIn(0, (visibleCount - 1).coerceAtLeast(0))
-                                            onFocus()
+                                        val widthPx = latestShelfWidthPx.coerceAtLeast(1f)
+                                        if (!startedFocused) {
+                                            val maxResting = ((widthPx - with(density) { 40.dp.toPx() }) / restingStepPx)
+                                                .toInt()
+                                                .coerceIn(1, 10)
+                                            val visibleCount = minOf(currentWorks.size, maxResting)
+                                            val totalRowW = coverWidthPx + (visibleCount - 1).coerceAtLeast(0) * restingStepPx
+                                            val startX = (widthPx - totalRowW) / 2f
+                                            val tapped = ((downX - startX) / restingStepPx)
+                                                .toInt()
+                                                .coerceIn(0, (visibleCount - 1).coerceAtLeast(0))
+                                            latestOnFocus()
                                             scope.launch {
                                                 scrubIndex.animateTo(
                                                     tapped.toFloat(),
@@ -610,18 +671,18 @@ private fun PhysicalBookshelfItem(
                                                 )
                                             }
                                         } else {
-                                            val activeIdx = scrubIndex.value.roundToInt().coerceIn(0, works.lastIndex)
+                                            val activeIdx = scrubIndex.value.roundToInt().coerceIn(0, currentWorks.lastIndex)
                                             val centerX = widthPx / 2f
                                             val hitHalfW = with(density) { 64.dp.toPx() }
                                             if (abs(downX - centerX) <= hitHalfW) {
-                                                onOpenWork(works[activeIdx])
+                                                latestOnOpenWork(currentWorks[activeIdx])
                                             } else {
                                                 val deltaIdx = if (downX > centerX) 1f else -1f
                                                 val rawTarget = scrubIndex.value.roundToInt() + deltaIdx
                                                 val wrapped = when {
-                                                    works.size == 1 -> 0f
-                                                    rawTarget > works.lastIndex -> 0f
-                                                    rawTarget < 0 -> works.lastIndex.toFloat()
+                                                    currentWorks.size == 1 -> 0f
+                                                    rawTarget > currentWorks.lastIndex -> 0f
+                                                    rawTarget < 0 -> currentWorks.lastIndex.toFloat()
                                                     else -> rawTarget
                                                 }
                                                 scope.launch {
@@ -637,16 +698,11 @@ private fun PhysicalBookshelfItem(
                             }
                         },
                 ) {
-                    val containerWidthPx = with(density) { maxWidth.toPx() }
-                    val coverWidthPx = with(density) { baseCoverWidth.toPx() }
                     val centerScrub = scrubIndex.value
                     val activeIndex = centerScrub.roundToInt().coerceIn(0, works.lastIndex)
-                    val activeWork = works[activeIndex]
-
-                    val indicesToRender = remember(works.size, activeIndex, isFocused, containerWidthPx) {
+                    val indicesToRender = remember(works.size, activeIndex, isFocused, maxRestingSlots) {
                         if (!isFocused) {
-                            val maxResting = ((containerWidthPx - with(density) { 40.dp.toPx() }) / restingStepPx).toInt().coerceIn(1, 10)
-                            (0 until minOf(works.size, maxResting)).toList()
+                            (0 until minOf(works.size, maxRestingSlots)).toList()
                         } else if (works.size <= 12) {
                             works.indices.toList()
                         } else {
@@ -658,139 +714,130 @@ private fun PhysicalBookshelfItem(
 
                     indicesToRender.forEach { idx ->
                         val work = works[idx]
-                        var signedDist = idx - centerScrub
-                        if (isFocused && works.size > 3) {
-                            val half = works.size / 2f
-                            if (signedDist > half) signedDist -= works.size
-                            if (signedDist < -half) signedDist += works.size
-                        }
-                        val absDist = abs(signedDist)
-                        val focusFactor = (1f - absDist).coerceIn(0f, 1f)
+                        key(work.id) {
+                            val unreadCount = remember(work.id, work.chapters) { work.unreadCount }
+                            var signedDist = idx - centerScrub
+                            if (isFocused && works.size > 3) {
+                                val half = works.size / 2f
+                                if (signedDist > half) signedDist -= works.size
+                                if (signedDist < -half) signedDist += works.size
+                            }
+                            val absDist = abs(signedDist)
+                            val focusFactor = (1f - absDist).coerceIn(0f, 1f)
 
-                        val maxResting = minOf(
-                            works.size,
-                            ((containerWidthPx - with(density) { 40.dp.toPx() }) / restingStepPx).toInt().coerceIn(1, 10),
-                        )
-                        val restingRowW = coverWidthPx + (maxResting - 1).coerceAtLeast(0) * restingStepPx
-                        val restingStartX = (containerWidthPx - restingRowW) / 2f
-                        val restingX = restingStartX + idx * restingStepPx
+                            val maxResting = minOf(works.size, maxRestingSlots)
+                            val restingRowW = coverWidthPx + (maxResting - 1).coerceAtLeast(0) * restingStepPx
+                            val restingStartX = (safeContainerWidthPx - restingRowW) / 2f
+                            val restingX = restingStartX + idx * restingStepPx
 
-                        val focusedCenterX = (containerWidthPx - coverWidthPx) / 2f
-                        val spreadExtra = if (absDist > 0.01f) signedDist.sign * with(density) { 18.dp.toPx() } * (1f - focusFactor) else 0f
-                        val focusedX = focusedCenterX + signedDist * focusedStepPx + spreadExtra
+                            val focusedCenterX = (safeContainerWidthPx - coverWidthPx) / 2f
+                            val spreadExtra = if (absDist > 0.01f) {
+                                signedDist.sign * with(density) { 18.dp.toPx() } * (1f - focusFactor)
+                            } else 0f
+                            val focusedX = focusedCenterX + signedDist * focusedStepPx + spreadExtra
 
-                        val tx = lerpFloat(restingX, focusedX, focusAnim)
-                        val tyResting = 0f
-                        val liftPx = with(density) { -24.dp.toPx() } * focusFactor
-                        val tyFocused = liftPx + swipeUpOffsetPx.value * focusFactor
-                        val ty = lerpFloat(tyResting, tyFocused, focusAnim)
+                            val tx = lerpFloat(restingX, focusedX, focusAnim)
+                            val liftPx = with(density) { -24.dp.toPx() } * focusFactor
+                            val ty = lerpFloat(0f, liftPx + swipeUpOffsetPx.value * focusFactor, focusAnim)
 
-                        val restScale = 1f
-                        val focScale = lerpFloat(0.84f, 1.48f, focusFactor)
-                        val scale = lerpFloat(restScale, focScale, focusAnim)
+                            val focScale = lerpFloat(0.84f, 1.48f, focusFactor)
+                            val scale = lerpFloat(1f, focScale, focusAnim)
 
-                        val restRotZ = -4.2f
-                        val focRotZ = (signedDist.sign * 5.5f * (1f - focusFactor)).coerceIn(-10f, 10f)
-                        val rotZ = lerpFloat(restRotZ, focRotZ, focusAnim)
+                            val focRotZ = (signedDist.sign * 5.5f * (1f - focusFactor)).coerceIn(-10f, 10f)
+                            val rotZ = lerpFloat(-4.2f, focRotZ, focusAnim)
 
-                        val restRotY = 9f
-                        val focRotY = (signedDist * -10f * (1f - focusFactor)).coerceIn(-20f, 20f)
-                        val rotY = lerpFloat(restRotY, focRotY, focusAnim)
+                            val focRotY = (signedDist * -10f * (1f - focusFactor)).coerceIn(-20f, 20f)
+                            val rotY = lerpFloat(9f, focRotY, focusAnim)
 
-                        val zOrder = if (isFocused) {
-                            20f - absDist
-                        } else {
-                            (idx + 1).toFloat() * 0.1f
-                        }
-
-                        val isHighlighted = isFocused && focusFactor > 0.6f
-                        val coverShape = RoundedCornerShape(topStart = 5.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 3.dp)
-
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(bottom = 0.dp)
-                                .zIndex(zOrder)
-                                .width(baseCoverWidth)
-                                .height(baseCoverHeight)
-                                .graphicsLayer {
-                                    translationX = tx
-                                    translationY = ty
-                                    scaleX = scale
-                                    scaleY = scale
-                                    rotationZ = rotZ
-                                    rotationY = rotY
-                                    cameraDistance = 12f * density.density
-                                    transformOrigin = TransformOrigin(0.5f, 1f)
-                                    shadowElevation = if (isHighlighted) 18.dp.toPx() else 6.dp.toPx()
-                                    shape = coverShape
-                                    clip = true
-                                }
-                                .then(
-                                    if (isHighlighted) {
-                                        Modifier.border(
-                                            BorderStroke(1.6.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)),
-                                            coverShape,
-                                        )
-                                    } else {
-                                        Modifier.border(
-                                            BorderStroke(0.6.dp, Color.Black.copy(alpha = 0.35f)),
-                                            coverShape,
-                                        )
-                                    },
-                                ),
-                        ) {
-                            WorkCoverImage(
-                                work = work,
-                                source = sourceProvider(work.sourceId),
-                                reqWidth = 240,
-                                modifier = Modifier.fillMaxSize(),
+                            val zOrder = if (isFocused) 20f - absDist else (idx + 1).toFloat() * 0.1f
+                            val isHighlighted = isFocused && focusFactor > 0.6f
+                            val coverShape = RoundedCornerShape(
+                                topStart = 5.dp,
+                                topEnd = 6.dp,
+                                bottomStart = 2.dp,
+                                bottomEnd = 3.dp,
                             )
-                            // Lombada iluminada sutil à esquerda para profundidade física
+
                             Box(
                                 modifier = Modifier
-                                    .align(Alignment.CenterStart)
-                                    .width(4.dp)
-                                    .fillMaxHeight()
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(
-                                                Color.White.copy(alpha = 0.24f),
-                                                Color.Black.copy(alpha = 0.12f),
-                                                Color.Transparent,
+                                    .align(Alignment.BottomStart)
+                                    .zIndex(zOrder)
+                                    .width(baseCoverWidth)
+                                    .height(baseCoverHeight)
+                                    .graphicsLayer {
+                                        translationX = tx
+                                        translationY = ty
+                                        scaleX = scale
+                                        scaleY = scale
+                                        rotationZ = rotZ
+                                        rotationY = rotY
+                                        cameraDistance = 12f * density.density
+                                        transformOrigin = TransformOrigin(0.5f, 1f)
+                                        shadowElevation = if (isHighlighted) 18.dp.toPx() else 6.dp.toPx()
+                                        shape = coverShape
+                                        clip = true
+                                    }
+                                    .border(
+                                        BorderStroke(
+                                            width = if (isHighlighted) 1.6.dp else 0.6.dp,
+                                            color = if (isHighlighted) {
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
+                                            } else {
+                                                Color.Black.copy(alpha = 0.35f)
+                                            },
+                                        ),
+                                        coverShape,
+                                    ),
+                            ) {
+                                WorkCoverImage(
+                                    work = work,
+                                    source = sourceProvider(work.sourceId),
+                                    reqWidth = 240,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterStart)
+                                        .width(4.dp)
+                                        .fillMaxHeight()
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(
+                                                    Color.White.copy(alpha = 0.24f),
+                                                    Color.Black.copy(alpha = 0.12f),
+                                                    Color.Transparent,
+                                                ),
                                             ),
                                         ),
-                                    ),
-                            )
-                            // Borda de páginas à direita
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .width(2.dp)
-                                    .fillMaxHeight()
-                                    .background(Color(0x66F5EFE6)),
-                            )
-                            if (work.unreadCount > 0) {
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Box(
                                     modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(4.dp),
-                                ) {
-                                    Text(
-                                        text = "${work.unreadCount}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.dp),
-                                    )
+                                        .align(Alignment.CenterEnd)
+                                        .width(2.dp)
+                                        .fillMaxHeight()
+                                        .background(Color(0x66F5EFE6)),
+                                )
+                                if (unreadCount > 0) {
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(4.dp),
+                                    ) {
+                                        Text(
+                                            text = "$unreadCount",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
 
-                    // Badge discreta "+N" no canto quando ha mais obras fora da vista de repouso
                     if (!isFocused && works.size > indicesToRender.size) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
@@ -807,63 +854,6 @@ private fun PhysicalBookshelfItem(
                                 color = Color.White,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                             )
-                        }
-                    }
-
-                    // Indicador de foco: título + "Deslize para cima para abrir"
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = isFocused,
-                        enter = fadeIn(tween(150)),
-                        exit = fadeOut(tween(120)),
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .zIndex(40f)
-                            .graphicsLayer {
-                                translationY = with(density) { 46.dp.toPx() }
-                            },
-                    ) {
-                        val liftProgress = (-swipeUpOffsetPx.value / openThresholdPx).coerceIn(0f, 1f)
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color(0xEE14161A),
-                            border = BorderStroke(
-                                1.dp,
-                                if (liftProgress >= 0.9f) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.22f),
-                            ),
-                            modifier = Modifier
-                                .shadow(12.dp, RoundedCornerShape(14.dp))
-                                .widthIn(max = 260.dp)
-                                .clickable { onOpenWork(activeWork) },
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            ) {
-                                Column(modifier = Modifier.weight(1f, fill = false)) {
-                                    Text(
-                                        text = activeWork.title,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = "${activeIndex + 1}/${works.size}  •  ${appString(R.string.hint_swipe_up_open)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (liftProgress >= 0.9f) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.72f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                Icon(
-                                    imageVector = Icons.Outlined.KeyboardArrowUp,
-                                    contentDescription = null,
-                                    tint = if (liftProgress >= 0.9f) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.85f),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
                         }
                     }
                 }
@@ -904,8 +894,62 @@ private fun PhysicalBookshelfItem(
                     ),
                 ),
         )
-        if (isFocused) {
-            Spacer(modifier = Modifier.height(36.dp))
+
+        // Indicador da obra em foco abaixo da prancha (sem AnimatedVisibility dentro de LazyColumn)
+        if (works.isNotEmpty() && focusAnim > 0.04f) {
+            val activeIdx = scrubIndex.value.roundToInt().coerceIn(0, works.lastIndex)
+            val activeWork = works[activeIdx]
+            val liftProgress = (-swipeUpOffsetPx.value / openThresholdPx).coerceIn(0f, 1f)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .graphicsLayer { alpha = focusAnim },
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xEE14161A),
+                    border = BorderStroke(
+                        1.dp,
+                        if (liftProgress >= 0.9f) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.22f),
+                    ),
+                    modifier = Modifier
+                        .shadow(12.dp, RoundedCornerShape(14.dp))
+                        .widthIn(max = 280.dp)
+                        .clickable { onOpenWork(activeWork) },
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f, fill = false)) {
+                            Text(
+                                text = activeWork.title,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "${activeIdx + 1}/${works.size}  •  ${appString(R.string.hint_swipe_up_open)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (liftProgress >= 0.9f) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.72f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Outlined.KeyboardArrowUp,
+                            contentDescription = null,
+                            tint = if (liftProgress >= 0.9f) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 }

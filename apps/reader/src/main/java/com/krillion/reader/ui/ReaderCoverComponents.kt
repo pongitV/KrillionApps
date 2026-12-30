@@ -83,7 +83,7 @@ fun WorkCoverImage(
     }
 
     val bmp = bitmap
-    if (bmp != null && !bmp.isRecycled) {
+    if (bmp != null && !bmp.isRecycled && bmp.width > 0 && bmp.height > 0) {
         Image(
             bitmap = bmp.asImageBitmap(),
             contentDescription = work.title,
@@ -143,7 +143,7 @@ fun RemoteCoverImage(
     }
 
     val bmp = bitmap
-    if (bmp != null && !bmp.isRecycled) {
+    if (bmp != null && !bmp.isRecycled && bmp.width > 0 && bmp.height > 0) {
         Image(
             bitmap = bmp.asImageBitmap(),
             contentDescription = title,
@@ -185,13 +185,14 @@ fun WorkCollectionView(
     onOpenWork: (ReaderWork) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val uniqueWorks = remember(works) { works.distinctBy { it.id } }
     if (displayMode == LibraryDisplayMode.LIST) {
         LazyColumn(
             modifier = modifier.fillMaxSize(),
             contentPadding = krillionListPaddingWithDock(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(works, key = { it.id }) { work ->
+            items(uniqueWorks, key = { it.id }) { work ->
                 WorkListRow(
                     work = work,
                     source = sourceProvider(work.sourceId),
@@ -208,7 +209,7 @@ fun WorkCollectionView(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(works, key = { it.id }) { work ->
+            items(uniqueWorks, key = { it.id }) { work ->
                 WorkGridCard(
                     work = work,
                     displayMode = displayMode,

@@ -36,10 +36,19 @@ object ExtensionRepoCodec {
             val top = ProtoWire.parseMessage(data)
             val name = top[1]?.firstOrNull()?.asString().orEmpty()
             val shortName = top[2]?.firstOrNull()?.asString().orEmpty()
-            val fingerprint = top[3]?.firstOrNull()?.bytes?.joinToString("") { "%02x".format(it) }.orEmpty()
-                .ifEmpty {
-                    top[3]?.firstOrNull()?.asString().orEmpty()
+            val fpField = top[3]?.firstOrNull()
+            val fingerprint = if (fpField == null || fpField.bytes.isEmpty()) {
+                ""
+            } else if (fpField.bytes.size == 32) {
+                fpField.bytes.joinToString("") { "%02x".format(it) }
+            } else {
+                val asText = fpField.asString().trim()
+                if (asText.isNotEmpty() && asText.all { it in ' '..'~' }) {
+                    asText
+                } else {
+                    fpField.bytes.joinToString("") { "%02x".format(it) }
                 }
+            }
             val linksMap = top[4]?.firstOrNull()?.bytes?.let { ProtoWire.parseMessage(it) }
             val website = linksMap?.get(1)?.firstOrNull()?.asString().orEmpty()
 

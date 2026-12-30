@@ -654,6 +654,6 @@ fun rememberKrillionJsonBackupLaunchers(
     }
     return KrillionJsonBackupLaunchers(
         launchExport = { fileName -> exportLauncher.launch(fileName) },
-        launchImport = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
+        launchImport = { importLauncher.launch(arrayOf("*/*")) },
     )
 }

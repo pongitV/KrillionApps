@@ -41,16 +41,20 @@ data class KomikkuBackupManga(
     val chapters: List<KomikkuBackupChapter> = emptyList(),
     val categories: List<Long> = emptyList(),
     val favorite: Boolean = true,
+    val chapterFlags: Int = 0,
     val history: List<KomikkuBackupHistory> = emptyList(),
     val lastModifiedAt: Long = 0L,
+    val favoriteModifiedAt: Long = 0L,
+    val version: Long = 0L,
     val notes: String = "",
+    val initialized: Boolean = false,
 )
 
 data class KomikkuBackupCategory(
     val name: String,
     val order: Long = 0L,
     val id: Long = 0L,
-    val flags: Long = 0L,
+    val flags: Long = 64L,
 )
 
 data class KomikkuBackupSource(
@@ -80,17 +84,24 @@ data class KomikkuBackupData(
 object KomikkuBackupCodec {
 
     fun decode(rawBytes: ByteArray): KomikkuBackupData {
+        require(rawBytes.isNotEmpty()) { "Empty backup file" }
         val data = ProtoWire.maybeGunzip(rawBytes)
+        require(data.isNotEmpty()) { "Empty backup payload" }
+        val firstNonWs = data.firstOrNull { !it.toInt().toChar().isWhitespace() }?.toInt()?.toChar()
+        if (firstNonWs == '{' || firstNonWs == '[') {
+            throw IllegalArgumentException("Expected .tachibk backup, got JSON")
+        }
         val top = ProtoWire.parseMessage(data)
 
         val categories = top[2].orEmpty().mapNotNull { cf ->
             val m = ProtoWire.parseMessage(cf.bytes)
             val name = m[1]?.firstOrNull()?.asString()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val flagsField = m[100]?.firstOrNull()
             KomikkuBackupCategory(
                 name = name,
                 order = m[2]?.firstOrNull()?.varint ?: 0L,
                 id = m[3]?.firstOrNull()?.varint ?: 0L,
-                flags = m[100]?.firstOrNull()?.varint ?: 0L,
+                flags = flagsField?.varint ?: 64L,
             )
         }
 
@@ -146,8 +157,10 @@ object KomikkuBackupCodec {
             }
             val catOrders = ProtoWire.readRepeatedVarints(m[17])
             val favField = m[100]?.firstOrNull()
-            // Em backups Komikku/Mihon todos os itens do backupManga pertencem à biblioteca salvo flag explícita false
+            // Em backups Komikku/Mihon `favorite` tem default `true`: ausente = true, presente 0 = false
             val favorite = favField == null || favField.varint != 0L
+            val initField = m[111]?.firstOrNull()
+            val initialized = initField != null && initField.varint != 0L
 
             KomikkuBackupManga(
                 sourceId = sourceId,
@@ -164,9 +177,13 @@ object KomikkuBackupCodec {
                 chapters = chapters,
                 categories = catOrders,
                 favorite = favorite,
+                chapterFlags = (m[101]?.firstOrNull()?.varint ?: 0L).toInt(),
                 history = history,
                 lastModifiedAt = m[106]?.firstOrNull()?.varint ?: 0L,
+                favoriteModifiedAt = m[107]?.firstOrNull()?.varint ?: 0L,
+                version = m[109]?.firstOrNull()?.varint ?: 0L,
                 notes = m[110]?.firstOrNull()?.asString().orEmpty(),
+                initialized = initialized,
             )
         }
 
@@ -183,20 +200,20 @@ object KomikkuBackupCodec {
         data.mangas.forEach { manga ->
             writer.writeMessageField(1) {
                 writeVarintField(1, manga.sourceId)
-                writeStringField(2, manga.url)
+                writeRequiredStringField(2, manga.url)
                 writeStringField(3, manga.title)
                 writeStringField(4, manga.artist)
                 writeStringField(5, manga.author)
                 writeStringField(6, manga.description)
-                manga.genres.forEach { writeStringField(7, it) }
+                manga.genres.forEach { if (it.isNotBlank()) writeStringField(7, it) }
                 writeVarintIfNonZero(8, manga.status.toLong())
                 writeStringField(9, manga.thumbnailUrl)
                 writeVarintIfNonZero(13, manga.dateAdded)
                 writeVarintIfNonZero(14, manga.viewerFlags.toLong())
                 manga.chapters.forEach { ch ->
                     writeMessageField(16) {
-                        writeStringField(1, ch.url)
-                        writeStringField(2, ch.name)
+                        writeRequiredStringField(1, ch.url)
+                        writeRequiredStringField(2, ch.name.ifBlank { ch.url.substringAfterLast('/') })
                         writeStringField(3, ch.scanlator)
                         writeBoolIfTrue(4, ch.read)
                         writeBoolIfTrue(5, ch.bookmark)
@@ -208,43 +225,52 @@ object KomikkuBackupCodec {
                         writeVarintIfNonZero(11, ch.lastModifiedAt)
                     }
                 }
-                manga.categories.forEach { catOrder ->
+                manga.categories.distinct().forEach { catOrder ->
                     writeVarintField(17, catOrder)
                 }
-                writeBoolIfTrue(100, manga.favorite)
+                // Contrato exato Komikku/Mihon: favorite default = true (omitir quando true, escrever 0 quando false)
+                if (!manga.favorite) writeVarintField(100, 0L)
+                writeVarintIfNonZero(101, manga.chapterFlags.toLong())
                 writeVarintIfNonZero(103, manga.viewerFlags.toLong())
                 manga.history.forEach { h ->
-                    writeMessageField(104) {
-                        writeStringField(1, h.url)
-                        writeVarintIfNonZero(2, h.lastRead)
-                        writeVarintIfNonZero(3, h.readDuration)
+                    if (h.url.isNotBlank()) {
+                        writeMessageField(104) {
+                            writeRequiredStringField(1, h.url)
+                            writeVarintField(2, h.lastRead)
+                            writeVarintIfNonZero(3, h.readDuration)
+                        }
                     }
                 }
                 writeVarintIfNonZero(106, manga.lastModifiedAt)
+                writeVarintIfNonZero(107, manga.favoriteModifiedAt)
+                writeVarintIfNonZero(109, manga.version)
                 writeStringField(110, manga.notes)
+                if (manga.initialized) writeVarintField(111, 1L)
             }
         }
         data.categories.forEach { cat ->
             writer.writeMessageField(2) {
-                writeStringField(1, cat.name)
+                writeRequiredStringField(1, cat.name)
                 writeVarintIfNonZero(2, cat.order)
                 writeVarintIfNonZero(3, cat.id)
-                writeVarintIfNonZero(100, cat.flags)
+                writeVarintField(100, if (cat.flags != 0L) cat.flags else 64L)
             }
         }
         data.sources.forEach { src ->
             writer.writeMessageField(101) {
-                writeStringField(1, src.name)
+                writeRequiredStringField(1, src.name)
                 writeVarintField(2, src.sourceId)
             }
         }
         data.extensionRepos.forEach { repo ->
-            writer.writeMessageField(106) {
-                writeStringField(1, repo.baseUrl)
-                writeStringField(2, repo.name)
-                writeStringField(3, repo.shortName)
-                writeStringField(4, repo.website)
-                writeStringField(5, repo.signingKeyFingerprint)
+            if (repo.baseUrl.isNotBlank() && repo.signingKeyFingerprint.isNotBlank()) {
+                writer.writeMessageField(106) {
+                    writeRequiredStringField(1, repo.baseUrl)
+                    writeRequiredStringField(2, repo.name.ifBlank { repo.baseUrl.substringAfter("://").substringBefore('/') })
+                    writeStringField(3, repo.shortName)
+                    writeRequiredStringField(4, repo.website.ifBlank { repo.baseUrl })
+                    writeRequiredStringField(5, repo.signingKeyFingerprint)
+                }
             }
         }
         return ProtoWire.gzip(writer.toByteArray())

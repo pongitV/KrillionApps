@@ -150,6 +150,10 @@ object ProtoWire {
             writeBytesField(fieldNum, value.toByteArray(Charsets.UTF_8))
         }
 
+        fun writeRequiredStringField(fieldNum: Int, value: String) {
+            writeBytesField(fieldNum, value.toByteArray(Charsets.UTF_8))
+        }
+
         fun writeBytesField(fieldNum: Int, bytes: ByteArray) {
             writeTag(fieldNum, WIRE_LEN)
             writeVarint(bytes.size.toLong())

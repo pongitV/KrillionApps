@@ -304,11 +304,15 @@ fun ReaderApp(
 
     val jsonBackupLaunchers = rememberKrillionJsonBackupLaunchers(
         onExportJson = { repository.exportLibraryJson() },
-        onImportJson = { repository.importLibraryJson(it) },
+        onImportJson = { repository.importLibraryJsonSuspend(it) },
         onExportFinished = { ok ->
             showMessage(appResources.getString(if (ok) R.string.msg_backup_ok else R.string.msg_backup_error))
         },
         onImportFinished = { ok ->
+            if (ok) {
+                ReaderWidgetProvider.requestUpdate(context)
+                scope.launch { repository.extensionLoader.reloadExtensions() }
+            }
             showMessage(appResources.getString(if (ok) R.string.msg_backup_ok else R.string.msg_backup_error))
         },
     )
@@ -571,16 +575,20 @@ fun ReaderApp(
         enabled = !showSettingsScreen && openShelfId == null,
     )
 
-    val filteredLibrary = remember(database.works, libraryFilter, librarySearchQuery, database.settings.sortOrder) {
+    val libraryWorks = remember(database.works) {
+        database.works.filter { it.inLibrary }
+    }
+
+    val filteredLibrary = remember(libraryWorks, libraryFilter, librarySearchQuery, database.settings.sortOrder) {
         val q = librarySearchQuery.trim().lowercase()
         val base = when (libraryFilter) {
-            LibraryFilter.ALL -> database.works
-            LibraryFilter.MANGA -> database.works.filter { it.isVisualSeries }
-            LibraryFilter.BOOKS -> database.works.filter {
+            LibraryFilter.ALL -> libraryWorks
+            LibraryFilter.MANGA -> libraryWorks.filter { it.isVisualSeries }
+            LibraryFilter.BOOKS -> libraryWorks.filter {
                 it.type == LibraryItemType.LOCAL_BOOK || it.type == LibraryItemType.OPDS_BOOK
             }
-            LibraryFilter.PDF -> database.works.filter { it.format == DocumentFormat.PDF }
-            LibraryFilter.UNREAD -> database.works.filter { it.unreadCount > 0 }
+            LibraryFilter.PDF -> libraryWorks.filter { it.format == DocumentFormat.PDF }
+            LibraryFilter.UNREAD -> libraryWorks.filter { it.unreadCount > 0 }
         }.filter { w ->
             q.isEmpty() ||
                 w.title.lowercase().contains(q) ||
@@ -592,7 +600,7 @@ fun ReaderApp(
     }
 
     val navItems = listOf(
-        KrillionNavItem(appString(R.string.tab_library), Icons.Outlined.Book, Icons.Rounded.Book, badgeCount = database.works.size),
+        KrillionNavItem(appString(R.string.tab_library), Icons.Outlined.Book, Icons.Rounded.Book, badgeCount = libraryWorks.size),
         KrillionNavItem(appString(R.string.tab_shelves), Icons.Outlined.CollectionsBookmark, Icons.Rounded.CollectionsBookmark, badgeCount = database.shelves.size),
         KrillionNavItem(appString(R.string.tab_browse), Icons.Outlined.Explore, Icons.Rounded.Explore),
         KrillionNavItem(appString(R.string.tab_history), Icons.Outlined.History, Icons.Rounded.History),
@@ -613,7 +621,7 @@ fun ReaderApp(
             Scaffold(
                 topBar = {
                     val topSubtitle = when (selectedTab) {
-                        ReaderTab.LIBRARY -> appString(R.string.label_shelf_meta, database.works.size)
+                        ReaderTab.LIBRARY -> appString(R.string.label_shelf_meta, libraryWorks.size)
                         ReaderTab.SHELVES -> appString(R.string.label_shelf_meta, database.shelves.size)
                         else -> null
                     }
@@ -1039,7 +1047,7 @@ fun ReaderApp(
                             } else {
                                 ShelvesOverviewScreen(
                                     shelves = database.shelves,
-                                    works = database.works,
+                                    works = libraryWorks,
                                     sourceProvider = sourceProvider,
                                     onOpenShelf = { openShelfId = it.id },
                                     onOpenWork = { openWorkId = it.id },

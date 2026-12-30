@@ -82,6 +82,8 @@ data class ReaderShelf(
     val name: String,
     val order: Int = 0,
     val komikkuOrder: Long? = null,
+    val komikkuId: Long? = null,
+    val komikkuFlags: Long = 64L,
     val displayModeOverride: LibraryDisplayMode? = null,
 )
 
@@ -90,6 +92,7 @@ data class ReaderChapter(
     val name: String,
     val scanlator: String = "",
     val chapterNumber: Float = -1f,
+    val dateFetch: Long = 0L,
     val dateUpload: Long = 0L,
     val read: Boolean = false,
     val bookmarked: Boolean = false,
@@ -97,6 +100,7 @@ data class ReaderChapter(
     val totalPages: Int = 0,
     val downloaded: Boolean = false,
     val sourceOrder: Int = 0,
+    val lastModifiedAt: Long = 0L,
 )
 
 data class ReaderHistoryEntry(
@@ -136,6 +140,12 @@ data class ReaderWork(
     val chapters: List<ReaderChapter> = emptyList(),
     val bookmarks: List<ReaderBookmark> = emptyList(),
     val notes: String = "",
+    val viewerFlags: Int = 0,
+    val chapterFlags: Int = 0,
+    val lastModifiedAtSec: Long = 0L,
+    val favoriteModifiedAtSec: Long = 0L,
+    val version: Long = 0L,
+    val initialized: Boolean = false,
 ) {
     val unreadCount: Int
         get() = if (chapters.isNotEmpty()) chapters.count { !it.read } else 0
