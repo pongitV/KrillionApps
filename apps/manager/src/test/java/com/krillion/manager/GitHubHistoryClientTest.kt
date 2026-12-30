@@ -52,4 +52,31 @@ class GitHubHistoryClientTest {
         assertEquals("2026-12-30", item.dateIso)
         assertEquals("https://github.com/pongitV/KrillionApps/commit/ac40ff0", item.htmlUrl)
     }
+
+    @Test
+    fun parsesGitHubCommitsAtomXmlFeed() {
+        val xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <entry>
+                <id>tag:github.com,2008:Grit::Commit/a97948636e7481ce955dbc4472a3362a026e4b02</id>
+                <link type="text/html" rel="alternate" href="https://github.com/pongitV/KrillionApps/commit/a979486"/>
+                <title>
+                  feat(cleaner,appmanager): cleaner swipe &amp; battery fix
+                </title>
+                <updated>2026-12-30T16:48:21Z</updated>
+                <author><name>pongitV</name></author>
+              </entry>
+            </feed>
+        """.trimIndent()
+        val parsed = GitHubHistoryClient.parseCommitsAtomXml(xml)
+        assertEquals(1, parsed.size)
+        assertEquals("a979486", parsed[0].shortSha)
+        assertEquals("feat", parsed[0].changeKind)
+        assertEquals("cleaner,appmanager", parsed[0].scopeTag)
+        assertEquals("cleaner swipe & battery fix", parsed[0].title)
+        assertEquals("pongitV", parsed[0].authorName)
+        assertEquals("2026-12-30", parsed[0].dateIso)
+        assertEquals("https://github.com/pongitV/KrillionApps/commit/a979486", parsed[0].htmlUrl)
+    }
 }

@@ -127,7 +127,8 @@ object ReleaseUpdateMatcher {
         for (release in releases) {
             for (asset in release.apkAssets) {
                 val app = matchAssetToApp(asset.name, apps) ?: continue
-                if (result.containsKey(app.id)) continue
+                val existing = result[app.id]
+                if (existing != null && compareSemver(release.tagName, existing.releaseTag) <= 0) continue
 
                 val installed = installedMap[app.packageName]
                 val status = if (installed == null || !installed.installed) {

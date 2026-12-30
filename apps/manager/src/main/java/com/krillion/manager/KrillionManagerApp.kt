@@ -708,6 +708,7 @@ fun KrillionManagerApp(
                 ManagerTab.APPS -> AppsCatalogScreen(
                     installedMap = installedMap,
                     matchedUpdates = matchedUpdates,
+                    updateResult = updateResult,
                     downloadingUrl = downloadingUrl,
                     downloadProgress = downloadProgress,
                     installState = installState,
@@ -851,6 +852,8 @@ fun KrillionManagerApp(
             info = info,
             matchedRelease = matched,
             isCheckingUpdates = updateResult is UpdateCheckResult.Loading,
+            updateError = (updateResult as? UpdateCheckResult.Error)?.error,
+            onRetryUpdates = onRefreshAll,
             isDownloading = matched != null && downloadingUrl == matched.asset.downloadUrl,
             downloadProgress = downloadProgress,
             installState = appInstallState,
@@ -1149,6 +1152,7 @@ fun KrillionManagerApp(
 private fun AppsCatalogScreen(
     installedMap: Map<String, InstalledAppInfo>,
     matchedUpdates: Map<String, MatchedAppRelease>,
+    updateResult: UpdateCheckResult = UpdateCheckResult.Idle,
     downloadingUrl: String?,
     downloadProgress: Float,
     installState: AppInstallUiState? = null,
@@ -1260,6 +1264,36 @@ private fun AppsCatalogScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 4.dp),
                         )
+                    }
+                    if (updateResult is UpdateCheckResult.Error && matchedUpdates.isEmpty()) {
+                        val errText = when (val e = updateResult.error) {
+                            UpdateError.InvalidFormat -> appString(R.string.err_repo_invalid)
+                            is UpdateError.NotFound -> appString(R.string.err_repo_not_found, e.repoSlug)
+                            is UpdateError.HttpError -> appString(R.string.err_github_http, e.code)
+                            is UpdateError.NetworkError -> appString(R.string.err_github_network, e.detail ?: appString(R.string.err_unknown))
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = errText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = onCheckUpdates) {
+                                    Text(appString(R.string.btn_try_again), maxLines = 1)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1649,6 +1683,8 @@ private fun AppDetailsSheet(
     info: InstalledAppInfo,
     matchedRelease: MatchedAppRelease?,
     isCheckingUpdates: Boolean,
+    updateError: UpdateError? = null,
+    onRetryUpdates: () -> Unit = {},
     isDownloading: Boolean,
     downloadProgress: Float,
     installState: AppInstallUiState? = null,
@@ -1868,13 +1904,35 @@ private fun AppDetailsSheet(
                     }
                 }
             } else if (matchedRelease == null) {
-                Text(
-                    text = appString(
-                        if (isCheckingUpdates) R.string.updates_loading else R.string.msg_not_built_yet,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (!isCheckingUpdates && updateError != null) {
+                    val errText = when (updateError) {
+                        UpdateError.InvalidFormat -> appString(R.string.err_repo_invalid)
+                        is UpdateError.NotFound -> appString(R.string.err_repo_not_found, updateError.repoSlug)
+                        is UpdateError.HttpError -> appString(R.string.err_github_http, updateError.code)
+                        is UpdateError.NetworkError -> appString(R.string.err_github_network, updateError.detail ?: appString(R.string.err_unknown))
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = errText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        OutlinedButton(
+                            onClick = onRetryUpdates,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(appString(R.string.btn_try_again))
+                        }
+                    }
+                } else {
+                    Text(
+                        text = appString(
+                            if (isCheckingUpdates) R.string.updates_loading else R.string.msg_not_built_yet,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

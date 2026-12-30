@@ -48,7 +48,11 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
     )
     val installedMap: StateFlow<Map<String, InstalledAppInfo>> = _installedMap.asStateFlow()
 
-    private val _updateResult = MutableStateFlow<UpdateCheckResult>(UpdateCheckResult.Idle)
+    private val _updateResult = MutableStateFlow<UpdateCheckResult>(
+        GitHubUpdateChecker.loadCachedReleases(appContext).let { cached ->
+            if (cached.isNotEmpty()) UpdateCheckResult.Success(cached) else UpdateCheckResult.Idle
+        },
+    )
     val updateResult: StateFlow<UpdateCheckResult> = _updateResult.asStateFlow()
 
     private val _commitHistory = MutableStateFlow<CommitHistoryResult>(
@@ -118,9 +122,11 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
             _updateResult.value = UpdateCheckResult.RepoNotConfigured
             return
         }
-        _updateResult.value = UpdateCheckResult.Loading
+        if (_updateResult.value !is UpdateCheckResult.Success) {
+            _updateResult.value = UpdateCheckResult.Loading
+        }
         viewModelScope.launch {
-            _updateResult.value = GitHubUpdateChecker.checkReleases(repoOverride)
+            _updateResult.value = GitHubUpdateChecker.checkReleases(repoOverride, appContext)
         }
     }
 

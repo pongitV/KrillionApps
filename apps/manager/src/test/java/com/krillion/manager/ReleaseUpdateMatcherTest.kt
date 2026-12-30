@@ -353,4 +353,87 @@ class ReleaseUpdateMatcherTest {
         assertEquals(AppUpdateStatus.UP_TO_DATE, matched["notes"]?.status)
         assertEquals("v0.2.1", matched["notes"]?.releaseTag)
     }
+
+    @Test
+    fun picksHighestSemverRegardlessOfReleaseOrder() {
+        val apps = KrillionAppCatalog.allApps
+        val installed = mapOf(
+            "com.krillion.keyboard" to InstalledAppInfo(installed = true, versionName = "0.3.2-KEYBOARD-2"),
+        )
+        val releases = listOf(
+            GitHubRelease(
+                tagName = "v0.3.2-KEYBOARD-1",
+                title = "Old",
+                publishedAt = "2026-12-30",
+                htmlUrl = "https://example.com/1",
+                isPrerelease = false,
+                apkAssets = listOf(GitHubReleaseAsset("krillion-keyboard-release.apk", "https://example.com/1.apk", 10L)),
+            ),
+            GitHubRelease(
+                tagName = "v0.3.2-KEYBOARD-6",
+                title = "New",
+                publishedAt = "2026-12-30",
+                htmlUrl = "https://example.com/6",
+                isPrerelease = false,
+                apkAssets = listOf(GitHubReleaseAsset("krillion-keyboard-release.apk", "https://example.com/6.apk", 20L)),
+            ),
+        )
+        val matched = ReleaseUpdateMatcher.computeMatchedUpdates(apps, installed, releases)
+        assertEquals("v0.3.2-KEYBOARD-6", matched["keyboard"]?.releaseTag)
+        assertEquals(AppUpdateStatus.UPDATE_AVAILABLE, matched["keyboard"]?.status)
+    }
+
+    @Test
+    fun parsesReleasesJsonAtomAndExpandedAssets() {
+        val json = """
+            [
+              {
+                "tag_name": "v0.3.2-MANAGER-4",
+                "name": "Krillion Manager v0.3.2-MANAGER-4",
+                "published_at": "2026-12-30T16:50:00Z",
+                "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MANAGER-4",
+                "prerelease": false,
+                "body": "Fix rate limit",
+                "assets": [
+                  {
+                    "name": "krillion-manager-release.apk",
+                    "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MANAGER-4/krillion-manager-release.apk",
+                    "size": 2260000
+                  }
+                ]
+              }
+            ]
+        """.trimIndent()
+        val releases = com.krillion.manager.data.GitHubUpdateChecker.parseReleasesJson(json)
+        assertEquals(1, releases.size)
+        assertEquals("v0.3.2-MANAGER-4", releases[0].tagName)
+        assertEquals("Fix rate limit", releases[0].body)
+        assertEquals(2260000L, releases[0].apkAssets[0].sizeBytes)
+
+        val atomXml = """
+            <feed>
+              <entry>
+                <updated>2026-12-30T16:50:00Z</updated>
+                <link rel="alternate" href="https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CLEANER-1"/>
+                <title>Krillion Cleaner v0.3.2-CLEANER-1</title>
+              </entry>
+            </feed>
+        """.trimIndent()
+        val atomEntries = com.krillion.manager.data.GitHubUpdateChecker.parseReleasesAtomEntries(atomXml)
+        assertEquals(1, atomEntries.size)
+        assertEquals("v0.3.2-CLEANER-1", atomEntries[0].first)
+        assertEquals("2026-12-30", atomEntries[0].third)
+
+        val html = """
+            <a href="/pongitV/KrillionApps/releases/download/v0.3.2-CLEANER-1/krillion-cleaner-release.apk">APK</a>
+            <a href="/pongitV/KrillionApps/releases/download/v0.3.2-CLEANER-1/krillion-cleaner-release.apk">dup</a>
+        """.trimIndent()
+        val assets = com.krillion.manager.data.GitHubUpdateChecker.parseExpandedAssetsHtml(html, "pongitV/KrillionApps")
+        assertEquals(1, assets.size)
+        assertEquals("krillion-cleaner-release.apk", assets[0].name)
+        assertEquals(
+            "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CLEANER-1/krillion-cleaner-release.apk",
+            assets[0].downloadUrl,
+        )
+    }
 }

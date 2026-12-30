@@ -7,13 +7,16 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionHttpClient
+import com.krillion.core.common.KrillionJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
+import java.io.File
 import java.net.HttpURLConnection
+import java.net.URLEncoder
 
 private val Context.managerDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "krillion_manager_prefs",
@@ -82,12 +85,105 @@ sealed interface UpdateCheckResult {
 }
 
 object GitHubUpdateChecker {
-
+    private const val CACHE_FILE = "github_releases_cache.json"
     private val REPO_REGEX = Regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+    private val ATOM_ENTRY_REGEX = Regex("<entry>(.*?)</entry>", RegexOption.DOT_MATCHES_ALL)
+    private val ATOM_TITLE_REGEX = Regex("<title>([^<]+)</title>")
+    private val ATOM_UPDATED_REGEX = Regex("<updated>([^<]+)</updated>")
+    private val ATOM_HREF_REGEX = Regex("""href="([^"]*/releases/tag/([^"]+))"""")
 
     fun isValidRepoSlug(slug: String): Boolean = REPO_REGEX.matches(slug.trim())
 
-    suspend fun checkReleases(repoSlug: String): UpdateCheckResult = withContext(Dispatchers.IO) {
+    fun parseReleasesJson(raw: String): List<GitHubRelease> {
+        val trimmed = raw.trim()
+        if (!trimmed.startsWith("[")) return emptyList()
+        return runCatching {
+            val wrapped = KrillionJson.parseObject("{\"items\":$trimmed}") ?: return emptyList()
+            val arr = wrapped["items"] as? List<*> ?: return emptyList()
+            arr.mapNotNull { entry ->
+                val obj = entry as? Map<*, *> ?: return@mapNotNull null
+                if (obj["draft"] == true) return@mapNotNull null
+                val tagName = (obj["tag_name"] as? String).orEmpty().trim()
+                if (tagName.isEmpty()) return@mapNotNull null
+                val rawAssets = obj["assets"] as? List<*> ?: emptyList<Any>()
+                val apkAssets = rawAssets.mapNotNull { a ->
+                    val ao = a as? Map<*, *> ?: return@mapNotNull null
+                    val name = (ao["name"] as? String).orEmpty().trim()
+                    if (!name.endsWith(".apk", ignoreCase = true)) return@mapNotNull null
+                    val url = (ao["browser_download_url"] as? String).orEmpty().trim()
+                    val size = (ao["size"] as? Number)?.toLong() ?: 0L
+                    GitHubReleaseAsset(name = name, downloadUrl = url, sizeBytes = size)
+                }
+                val title = (obj["name"] as? String).orEmpty().trim().ifBlank { tagName }
+                val publishedAt = (obj["published_at"] as? String).orEmpty().take(10)
+                val htmlUrl = (obj["html_url"] as? String).orEmpty().trim()
+                val isPrerelease = obj["prerelease"] == true
+                val body = (obj["body"] as? String).orEmpty().trim()
+                GitHubRelease(
+                    tagName = tagName,
+                    title = title,
+                    publishedAt = publishedAt,
+                    htmlUrl = htmlUrl,
+                    isPrerelease = isPrerelease,
+                    apkAssets = apkAssets,
+                    body = body,
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun parseReleasesAtomEntries(xml: String): List<Triple<String, String, String>> {
+        return ATOM_ENTRY_REGEX.findAll(xml).mapNotNull { m ->
+            val block = m.groupValues[1]
+            val hrefMatch = ATOM_HREF_REGEX.find(block) ?: return@mapNotNull null
+            val tag = hrefMatch.groupValues[2].trim()
+            if (tag.isEmpty()) return@mapNotNull null
+            val title = decodeXmlEntities(ATOM_TITLE_REGEX.find(block)?.groupValues?.get(1).orEmpty().trim()).ifBlank { tag }
+            val date10 = ATOM_UPDATED_REGEX.find(block)?.groupValues?.get(1).orEmpty().take(10)
+            Triple(tag, title, date10)
+        }.toList()
+    }
+
+    fun parseExpandedAssetsHtml(html: String, repoSlug: String): List<GitHubReleaseAsset> {
+        val escapedRepo = Regex.escape(repoSlug.trim())
+        val regex = Regex("""href="(/$escapedRepo/releases/download/[^"]+\.apk)"""", RegexOption.IGNORE_CASE)
+        val seen = LinkedHashSet<String>()
+        val assets = mutableListOf<GitHubReleaseAsset>()
+        regex.findAll(html).forEach { match ->
+            val relPath = match.groupValues[1]
+            if (seen.add(relPath)) {
+                val fileName = relPath.substringAfterLast('/')
+                assets += GitHubReleaseAsset(
+                    name = fileName,
+                    downloadUrl = "https://github.com$relPath",
+                    sizeBytes = 0L,
+                )
+            }
+        }
+        return assets
+    }
+
+    private fun decodeXmlEntities(input: String): String = input
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+
+    fun loadCachedReleases(context: Context): List<GitHubRelease> {
+        val file = File(context.filesDir, CACHE_FILE)
+        val raw = AtomicFileStore.readTextOrNull(file) ?: return emptyList()
+        return parseReleasesJson(raw)
+    }
+
+    private fun saveCachedReleases(context: Context, rawJson: String) {
+        AtomicFileStore.writeTextAtomic(File(context.filesDir, CACHE_FILE), rawJson)
+    }
+
+    suspend fun checkReleases(
+        repoSlug: String,
+        context: Context? = null,
+    ): UpdateCheckResult = withContext(Dispatchers.IO) {
         val cleanSlug = repoSlug.trim()
         if (cleanSlug.isEmpty()) {
             return@withContext UpdateCheckResult.RepoNotConfigured
@@ -96,11 +192,33 @@ object GitHubUpdateChecker {
             return@withContext UpdateCheckResult.Error(UpdateError.InvalidFormat)
         }
 
-        val allReleases = mutableListOf<GitHubRelease>()
-        val perPage = 100
-        val maxPages = 3
+        val ua = mapOf("User-Agent" to "KrillionManager/${com.krillion.manager.BuildConfig.VERSION_NAME}")
 
-        for (page in 1..maxPages) {
+        // Source 1: Zero-rate-limit CDN index committed in repo
+        val indexResp = KrillionHttpClient.get(
+            url = "https://raw.githubusercontent.com/$cleanSlug/main/releases-index.json",
+            headers = ua,
+            connectTimeoutMs = 12_000,
+            readTimeoutMs = 15_000,
+        )
+        if (indexResp.isSuccessful) {
+            val indexReleases = parseReleasesJson(indexResp.body)
+            if (indexReleases.isNotEmpty()) {
+                if (context != null) saveCachedReleases(context, indexResp.body)
+                val knownTags = indexReleases.mapTo(HashSet()) { it.tagName }
+                val fresh = fetchNewAtomReleases(cleanSlug, knownTags, ua, maxExtra = 10)
+                val merged = (fresh + indexReleases).sortedWith(
+                    compareByDescending<GitHubRelease> { it.publishedAt }.thenBy { it.tagName },
+                )
+                return@withContext UpdateCheckResult.Success(merged)
+            }
+        }
+
+        // Source 2: Official GitHub REST API (when rate limit allows)
+        var lastError: UpdateError? = null
+        val apiRawReleases = mutableListOf<GitHubRelease>()
+        val perPage = 100
+        for (page in 1..2) {
             val response = KrillionHttpClient.get(
                 url = "https://api.github.com/repos/$cleanSlug/releases?per_page=$perPage&page=$page",
                 headers = mapOf(
@@ -110,58 +228,83 @@ object GitHubUpdateChecker {
                 connectTimeoutMs = 15_000,
                 readTimeoutMs = 15_000,
             )
-
-            try {
-                val code = response.code
-                if (code == -1) {
-                    if (page == 1) return@withContext UpdateCheckResult.Error(UpdateError.NetworkError(response.errorMessage))
-                    break
+            if (response.isSuccessful) {
+                val parsed = parseReleasesJson(response.body)
+                apiRawReleases += parsed
+                if (page == 1 && context != null && parsed.isNotEmpty()) {
+                    saveCachedReleases(context, response.body)
                 }
-                if (code == HttpURLConnection.HTTP_NOT_FOUND) {
-                    if (page == 1) return@withContext UpdateCheckResult.Error(UpdateError.NotFound(cleanSlug))
-                    break
+                if (parsed.size < perPage) break
+            } else {
+                lastError = when (response.code) {
+                    -1 -> UpdateError.NetworkError(response.errorMessage)
+                    HttpURLConnection.HTTP_NOT_FOUND -> UpdateError.NotFound(cleanSlug)
+                    else -> UpdateError.HttpError(response.code)
                 }
-                if (!response.isSuccessful) {
-                    if (page == 1) return@withContext UpdateCheckResult.Error(UpdateError.HttpError(code))
-                    break
-                }
-
-                val jsonArray = JSONArray(response.body)
-                for (i in 0 until jsonArray.length()) {
-                    val obj = jsonArray.getJSONObject(i)
-                    if (obj.optBoolean("draft", false)) continue
-                    val assetsJson = obj.optJSONArray("assets") ?: JSONArray()
-                    val apkAssets = buildList {
-                        for (j in 0 until assetsJson.length()) {
-                            val asset = assetsJson.getJSONObject(j)
-                            val name = asset.optString("name")
-                            if (name.endsWith(".apk", ignoreCase = true)) {
-                                add(
-                                    GitHubReleaseAsset(
-                                        name = name,
-                                        downloadUrl = asset.optString("browser_download_url"),
-                                        sizeBytes = asset.optLong("size", 0L),
-                                    ),
-                                )
-                            }
-                        }
-                    }
-                    allReleases += GitHubRelease(
-                        tagName = obj.optString("tag_name"),
-                        title = obj.optString("name").ifBlank { obj.optString("tag_name") },
-                        publishedAt = obj.optString("published_at").take(10),
-                        htmlUrl = obj.optString("html_url"),
-                        isPrerelease = obj.optBoolean("prerelease", false),
-                        apkAssets = apkAssets,
-                        body = obj.optString("body").trim(),
-                    )
-                }
-                if (jsonArray.length() < perPage) break
-            } catch (e: Exception) {
-                if (page == 1) return@withContext UpdateCheckResult.Error(UpdateError.NetworkError(e.localizedMessage))
                 break
             }
         }
-        UpdateCheckResult.Success(allReleases)
+        if (apiRawReleases.isNotEmpty()) {
+            return@withContext UpdateCheckResult.Success(apiRawReleases)
+        }
+
+        // Source 3: Zero-rate-limit Atom + expanded_assets web fallback
+        val webReleases = fetchNewAtomReleases(cleanSlug, emptySet(), ua, maxExtra = 10)
+        if (webReleases.isNotEmpty()) {
+            return@withContext UpdateCheckResult.Success(webReleases)
+        }
+
+        // Source 4: Local offline cache fallback
+        if (context != null) {
+            val cached = loadCachedReleases(context)
+            if (cached.isNotEmpty()) {
+                return@withContext UpdateCheckResult.Success(cached)
+            }
+        }
+
+        UpdateCheckResult.Error(lastError ?: UpdateError.NetworkError("Unavailable"))
+    }
+
+    private suspend fun fetchNewAtomReleases(
+        repoSlug: String,
+        knownTags: Set<String>,
+        headers: Map<String, String>,
+        maxExtra: Int,
+    ): List<GitHubRelease> {
+        val atomResp = KrillionHttpClient.get(
+            url = "https://github.com/$repoSlug/releases.atom",
+            headers = headers,
+            connectTimeoutMs = 10_000,
+            readTimeoutMs = 12_000,
+            maxRetries = 0,
+        )
+        if (!atomResp.isSuccessful) return emptyList()
+        val entries = parseReleasesAtomEntries(atomResp.body)
+            .filter { (tag, _, _) -> tag !in knownTags }
+            .take(maxExtra)
+        val out = mutableListOf<GitHubRelease>()
+        for ((tag, title, date10) in entries) {
+            val encodedTag = URLEncoder.encode(tag, Charsets.UTF_8.name())
+            val assetsResp = KrillionHttpClient.get(
+                url = "https://github.com/$repoSlug/releases/expanded_assets/$encodedTag",
+                headers = headers,
+                connectTimeoutMs = 10_000,
+                readTimeoutMs = 12_000,
+                maxRetries = 0,
+            )
+            if (!assetsResp.isSuccessful) continue
+            val apkAssets = parseExpandedAssetsHtml(assetsResp.body, repoSlug)
+            if (apkAssets.isNotEmpty()) {
+                out += GitHubRelease(
+                    tagName = tag,
+                    title = title,
+                    publishedAt = date10,
+                    htmlUrl = "https://github.com/$repoSlug/releases/tag/$encodedTag",
+                    isPrerelease = false,
+                    apkAssets = apkAssets,
+                )
+            }
+        }
+        return out
     }
 }
