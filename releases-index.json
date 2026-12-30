@@ -75,6 +75,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.2-RECORDER-2",
+    "name": "Krillion Recorder v0.3.2-RECORDER-2",
+    "published_at": "12/30/2026 17:38:48",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-RECORDER-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-RECORDER-1...v0.3.2-RECORDER-2",
+    "assets": [
+      {
+        "name": "krillion-recorder-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-RECORDER-2/krillion-recorder-release.apk",
+        "size": 1873067
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.2-RECORDER-1",
     "name": "Krillion Recorder v0.3.2-RECORDER-1",
     "published_at": "12/30/2026 17:33:49",
