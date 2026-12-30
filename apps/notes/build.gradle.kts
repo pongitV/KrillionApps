@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.notes"
-        versionCode = 22
-        versionName = "0.3.2-NOTES-1"
+        versionCode = 23
+        versionName = "0.3.2-NOTES-2"
     }
 }

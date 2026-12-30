@@ -19,7 +19,7 @@ Offline Obsidian-style notes editor with Books and chapters over real Markdown f
 - **Real Markdown Books & Chapters:** **Books** tab (with book icon) organizing books and chapters backed physically by real folders, subfolders, and `.md` files.
 - **Interactive Graph Tab:** knowledge graph with pinch zoom, **collision-free draggable nodes** that keep their edges connected, and a preview popup with a button to open the note.
 - **Full Editor, Shadowed FAB & Trash:** Markdown preview, TOC, checklists, vector sketches, photo attachments, customizable grid, shadowed expandable `+` menu, delete confirmation on **every** Trash item, and PIN lock.
-- **Interoperability:** receives text and contact notes from Calculator, Clock, Tasks, SysInfo, Calendar, and **Phone** (`contacts`).
+- **Interoperability:** receives text from Calculator, Clock, Tasks, SysInfo, and Calendar.
 
 ## Ideal Benchmark & Roadmap
 - **Benchmark:** Obsidian + Saber + Standard Notes

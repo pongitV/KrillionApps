@@ -389,7 +389,18 @@ class NotesRepository(context: Context) {
     private fun loadDatabaseFromDisk(): NotesDatabase {
         if (!dbFile.exists()) return NotesDatabase()
         return runCatching {
-            NotesJsonCodec.decode(dbFile.readText(Charsets.UTF_8))
+            val loaded = NotesJsonCodec.decode(dbFile.readText(Charsets.UTF_8))
+            val cleanedNotes = loaded.notes.filterNot { it.id.startsWith("contact_md_") }
+            val cleanedFolders = if (cleanedNotes.none { it.folderId == "book_contacts" }) {
+                loaded.folders.filterNot { it.id == "book_contacts" }
+            } else {
+                loaded.folders
+            }
+            if (cleanedNotes.size != loaded.notes.size || cleanedFolders.size != loaded.folders.size) {
+                loaded.copy(notes = cleanedNotes, folders = cleanedFolders).also { saveDatabaseToDisk(it) }
+            } else {
+                loaded
+            }
         }.getOrDefault(NotesDatabase())
     }
 

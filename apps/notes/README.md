@@ -19,7 +19,7 @@ Editor de notas offline estilo Obsidian com livros e capítulos em pastas reais 
 - **Books e Capítulos Reais (Markdown):** aba **Books** (com ícone de livro) organizando livros e capítulos apoiados fisicamente em pastas e subpastas reais com arquivos `.md`.
 - **Aba Graph Interativa:** grafo de conhecimento com zoom in/out, **nós sem sobreposição** e arrastáveis mantendo as conexões, além de popup de resumo com botão para abrir a nota.
 - **Editor Completo, FAB com Sombra e Lixeira:** Markdown com preview, TOC, checklists, desenho vetorial, anexos, grade editável, menu `+` com sombra de destaque, confirmação de exclusão em **todos** os itens da Lixeira e bloqueio por PIN.
-- **Interoperabilidade:** recebe textos e notas de contato vindos de Calculator, Clock, Tasks, SysInfo, Calendar e **Phone** (`contacts`).
+- **Interoperabilidade:** recebe textos vindos de Calculator, Clock, Tasks, SysInfo e Calendar.
 
 ## Referência Ideal e Comparativo
 - **Referência:** Obsidian + Saber + Standard Notes

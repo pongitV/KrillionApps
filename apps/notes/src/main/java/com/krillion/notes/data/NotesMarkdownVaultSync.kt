@@ -3,7 +3,6 @@ package com.krillion.notes.data
 import android.content.Context
 import android.os.Environment
 import com.krillion.core.common.AtomicFileStore
-import com.krillion.notes.model.NoteFolder
 import com.krillion.notes.model.NoteItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -13,8 +12,6 @@ import java.io.File
  * Sincronizador físico em Markdown (estilo Obsidian):
  * - Cada Livro (`Book`) corresponde a uma pasta real em `Documents/KrillionNotes/<Book>/`
  * - Cada Nota é salva fisicamente como arquivo `<Title>.md`
- * - Lê automaticamente notas Markdown em `Documents/KrillionNotes/Contacts/` (gravadas pelo Krillion Phone)
- *   para exibi-los dentro do Livro `Contacts`!
  */
 object NotesMarkdownVaultSync {
     fun resolveVaultRoot(context: Context): File {
@@ -73,37 +70,4 @@ object NotesMarkdownVaultSync {
         val root = resolveVaultRoot(context)
         File(root, sanitizeSegment(bookName, "Book")).apply { mkdirs() }
     }
-
-    /**
-     * Lê notas de contatos salvas pelo Krillion Phone em `Documents/KrillionNotes/Contacts/`.
-     */
-    suspend fun readContactNotesFromDisk(context: Context, existingFolders: List<NoteFolder>): Pair<NoteFolder?, List<NoteItem>> =
-        withContext(Dispatchers.IO) {
-            val root = resolveVaultRoot(context)
-            val contactsDir = File(root, "Contacts")
-            if (!contactsDir.exists() || !contactsDir.isDirectory) return@withContext (null to emptyList())
-            val mdFiles = contactsDir.listFiles { f -> f.isFile && f.extension.equals("md", ignoreCase = true) }
-                ?.toList()
-                .orEmpty()
-            if (mdFiles.isEmpty()) return@withContext (null to emptyList())
-
-            val contactsBook = existingFolders.firstOrNull { it.name.equals("Contacts", ignoreCase = true) }
-                ?: NoteFolder(id = "book_contacts", name = "Contacts")
-
-            val imported = mdFiles.mapNotNull { file ->
-                runCatching {
-                    val raw = file.readText(Charsets.UTF_8)
-                    val title = file.nameWithoutExtension.replace('_', ' ')
-                    NoteItem(
-                        id = "contact_md_${file.nameWithoutExtension.lowercase()}",
-                        title = title,
-                        content = raw,
-                        folderId = contactsBook.id,
-                        tags = listOf("contacts"),
-                        updatedAt = file.lastModified(),
-                    )
-                }.getOrNull()
-            }
-            contactsBook to imported
-        }
 }

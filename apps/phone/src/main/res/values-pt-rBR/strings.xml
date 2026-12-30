@@ -8,8 +8,8 @@
     <string name="tab_contacts">Contatos</string>
     <string name="section_pinned_contacts">Fixados</string>
     <string name="section_all_contacts">Todos os Contatos</string>
-    <string name="contact_notes_label">Notas (sincronizado com Krillion Notes / Contacts)</string>
-    <string name="msg_contact_note_saved">Nota salva em Notes/Contacts</string>
+    <string name="contact_notes_label">Notas</string>
+    <string name="msg_contact_note_saved">Nota do contato salva</string>
     <string name="btn_save_note">Salvar Nota</string>
     <string name="btn_sms">SMS</string>
     <string name="btn_pin">Fixar</string>

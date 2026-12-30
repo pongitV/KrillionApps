@@ -323,18 +323,9 @@ fun PhoneApp(
         AddContactScreen(
             snackbarHostState = snackbarHostState,
             onBack = { showAddContactScreen = false },
-            onContactSaved = { contactId, displayName, phones, email, note ->
-                if (note.isNotBlank()) {
-                    if (contactId.isNotBlank()) {
-                        viewPrefsRepo.putString("note_$contactId", note)
-                    }
-                    PhoneSystemBridge.writeContactNoteToNotesVault(
-                        context = context,
-                        contactName = displayName,
-                        phones = phones,
-                        emails = if (email.isNotBlank()) listOf(email) else emptyList(),
-                        noteBody = note,
-                    )
+            onContactSaved = { contactId, _, _, _, note ->
+                if (note.isNotBlank() && contactId.isNotBlank()) {
+                    viewPrefsRepo.putString("note_$contactId", note)
                 }
                 showAddContactScreen = false
                 onRefresh()
@@ -1613,13 +1604,6 @@ private fun ContactsMergedScreen(
                 Button(
                     onClick = {
                         viewPrefsRepo.putString("note_${contact.contactId}", noteText)
-                        PhoneSystemBridge.writeContactNoteToNotesVault(
-                            context = context,
-                            contactName = contact.displayName,
-                            phones = contact.phones,
-                            emails = contact.emails,
-                            noteBody = noteText,
-                        )
                         onMessage(appResources.getString(R.string.msg_contact_note_saved))
                         detailContact = null
                     },

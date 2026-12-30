@@ -62,7 +62,6 @@ import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
 import com.krillion.core.designsystem.components.KrillionGridSortConfig
 import com.krillion.core.designsystem.components.KrillionGridSortDialog
 import com.krillion.core.designsystem.components.KrillionSortOption
-import com.krillion.notes.data.NotesMarkdownVaultSync
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -328,26 +327,6 @@ fun NotesApp(
     }
     var showGridSortDialog by remember { mutableStateOf(false) }
 
-    // Sincroniza notas de contatos salvas pelo Krillion Phone em Documents/KrillionNotes/Contacts/
-    var diskContactNotes by remember { mutableStateOf<Pair<NoteFolder?, List<NoteItem>>>(null to emptyList()) }
-    LaunchedEffect(selectedTab) {
-        if (selectedTab == NotesTab.NOTES || selectedTab == NotesTab.FOLDERS) {
-            diskContactNotes = NotesMarkdownVaultSync.readContactNotesFromDisk(context, database.folders)
-        }
-    }
-    val mergedFolders = remember(database.folders, diskContactNotes) {
-        val cBook = diskContactNotes.first
-        if (cBook != null && database.folders.none { it.name.equals("Contacts", ignoreCase = true) }) {
-            database.folders + cBook
-        } else {
-            database.folders
-        }
-    }
-    val mergedNotes = remember(database.notes, diskContactNotes) {
-        val existingIds = database.notes.mapTo(HashSet()) { it.id }
-        database.notes + diskContactNotes.second.filter { it.id !in existingIds }
-    }
-
     var showSortMenu by remember { mutableStateOf(false) }
     var fabExpanded by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
@@ -408,8 +387,8 @@ fun NotesApp(
 
     val isTrashTab = selectedTab == NotesTab.TRASH
     val filteredNotes = remember(
-        mergedNotes,
-        mergedFolders,
+        database.notes,
+        database.folders,
         searchQuery,
         useRegexSearch,
         selectedFolderId,
@@ -419,14 +398,14 @@ fun NotesApp(
         userPrefs.sortOrder,
     ) {
         NoteFilterEngine.filterAndSort(
-            notes = mergedNotes,
+            notes = database.notes,
             query = searchQuery,
             folderId = selectedFolderId,
             tag = selectedTag,
             pinnedOnly = pinnedOnly,
             showTrash = isTrashTab,
             sortOrder = userPrefs.sortOrder,
-            folders = mergedFolders,
+            folders = database.folders,
             useRegex = useRegexSearch,
         )
     }
@@ -439,12 +418,12 @@ fun NotesApp(
         else filteredNotes.sumOf { NoteFilterEngine.countMatches(it, searchQuery, useRegexSearch) }
     }
 
-    val filteredFolders = remember(mergedFolders, selectedTag) {
-        NoteFilterEngine.filterFolders(mergedFolders, selectedTag)
+    val filteredFolders = remember(database.folders, selectedTag) {
+        NoteFilterEngine.filterFolders(database.folders, selectedTag)
     }
 
-    val activeFolder = remember(mergedFolders, selectedFolderId) {
-        mergedFolders.find { it.id == selectedFolderId }
+    val activeFolder = remember(database.folders, selectedFolderId) {
+        database.folders.find { it.id == selectedFolderId }
     }
 
     val navItems = NotesTab.entries.map { tab ->
@@ -620,7 +599,7 @@ fun NotesApp(
                 LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
             ) {
                 ObsidianGraphTab(
-                    notes = mergedNotes.filterNot { it.isTrashed },
+                    notes = database.notes.filterNot { it.isTrashed },
                     onOpenNote = { note -> onOpenNote(note, EditorMode.TEXT) },
                     modifier = Modifier
                         .fillMaxSize()
@@ -633,7 +612,7 @@ fun NotesApp(
             ) {
                 FoldersListScreen(
                 folders = filteredFolders,
-                notes = mergedNotes,
+                notes = database.notes,
                 allFilters = allFilters,
                 selectedFolderId = selectedFolderId,
                 selectedTag = selectedTag,

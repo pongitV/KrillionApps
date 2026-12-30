@@ -10,7 +10,6 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
 import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.Settings
@@ -20,7 +19,6 @@ import com.krillion.phone.model.CallLogEntry
 import com.krillion.phone.model.DialContactEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 data class SimSlotInfo(
     val slotIndex: Int,
@@ -35,7 +33,7 @@ data class GoogleContactsAccountInfo(
 
 /**
  * Contato completo unificado (substitui o app standalone de Contatos) com múltiplos
- * telefones, e-mails, organização e sincronização de anotações para o Krillion Notes.
+ * telefones, e-mails e organização.
  */
 data class RichContactEntry(
     val contactId: String,
@@ -46,7 +44,7 @@ data class RichContactEntry(
 )
 
 /**
- * Ponte local para chamadas, contatos completos (T9 + ficha), Dual SIM, notas em Markdown e DTMF.
+ * Ponte local para chamadas, contatos completos (T9 + ficha), Dual SIM e DTMF.
  */
 object PhoneSystemBridge {
     private var toneGenerator: ToneGenerator? = null
@@ -180,52 +178,6 @@ object PhoneSystemBridge {
             }
         }.getOrDefault(emptyList())
     }
-
-    /**
-     * Grava a anotação sobre o contato como arquivo Markdown real dentro da pasta `Contacts`
-     * do cofre compartilhado `Documents/KrillionNotes/Contacts/` para exibição automática no Krillion Notes.
-     */
-    fun writeContactNoteToNotesVault(
-        context: Context,
-        contactName: String,
-        phones: List<Pair<String, String>>,
-        emails: List<String>,
-        noteBody: String,
-    ): String? = runCatching {
-        val safeFile = contactName.trim()
-            .replace(Regex("[^A-Za-z0-9À-ÿ _-]"), "")
-            .trim()
-            .replace(Regex("\\s+"), "_")
-            .ifBlank { "Contact" } + ".md"
-        val publicDir = File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
-            "KrillionNotes/Contacts",
-        )
-        val targetDir = if (publicDir.mkdirs() || publicDir.canWrite()) {
-            publicDir
-        } else {
-            File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "KrillionNotes/Contacts").apply { mkdirs() }
-        }
-        val outFile = File(targetDir, safeFile)
-        val md = buildString {
-            appendLine("# $contactName")
-            appendLine()
-            if (phones.isNotEmpty()) {
-                appendLine("## Phones")
-                phones.forEach { (num, lbl) -> appendLine("- $lbl: $num") }
-                appendLine()
-            }
-            if (emails.isNotEmpty()) {
-                appendLine("## Emails")
-                emails.forEach { appendLine("- $it") }
-                appendLine()
-            }
-            appendLine("## Notes")
-            appendLine(noteBody.trim())
-        }
-        outFile.writeText(md, Charsets.UTF_8)
-        outFile.absolutePath
-    }.getOrNull()
 
     fun openSmsForNumber(context: Context, number: String) {
         val clean = number.trim()

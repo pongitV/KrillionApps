@@ -8,8 +8,8 @@
     <string name="tab_contacts">Contacts</string>
     <string name="section_pinned_contacts">Pinned</string>
     <string name="section_all_contacts">All Contacts</string>
-    <string name="contact_notes_label">Notes (synced to Krillion Notes / Contacts)</string>
-    <string name="msg_contact_note_saved">Contact note saved to Notes/Contacts</string>
+    <string name="contact_notes_label">Notes</string>
+    <string name="msg_contact_note_saved">Contact note saved</string>
     <string name="btn_save_note">Save Note</string>
     <string name="btn_sms">SMS</string>
     <string name="btn_pin">Pin</string>
