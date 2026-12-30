@@ -286,4 +286,43 @@ class KeyboardEngineTest {
             ),
         )
     }
+
+    @Test
+    fun accentPopupPaletteFollowsCurrentTheme() {
+        val amoled = KeyboardLayoutEngine.resolveAccentPopupPalette(
+            bgColor = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.AMOLED.bgHex, 0),
+            keyBase = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.AMOLED.keyHex, 0),
+            specialBase = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.AMOLED.specialKeyHex, 0),
+            borderColor = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.AMOLED.borderHex, 0),
+            textColor = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.AMOLED.textHex, 0),
+            accentColor = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.AMOLED.accentHex, 0),
+        )
+        assertEquals(0xFF141418.toInt(), amoled.surfaceColor)
+        assertEquals(0xFF2C2C30.toInt(), amoled.borderColor)
+        assertEquals(0xFFFFFFFF.toInt(), amoled.textColor)
+        assertEquals(0xFFFF6D1F.toInt(), amoled.selectedBgColor)
+
+        val ocean = KeyboardLayoutEngine.resolveAccentPopupPalette(
+            bgColor = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.OCEAN_NIGHT.bgHex, 0),
+            keyBase = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.OCEAN_NIGHT.keyHex, 0),
+            specialBase = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.OCEAN_NIGHT.specialKeyHex, 0),
+            borderColor = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.OCEAN_NIGHT.borderHex, 0),
+            textColor = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.OCEAN_NIGHT.textHex, 0),
+            accentColor = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.OCEAN_NIGHT.accentHex, 0),
+        )
+        assertEquals(0xFF0B1826.toInt(), ocean.surfaceColor)
+        assertEquals(0xFF1E3A54.toInt(), ocean.borderColor)
+
+        val paper = KeyboardLayoutEngine.resolveAccentPopupPalette(
+            bgColor = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.PAPER_LIGHT.bgHex, 0),
+            keyBase = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.PAPER_LIGHT.keyHex, 0),
+            specialBase = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.PAPER_LIGHT.specialKeyHex, 0),
+            borderColor = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.PAPER_LIGHT.borderHex, 0),
+            textColor = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.PAPER_LIGHT.textHex, 0),
+            accentColor = KeyboardLayoutEngine.parseHexColor(KeyboardThemePreset.PAPER_LIGHT.accentHex, 0),
+        )
+        assertEquals(0xFFFFFFFF.toInt(), paper.surfaceColor)
+        assertEquals(0xFFC8C7C1.toInt(), paper.borderColor)
+        assertEquals(0xFF181818.toInt(), paper.textColor)
+    }
 }

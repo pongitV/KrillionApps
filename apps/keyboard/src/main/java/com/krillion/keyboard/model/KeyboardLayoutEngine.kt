@@ -189,6 +189,35 @@ object KeyboardLayoutEngine {
             KeySpec(label = label, output = label, popupChars = accents)
         }
 
+    data class AccentPopupPalette(
+        val surfaceColor: Int,
+        val borderColor: Int,
+        val textColor: Int,
+        val selectedBgColor: Int,
+    )
+
+    fun resolveAccentPopupPalette(
+        bgColor: Int,
+        keyBase: Int,
+        specialBase: Int,
+        borderColor: Int,
+        textColor: Int,
+        accentColor: Int,
+    ): AccentPopupPalette {
+        val r = (bgColor shr 16) and 0xFF
+        val g = (bgColor shr 8) and 0xFF
+        val b = bgColor and 0xFF
+        val isDarkBg = (0.299 * r + 0.587 * g + 0.114 * b) <= 155.0
+        val surface = (if (isDarkBg) specialBase else keyBase) or 0xFF000000.toInt()
+        val border = borderColor or 0xFF000000.toInt()
+        return AccentPopupPalette(
+            surfaceColor = surface,
+            borderColor = border,
+            textColor = textColor,
+            selectedBgColor = accentColor,
+        )
+    }
+
     fun parseHexColor(hex: String, fallback: Int): Int {
         val clean = hex.trim().removePrefix("#")
         return if (clean.length == 6) {

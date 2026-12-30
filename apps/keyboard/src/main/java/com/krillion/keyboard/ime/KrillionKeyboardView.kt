@@ -466,7 +466,7 @@ class KrillionKeyboardView(
 
         val ak = activeAccentKey
         if (!previewOnly && ak != null && accentRects.isNotEmpty()) {
-            drawAccentPopup(canvas, bgColor, accentColor, textColor, radius)
+            drawAccentPopup(canvas, bgColor, keyBase, specialBase, borderColor, accentColor, textColor, radius)
         } else if (!previewOnly && settings.showKeyPopup) {
             val pk = pressedKey
             if (pk != null && pk.key.action == KeyAction.CHAR) {
@@ -855,6 +855,9 @@ class KrillionKeyboardView(
     private fun drawAccentPopup(
         canvas: Canvas,
         bgColor: Int,
+        keyBase: Int,
+        specialBase: Int,
+        borderColor: Int,
         accentColor: Int,
         textColor: Int,
         radius: Float,
@@ -867,18 +870,23 @@ class KrillionKeyboardView(
         val boxTop = first.top - pad
         val boxRight = last.right + pad
         val boxBottom = last.bottom + pad
-        val isDarkBg = contrastText(bgColor) == 0xFFFFFFFF.toInt()
-        val cardColor = if (isDarkBg) 0xFF282B34.toInt() else 0xFFFFFFFF.toInt()
-        val cardFg = if (isDarkBg) 0xFFFFFFFF.toInt() else 0xFF111111.toInt()
+        val palette = KeyboardLayoutEngine.resolveAccentPopupPalette(
+            bgColor = bgColor,
+            keyBase = keyBase,
+            specialBase = specialBase,
+            borderColor = borderColor,
+            textColor = textColor,
+            accentColor = accentColor,
+        )
 
         scratchRect.set(boxLeft, boxTop + dp(2.5f), boxRight, boxBottom + dp(2.5f))
         canvas.drawRoundRect(scratchRect, radius + dp(3f), radius + dp(3f), shadowPaint)
 
         scratchRect.set(boxLeft, boxTop, boxRight, boxBottom)
-        popupPaint.color = cardColor
+        popupPaint.color = palette.surfaceColor
         canvas.drawRoundRect(scratchRect, radius + dp(3f), radius + dp(3f), popupPaint)
-        borderPaint.color = (accentColor and 0x00FFFFFF) or (0xB0 shl 24)
-        borderPaint.strokeWidth = dp(1.4f)
+        borderPaint.color = palette.borderColor
+        borderPaint.strokeWidth = dp(1.1f)
         canvas.drawRoundRect(scratchRect, radius + dp(3f), radius + dp(3f), borderPaint)
 
         textPaint.typeface = Typeface.DEFAULT_BOLD
@@ -886,11 +894,11 @@ class KrillionKeyboardView(
         accentRects.forEach { (ch, r) ->
             val selected = ch == selectedAccentChar
             if (selected) {
-                popupPaint.color = accentColor
+                popupPaint.color = palette.selectedBgColor
                 canvas.drawRoundRect(r, radius, radius, popupPaint)
-                textPaint.color = contrastText(accentColor)
+                textPaint.color = contrastText(palette.selectedBgColor)
             } else {
-                textPaint.color = cardFg
+                textPaint.color = palette.textColor
             }
             canvas.drawText(ch, r.centerX(), r.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f, textPaint)
         }
