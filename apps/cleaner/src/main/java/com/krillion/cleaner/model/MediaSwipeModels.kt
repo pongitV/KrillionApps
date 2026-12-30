@@ -1,8 +1,66 @@
 package com.krillion.cleaner.model
 
+import com.krillion.core.common.KrillionJson
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
+
+enum class MediaSwipeFilterMode {
+    ALL,
+    PENDING,
+    COMPLETED,
+}
+
+data class MediaSwipeProgressState(
+    val reviewedUris: Set<String> = emptySet(),
+    val pendingTrashUris: Set<String> = emptySet(),
+    val skippedUris: Set<String> = emptySet(),
+    val filterMode: MediaSwipeFilterMode = MediaSwipeFilterMode.ALL,
+    val openedMonthKey: String? = null,
+    val onlyRemaining: Boolean = true,
+)
+
+object MediaSwipeProgressCodec {
+    fun encode(state: MediaSwipeProgressState): String {
+        val sb = StringBuilder()
+        sb.append("{\n  \"reviewedUris\": ")
+        KrillionJson.appendStringList(sb, state.reviewedUris.sorted())
+        sb.append(",\n  \"pendingTrashUris\": ")
+        KrillionJson.appendStringList(sb, state.pendingTrashUris.sorted())
+        sb.append(",\n  \"skippedUris\": ")
+        KrillionJson.appendStringList(sb, state.skippedUris.sorted())
+        sb.append(",\n  \"filterMode\": ")
+        KrillionJson.appendQuoted(sb, state.filterMode.name)
+        sb.append(",\n  \"openedMonthKey\": ")
+        KrillionJson.appendNullableString(sb, state.openedMonthKey)
+        sb.append(",\n  \"onlyRemaining\": ").append(state.onlyRemaining)
+        sb.append("\n}")
+        return sb.toString()
+    }
+
+    fun decode(raw: String): MediaSwipeProgressState {
+        if (raw.isBlank()) return MediaSwipeProgressState()
+        return runCatching {
+            val root = KrillionJson.parseObject(raw) ?: return MediaSwipeProgressState()
+            val reviewed = (root["reviewedUris"] as? List<*>)?.mapNotNull { it as? String }?.toSet().orEmpty()
+            val trashed = (root["pendingTrashUris"] as? List<*>)?.mapNotNull { it as? String }?.toSet().orEmpty()
+            val skipped = (root["skippedUris"] as? List<*>)?.mapNotNull { it as? String }?.toSet().orEmpty()
+            val filter = (root["filterMode"] as? String)
+                ?.let { name -> runCatching { MediaSwipeFilterMode.valueOf(name) }.getOrNull() }
+                ?: MediaSwipeFilterMode.ALL
+            val openedMonthKey = (root["openedMonthKey"] as? String)?.takeIf { it.isNotBlank() }
+            val onlyRemaining = (root["onlyRemaining"] as? Boolean) ?: true
+            MediaSwipeProgressState(
+                reviewedUris = reviewed,
+                pendingTrashUris = trashed,
+                skippedUris = skipped,
+                filterMode = filter,
+                openedMonthKey = openedMonthKey,
+                onlyRemaining = onlyRemaining,
+            )
+        }.getOrDefault(MediaSwipeProgressState())
+    }
+}
 
 data class SwipeMediaItem(
     val id: Long,

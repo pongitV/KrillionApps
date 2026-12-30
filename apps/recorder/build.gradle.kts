@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.recorder"
-        versionCode = 8
-        versionName = "0.3.4"
+        versionCode = 9
+        versionName = "0.3.5"
     }
 }

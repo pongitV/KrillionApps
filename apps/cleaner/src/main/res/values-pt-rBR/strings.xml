@@ -114,4 +114,14 @@
     <string name="btn_open_file">Abrir arquivo</string>
     <string name="rail_open">Abrir</string>
     <string name="msg_no_viewer">Nenhum app encontrado para abrir este arquivo</string>
+    <string name="label_last_scan_fmt">Última análise: %1$s</string>
+    <string name="dup_progress_fmt">%1$d / %2$d grupos revisados</string>
+    <string name="dup_filter_pending">Pendentes</string>
+    <string name="dup_filter_all">Todos</string>
+    <string name="dup_filter_reviewed">Revisados</string>
+    <string name="dup_mark_reviewed">Marcar como revisado</string>
+    <string name="dup_unmark_reviewed">Desmarcar revisão</string>
+    <string name="dup_reset_progress">Resetar progresso</string>
+    <string name="dup_all_reviewed_title">Todos os grupos revisados</string>
+    <string name="dup_all_reviewed_sub">Mude para Revisados ou Todos para rever, ou resete o progresso.</string>
 </resources>

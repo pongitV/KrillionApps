@@ -11,6 +11,19 @@ enum class CleanerTab {
     STORAGE,
 }
 
+enum class DuplicatesFilterMode {
+    PENDING,
+    ALL,
+    REVIEWED,
+}
+
+data class DuplicatesProgressState(
+    val selectedPaths: Set<String> = emptySet(),
+    val reviewedGroupHashes: Set<String> = emptySet(),
+    val filterMode: DuplicatesFilterMode = DuplicatesFilterMode.PENDING,
+    val firstVisibleIndex: Int = 0,
+)
+
 enum class JunkKind {
     CORPSE,
     EMPTY_FOLDER,
@@ -161,5 +174,64 @@ object CleanerRulesEngine {
             val sorted = group.files.sortedBy { it.lastModifiedMs }
             sorted.drop(1).forEach { add(it.path) }
         }
+    }
+
+    private fun isPathRemoved(path: String, removedPaths: Set<String>): Boolean {
+        if (path in removedPaths) return true
+        return removedPaths.any { removed ->
+            val clean = removed.trimEnd('/')
+            clean.isNotEmpty() && path.startsWith("$clean/")
+        }
+    }
+
+    private fun pruneStorageTree(node: StorageTreeNode?, removedPaths: Set<String>): StorageTreeNode? {
+        if (node == null || isPathRemoved(node.path, removedPaths)) return null
+        if (!node.isDirectory) return node
+        if (node.children.isEmpty()) return node
+        val prunedChildren = node.children.mapNotNull { pruneStorageTree(it, removedPaths) }
+        if (prunedChildren.isEmpty()) return null
+        return node.copy(
+            sizeBytes = prunedChildren.sumOf { it.sizeBytes },
+            fileCount = prunedChildren.sumOf { it.fileCount },
+            children = prunedChildren,
+        )
+    }
+
+    fun pruneScanResult(
+        result: CleanerScanResult,
+        removedPaths: Set<String>,
+        freedBytes: Long = 0L,
+    ): CleanerScanResult {
+        if (removedPaths.isEmpty()) return result
+        val prunedDupGroups = result.duplicateGroups.mapNotNull { grp ->
+            val remaining = grp.files.filterNot { isPathRemoved(it.path, removedPaths) }
+            if (remaining.size >= 2) grp.copy(files = remaining) else null
+        }
+        return result.copy(
+            corpses = result.corpses.filterNot { isPathRemoved(it.path, removedPaths) },
+            systemJunk = result.systemJunk.filterNot { isPathRemoved(it.path, removedPaths) },
+            appCaches = result.appCaches.filterNot { isPathRemoved(it.path, removedPaths) },
+            duplicateGroups = prunedDupGroups,
+            largestFiles = result.largestFiles.filterNot { isPathRemoved(it.path, removedPaths) },
+            storageTreeRoot = pruneStorageTree(result.storageTreeRoot, removedPaths),
+            usedBytes = (result.usedBytes - freedBytes.coerceAtLeast(0L)).coerceAtLeast(0L),
+        )
+    }
+
+    fun pruneMissingPaths(
+        result: CleanerScanResult,
+        exists: (String) -> Boolean,
+    ): CleanerScanResult {
+        val prunedDupGroups = result.duplicateGroups.mapNotNull { grp ->
+            val remaining = grp.files.filter { exists(it.path) }
+            if (remaining.size >= 2) grp.copy(files = remaining) else null
+        }
+        return result.copy(
+            corpses = result.corpses.filter { exists(it.path) },
+            systemJunk = result.systemJunk.filter { exists(it.path) },
+            appCaches = result.appCaches.filter { exists(it.path) },
+            duplicateGroups = prunedDupGroups,
+            largestFiles = result.largestFiles.filter { exists(it.path) },
+        )
     }
 }

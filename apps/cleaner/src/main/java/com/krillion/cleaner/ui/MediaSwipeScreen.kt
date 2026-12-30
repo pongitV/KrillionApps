@@ -94,7 +94,9 @@ import com.krillion.cleaner.data.CleanerFileOpener
 import com.krillion.cleaner.data.CleanerScanner
 import com.krillion.cleaner.data.MediaSwipeRepository
 import com.krillion.cleaner.model.CleanerRulesEngine
+import com.krillion.cleaner.model.MediaSwipeFilterMode
 import com.krillion.cleaner.model.MediaSwipeProgressEngine
+import com.krillion.cleaner.model.MediaSwipeProgressState
 import com.krillion.cleaner.model.SwipeMediaItem
 import com.krillion.cleaner.model.SwipeMonthGroup
 import com.krillion.core.common.KrillionFormatters
@@ -108,6 +110,7 @@ import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
 import com.krillion.core.designsystem.components.krillionListPaddingWithDock
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.YearMonth
@@ -116,12 +119,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
-
-private enum class MonthFilterMode {
-    ALL,
-    PENDING,
-    COMPLETED,
-}
 
 private enum class SwipeActionKind {
     KEEP,
@@ -162,22 +159,64 @@ fun MediaSwipeScreen(
         hasMediaPerm = checkMediaPermission()
     }
 
+    val initialProgress = remember { MediaSwipeRepository.loadProgress(context) }
     var allMedia by remember { mutableStateOf<List<SwipeMediaItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
-    var reviewedUris by remember { mutableStateOf(MediaSwipeRepository.loadReviewedUris(context)) }
-    var pendingTrashUris by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var filterMode by remember { mutableStateOf(MonthFilterMode.ALL) }
-    var openedMonth by remember { mutableStateOf<YearMonth?>(null) }
+    var reviewedUris by remember { mutableStateOf(initialProgress.reviewedUris) }
+    var pendingTrashUris by remember { mutableStateOf(initialProgress.pendingTrashUris) }
+    var skippedUris by remember { mutableStateOf(initialProgress.skippedUris) }
+    var filterMode by remember { mutableStateOf(initialProgress.filterMode) }
+    var openedMonth by remember {
+        mutableStateOf(
+            initialProgress.openedMonthKey?.let { key -> runCatching { YearMonth.parse(key) }.getOrNull() },
+        )
+    }
+    var onlyRemaining by remember { mutableStateOf(initialProgress.onlyRemaining) }
     var showTrashConfirm by remember { mutableStateOf(false) }
+
+    fun persistProgress(
+        nextReviewed: Set<String> = reviewedUris,
+        nextPendingTrash: Set<String> = pendingTrashUris,
+        nextSkipped: Set<String> = skippedUris,
+        nextFilterMode: MediaSwipeFilterMode = filterMode,
+        nextOpenedMonth: YearMonth? = openedMonth,
+        nextOnlyRemaining: Boolean = onlyRemaining,
+    ) {
+        val snapshot = MediaSwipeProgressState(
+            reviewedUris = nextReviewed,
+            pendingTrashUris = nextPendingTrash,
+            skippedUris = nextSkipped,
+            filterMode = nextFilterMode,
+            openedMonthKey = nextOpenedMonth?.toString(),
+            onlyRemaining = nextOnlyRemaining,
+        )
+        scope.launch(Dispatchers.IO) {
+            MediaSwipeRepository.saveProgress(context, snapshot)
+        }
+    }
 
     fun reloadMedia() {
         if (!hasMediaPerm) return
         scope.launch {
             isLoading = true
-            allMedia = MediaSwipeRepository.queryAllMedia(context)
-            // Keep progress consistent when files are removed externally
-            val alive = allMedia.mapTo(HashSet()) { it.uriString }
-            pendingTrashUris = pendingTrashUris.intersect(alive)
+            val loaded = MediaSwipeRepository.queryAllMedia(context)
+            allMedia = loaded
+            if (loaded.isNotEmpty()) {
+                val alive = loaded.mapTo(HashSet()) { it.uriString }
+                val nextReviewed = reviewedUris.intersect(alive)
+                val nextPending = pendingTrashUris.intersect(alive)
+                val nextSkipped = skippedUris.intersect(alive)
+                if (nextReviewed != reviewedUris || nextPending != pendingTrashUris || nextSkipped != skippedUris) {
+                    reviewedUris = nextReviewed
+                    pendingTrashUris = nextPending
+                    skippedUris = nextSkipped
+                    persistProgress(
+                        nextReviewed = nextReviewed,
+                        nextPendingTrash = nextPending,
+                        nextSkipped = nextSkipped,
+                    )
+                }
+            }
             isLoading = false
         }
     }
@@ -194,9 +233,9 @@ fun MediaSwipeScreen(
     }
     val visibleGroups = remember(monthGroups, filterMode) {
         when (filterMode) {
-            MonthFilterMode.ALL -> monthGroups
-            MonthFilterMode.PENDING -> monthGroups.filter { !it.isCompleted }
-            MonthFilterMode.COMPLETED -> monthGroups.filter { it.isCompleted }
+            MediaSwipeFilterMode.ALL -> monthGroups
+            MediaSwipeFilterMode.PENDING -> monthGroups.filter { !it.isCompleted }
+            MediaSwipeFilterMode.COMPLETED -> monthGroups.filter { it.isCompleted }
         }
     }
 
@@ -209,9 +248,17 @@ fun MediaSwipeScreen(
         scope.launch {
             val (count, freed) = MediaSwipeRepository.deleteMediaItems(context, toDelete)
             val deletedSet = toDelete.mapTo(HashSet()) { it.uriString }
-            reviewedUris = reviewedUris - deletedSet
-            MediaSwipeRepository.saveReviewedUris(context, reviewedUris)
-            pendingTrashUris = emptySet()
+            val nextReviewed = reviewedUris - deletedSet
+            val nextSkipped = skippedUris - deletedSet
+            val nextPending = emptySet<String>()
+            reviewedUris = nextReviewed
+            skippedUris = nextSkipped
+            pendingTrashUris = nextPending
+            persistProgress(
+                nextReviewed = nextReviewed,
+                nextPendingTrash = nextPending,
+                nextSkipped = nextSkipped,
+            )
             showTrashConfirm = false
             onShowMessage(
                 appResources.getString(R.string.msg_cleaned_fmt, CleanerRulesEngine.formatBytes(freed), count),
@@ -221,45 +268,98 @@ fun MediaSwipeScreen(
     }
 
     val activeMonthYm = openedMonth
-    if (activeMonthYm != null) {
-        val group = monthGroups.firstOrNull { it.yearMonth == activeMonthYm }
-        if (group == null) {
-            openedMonth = null
-        } else {
-            MonthSwipeSessionScreen(
-                group = group,
-                reviewedUris = reviewedUris,
-                pendingTrashUris = pendingTrashUris,
-                onBack = { openedMonth = null },
-                onMarkKeep = { item ->
-                    val next = reviewedUris + item.uriString
-                    reviewedUris = next
-                    pendingTrashUris = pendingTrashUris - item.uriString
-                    MediaSwipeRepository.saveReviewedUris(context, next)
-                },
-                onMarkDelete = { item ->
-                    pendingTrashUris = pendingTrashUris + item.uriString
-                    reviewedUris = reviewedUris - item.uriString
-                    MediaSwipeRepository.saveReviewedUris(context, reviewedUris)
-                },
-                onUndo = { decision ->
-                    if (decision.action != SwipeActionKind.SKIP) {
-                        val nextReviewed = if (decision.wasPreviouslyReviewed) {
-                            reviewedUris + decision.item.uriString
-                        } else {
-                            reviewedUris - decision.item.uriString
-                        }
-                        reviewedUris = nextReviewed
-                        pendingTrashUris = pendingTrashUris - decision.item.uriString
-                        MediaSwipeRepository.saveReviewedUris(context, nextReviewed)
-                    }
-                },
-                onOpenTrashConfirm = { showTrashConfirm = true },
-                onShowMessage = onShowMessage,
-                modifier = modifier,
-            )
+    val activeMonthGroup = activeMonthYm?.let { ym -> monthGroups.firstOrNull { it.yearMonth == ym } }
+    if (activeMonthYm != null && isLoading && allMedia.isEmpty()) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                KrillionLoadingSpinner(size = 40.dp)
+                Text(appString(R.string.media_loading), style = MaterialTheme.typography.bodyMedium)
+            }
         }
+    } else if (activeMonthYm != null && activeMonthGroup != null) {
+        val group = activeMonthGroup
+        MonthSwipeSessionScreen(
+            group = group,
+            reviewedUris = reviewedUris,
+            pendingTrashUris = pendingTrashUris,
+            skippedUris = skippedUris,
+            onlyRemaining = onlyRemaining,
+            onOnlyRemainingChange = { nextOnly ->
+                onlyRemaining = nextOnly
+                persistProgress(nextOnlyRemaining = nextOnly)
+            },
+            onBack = {
+                openedMonth = null
+                persistProgress(nextOpenedMonth = null)
+            },
+            onMarkKeep = { item ->
+                val nextReviewed = reviewedUris + item.uriString
+                val nextPending = pendingTrashUris - item.uriString
+                val nextSkipped = skippedUris - item.uriString
+                reviewedUris = nextReviewed
+                pendingTrashUris = nextPending
+                skippedUris = nextSkipped
+                persistProgress(
+                    nextReviewed = nextReviewed,
+                    nextPendingTrash = nextPending,
+                    nextSkipped = nextSkipped,
+                )
+            },
+            onMarkDelete = { item ->
+                val nextPending = pendingTrashUris + item.uriString
+                val nextReviewed = reviewedUris - item.uriString
+                val nextSkipped = skippedUris - item.uriString
+                pendingTrashUris = nextPending
+                reviewedUris = nextReviewed
+                skippedUris = nextSkipped
+                persistProgress(
+                    nextReviewed = nextReviewed,
+                    nextPendingTrash = nextPending,
+                    nextSkipped = nextSkipped,
+                )
+            },
+            onMarkSkip = { item ->
+                val nextSkipped = skippedUris + item.uriString
+                skippedUris = nextSkipped
+                persistProgress(nextSkipped = nextSkipped)
+            },
+            onUnmarkSkip = { item ->
+                val nextSkipped = skippedUris - item.uriString
+                skippedUris = nextSkipped
+                persistProgress(nextSkipped = nextSkipped)
+            },
+            onClearSkippedInMonth = { monthUris ->
+                val nextSkipped = skippedUris - monthUris
+                skippedUris = nextSkipped
+                persistProgress(nextSkipped = nextSkipped)
+            },
+            onUndo = { decision ->
+                if (decision.action != SwipeActionKind.SKIP) {
+                    val nextReviewed = if (decision.wasPreviouslyReviewed) {
+                        reviewedUris + decision.item.uriString
+                    } else {
+                        reviewedUris - decision.item.uriString
+                    }
+                    val nextPending = pendingTrashUris - decision.item.uriString
+                    reviewedUris = nextReviewed
+                    pendingTrashUris = nextPending
+                    persistProgress(
+                        nextReviewed = nextReviewed,
+                        nextPendingTrash = nextPending,
+                    )
+                }
+            },
+            onOpenTrashConfirm = { showTrashConfirm = true },
+            onShowMessage = onShowMessage,
+            modifier = modifier,
+        )
     } else {
+        LaunchedEffect(activeMonthYm, isLoading, allMedia.size) {
+            if (activeMonthYm != null && !isLoading && activeMonthGroup == null) {
+                openedMonth = null
+                persistProgress(nextOpenedMonth = null)
+            }
+        }
         Column(modifier = modifier.fillMaxSize()) {
             if (!hasMediaPerm) {
                 KrillionPermissionCard(
@@ -363,18 +463,27 @@ fun MediaSwipeScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             FilterChip(
-                                selected = filterMode == MonthFilterMode.ALL,
-                                onClick = { filterMode = MonthFilterMode.ALL },
+                                selected = filterMode == MediaSwipeFilterMode.ALL,
+                                onClick = {
+                                    filterMode = MediaSwipeFilterMode.ALL
+                                    persistProgress(nextFilterMode = MediaSwipeFilterMode.ALL)
+                                },
                                 label = { Text(appString(R.string.media_filter_all)) },
                             )
                             FilterChip(
-                                selected = filterMode == MonthFilterMode.PENDING,
-                                onClick = { filterMode = MonthFilterMode.PENDING },
+                                selected = filterMode == MediaSwipeFilterMode.PENDING,
+                                onClick = {
+                                    filterMode = MediaSwipeFilterMode.PENDING
+                                    persistProgress(nextFilterMode = MediaSwipeFilterMode.PENDING)
+                                },
                                 label = { Text(appString(R.string.media_filter_pending)) },
                             )
                             FilterChip(
-                                selected = filterMode == MonthFilterMode.COMPLETED,
-                                onClick = { filterMode = MonthFilterMode.COMPLETED },
+                                selected = filterMode == MediaSwipeFilterMode.COMPLETED,
+                                onClick = {
+                                    filterMode = MediaSwipeFilterMode.COMPLETED
+                                    persistProgress(nextFilterMode = MediaSwipeFilterMode.COMPLETED)
+                                },
                                 label = { Text(appString(R.string.media_filter_completed)) },
                             )
                         }
@@ -383,13 +492,23 @@ fun MediaSwipeScreen(
                     items(items = visibleGroups, key = { it.yearMonth.toString() }) { group ->
                         MonthGroupCard(
                             group = group,
-                            onOpen = { openedMonth = group.yearMonth },
+                            onOpen = {
+                                openedMonth = group.yearMonth
+                                persistProgress(nextOpenedMonth = group.yearMonth)
+                            },
                             onResetMonth = {
                                 val uris = group.items.mapTo(HashSet()) { it.uriString }
-                                val next = reviewedUris - uris
-                                reviewedUris = next
-                                pendingTrashUris = pendingTrashUris - uris
-                                MediaSwipeRepository.saveReviewedUris(context, next)
+                                val nextReviewed = reviewedUris - uris
+                                val nextPending = pendingTrashUris - uris
+                                val nextSkipped = skippedUris - uris
+                                reviewedUris = nextReviewed
+                                pendingTrashUris = nextPending
+                                skippedUris = nextSkipped
+                                persistProgress(
+                                    nextReviewed = nextReviewed,
+                                    nextPendingTrash = nextPending,
+                                    nextSkipped = nextSkipped,
+                                )
                             },
                         )
                     }
@@ -535,9 +654,15 @@ private fun MonthSwipeSessionScreen(
     group: SwipeMonthGroup,
     reviewedUris: Set<String>,
     pendingTrashUris: Set<String>,
+    skippedUris: Set<String>,
+    onlyRemaining: Boolean,
+    onOnlyRemainingChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     onMarkKeep: (SwipeMediaItem) -> Unit,
     onMarkDelete: (SwipeMediaItem) -> Unit,
+    onMarkSkip: (SwipeMediaItem) -> Unit,
+    onUnmarkSkip: (SwipeMediaItem) -> Unit,
+    onClearSkippedInMonth: (Set<String>) -> Unit,
     onUndo: (SwipeDecision) -> Unit,
     onOpenTrashConfirm: () -> Unit,
     onShowMessage: (String) -> Unit = {},
@@ -548,17 +673,16 @@ private fun MonthSwipeSessionScreen(
     val scope = rememberCoroutineScope()
     val dockBottom = LocalKrillionDockBottomPadding.current
 
-    var onlyRemaining by remember(group.yearMonth) { mutableStateOf(true) }
     var allModeCursor by remember(group.yearMonth, onlyRemaining) { mutableStateOf(0) }
     val history = remember(group.yearMonth) { mutableStateListOf<SwipeDecision>() }
-    val skippedUris = remember(group.yearMonth) { mutableStateListOf<String>() }
+    val monthUris = remember(group.items) { group.items.mapTo(HashSet()) { it.uriString } }
+    val monthSkippedUris = remember(monthUris, skippedUris) { skippedUris.intersect(monthUris) }
 
-    val remainingItems = remember(group.items, reviewedUris, pendingTrashUris, skippedUris.size) {
-        val skippedSet = skippedUris.toSet()
+    val remainingItems = remember(group.items, reviewedUris, pendingTrashUris, monthSkippedUris) {
         group.items.filter {
             it.uriString !in pendingTrashUris &&
                 it.uriString !in reviewedUris &&
-                it.uriString !in skippedSet
+                it.uriString !in monthSkippedUris
         }
     }
     val allModeItems = remember(group.items, pendingTrashUris) {
@@ -600,8 +724,8 @@ private fun MonthSwipeSessionScreen(
         val wasReviewed = item.uriString in reviewedUris
         history.add(SwipeDecision(item, SwipeActionKind.SKIP, wasReviewed))
         if (onlyRemaining) {
-            if (item.uriString !in skippedUris) {
-                skippedUris.add(item.uriString)
+            if (item.uriString !in monthSkippedUris) {
+                onMarkSkip(item)
             }
         } else {
             allModeCursor = (allModeCursor + 1).coerceAtMost(allModeItems.size)
@@ -612,7 +736,7 @@ private fun MonthSwipeSessionScreen(
         if (history.isNotEmpty()) {
             val last = history.removeAt(history.lastIndex)
             if (last.action == SwipeActionKind.SKIP) {
-                skippedUris.remove(last.item.uriString)
+                onUnmarkSkip(last.item)
             } else {
                 onUndo(last)
             }
@@ -708,12 +832,12 @@ private fun MonthSwipeSessionScreen(
         ) {
             FilterChip(
                 selected = onlyRemaining,
-                onClick = { onlyRemaining = true },
+                onClick = { onOnlyRemainingChange(true) },
                 label = { Text(appString(R.string.media_only_remaining)) },
             )
             FilterChip(
                 selected = !onlyRemaining,
-                onClick = { onlyRemaining = false },
+                onClick = { onOnlyRemainingChange(false) },
                 label = { Text(appString(R.string.media_all_in_month)) },
             )
         }
@@ -734,19 +858,19 @@ private fun MonthSwipeSessionScreen(
                     )
                     Text(appString(R.string.media_month_done_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        text = if (onlyRemaining && skippedUris.isNotEmpty()) {
-                            appResources.getString(R.string.media_skipped_pending_sub, skippedUris.size)
+                        text = if (onlyRemaining && monthSkippedUris.isNotEmpty()) {
+                            appResources.getString(R.string.media_skipped_pending_sub, monthSkippedUris.size)
                         } else {
                             appString(R.string.media_month_done_sub)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (onlyRemaining && skippedUris.isNotEmpty()) {
-                        Button(onClick = { skippedUris.clear() }) {
+                    if (onlyRemaining && monthSkippedUris.isNotEmpty()) {
+                        Button(onClick = { onClearSkippedInMonth(monthUris) }) {
                             Icon(Icons.Outlined.SkipNext, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(appResources.getString(R.string.media_review_skipped_fmt, skippedUris.size))
+                            Text(appResources.getString(R.string.media_review_skipped_fmt, monthSkippedUris.size))
                         }
                     }
                     if (canGoBack) {

@@ -30,9 +30,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -54,6 +57,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -74,8 +78,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,10 +91,13 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.krillion.cleaner.data.CleanerFileOpener
 import com.krillion.cleaner.data.CleanerFileThumbnail
+import com.krillion.cleaner.data.CleanerScanCacheRepository
 import com.krillion.cleaner.data.CleanerScanner
 import com.krillion.cleaner.model.CleanerRulesEngine
 import com.krillion.cleaner.model.CleanerScanResult
 import com.krillion.cleaner.model.CleanerTab
+import com.krillion.cleaner.model.DuplicatesFilterMode
+import com.krillion.cleaner.model.DuplicatesProgressState
 import com.krillion.cleaner.model.JunkCandidate
 import com.krillion.cleaner.model.JunkKind
 import com.krillion.cleaner.model.StorageTreeNode
@@ -106,6 +115,7 @@ import com.krillion.core.designsystem.components.KrillionSkeletonBox
 import com.krillion.core.designsystem.components.KrillionSkeletonHandoff
 import com.krillion.core.common.KrillionFilterItem
 import com.krillion.core.common.KrillionFilterMutations
+import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.core.designsystem.R as DesignR
@@ -142,6 +152,8 @@ import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -186,7 +198,8 @@ fun CleanerApp(
     var hasStorageAccess by remember { mutableStateOf(CleanerScanner.hasAllFilesAccess()) }
     var isScanning by remember { mutableStateOf(false) }
     var scanResult by remember { mutableStateOf(CleanerScanResult()) }
-    var selectedPaths by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var dupProgress by remember { mutableStateOf(CleanerScanCacheRepository.loadDuplicatesProgress(context)) }
+    var transientSelectedPaths by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingConfirmDelete by remember { mutableStateOf<Set<String>?>(null) }
     var junkSheetTitle by remember { mutableStateOf<String?>(null) }
     var junkSheetItems by remember { mutableStateOf<List<JunkCandidate>>(emptyList()) }
@@ -194,7 +207,68 @@ fun CleanerApp(
     var mediaRefreshNonce by remember { mutableStateOf(0) }
     val dateFmt = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.getDefault()) }
     val shizukuState by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { KrillionShizukuBridge.init(context) }
+
+    fun updateDupProgress(transform: (DuplicatesProgressState) -> DuplicatesProgressState) {
+        val next = transform(dupProgress)
+        if (next != dupProgress) {
+            dupProgress = next
+            scope.launch(Dispatchers.IO) {
+                CleanerScanCacheRepository.saveDuplicatesProgress(context, next)
+            }
+        }
+    }
+
+    fun reconcileDupProgress(result: CleanerScanResult) {
+        val validHashes = result.duplicateGroups.mapTo(HashSet()) { it.hashHex }
+        val validPaths = result.duplicateGroups.flatMap { it.files }.mapTo(HashSet()) { it.path }
+        updateDupProgress { prev ->
+            prev.copy(
+                reviewedGroupHashes = prev.reviewedGroupHashes.intersect(validHashes),
+                selectedPaths = prev.selectedPaths.intersect(validPaths),
+            )
+        }
+    }
+
+    val activeSelectedPaths = if (selectedTab == CleanerTab.DUPLICATES && junkSheetTitle == null) {
+        dupProgress.selectedPaths
+    } else {
+        transientSelectedPaths
+    }
+
+    fun updateActiveSelection(next: Set<String>) {
+        if (selectedTab == CleanerTab.DUPLICATES && junkSheetTitle == null) {
+            updateDupProgress { it.copy(selectedPaths = next) }
+        } else {
+            transientSelectedPaths = next
+        }
+    }
+
+    val dupVisibleGroups = remember(scanResult.duplicateGroups, searchQuery, dupProgress.filterMode, dupProgress.reviewedGroupHashes) {
+        val q = searchQuery.trim().lowercase()
+        scanResult.duplicateGroups.filter { grp ->
+            val matchesQuery = q.isEmpty() || grp.files.any {
+                it.name.lowercase().contains(q) || it.parentFolder.lowercase().contains(q)
+            }
+            if (!matchesQuery) return@filter false
+            val isReviewed = grp.hashHex in dupProgress.reviewedGroupHashes
+            when (dupProgress.filterMode) {
+                DuplicatesFilterMode.PENDING -> !isReviewed
+                DuplicatesFilterMode.REVIEWED -> isReviewed
+                DuplicatesFilterMode.ALL -> true
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        KrillionShizukuBridge.init(context)
+        val cached = CleanerScanCacheRepository.loadScanResult(context, pruneMissing = true)
+        if (cached != null) {
+            scanResult = cached
+            if (cached.duplicateGroups.isNotEmpty() || cached.scannedAtMs > 0L) {
+                reconcileDupProgress(cached)
+            }
+        }
+    }
 
     fun copyPathText(text: String) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -314,8 +388,11 @@ fun CleanerApp(
         viewPrefsRepo.putString("min_large_mb", minMb.toString())
         viewPrefsRepo.putString("min_age_days", minDays.toString())
         scope.launch {
-            scanResult = CleanerScanner.runFullScan(context, minLargeFileMb = minMb, minAgeDays = minDays)
-            selectedPaths = emptySet()
+            val fresh = CleanerScanner.runFullScan(context, minLargeFileMb = minMb, minAgeDays = minDays)
+            scanResult = fresh
+            CleanerScanCacheRepository.saveScanResult(context, fresh)
+            reconcileDupProgress(fresh)
+            transientSelectedPaths = emptySet()
             isScanning = false
         }
     }
@@ -327,19 +404,22 @@ fun CleanerApp(
                 appResources.getString(R.string.msg_cleaned_fmt, CleanerRulesEngine.formatBytes(freed), count),
             )
             pendingConfirmDelete = null
-            selectedPaths = selectedPaths - paths
-            runScan()
+            transientSelectedPaths = transientSelectedPaths - paths
+            val pruned = CleanerRulesEngine.pruneScanResult(scanResult, paths, freedBytes = freed)
+            scanResult = pruned
+            CleanerScanCacheRepository.saveScanResult(context, pruned)
+            reconcileDupProgress(pruned)
         }
     }
 
     BackHandler(enabled = showSettingsScreen) { showSettingsScreen = false }
-    BackHandler(enabled = !showSettingsScreen && selectedPaths.isNotEmpty() && junkSheetTitle == null) {
-        selectedPaths = emptySet()
+    BackHandler(enabled = !showSettingsScreen && activeSelectedPaths.isNotEmpty() && junkSheetTitle == null) {
+        updateActiveSelection(emptySet())
     }
     com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
         currentTab = selectedTab,
         onNavigateToTab = {
-            selectedPaths = emptySet()
+            transientSelectedPaths = emptySet()
             selectedTab = it
         },
         enabled = !showSettingsScreen,
@@ -398,7 +478,7 @@ fun CleanerApp(
                     items = navTabs.map { it.second },
                     selectedIndex = navTabs.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0),
                     onSelect = { idx ->
-                        selectedPaths = emptySet()
+                        transientSelectedPaths = emptySet()
                         selectedTab = navTabs[idx].first
                         viewPrefsRepo.saveTab(selectedTab.name)
                     },
@@ -530,6 +610,16 @@ fun CleanerApp(
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             }
+                                            if (scanResult.scannedAtMs > 0L) {
+                                                Text(
+                                                    text = appResources.getString(
+                                                        R.string.label_last_scan_fmt,
+                                                        KrillionFormatters.formatShortDateTime(scanResult.scannedAtMs),
+                                                    ),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
                                             Button(onClick = ::runScan, modifier = Modifier.fillMaxWidth()) {
                                                 Text(appString(R.string.btn_scan_now))
                                             }
@@ -568,7 +658,7 @@ fun CleanerApp(
                                         onClick = {
                                             junkSheetTitle = appResources.getString(R.string.card_corpse_title)
                                             junkSheetItems = scanResult.corpses
-                                            selectedPaths = emptySet()
+                                            transientSelectedPaths = emptySet()
                                         },
                                     )
                                 }
@@ -581,7 +671,7 @@ fun CleanerApp(
                                         onClick = {
                                             junkSheetTitle = appResources.getString(R.string.card_system_title)
                                             junkSheetItems = scanResult.systemJunk
-                                            selectedPaths = emptySet()
+                                            transientSelectedPaths = emptySet()
                                         },
                                     )
                                 }
@@ -594,7 +684,7 @@ fun CleanerApp(
                                         onClick = {
                                             junkSheetTitle = appResources.getString(R.string.card_cache_title)
                                             junkSheetItems = scanResult.appCaches
-                                            selectedPaths = emptySet()
+                                            transientSelectedPaths = emptySet()
                                         },
                                     )
                                 }
@@ -636,27 +726,97 @@ fun CleanerApp(
 
                         CleanerTab.DUPLICATES -> {
                             Column(modifier = Modifier.fillMaxSize()) {
-                            val q = searchQuery.trim().lowercase()
-                            val groups = remember(scanResult.duplicateGroups, q) {
-                                scanResult.duplicateGroups.filter { grp ->
-                                    q.isEmpty() || grp.files.any {
-                                        it.name.lowercase().contains(q) || it.parentFolder.lowercase().contains(q)
+                            val groups = dupVisibleGroups
+                            val totalGroupsCount = scanResult.duplicateGroups.size
+                            val reviewedGroupsCount = scanResult.duplicateGroups.count { it.hashHex in dupProgress.reviewedGroupHashes }
+                            val totalCopies = remember(groups) { groups.sumOf { it.files.size } }
+                            val totalReclaimable = remember(groups) { groups.sumOf { it.reclaimableBytes } }
+                            val dupListState = rememberLazyListState(
+                                initialFirstVisibleItemIndex = dupProgress.firstVisibleIndex,
+                            )
+                            LaunchedEffect(dupListState) {
+                                snapshotFlow { dupListState.firstVisibleItemIndex }
+                                    .distinctUntilChanged()
+                                    .collect { idx ->
+                                        updateDupProgress { it.copy(firstVisibleIndex = idx) }
+                                    }
+                            }
+                            KrillionActiveSearchChip(query = searchQuery, onOpenSearch = { showSearchDialog = true }, onClear = { searchQuery = "" })
+                            if (totalGroupsCount > 0) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text(
+                                            text = appResources.getString(R.string.dup_progress_fmt, reviewedGroupsCount, totalGroupsCount),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                        if (reviewedGroupsCount > 0) {
+                                            IconButton(
+                                                onClick = {
+                                                    updateDupProgress { it.copy(reviewedGroupHashes = emptySet()) }
+                                                },
+                                                modifier = Modifier.size(32.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Refresh,
+                                                    contentDescription = appString(R.string.dup_reset_progress),
+                                                    modifier = Modifier.size(18.dp),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { (reviewedGroupsCount.toFloat() / totalGroupsCount.toFloat()).coerceIn(0f, 1f) },
+                                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        FilterChip(
+                                            selected = dupProgress.filterMode == DuplicatesFilterMode.PENDING,
+                                            onClick = { updateDupProgress { it.copy(filterMode = DuplicatesFilterMode.PENDING) } },
+                                            label = { Text(appString(R.string.dup_filter_pending)) },
+                                        )
+                                        FilterChip(
+                                            selected = dupProgress.filterMode == DuplicatesFilterMode.ALL,
+                                            onClick = { updateDupProgress { it.copy(filterMode = DuplicatesFilterMode.ALL) } },
+                                            label = { Text(appString(R.string.dup_filter_all)) },
+                                        )
+                                        FilterChip(
+                                            selected = dupProgress.filterMode == DuplicatesFilterMode.REVIEWED,
+                                            onClick = { updateDupProgress { it.copy(filterMode = DuplicatesFilterMode.REVIEWED) } },
+                                            label = { Text(appString(R.string.dup_filter_reviewed)) },
+                                        )
                                     }
                                 }
                             }
-                            val totalCopies = remember(groups) { groups.sumOf { it.files.size } }
-                            val totalReclaimable = remember(groups) { groups.sumOf { it.reclaimableBytes } }
-                            KrillionActiveSearchChip(query = searchQuery, onOpenSearch = { showSearchDialog = true }, onClear = { searchQuery = "" })
                             if (groups.isEmpty()) {
+                                val allReviewed = totalGroupsCount > 0 &&
+                                    dupProgress.filterMode == DuplicatesFilterMode.PENDING &&
+                                    reviewedGroupsCount >= totalGroupsCount &&
+                                    searchQuery.isBlank()
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     KrillionEmptyState(
-                                        icon = Icons.Outlined.FileCopy,
-                                        title = appString(R.string.empty_dup_title),
-                                        subtitle = appString(R.string.empty_dup_sub),
+                                        icon = if (allReviewed) Icons.Outlined.CheckCircle else Icons.Outlined.FileCopy,
+                                        title = appString(if (allReviewed) R.string.dup_all_reviewed_title else R.string.empty_dup_title),
+                                        subtitle = appString(if (allReviewed) R.string.dup_all_reviewed_sub else R.string.empty_dup_sub),
                                     )
                                 }
                             } else {
                                 LazyColumn(
+                                    state = dupListState,
                                     contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
                                     verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
@@ -692,11 +852,11 @@ fun CleanerApp(
                                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                 ) {
                                                     OutlinedButton(
-                                                        onClick = { selectedPaths = CleanerRulesEngine.selectDuplicatesKeepingNewest(groups) },
+                                                        onClick = { updateActiveSelection(CleanerRulesEngine.selectDuplicatesKeepingNewest(groups)) },
                                                         modifier = Modifier.weight(1f),
                                                     ) { Text(appString(R.string.btn_keep_newest), maxLines = 1) }
                                                     OutlinedButton(
-                                                        onClick = { selectedPaths = CleanerRulesEngine.selectDuplicatesKeepingOldest(groups) },
+                                                        onClick = { updateActiveSelection(CleanerRulesEngine.selectDuplicatesKeepingOldest(groups)) },
                                                         modifier = Modifier.weight(1f),
                                                     ) { Text(appString(R.string.btn_keep_oldest), maxLines = 1) }
                                                 }
@@ -705,6 +865,7 @@ fun CleanerApp(
                                     }
 
                                     items(groups, key = { it.hashHex }) { grp ->
+                                        val isGroupReviewed = grp.hashHex in dupProgress.reviewedGroupHashes
                                         val sortedFiles = remember(grp.files) { grp.files.sortedByDescending { it.lastModifiedMs } }
                                         val newestMs = sortedFiles.firstOrNull()?.lastModifiedMs ?: 0L
                                         val oldestMs = sortedFiles.lastOrNull()?.lastModifiedMs ?: 0L
@@ -714,7 +875,14 @@ fun CleanerApp(
                                         Surface(
                                             shape = RoundedCornerShape(18.dp),
                                             color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                            border = BorderStroke(
+                                                1.dp,
+                                                if (isGroupReviewed) {
+                                                    androidx.compose.ui.graphics.Color(0xFF10B981).copy(alpha = 0.55f)
+                                                } else {
+                                                    MaterialTheme.colorScheme.outlineVariant
+                                                },
+                                            ),
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
                                             Column(
@@ -772,11 +940,36 @@ fun CleanerApp(
                                                             )
                                                         }
                                                     }
+                                                    IconButton(
+                                                        onClick = {
+                                                            val grpPaths = grp.files.mapTo(HashSet()) { it.path }
+                                                            updateDupProgress { prev ->
+                                                                if (isGroupReviewed) {
+                                                                    prev.copy(reviewedGroupHashes = prev.reviewedGroupHashes - grp.hashHex)
+                                                                } else {
+                                                                    prev.copy(
+                                                                        reviewedGroupHashes = prev.reviewedGroupHashes + grp.hashHex,
+                                                                        selectedPaths = prev.selectedPaths - grpPaths,
+                                                                    )
+                                                                }
+                                                            }
+                                                        },
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = if (isGroupReviewed) Icons.Outlined.CheckCircle else Icons.Outlined.CheckCircleOutline,
+                                                            contentDescription = appString(if (isGroupReviewed) R.string.dup_unmark_reviewed else R.string.dup_mark_reviewed),
+                                                            tint = if (isGroupReviewed) {
+                                                                androidx.compose.ui.graphics.Color(0xFF10B981)
+                                                            } else {
+                                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                                            },
+                                                        )
+                                                    }
                                                 }
 
                                                 // Copy rows with thumbnails and hold-to-select
                                                 sortedFiles.forEachIndexed { idx, file ->
-                                                    val checked = file.path in selectedPaths
+                                                    val checked = file.path in dupProgress.selectedPaths
                                                     val isNewest = hasDistinctDates && idx == 0
                                                     val dateStr = remember(file.lastModifiedMs) {
                                                         if (file.lastModifiedMs > 0L) {
@@ -802,8 +995,9 @@ fun CleanerApp(
                                                             .fillMaxWidth()
                                                             .combinedClickable(
                                                                 onClick = {
-                                                                    if (selectedPaths.isNotEmpty()) {
-                                                                        selectedPaths = if (checked) selectedPaths - file.path else selectedPaths + file.path
+                                                                    if (dupProgress.selectedPaths.isNotEmpty()) {
+                                                                        val next = if (checked) dupProgress.selectedPaths - file.path else dupProgress.selectedPaths + file.path
+                                                                        updateActiveSelection(next)
                                                                     } else {
                                                                         openFileOrPreview(
                                                                             CleanerFilePreviewItem(
@@ -819,7 +1013,8 @@ fun CleanerApp(
                                                                     }
                                                                 },
                                                                 onLongClick = {
-                                                                    selectedPaths = if (checked) selectedPaths - file.path else selectedPaths + file.path
+                                                                    val next = if (checked) dupProgress.selectedPaths - file.path else dupProgress.selectedPaths + file.path
+                                                                    updateActiveSelection(next)
                                                                 },
                                                             ),
                                                     ) {
@@ -907,9 +1102,9 @@ fun CleanerApp(
                                     item(key = "wiztree_map") {
                                         com.krillion.cleaner.ui.WizTreeStorageMap(
                                             root = treeRoot,
-                                            selectedPaths = selectedPaths,
+                                            selectedPaths = transientSelectedPaths,
                                             onToggleSelect = { path ->
-                                                selectedPaths = if (path in selectedPaths) selectedPaths - path else selectedPaths + path
+                                                transientSelectedPaths = if (path in transientSelectedPaths) transientSelectedPaths - path else transientSelectedPaths + path
                                             },
                                             onInspectNode = { node ->
                                                 openFileOrPreview(
@@ -974,7 +1169,7 @@ fun CleanerApp(
                                         )
                                     }
                                     items(large, key = { it.path }) { item ->
-                                        val isSelected = item.path in selectedPaths
+                                        val isSelected = item.path in transientSelectedPaths
                                         val dateStr = remember(item.lastModifiedMs) {
                                             if (item.lastModifiedMs > 0L) {
                                                 Instant.ofEpochMilli(item.lastModifiedMs)
@@ -1000,8 +1195,8 @@ fun CleanerApp(
                                                 .padding(horizontal = 16.dp)
                                                 .combinedClickable(
                                                     onClick = {
-                                                        if (selectedPaths.isNotEmpty()) {
-                                                            selectedPaths = if (isSelected) selectedPaths - item.path else selectedPaths + item.path
+                                                        if (transientSelectedPaths.isNotEmpty()) {
+                                                            transientSelectedPaths = if (isSelected) transientSelectedPaths - item.path else transientSelectedPaths + item.path
                                                         } else {
                                                             openFileOrPreview(
                                                                 CleanerFilePreviewItem(
@@ -1016,7 +1211,7 @@ fun CleanerApp(
                                                         }
                                                     },
                                                     onLongClick = {
-                                                        selectedPaths = if (isSelected) selectedPaths - item.path else selectedPaths + item.path
+                                                        transientSelectedPaths = if (isSelected) transientSelectedPaths - item.path else transientSelectedPaths + item.path
                                                     },
                                                 ),
                                         ) {
@@ -1077,15 +1272,16 @@ fun CleanerApp(
                                 label = appString(R.string.rail_all),
                                 onClick = {
                                     val allPaths = if (selectedTab == CleanerTab.DUPLICATES) {
-                                        scanResult.duplicateGroups.flatMap { it.files }.mapTo(HashSet()) { it.path }
+                                        dupVisibleGroups.flatMap { it.files }.mapTo(HashSet()) { it.path }
                                     } else {
                                         scanResult.largestFiles.mapTo(HashSet()) { it.path }
                                     }
-                                    selectedPaths = if (allPaths.isNotEmpty() && allPaths.all { it in selectedPaths }) {
+                                    val next = if (allPaths.isNotEmpty() && allPaths.all { it in activeSelectedPaths }) {
                                         emptySet()
                                     } else {
                                         allPaths
                                     }
+                                    updateActiveSelection(next)
                                 },
                             ),
                         )
@@ -1095,7 +1291,7 @@ fun CleanerApp(
                                     icon = Icons.Outlined.Schedule,
                                     label = appString(R.string.rail_newest),
                                     onClick = {
-                                        selectedPaths = CleanerRulesEngine.selectDuplicatesKeepingNewest(scanResult.duplicateGroups)
+                                        updateActiveSelection(CleanerRulesEngine.selectDuplicatesKeepingNewest(dupVisibleGroups))
                                     },
                                 ),
                             )
@@ -1104,13 +1300,13 @@ fun CleanerApp(
                                     icon = Icons.Outlined.History,
                                     label = appString(R.string.rail_oldest),
                                     onClick = {
-                                        selectedPaths = CleanerRulesEngine.selectDuplicatesKeepingOldest(scanResult.duplicateGroups)
+                                        updateActiveSelection(CleanerRulesEngine.selectDuplicatesKeepingOldest(dupVisibleGroups))
                                     },
                                 ),
                             )
                         }
-                        if (selectedPaths.size == 1) {
-                            val singlePath = selectedPaths.first()
+                        if (activeSelectedPaths.size == 1) {
+                            val singlePath = activeSelectedPaths.first()
                             val singleItem = findPreviewItemByPath(singlePath)
                             if (singleItem != null && !singleItem.isDirectory) {
                                 add(
@@ -1133,18 +1329,18 @@ fun CleanerApp(
                             CleanerRailAction(
                                 icon = Icons.Outlined.ContentCopy,
                                 label = appString(R.string.rail_copy),
-                                onClick = { copyPathText(selectedPaths.joinToString("\n")) },
+                                onClick = { copyPathText(activeSelectedPaths.joinToString("\n")) },
                             ),
                         )
                     }
                     CleanerFloatingSelectionRail(
-                        selectedCount = selectedPaths.size,
+                        selectedCount = activeSelectedPaths.size,
                         actions = railActions,
-                        onClearSelection = { selectedPaths = emptySet() },
-                        onDeleteSelected = { pendingConfirmDelete = selectedPaths },
+                        onClearSelection = { updateActiveSelection(emptySet()) },
+                        onDeleteSelected = { pendingConfirmDelete = activeSelectedPaths },
                     )
                 }
-                if (isSelectionTab && selectedPaths.isEmpty()) {
+                if (isSelectionTab && activeSelectedPaths.isEmpty()) {
                     KrillionExpandableSearchFab(
                         expanded = showSearchDialog,
                         query = searchQuery,
@@ -1204,7 +1400,7 @@ fun CleanerApp(
 
     val activeJunkTitle = junkSheetTitle
     if (activeJunkTitle != null) {
-        val selectedBytes = junkSheetItems.filter { it.path in selectedPaths }.sumOf { it.sizeBytes }
+        val selectedBytes = junkSheetItems.filter { it.path in transientSelectedPaths }.sumOf { it.sizeBytes }
         AlertDialog(
             onDismissRequest = { junkSheetTitle = null },
             title = { Text(activeJunkTitle) },
@@ -1216,23 +1412,23 @@ fun CleanerApp(
                         OutlinedButton(
                             onClick = {
                                 val all = junkSheetItems.mapTo(HashSet()) { it.path }
-                                selectedPaths = if (all.all { it in selectedPaths }) selectedPaths - all else selectedPaths + all
+                                transientSelectedPaths = if (all.all { it in transientSelectedPaths }) transientSelectedPaths - all else transientSelectedPaths + all
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(appString(if (junkSheetItems.all { it.path in selectedPaths }) R.string.btn_clear_selection else R.string.btn_select_all))
+                            Text(appString(if (junkSheetItems.all { it.path in transientSelectedPaths }) R.string.btn_clear_selection else R.string.btn_select_all))
                         }
                         LazyColumn(
                             modifier = Modifier.fillMaxWidth().height(260.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             items(junkSheetItems, key = { it.path }) { item ->
-                                val checked = item.path in selectedPaths
+                                val checked = item.path in transientSelectedPaths
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
-                                            selectedPaths = if (checked) selectedPaths - item.path else selectedPaths + item.path
+                                            transientSelectedPaths = if (checked) transientSelectedPaths - item.path else transientSelectedPaths + item.path
                                         }
                                         .padding(vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1286,9 +1482,9 @@ fun CleanerApp(
             confirmButton = {
                 if (junkSheetItems.isNotEmpty()) {
                     Button(
-                        enabled = selectedPaths.isNotEmpty(),
+                        enabled = transientSelectedPaths.isNotEmpty(),
                         onClick = {
-                            val targets = selectedPaths.intersect(junkSheetItems.mapTo(HashSet()) { it.path })
+                            val targets = transientSelectedPaths.intersect(junkSheetItems.mapTo(HashSet()) { it.path })
                             junkSheetTitle = null
                             if (targets.isNotEmpty()) pendingConfirmDelete = targets
                         },
@@ -1307,14 +1503,14 @@ fun CleanerApp(
 
     val activePreview = previewItem
     if (activePreview != null) {
-        val isSel = activePreview.path in selectedPaths
+        val isSel = activePreview.path in activeSelectedPaths
         CleanerFilePreviewDialog(
             item = activePreview,
             isSelected = isSel,
             onDismiss = { previewItem = null },
             onOpenFile = { openFileOrPreview(activePreview) },
             onToggleSelect = {
-                selectedPaths = if (isSel) selectedPaths - activePreview.path else selectedPaths + activePreview.path
+                updateActiveSelection(if (isSel) activeSelectedPaths - activePreview.path else activeSelectedPaths + activePreview.path)
             },
             onCopyPath = { copyPathText(activePreview.path) },
             onDelete = {

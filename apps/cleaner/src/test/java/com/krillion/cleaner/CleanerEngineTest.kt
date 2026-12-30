@@ -159,4 +159,158 @@ class CleanerEngineTest {
         assertEquals("text/plain", com.krillion.cleaner.data.CleanerFileOpener.resolveMimeType("notes.txt"))
         assertEquals("*/*", com.krillion.cleaner.data.CleanerFileOpener.resolveMimeType("binary.unknownext123"))
     }
+
+    @Test
+    fun scanJsonCodecRoundTripsScanResultAndDuplicatesProgress() {
+        val tree = com.krillion.cleaner.model.StorageTreeNode(
+            path = "/storage/emulated/0",
+            name = "0",
+            sizeBytes = 1500L,
+            isDirectory = true,
+            category = "Storage",
+            fileCount = 2,
+            children = listOf(
+                com.krillion.cleaner.model.StorageTreeNode(
+                    path = "/storage/emulated/0/DCIM",
+                    name = "DCIM",
+                    sizeBytes = 1000L,
+                    isDirectory = true,
+                    category = "Images",
+                    fileCount = 1,
+                    children = listOf(
+                        com.krillion.cleaner.model.StorageTreeNode(
+                            path = "/storage/emulated/0/DCIM/a.jpg",
+                            name = "a.jpg",
+                            sizeBytes = 1000L,
+                            isDirectory = false,
+                            category = "Images",
+                        ),
+                    ),
+                ),
+                com.krillion.cleaner.model.StorageTreeNode(
+                    path = "/storage/emulated/0/Download",
+                    name = "Download",
+                    sizeBytes = 500L,
+                    isDirectory = true,
+                    category = "Other",
+                    fileCount = 1,
+                ),
+            ),
+        )
+        val original = com.krillion.cleaner.model.CleanerScanResult(
+            corpses = listOf(JunkCandidate("/c/old", "com.old", "leftover", 200L, 10L, JunkKind.CORPSE, true)),
+            systemJunk = listOf(JunkCandidate("/s/tmp", "a.tmp", "temp", 50L, 20L, JunkKind.TEMP_FILE, false)),
+            appCaches = listOf(JunkCandidate("/a/cache", "cache", "app", 300L, 30L, JunkKind.APP_CACHE, true)),
+            duplicateGroups = listOf(
+                DuplicateGroup(
+                    hashHex = "deadbeef",
+                    sizeBytes = 1000L,
+                    files = listOf(
+                        DuplicateFileEntry("/d/1.jpg", "1.jpg", "/d", 1000L, 100L, "Images"),
+                        DuplicateFileEntry("/d/2.jpg", "2.jpg", "/d", 1000L, 200L, "Images"),
+                    ),
+                ),
+            ),
+            categories = listOf(com.krillion.cleaner.model.StorageCategorySummary("Images", 1000L, 2)),
+            largestFiles = listOf(com.krillion.cleaner.model.LargeFileItem("/d/1.jpg", "1.jpg", "/d", 1000L, 100L, "Images")),
+            storageTreeRoot = tree,
+            usedBytes = 5000L,
+            totalBytes = 10000L,
+            scannedAtMs = 1_700_000_000_000L,
+        )
+        val encoded = com.krillion.cleaner.model.CleanerScanJsonCodec.encodeScanResult(original)
+        val decoded = com.krillion.cleaner.model.CleanerScanJsonCodec.decodeScanResult(encoded)
+        assertEquals(original, decoded)
+
+        val dupState = com.krillion.cleaner.model.DuplicatesProgressState(
+            selectedPaths = setOf("/d/1.jpg"),
+            reviewedGroupHashes = setOf("deadbeef"),
+            filterMode = com.krillion.cleaner.model.DuplicatesFilterMode.REVIEWED,
+            firstVisibleIndex = 4,
+        )
+        val decodedDup = com.krillion.cleaner.model.CleanerScanJsonCodec.decodeDuplicatesProgress(
+            com.krillion.cleaner.model.CleanerScanJsonCodec.encodeDuplicatesProgress(dupState),
+        )
+        assertEquals(dupState, decodedDup)
+    }
+
+    @Test
+    fun pruneScanResultAndMissingPathsCollapseSingleFileDuplicateGroups() {
+        val tree = com.krillion.cleaner.model.StorageTreeNode(
+            path = "/root",
+            name = "root",
+            sizeBytes = 3000L,
+            isDirectory = true,
+            category = "Storage",
+            fileCount = 3,
+            children = listOf(
+                com.krillion.cleaner.model.StorageTreeNode("/root/dir", "dir", 2000L, true, "Folder", 2, listOf(
+                    com.krillion.cleaner.model.StorageTreeNode("/root/dir/a.jpg", "a.jpg", 1000L, false, "Images", 1),
+                    com.krillion.cleaner.model.StorageTreeNode("/root/dir/b.jpg", "b.jpg", 1000L, false, "Images", 1),
+                )),
+                com.krillion.cleaner.model.StorageTreeNode("/root/c.jpg", "c.jpg", 1000L, false, "Images", 1),
+            ),
+        )
+        val scan = com.krillion.cleaner.model.CleanerScanResult(
+            corpses = listOf(JunkCandidate("/root/old", "com.old", "d", 400L, 1L, JunkKind.CORPSE, true)),
+            systemJunk = listOf(JunkCandidate("/root/old/sub.tmp", "sub.tmp", "d", 100L, 1L, JunkKind.TEMP_FILE, false)),
+            duplicateGroups = listOf(
+                DuplicateGroup(
+                    hashHex = "g1",
+                    sizeBytes = 1000L,
+                    files = listOf(
+                        DuplicateFileEntry("/root/dir/a.jpg", "a.jpg", "/root/dir", 1000L, 1L, "Images"),
+                        DuplicateFileEntry("/root/dir/b.jpg", "b.jpg", "/root/dir", 1000L, 2L, "Images"),
+                    ),
+                ),
+            ),
+            largestFiles = listOf(
+                com.krillion.cleaner.model.LargeFileItem("/root/dir/a.jpg", "a.jpg", "/root/dir", 1000L, 1L, "Images"),
+                com.krillion.cleaner.model.LargeFileItem("/root/c.jpg", "c.jpg", "/root", 1000L, 1L, "Images"),
+            ),
+            storageTreeRoot = tree,
+            usedBytes = 3000L,
+            totalBytes = 10000L,
+        )
+
+        val pruned = CleanerRulesEngine.pruneScanResult(scan, setOf("/root/dir/a.jpg", "/root/old"), freedBytes = 1400L)
+        assertTrue(pruned.corpses.isEmpty())
+        assertTrue(pruned.systemJunk.isEmpty())
+        assertTrue(pruned.duplicateGroups.isEmpty())
+        assertEquals(listOf("/root/c.jpg"), pruned.largestFiles.map { it.path })
+        assertEquals(2000L, pruned.storageTreeRoot?.sizeBytes)
+        assertEquals(2, pruned.storageTreeRoot?.fileCount)
+        assertEquals(1600L, pruned.usedBytes)
+
+        val existing = setOf("/root/c.jpg", "/root/dir/b.jpg")
+        val prunedMissing = CleanerRulesEngine.pruneMissingPaths(scan) { it in existing }
+        assertTrue(prunedMissing.corpses.isEmpty())
+        assertTrue(prunedMissing.duplicateGroups.isEmpty())
+        assertEquals(listOf("/root/c.jpg"), prunedMissing.largestFiles.map { it.path })
+    }
+
+    @Test
+    fun mediaSwipeProgressCodecRoundTripsAndReadsLegacyJson() {
+        val full = com.krillion.cleaner.model.MediaSwipeProgressState(
+            reviewedUris = setOf("content://media/1"),
+            pendingTrashUris = setOf("content://media/2"),
+            skippedUris = setOf("content://media/3"),
+            filterMode = com.krillion.cleaner.model.MediaSwipeFilterMode.PENDING,
+            openedMonthKey = "2026-12",
+            onlyRemaining = false,
+        )
+        val decodedFull = com.krillion.cleaner.model.MediaSwipeProgressCodec.decode(
+            com.krillion.cleaner.model.MediaSwipeProgressCodec.encode(full),
+        )
+        assertEquals(full, decodedFull)
+
+        val legacy = "{\"reviewedUris\": [\"content://media/legacy\"]}"
+        val decodedLegacy = com.krillion.cleaner.model.MediaSwipeProgressCodec.decode(legacy)
+        assertEquals(setOf("content://media/legacy"), decodedLegacy.reviewedUris)
+        assertTrue(decodedLegacy.pendingTrashUris.isEmpty())
+        assertTrue(decodedLegacy.skippedUris.isEmpty())
+        assertEquals(com.krillion.cleaner.model.MediaSwipeFilterMode.ALL, decodedLegacy.filterMode)
+        assertEquals(null, decodedLegacy.openedMonthKey)
+        assertTrue(decodedLegacy.onlyRemaining)
+    }
 }

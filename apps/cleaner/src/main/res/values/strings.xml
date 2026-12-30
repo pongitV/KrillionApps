@@ -114,4 +114,14 @@
     <string name="btn_open_file">Open file</string>
     <string name="rail_open">Open</string>
     <string name="msg_no_viewer">No app found to open this file</string>
+    <string name="label_last_scan_fmt">Last scan: %1$s</string>
+    <string name="dup_progress_fmt">%1$d / %2$d groups reviewed</string>
+    <string name="dup_filter_pending">Pending</string>
+    <string name="dup_filter_all">All</string>
+    <string name="dup_filter_reviewed">Reviewed</string>
+    <string name="dup_mark_reviewed">Mark as reviewed</string>
+    <string name="dup_unmark_reviewed">Unmark as reviewed</string>
+    <string name="dup_reset_progress">Reset progress</string>
+    <string name="dup_all_reviewed_title">All duplicate groups reviewed</string>
+    <string name="dup_all_reviewed_sub">Switch to Reviewed or All to revisit, or reset progress.</string>
 </resources>

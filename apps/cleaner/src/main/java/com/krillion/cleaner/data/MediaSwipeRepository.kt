@@ -9,11 +9,12 @@ import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
+import com.krillion.cleaner.model.MediaSwipeProgressCodec
 import com.krillion.cleaner.model.MediaSwipeProgressEngine
+import com.krillion.cleaner.model.MediaSwipeProgressState
 import com.krillion.cleaner.model.SwipeMediaItem
 import com.krillion.core.common.AtomicFileStore
 import com.krillion.core.common.KrillionImageCache
-import com.krillion.core.common.KrillionJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -21,25 +22,23 @@ import java.io.File
 object MediaSwipeRepository {
     private const val PROGRESS_FILE = "cleaner_media_swipe_progress.json"
 
-    fun loadReviewedUris(context: Context): Set<String> {
+    fun loadProgress(context: Context): MediaSwipeProgressState {
         val file = File(context.filesDir, PROGRESS_FILE)
-        val raw = AtomicFileStore.readTextOrNull(file) ?: return emptySet()
-        return runCatching {
-            val root = KrillionJson.parseObject(raw) ?: return emptySet()
-            (root["reviewedUris"] as? List<*>)
-                ?.mapNotNull { it as? String }
-                ?.toSet()
-                .orEmpty()
-        }.getOrDefault(emptySet())
+        val raw = AtomicFileStore.readTextOrNull(file) ?: return MediaSwipeProgressState()
+        return MediaSwipeProgressCodec.decode(raw)
     }
 
-    fun saveReviewedUris(context: Context, reviewed: Set<String>) {
+    fun saveProgress(context: Context, state: MediaSwipeProgressState) {
         val file = File(context.filesDir, PROGRESS_FILE)
-        val sb = StringBuilder()
-        sb.append("{\n  \"reviewedUris\": ")
-        KrillionJson.appendStringList(sb, reviewed.sorted())
-        sb.append("\n}")
-        AtomicFileStore.writeTextAtomic(file, sb.toString())
+        AtomicFileStore.writeTextAtomic(file, MediaSwipeProgressCodec.encode(state))
+    }
+
+    fun loadReviewedUris(context: Context): Set<String> =
+        loadProgress(context).reviewedUris
+
+    fun saveReviewedUris(context: Context, reviewed: Set<String>) {
+        val current = loadProgress(context)
+        saveProgress(context, current.copy(reviewedUris = reviewed))
     }
 
     suspend fun queryAllMedia(context: Context): List<SwipeMediaItem> = withContext(Dispatchers.IO) {

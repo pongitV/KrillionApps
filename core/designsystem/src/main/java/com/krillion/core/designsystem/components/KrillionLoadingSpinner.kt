@@ -2,15 +2,21 @@ package com.krillion.core.designsystem.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -19,299 +25,264 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val KrillionShrimpEye = Color(0xFF16110F)
-
-private data class SomiteSpec(
-    val startDeg: Float,
-    val endDeg: Float,
-    val outerStart: Float,
-    val outerEnd: Float,
-    val innerStart: Float,
-    val innerEnd: Float,
-    val fill: Color,
-)
-
 /**
- * Standard Krillion loading spinner showing an anatomically faithful curled shrimp
- * rotating clockwise inside a low-alpha circular ring matching the active theme color.
+ * Standard Krillion loading spinner featuring the modern ocean shrimp mascot inside a
+ * themed circular medallion with animated wave, rising bubbles, waving antennae, and
+ * a sleek rounded progress arc synced with the active Material 3 theme color.
  */
 @Composable
 fun KrillionLoadingSpinner(
     modifier: Modifier = Modifier,
     size: Dp = 56.dp,
-    shrimpColor: Color = if (LocalKrillionIsDark.current) Color(0xFFFF6D1A) else Color(0xFF5A5E66),
+    shrimpColor: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val midColor = lerp(shrimpColor, Color.Black, 0.14f)
-    val darkColor = lerp(shrimpColor, Color.Black, 0.34f)
-    val highlightColor = lerp(shrimpColor, Color.White, 0.38f)
+    val isDark = LocalKrillionIsDark.current
+    val reducedMotion = rememberReducedMotion()
+
+    val bodyColor = shrimpColor
+    val shadeColor = lerp(shrimpColor, if (isDark) Color.Black else Color(0xFF1A1C20), 0.24f)
+    val seamColor = lerp(shrimpColor, Color.Black, if (isDark) 0.44f else 0.36f)
+    val highlightColor = lerp(shrimpColor, Color.White, if (isDark) 0.42f else 0.34f)
+    val eyeColor = if (isDark) Color(0xFF16110F) else Color(0xFF111317)
+    val smileColor = if (isDark) Color(0xFF3E2723) else Color(0xFF1F2126)
+    val medallionBg = lerp(MaterialTheme.colorScheme.surfaceContainerLow, shrimpColor, if (isDark) 0.10f else 0.06f)
+    val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.42f else 0.65f)
+    val waveColor = shrimpColor.copy(alpha = if (isDark) 0.22f else 0.15f)
+    val bubbleColor = lerp(shrimpColor, Color.White, if (isDark) 0.62f else 0.35f)
 
     val clockMsState = rememberKrillionFrameClock(active = true)
 
+    val clipPath = remember { Path() }
+    val ant1Path = remember { Path() }
+    val ant2Path = remember { Path() }
+    val tailPath = remember { Path() }
+    val wavePath = remember { Path() }
+
     Canvas(modifier = modifier.size(size)) {
-        val angle = ((clockMsState.value % 1250L) / 1250f) * 360f
+        val elapsedMs = clockMsState.value
+        val twoPi = (2.0 * PI).toFloat()
+        val swimPhase = if (reducedMotion) 0f else ((elapsedMs % 2000L) / 2000f) * twoPi
+        val arcAngle = if (reducedMotion) -90f else (((elapsedMs % 1350L) / 1350f) * 360f) - 90f
+        val sweepAngle = if (reducedMotion) 95f else 75f + 50f * ((sin(swimPhase) + 1f) * 0.5f)
+        val bubbleProgress = if (reducedMotion) 0.35f else (elapsedMs % 2400L) / 2400f
+        val isBlinking = !reducedMotion && ((elapsedMs % 3600L) / 3600f) > 0.94f
+
         val minDim = this.size.minDimension
-        val center = Offset(this.size.width / 2f, this.size.height / 2f)
-        val badgeRadius = minDim * 0.445f
-        val unit = minDim * 0.43f
+        if (minDim <= 0f) return@Canvas
+        val center = Offset(this.size.width * 0.5f, this.size.height * 0.5f)
+        val arcStrokeW = (minDim * 0.056f).coerceAtLeast(1.8f)
+        val ringRadius = (minDim * 0.5f) - arcStrokeW * 0.72f
+        val medallionRadius = (ringRadius - arcStrokeW * 0.85f).coerceAtLeast(minDim * 0.2f)
 
-        fun pt(nx: Float, ny: Float): Offset = Offset(
-            x = center.x + nx * unit,
-            y = center.y + ny * unit,
-        )
+        // 1. Clipped circular medallion with wave, bubbles, and modern Krillion shrimp
+        clipPath.reset()
+        clipPath.addOval(Rect(center = center, radius = medallionRadius))
 
-        val abdomenPivot = pt(-0.06f, 0.03f)
-        fun arcPt(deg: Float, radius: Float): Offset {
-            val rad = deg * (PI.toFloat() / 180f)
-            return Offset(
-                x = abdomenPivot.x + cos(rad) * radius * unit,
-                y = abdomenPivot.y + sin(rad) * radius * unit,
+        clipPath(clipPath) {
+            // Soft themed backdrop
+            drawCircle(
+                color = medallionBg,
+                radius = medallionRadius,
+                center = center,
             )
+
+            // Gentle animated ocean wave across the lower medallion
+            val waveLeft = center.x - medallionRadius
+            val waveRight = center.x + medallionRadius
+            val waveWidth = medallionRadius * 2f
+            val waveBaseY = center.y + medallionRadius * 0.44f
+            val waveAmp = medallionRadius * 0.075f
+            wavePath.reset()
+            wavePath.moveTo(waveLeft, waveBaseY + sin(swimPhase) * waveAmp)
+            val steps = 16
+            for (i in 1..steps) {
+                val frac = i.toFloat() / steps
+                val wx = waveLeft + waveWidth * frac
+                val wy = waveBaseY + sin(frac * twoPi + swimPhase) * waveAmp
+                wavePath.lineTo(wx, wy)
+            }
+            wavePath.lineTo(waveRight, center.y + medallionRadius)
+            wavePath.lineTo(waveLeft, center.y + medallionRadius)
+            wavePath.close()
+            drawPath(wavePath, color = waveColor)
+
+            // Three delicate rising bubbles
+            val bubbleSpecs = arrayOf(
+                Triple(-0.52f, 0.0f, 0.085f),
+                Triple(-0.34f, 0.36f, 0.058f),
+                Triple(0.46f, 0.68f, 0.068f),
+            )
+            for ((xRatio, offsetPhase, rRatio) in bubbleSpecs) {
+                val t = (bubbleProgress + offsetPhase) % 1f
+                val bx = center.x + xRatio * medallionRadius + sin(t * twoPi + offsetPhase * 5f) * (medallionRadius * 0.045f)
+                val by = center.y + medallionRadius * (0.68f - t * 1.48f)
+                val fadeAlpha = (sin(t * PI).toFloat() * (if (isDark) 0.56f else 0.48f)).coerceIn(0f, 1f)
+                drawCircle(
+                    color = bubbleColor.copy(alpha = fadeAlpha),
+                    radius = medallionRadius * rRatio,
+                    center = Offset(bx, by),
+                )
+            }
+
+            // Modern Krillion ocean shrimp mascot
+            val u = medallionRadius * 0.42f
+            val bobY = sin(swimPhase) * (u * 0.14f)
+            val tiltDeg = sin(swimPhase) * 5.5f
+            val antennaSway = sin(swimPhase * 1.5f) * (u * 0.22f)
+            val tailWag = sin(swimPhase * 1.8f) * (u * 0.10f)
+            val shrimpCenter = Offset(center.x - u * 0.06f, center.y + u * 0.24f + bobY)
+            val seamStroke = Stroke(width = (u * 0.095f).coerceAtLeast(0.8f), cap = StrokeCap.Round)
+
+            translate(left = shrimpCenter.x, top = shrimpCenter.y) {
+                rotate(degrees = tiltDeg, pivot = Offset.Zero) {
+                    // Flowing antennae
+                    ant1Path.reset()
+                    ant1Path.moveTo(u * 0.38f, -u * 0.56f)
+                    ant1Path.quadraticTo(
+                        u * 0.88f,
+                        -u * 1.12f + antennaSway,
+                        u * 1.38f,
+                        -u * 0.88f + antennaSway * 1.3f,
+                    )
+                    ant2Path.reset()
+                    ant2Path.moveTo(u * 0.44f, -u * 0.44f)
+                    ant2Path.quadraticTo(
+                        u * 0.96f,
+                        -u * 0.72f - antennaSway * 0.55f,
+                        u * 1.36f,
+                        -u * 0.40f + antennaSway * 0.85f,
+                    )
+                    drawPath(
+                        ant1Path,
+                        color = shadeColor,
+                        style = Stroke(width = (u * 0.105f).coerceAtLeast(0.95f), cap = StrokeCap.Round),
+                    )
+                    drawPath(
+                        ant2Path,
+                        color = shadeColor,
+                        style = Stroke(width = (u * 0.085f).coerceAtLeast(0.85f), cap = StrokeCap.Round),
+                    )
+
+                    // 3-lobe fanned tail on the left
+                    tailPath.reset()
+                    tailPath.moveTo(-u * 0.82f, u * 0.12f)
+                    tailPath.quadraticTo(-u * 1.30f, -u * 0.20f + tailWag, -u * 1.24f, u * 0.22f + tailWag)
+                    tailPath.quadraticTo(-u * 1.18f, u * 0.50f + tailWag * 0.6f, -u * 0.80f, u * 0.24f)
+                    tailPath.close()
+                    drawPath(tailPath, color = shadeColor)
+                    drawPath(tailPath, color = seamColor.copy(alpha = 0.65f), style = seamStroke)
+
+                    // Four curved abdominal segments + rounded cephalothorax
+                    drawOval(bodyColor, Offset(-u * 1.00f, -u * 0.12f), Size(u * 0.48f, u * 0.44f))
+                    drawOval(shadeColor, Offset(-u * 0.84f, -u * 0.24f), Size(u * 0.58f, u * 0.54f))
+                    drawOval(bodyColor, Offset(-u * 0.56f, -u * 0.40f), Size(u * 0.66f, u * 0.64f))
+                    drawOval(shadeColor, Offset(-u * 0.28f, -u * 0.56f), Size(u * 0.72f, u * 0.74f))
+                    drawOval(bodyColor, Offset(-u * 0.04f, -u * 0.72f), Size(u * 0.84f, u * 0.76f))
+
+                    // Krillion segment seam arcs
+                    drawArc(
+                        color = seamColor.copy(alpha = 0.62f),
+                        startAngle = 115f,
+                        sweepAngle = 130f,
+                        useCenter = false,
+                        topLeft = Offset(-u * 0.56f, -u * 0.40f),
+                        size = Size(u * 0.66f, u * 0.64f),
+                        style = seamStroke,
+                    )
+                    drawArc(
+                        color = seamColor.copy(alpha = 0.62f),
+                        startAngle = 110f,
+                        sweepAngle = 135f,
+                        useCenter = false,
+                        topLeft = Offset(-u * 0.28f, -u * 0.56f),
+                        size = Size(u * 0.72f, u * 0.74f),
+                        style = seamStroke,
+                    )
+
+                    // Dorsal specular highlight
+                    drawOval(
+                        color = highlightColor.copy(alpha = 0.55f),
+                        topLeft = Offset(u * 0.06f, -u * 0.62f),
+                        size = Size(u * 0.44f, u * 0.16f),
+                    )
+
+                    // Three little swimming legs fluttering softly
+                    val legStrokeW = (u * 0.10f).coerceAtLeast(0.9f)
+                    for (i in 0..2) {
+                        val lx = (0.04f + i * 0.18f) * u
+                        val legSwing = sin(swimPhase * 2f + i * 1.1f) * (u * 0.08f)
+                        drawLine(
+                            color = seamColor,
+                            start = Offset(lx, u * 0.02f),
+                            end = Offset(lx + u * 0.13f + legSwing, u * 0.25f),
+                            strokeWidth = legStrokeW,
+                            cap = StrokeCap.Round,
+                        )
+                    }
+
+                    // Glossy eye with occasional blink
+                    if (isBlinking) {
+                        drawLine(
+                            color = eyeColor,
+                            start = Offset(u * 0.39f, -u * 0.42f),
+                            end = Offset(u * 0.57f, -u * 0.42f),
+                            strokeWidth = (u * 0.11f).coerceAtLeast(1.0f),
+                            cap = StrokeCap.Round,
+                        )
+                    } else {
+                        val eyeCenter = Offset(u * 0.48f, -u * 0.42f)
+                        drawCircle(color = eyeColor, radius = u * 0.095f, center = eyeCenter)
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.95f),
+                            radius = u * 0.036f,
+                            center = Offset(eyeCenter.x + u * 0.026f, eyeCenter.y - u * 0.026f),
+                        )
+                    }
+
+                    // Friendly subtle smile
+                    drawArc(
+                        color = smileColor,
+                        startAngle = 15f,
+                        sweepAngle = 140f,
+                        useCenter = false,
+                        topLeft = Offset(u * 0.38f, -u * 0.24f),
+                        size = Size(u * 0.22f, u * 0.12f),
+                        style = Stroke(width = (u * 0.085f).coerceAtLeast(0.8f), cap = StrokeCap.Round),
+                    )
+                }
+            }
         }
 
-        // Low-alpha orange circular backdrop and perimeter ring
+        // 2. Subtle outer track ring
         drawCircle(
-            color = shrimpColor.copy(alpha = 0.09f),
-            radius = badgeRadius,
+            color = trackColor,
+            radius = ringRadius,
             center = center,
-        )
-        drawCircle(
-            color = shrimpColor.copy(alpha = 0.22f),
-            radius = badgeRadius,
-            center = center,
-            style = Stroke(width = (minDim * 0.024f).coerceAtLeast(1.2f)),
+            style = Stroke(width = (arcStrokeW * 0.65f).coerceAtLeast(1.0f)),
         )
 
-        rotate(degrees = angle, pivot = center) {
-            val limbStroke = Stroke(
-                width = (minDim * 0.014f).coerceAtLeast(1.0f),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round,
-            )
-            val seamStroke = Stroke(
-                width = (minDim * 0.013f).coerceAtLeast(1.0f),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round,
-            )
+        // 3. Sleek rotating progress arc + glowing leading dot
+        val arcDiameter = ringRadius * 2f
+        val arcTopLeft = Offset(center.x - ringRadius, center.y - ringRadius)
+        drawArc(
+            color = shrimpColor,
+            startAngle = arcAngle,
+            sweepAngle = sweepAngle,
+            useCenter = false,
+            topLeft = arcTopLeft,
+            size = Size(arcDiameter, arcDiameter),
+            style = Stroke(width = arcStrokeW, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
 
-            // 1. Compact maxillipeds tucked right beneath the mouth / front carapace
-            listOf(
-                Triple(pt(0.39f, -0.15f), pt(0.51f, -0.07f), pt(0.42f, 0.02f)),
-                Triple(pt(0.34f, -0.12f), pt(0.45f, -0.02f), pt(0.37f, 0.06f)),
-            ).forEach { (start, joint, tip) ->
-                val p = Path().apply {
-                    moveTo(start.x, start.y)
-                    lineTo(joint.x, joint.y)
-                    lineTo(tip.x, tip.y)
-                }
-                drawPath(p, color = darkColor, style = limbStroke)
-            }
-
-            // 2. Five articulated crustacean walking legs (pereiopods) bending forward
-            listOf(
-                Triple(pt(0.28f, -0.11f), pt(0.21f, 0.04f), pt(0.35f, 0.12f)),
-                Triple(pt(0.20f, -0.11f), pt(0.13f, 0.05f), pt(0.27f, 0.14f)),
-                Triple(pt(0.12f, -0.12f), pt(0.05f, 0.05f), pt(0.19f, 0.15f)),
-                Triple(pt(0.04f, -0.14f), pt(-0.02f, 0.03f), pt(0.11f, 0.13f)),
-                Triple(pt(-0.04f, -0.16f), pt(-0.09f, 0.00f), pt(0.03f, 0.10f)),
-            ).forEach { (hip, knee, foot) ->
-                val legPath = Path().apply {
-                    moveTo(hip.x, hip.y)
-                    lineTo(knee.x, knee.y)
-                    lineTo(foot.x, foot.y)
-                }
-                drawPath(legPath, color = darkColor, style = limbStroke)
-            }
-
-            // 3. Five delicate swimmerets (pleopods) along the inner abdominal curve
-            val pleopodStroke = Stroke(
-                width = (minDim * 0.011f).coerceAtLeast(0.85f),
-                cap = StrokeCap.Round,
-            )
-            listOf(244f, 219f, 191f, 161f, 131f).forEachIndexed { idx, deg ->
-                val innerR = 0.21f + idx * 0.022f
-                val base = arcPt(deg, innerR - 0.01f)
-                val mid = arcPt(deg - 6f, innerR - 0.07f)
-                val tip = arcPt(deg - 15f, innerR - 0.11f)
-                val p = Path().apply {
-                    moveTo(base.x, base.y)
-                    quadraticTo(mid.x, mid.y, tip.x, tip.y)
-                }
-                drawPath(p, color = midColor, style = pleopodStroke)
-            }
-
-            // 4. Layered fanned tail (4 uropod blades + central telson) extending from Somite 6
-            val tailTop = arcPt(80f, 0.31f)
-            val tailMid = arcPt(80f, 0.35f)
-            val tailBottom = arcPt(80f, 0.39f)
-            val centerPivot = Offset(
-                (tailTop.x + tailBottom.x) * 0.5f,
-                (tailTop.y + tailBottom.y) * 0.5f,
-            )
-
-            fun fanBlade(
-                baseA: Offset,
-                baseB: Offset,
-                tip: Offset,
-                ctrlA: Offset,
-                ctrlB: Offset,
-            ): Path = Path().apply {
-                moveTo(baseA.x, baseA.y)
-                quadraticTo(ctrlA.x, ctrlA.y, tip.x, tip.y)
-                quadraticTo(ctrlB.x, ctrlB.y, baseB.x, baseB.y)
-                close()
-            }
-
-            val bladeUpper = fanBlade(
-                tailTop,
-                centerPivot,
-                pt(0.36f, 0.24f),
-                pt(0.20f, 0.24f),
-                pt(0.22f, 0.33f),
-            )
-            val bladeUpperMid = fanBlade(
-                tailTop,
-                tailBottom,
-                pt(0.41f, 0.35f),
-                pt(0.24f, 0.31f),
-                pt(0.23f, 0.40f),
-            )
-            val bladeLowerMid = fanBlade(
-                tailTop,
-                tailBottom,
-                pt(0.36f, 0.48f),
-                pt(0.22f, 0.40f),
-                pt(0.18f, 0.49f),
-            )
-            val bladeLower = fanBlade(
-                centerPivot,
-                tailBottom,
-                pt(0.24f, 0.56f),
-                pt(0.15f, 0.46f),
-                pt(0.10f, 0.54f),
-            )
-            val telsonPath = Path().apply {
-                moveTo(tailMid.x, tailMid.y - 0.015f * unit)
-                lineTo(pt(0.31f, 0.41f).x, pt(0.31f, 0.41f).y)
-                lineTo(tailMid.x, tailMid.y + 0.015f * unit)
-                close()
-            }
-            drawPath(bladeUpper, color = shrimpColor)
-            drawPath(bladeLower, color = shrimpColor)
-            drawPath(bladeUpperMid, color = midColor)
-            drawPath(bladeLowerMid, color = midColor)
-            drawPath(telsonPath, color = darkColor)
-
-            // 5. Six continuous abdominal somites in biological overlap order (Carapace -> S1 <- S2 -> S3 -> S4 -> S5 -> S6 -> Tail)
-            val somites = listOf(
-                SomiteSpec(116f, 79f, 0.44f, 0.38f, 0.28f, 0.31f, midColor), // S6
-                SomiteSpec(146f, 113f, 0.50f, 0.44f, 0.26f, 0.28f, shrimpColor), // S5
-                SomiteSpec(176f, 143f, 0.56f, 0.50f, 0.24f, 0.26f, midColor), // S4
-                SomiteSpec(206f, 173f, 0.61f, 0.56f, 0.22f, 0.24f, shrimpColor), // S3
-                SomiteSpec(258f, 230f, 0.61f, 0.61f, 0.20f, 0.20f, shrimpColor), // S1
-                // Broad rounded pleuron on S2 overlapping both S1 and S3 (Caridean shrimp signature)
-                SomiteSpec(235f, 202f, 0.615f, 0.615f, 0.155f, 0.175f, midColor), // S2
-            )
-
-            somites.forEach { s ->
-                val midDeg = (s.startDeg + s.endDeg) * 0.5f
-                val outerMid = (s.outerStart + s.outerEnd) * 0.5f + 0.018f
-                val innerMid = (s.innerStart + s.innerEnd) * 0.5f - 0.012f
-                val pStartOuter = arcPt(s.startDeg, s.outerStart)
-                val pMidOuter = arcPt(midDeg, outerMid)
-                val pEndOuter = arcPt(s.endDeg, s.outerEnd)
-                val pEndInner = arcPt(s.endDeg - 2f, s.innerEnd)
-                val pMidInner = arcPt(midDeg, innerMid)
-                val pStartInner = arcPt(s.startDeg, s.innerStart)
-
-                val somitePath = Path().apply {
-                    moveTo(pStartOuter.x, pStartOuter.y)
-                    quadraticTo(pMidOuter.x, pMidOuter.y, pEndOuter.x, pEndOuter.y)
-                    lineTo(pEndInner.x, pEndInner.y)
-                    quadraticTo(pMidInner.x, pMidInner.y, pStartInner.x, pStartInner.y)
-                    close()
-                }
-                drawPath(somitePath, color = s.fill)
-                drawPath(somitePath, color = darkColor.copy(alpha = 0.52f), style = seamStroke)
-            }
-
-            // 6. Cephalothorax carapace + serrated forward-pointing rostrum
-            val rearTop = arcPt(258f, 0.61f)
-            val rearMid = arcPt(254f, 0.40f)
-            val rearBelly = arcPt(258f, 0.20f)
-            val carapacePath = Path().apply {
-                moveTo(rearTop.x, rearTop.y)
-                quadraticTo(pt(0.06f, -0.57f).x, pt(0.06f, -0.57f).y, pt(0.28f, -0.50f).x, pt(0.28f, -0.50f).y)
-                // Rostrum dorsal ridge with crisp shrimp teeth
-                lineTo(pt(0.39f, -0.47f).x, pt(0.39f, -0.47f).y)
-                lineTo(pt(0.45f, -0.51f).x, pt(0.45f, -0.51f).y)
-                lineTo(pt(0.49f, -0.47f).x, pt(0.49f, -0.47f).y)
-                lineTo(pt(0.56f, -0.52f).x, pt(0.56f, -0.52f).y)
-                lineTo(pt(0.60f, -0.48f).x, pt(0.60f, -0.48f).y)
-                lineTo(pt(0.67f, -0.52f).x, pt(0.67f, -0.52f).y)
-                lineTo(pt(0.70f, -0.49f).x, pt(0.70f, -0.49f).y)
-                lineTo(pt(0.78f, -0.52f).x, pt(0.78f, -0.52f).y) // Rostrum tip
-                quadraticTo(pt(0.58f, -0.41f).x, pt(0.58f, -0.41f).y, pt(0.46f, -0.34f).x, pt(0.46f, -0.34f).y)
-                lineTo(pt(0.49f, -0.22f).x, pt(0.49f, -0.22f).y) // Cheek spine
-                quadraticTo(pt(0.46f, -0.11f).x, pt(0.46f, -0.11f).y, pt(0.31f, -0.10f).x, pt(0.31f, -0.10f).y)
-                lineTo(rearBelly.x, rearBelly.y)
-                quadraticTo(rearMid.x, rearMid.y, rearTop.x, rearTop.y)
-                close()
-            }
-            drawPath(carapacePath, color = shrimpColor)
-            drawPath(carapacePath, color = darkColor.copy(alpha = 0.55f), style = seamStroke)
-
-            // 7. Carapace dorsal & abdominal highlight + gill groove
-            val highlightPath = Path().apply {
-                val pHead = pt(0.28f, -0.44f)
-                val pCollar = arcPt(254f, 0.54f)
-                val pHump = arcPt(195f, 0.52f)
-                val pTail = arcPt(138f, 0.42f)
-                moveTo(pHead.x, pHead.y)
-                quadraticTo(pCollar.x, pCollar.y, pHump.x, pHump.y)
-                quadraticTo(arcPt(165f, 0.48f).x, arcPt(165f, 0.48f).y, pTail.x, pTail.y)
-            }
-            drawPath(
-                highlightPath,
-                color = highlightColor.copy(alpha = 0.50f),
-                style = Stroke(width = (minDim * 0.018f).coerceAtLeast(1.0f), cap = StrokeCap.Round),
-            )
-
-            val gillGroove = Path().apply {
-                moveTo(pt(0.28f, -0.31f).x, pt(0.28f, -0.31f).y)
-                quadraticTo(pt(0.14f, -0.21f).x, pt(0.14f, -0.21f).y, pt(-0.02f, -0.27f).x, pt(-0.02f, -0.27f).y)
-            }
-            drawPath(
-                gillGroove,
-                color = darkColor.copy(alpha = 0.52f),
-                style = seamStroke,
-            )
-
-            // 8. Stalked glossy compound eye sitting cleanly in the rostral notch
-            val stalkStart = pt(0.43f, -0.33f)
-            val eyeCenter = pt(0.55f, -0.37f)
-            drawLine(
-                color = darkColor,
-                start = stalkStart,
-                end = eyeCenter,
-                strokeWidth = (minDim * 0.022f).coerceAtLeast(1.4f),
-                cap = StrokeCap.Round,
-            )
-            val eyeRadius = (minDim * 0.029f).coerceAtLeast(1.8f)
-            drawCircle(
-                color = highlightColor.copy(alpha = 0.42f),
-                radius = eyeRadius * 1.18f,
-                center = eyeCenter,
-            )
-            drawCircle(
-                color = KrillionShrimpEye,
-                radius = eyeRadius,
-                center = eyeCenter,
-            )
-            drawCircle(
-                color = Color.White.copy(alpha = 0.94f),
-                radius = eyeRadius * 0.34f,
-                center = Offset(eyeCenter.x + eyeRadius * 0.28f, eyeCenter.y - eyeRadius * 0.30f),
-            )
-        }
+        val headRad = (arcAngle + sweepAngle) * (PI.toFloat() / 180f)
+        val headOffset = Offset(
+            x = center.x + cos(headRad) * ringRadius,
+            y = center.y + sin(headRad) * ringRadius,
+        )
+        drawCircle(
+            color = highlightColor.copy(alpha = 0.85f),
+            radius = (arcStrokeW * 0.62f).coerceAtLeast(1.4f),
+            center = headOffset,
+        )
     }
 }
