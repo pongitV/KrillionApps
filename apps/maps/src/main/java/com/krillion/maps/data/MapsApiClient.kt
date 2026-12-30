@@ -65,6 +65,7 @@ object MapsApiClient {
         destinationName: String,
         mode: TravelMode,
         ptBr: Boolean,
+        originName: String = "",
     ): Result<ActiveRoute> = withContext(Dispatchers.IO) {
         runCatching {
             val coordsPart = "${origin.lon},${origin.lat};${destination.lon},${destination.lat}"
@@ -84,7 +85,15 @@ object MapsApiClient {
             }
             for (url in urls) {
                 val raw = httpGet(url, timeoutMs = 12_000) ?: continue
-                val parsed = MapsRoutingEngine.parseOsrmRouteJson(raw, mode, destinationName, destination, ptBr)
+                val parsed = MapsRoutingEngine.parseOsrmRouteJson(
+                    rawJson = raw,
+                    mode = mode,
+                    destName = destinationName,
+                    dest = destination,
+                    ptBr = ptBr,
+                    originName = originName,
+                    origin = origin,
+                )
                 if (parsed != null) return@runCatching parsed
             }
             error("No route available")

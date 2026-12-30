@@ -42,10 +42,13 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.VectorSource
 
 private const val SRC_ROUTE = "krillion-route-src"
+private const val SRC_ORIGIN = "krillion-origin-src"
 private const val SRC_PIN = "krillion-pin-src"
 private const val SRC_USER = "krillion-user-src"
 private const val LYR_ROUTE_CASING = "krillion-route-casing"
 private const val LYR_ROUTE_LINE = "krillion-route-line"
+private const val LYR_ORIGIN_OUTER = "krillion-origin-outer"
+private const val LYR_ORIGIN_INNER = "krillion-origin-inner"
 private const val LYR_PIN_OUTER = "krillion-pin-outer"
 private const val LYR_PIN_INNER = "krillion-pin-inner"
 private const val LYR_USER_HALO = "krillion-user-halo"
@@ -80,13 +83,13 @@ class MapLibreController {
         m.animateCamera(CameraUpdateFactory.newCameraPosition(next), 320)
     }
 
-    fun fitRouteBounds(coords: List<GeoPoint>) {
+    fun fitRouteBounds(coords: List<GeoPoint>, topPadPx: Int = 340, bottomPadPx: Int = 380) {
         val m = map ?: return
         if (coords.size < 2) return
         val builder = LatLngBounds.Builder()
         coords.forEach { builder.include(LatLng(it.lat, it.lon)) }
         runCatching {
-            m.animateCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), 120, 260, 120, 380), 650)
+            m.animateCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), 120, topPadPx, 120, bottomPadPx), 650)
         }
     }
 
@@ -107,11 +110,13 @@ fun MapLibreCanvasView(
     userMarker: UserMarkerStyle,
     markerAccentHex: String,
     location: LiveLocationState,
+    originPin: GeoPoint? = null,
     selectedPin: GeoPoint?,
     activeRoute: ActiveRoute?,
     initialLat: Double,
     initialLon: Double,
     initialZoom: Double,
+    onMapClick: (GeoPoint) -> Boolean = { false },
     onLongPress: (GeoPoint) -> Unit,
     onUserDragMap: () -> Unit,
     onCameraIdle: (lat: Double, lon: Double, zoom: Double) -> Unit,
@@ -122,11 +127,13 @@ fun MapLibreCanvasView(
 
     val currentLocation by rememberUpdatedState(location)
     val currentRoute by rememberUpdatedState(activeRoute)
+    val currentOriginPin by rememberUpdatedState(originPin)
     val currentPin by rememberUpdatedState(selectedPin)
     val currentMarker by rememberUpdatedState(userMarker)
     val currentAccent by rememberUpdatedState(markerAccentHex)
     val currentIs3d by rememberUpdatedState(is3dCamera)
     val currentNavigating by rememberUpdatedState(isNavigating)
+    val currentOnMapClick by rememberUpdatedState(onMapClick)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnUserDrag by rememberUpdatedState(onUserDragMap)
     val currentOnCameraIdle by rememberUpdatedState(onCameraIdle)
@@ -174,6 +181,7 @@ fun MapLibreCanvasView(
                 accentHex = currentAccent,
                 is3d = currentIs3d || currentNavigating,
                 location = currentLocation,
+                originPin = currentOriginPin,
                 selectedPin = currentPin,
                 activeRoute = currentRoute,
                 isDarkStyle = mapStyle == MapViewStyle.VECTOR_DARK || mapStyle == MapViewStyle.SATELLITE,
@@ -237,6 +245,19 @@ fun MapLibreCanvasView(
         }
     }
 
+    // Atualiza pin de partida (A)
+    LaunchedEffect(loadedStyle, originPin) {
+        val s = loadedStyle ?: return@LaunchedEffect
+        if (!s.isFullyLoaded) return@LaunchedEffect
+        val src = s.getSourceAs<GeoJsonSource>(SRC_ORIGIN) ?: return@LaunchedEffect
+        val json = if (originPin != null) {
+            MapsStyleEngine.buildPointGeoJson(originPin.lat, originPin.lon)
+        } else {
+            MapsStyleEngine.emptyFeatureCollection()
+        }
+        src.setGeoJson(json)
+    }
+
     // Atualiza pin de destino
     LaunchedEffect(loadedStyle, selectedPin) {
         val s = loadedStyle ?: return@LaunchedEffect
@@ -280,6 +301,9 @@ fun MapLibreCanvasView(
                         .tilt(if (currentIs3d) 54.0 else 0.0)
                         .build()
 
+                    map.addOnMapClickListener { latLng ->
+                        currentOnMapClick(GeoPoint(latLng.latitude, latLng.longitude))
+                    }
                     map.addOnMapLongClickListener { latLng ->
                         currentOnLongPress(GeoPoint(latLng.latitude, latLng.longitude))
                         true
@@ -308,6 +332,7 @@ private fun installDynamicLayers(
     accentHex: String,
     is3d: Boolean,
     location: LiveLocationState,
+    originPin: GeoPoint?,
     selectedPin: GeoPoint?,
     activeRoute: ActiveRoute?,
     isDarkStyle: Boolean,
@@ -367,6 +392,34 @@ private fun installDynamicLayers(
                 PropertyFactory.lineWidth(6f),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+        )
+    }
+
+    // Pin de partida (A - verde esmeralda)
+    val originJson = if (originPin != null) {
+        MapsStyleEngine.buildPointGeoJson(originPin.lat, originPin.lon)
+    } else {
+        MapsStyleEngine.emptyFeatureCollection()
+    }
+    if (style.getSource(SRC_ORIGIN) == null) {
+        style.addSource(GeoJsonSource(SRC_ORIGIN, originJson))
+    }
+    if (style.getLayer(LYR_ORIGIN_OUTER) == null) {
+        style.addLayer(
+            CircleLayer(LYR_ORIGIN_OUTER, SRC_ORIGIN).withProperties(
+                PropertyFactory.circleRadius(10f),
+                PropertyFactory.circleColor(AndroidColor.parseColor("#10B981")),
+                PropertyFactory.circleStrokeWidth(3f),
+                PropertyFactory.circleStrokeColor(AndroidColor.WHITE),
+            ),
+        )
+    }
+    if (style.getLayer(LYR_ORIGIN_INNER) == null) {
+        style.addLayer(
+            CircleLayer(LYR_ORIGIN_INNER, SRC_ORIGIN).withProperties(
+                PropertyFactory.circleRadius(3.5f),
+                PropertyFactory.circleColor(AndroidColor.WHITE),
             ),
         )
     }

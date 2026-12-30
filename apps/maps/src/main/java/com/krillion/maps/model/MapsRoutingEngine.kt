@@ -148,12 +148,23 @@ object MapsRoutingEngine {
         }
     }
 
+    fun resolveEndpoint(endpoint: RouteEndpoint?, liveLocation: LiveLocationState): GeoPoint? {
+        if (endpoint == null) return null
+        return if (endpoint.isCurrentLocation) {
+            if (liveLocation.hasFix) GeoPoint(liveLocation.lat, liveLocation.lon) else null
+        } else {
+            endpoint.point
+        }
+    }
+
     fun parseOsrmRouteJson(
         rawJson: String,
         mode: TravelMode,
         destName: String,
         dest: GeoPoint,
         ptBr: Boolean,
+        originName: String = "",
+        origin: GeoPoint? = null,
     ): ActiveRoute? = runCatching {
         val root = KrillionJson.parseObject(rawJson) ?: return@runCatching null
         val routes = root["routes"] as? List<*> ?: return@runCatching null
@@ -201,6 +212,8 @@ object MapsRoutingEngine {
 
         ActiveRoute(
             mode = mode,
+            originName = originName,
+            origin = origin ?: coords.first(),
             destinationName = destName,
             destination = dest,
             totalDistanceMeters = totalDist,

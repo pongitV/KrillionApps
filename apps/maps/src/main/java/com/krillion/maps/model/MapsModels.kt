@@ -74,8 +74,17 @@ data class RouteStep(
     val location: GeoPoint,
 )
 
+data class RouteEndpoint(
+    val label: String,
+    val subtitle: String = "",
+    val point: GeoPoint? = null,
+    val isCurrentLocation: Boolean = false,
+)
+
 data class ActiveRoute(
     val mode: TravelMode,
+    val originName: String = "",
+    val origin: GeoPoint = GeoPoint(0.0, 0.0),
     val destinationName: String,
     val destination: GeoPoint,
     val totalDistanceMeters: Double,

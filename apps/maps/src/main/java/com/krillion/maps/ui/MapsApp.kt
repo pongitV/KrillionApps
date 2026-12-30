@@ -2,6 +2,8 @@ package com.krillion.maps.ui
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
@@ -64,10 +66,12 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TurnLeft
 import androidx.compose.material.icons.outlined.TurnRight
 import androidx.compose.material.icons.outlined.Straight
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.UTurnLeft
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.PersonPinCircle
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -99,6 +103,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -108,6 +113,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.designsystem.app.KrillionAppState
 import com.krillion.core.designsystem.components.KrillionAdaptiveNavigationLayout
@@ -142,6 +149,7 @@ import com.krillion.maps.model.MapsDatabase
 import com.krillion.maps.model.MapsRoutingEngine
 import com.krillion.maps.model.MapsStyleEngine
 import com.krillion.maps.model.MarkerDimension
+import com.krillion.maps.model.RouteEndpoint
 import com.krillion.maps.model.SavedPlace
 import com.krillion.maps.model.SearchPlaceResult
 import com.krillion.maps.model.TravelMode
@@ -183,19 +191,54 @@ fun MapsApp(
 
     val tracker = remember { MapsLocationTracker(context) }
     val location by tracker.state.collectAsState()
+    val isLocationEnabled by tracker.locationEnabled.collectAsState()
     var hasLocationPermission by remember { mutableStateOf(tracker.hasLocationPermission()) }
+    var showEnableLocationDialog by remember { mutableStateOf(false) }
+    var autoPromptedLocationOff by remember { mutableStateOf(false) }
+    var hasAutoCenteredOnGps by remember { mutableStateOf(false) }
+    var pendingCenterOnGps by remember { mutableStateOf(false) }
     val mapController = remember { MapLibreController() }
 
     val permLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
     ) { result ->
         hasLocationPermission = result.values.any { it }
-        if (hasLocationPermission) tracker.start()
+        if (hasLocationPermission) {
+            tracker.refreshState()
+            if (!tracker.isLocationServiceEnabled()) {
+                showEnableLocationDialog = true
+            }
+        }
     }
 
-    DisposableEffect(hasLocationPermission) {
-        if (hasLocationPermission) tracker.start()
+    DisposableEffect(Unit) {
+        tracker.start()
         onDispose { tracker.stop() }
+    }
+
+    LaunchedEffect(hasLocationPermission) {
+        if (hasLocationPermission) tracker.refreshState()
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        hasLocationPermission = tracker.hasLocationPermission()
+        tracker.refreshState()
+    }
+
+    LaunchedEffect(hasLocationPermission, isLocationEnabled) {
+        if (hasLocationPermission && !isLocationEnabled && !autoPromptedLocationOff) {
+            autoPromptedLocationOff = true
+            showEnableLocationDialog = true
+        }
+    }
+
+    fun openLocationSettings() {
+        runCatching {
+            val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).apply {
+                if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }
     }
 
     // TTS nativo do Android para instrucoes por voz
@@ -225,6 +268,17 @@ fun MapsApp(
     var showStepsPreview by remember { mutableStateOf(false) }
     var lastRerouteMs by remember { mutableStateOf(0L) }
 
+    // Planejador manual de Ponto de Partida + Destino
+    var showRoutePlanner by remember { mutableStateOf(false) }
+    var routeOrigin by remember { mutableStateOf<RouteEndpoint?>(null) }
+    var routeDestination by remember { mutableStateOf<RouteEndpoint?>(null) }
+    var originQuery by remember { mutableStateOf("") }
+    var destQuery by remember { mutableStateOf("") }
+    var activePlannerField by remember { mutableStateOf<Int?>(null) } // 0 = partida, 1 = destino
+    var plannerSearchResults by remember { mutableStateOf<List<SearchPlaceResult>>(emptyList()) }
+    var isPlannerSearching by remember { mutableStateOf(false) }
+    var mapPickTarget by remember { mutableStateOf<Int?>(null) } // 0 = escolher partida no mapa, 1 = destino
+
     fun showMessage(msg: String) {
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
@@ -238,19 +292,64 @@ fun MapsApp(
         }
     }
 
-    fun requestRouteTo(place: SearchPlaceResult, mode: TravelMode = database.settings.travelMode) {
-        val origin = if (location.hasFix) {
-            GeoPoint(location.lat, location.lon)
-        } else {
-            mapController.currentCenter()?.let { GeoPoint(it.first, it.second) }
-                ?: GeoPoint(database.lastLat, database.lastLon)
+    fun requestGpsOrPrompt(): Boolean {
+        if (!hasLocationPermission) {
+            pendingCenterOnGps = true
+            permLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
+            return false
         }
+        if (!isLocationEnabled) {
+            pendingCenterOnGps = true
+            showEnableLocationDialog = true
+            return false
+        }
+        return true
+    }
+
+    fun calculateCurrentRoute(
+        mode: TravelMode = database.settings.travelMode,
+        originOverride: RouteEndpoint? = routeOrigin,
+        destOverride: RouteEndpoint? = routeDestination,
+    ) {
+        val originEp = originOverride
+        val destEp = destOverride
+        val originPt = MapsRoutingEngine.resolveEndpoint(originEp, location)
+        val destPt = MapsRoutingEngine.resolveEndpoint(destEp, location)
+
+        if (originEp?.isCurrentLocation == true && !location.hasFix) {
+            if (requestGpsOrPrompt()) {
+                tracker.requestImmediateFix()
+                showMessage(appResources.getString(R.string.label_gps_searching))
+            }
+            return
+        }
+        if (destEp?.isCurrentLocation == true && !location.hasFix) {
+            if (requestGpsOrPrompt()) {
+                tracker.requestImmediateFix()
+                showMessage(appResources.getString(R.string.label_gps_searching))
+            }
+            return
+        }
+        if (originPt == null || destPt == null) {
+            showRoutePlanner = true
+            activePlannerField = if (originPt == null) 0 else 1
+            showMessage(appResources.getString(R.string.label_choose_origin_first))
+            return
+        }
+        val originLabel = originEp?.label.orEmpty().ifBlank { appResources.getString(R.string.label_my_location) }
+        val destLabel = destEp?.label.orEmpty().ifBlank { appResources.getString(R.string.label_dropped_pin) }
         scope.launch {
             isCalculatingRoute = true
             val res = MapsApiClient.fetchRoute(
-                origin = origin,
-                destination = GeoPoint(place.lat, place.lon),
-                destinationName = place.name,
+                origin = originPt,
+                destination = destPt,
+                destinationName = destLabel,
+                originName = originLabel,
                 mode = mode,
                 ptBr = ptBr,
             )
@@ -258,13 +357,64 @@ fun MapsApp(
                 activeRoute = route
                 currentStepIndex = 0
                 lastSpokenStep = -1
-                selectedPlace = place
+                selectedPlace = null
+                activePlannerField = null
+                plannerSearchResults = emptyList()
                 followMode = CameraFollowMode.NONE
-                mapController.fitRouteBounds(route.coordinates)
+                mapController.fitRouteBounds(
+                    route.coordinates,
+                    topPadPx = if (showRoutePlanner) 540 else 300,
+                    bottomPadPx = 420,
+                )
             }.onFailure {
                 showMessage(appResources.getString(R.string.label_route_error))
             }
             isCalculatingRoute = false
+        }
+    }
+
+    fun openRoutePlannerFor(
+        origin: RouteEndpoint? = routeOrigin,
+        dest: RouteEndpoint? = routeDestination,
+        autoCalculate: Boolean = false,
+        focusField: Int? = null,
+    ) {
+        searchQuery = ""
+        searchResults = emptyList()
+        selectedPlace = null
+        showRoutePlanner = true
+        mapPickTarget = null
+        routeOrigin = origin
+        routeDestination = dest
+        originQuery = origin?.label.orEmpty()
+        destQuery = dest?.label.orEmpty()
+        plannerSearchResults = emptyList()
+        activePlannerField = focusField ?: when {
+            origin == null -> 0
+            dest == null -> 1
+            else -> null
+        }
+        if (autoCalculate) {
+            val oPt = MapsRoutingEngine.resolveEndpoint(origin, location)
+            val dPt = MapsRoutingEngine.resolveEndpoint(dest, location)
+            if (oPt != null && dPt != null) {
+                calculateCurrentRoute(originOverride = origin, destOverride = dest)
+            }
+        }
+    }
+
+    // Centraliza no GPS na primeira deteccao real ou quando o usuario solicitou
+    LaunchedEffect(location.hasFix, location.lat, location.lon, pendingCenterOnGps) {
+        if (!location.hasFix) return@LaunchedEffect
+        val shouldAutoCenter = !hasAutoCenteredOnGps &&
+            selectedPlace == null &&
+            activeRoute == null &&
+            incomingGeoUri == null &&
+            !showRoutePlanner
+        if (shouldAutoCenter || pendingCenterOnGps) {
+            hasAutoCenteredOnGps = true
+            pendingCenterOnGps = false
+            mapController.flyTo(location.lat, location.lon, zoom = 15.5)
         }
     }
 
@@ -296,7 +446,7 @@ fun MapsApp(
         mapController.flyTo(pt.lat, pt.lon, zoom = 15.5)
     }
 
-    // Busca com debounce via Photon/Nominatim
+    // Busca com debounce via Photon/Nominatim (barra principal)
     LaunchedEffect(searchQuery) {
         val q = searchQuery.trim()
         if (q.length < 2) {
@@ -312,6 +462,32 @@ fun MapsApp(
             biasLon = if (location.hasFix) location.lon else database.lastLon,
         )
         isSearching = false
+    }
+
+    // Busca com debounce para Ponto de Partida / Destino no planejador
+    LaunchedEffect(activePlannerField, originQuery, destQuery) {
+        val field = activePlannerField
+        if (field == null) {
+            plannerSearchResults = emptyList()
+            isPlannerSearching = false
+            return@LaunchedEffect
+        }
+        val rawQ = if (field == 0) originQuery else destQuery
+        val currentEpLabel = if (field == 0) routeOrigin?.label else routeDestination?.label
+        val q = rawQ.trim()
+        if (q.length < 2 || q == currentEpLabel) {
+            plannerSearchResults = emptyList()
+            isPlannerSearching = false
+            return@LaunchedEffect
+        }
+        delay(350)
+        isPlannerSearching = true
+        plannerSearchResults = MapsApiClient.searchPlaces(
+            query = q,
+            biasLat = if (location.hasFix) location.lat else database.lastLat,
+            biasLon = if (location.hasFix) location.lon else database.lastLon,
+        )
+        isPlannerSearching = false
     }
 
     // Progressao turn-by-turn e recalculo automatico se sair da rota
@@ -346,7 +522,14 @@ fun MapsApp(
         if (offRouteDist > 65.0 && (now - lastRerouteMs) > 12_000L && !isCalculatingRoute) {
             lastRerouteMs = now
             showMessage(appResources.getString(R.string.label_rerouting))
-            val res = MapsApiClient.fetchRoute(pos, route.destination, route.destinationName, route.mode, ptBr)
+            val res = MapsApiClient.fetchRoute(
+                origin = pos,
+                destination = route.destination,
+                destinationName = route.destinationName,
+                mode = route.mode,
+                ptBr = ptBr,
+                originName = route.originName,
+            )
             res.onSuccess { updated ->
                 activeRoute = updated
                 currentStepIndex = 0
@@ -366,12 +549,22 @@ fun MapsApp(
         },
     )
 
-    BackHandler(enabled = showSettingsScreen || isNavigating || activeRoute != null || selectedPlace != null) {
+    BackHandler(enabled = showSettingsScreen || mapPickTarget != null || isNavigating || showRoutePlanner || activeRoute != null || selectedPlace != null) {
         when {
             showSettingsScreen -> onShowSettingsScreen(false)
+            mapPickTarget != null -> {
+                mapPickTarget = null
+                showRoutePlanner = true
+            }
             isNavigating -> {
                 isNavigating = false
                 followMode = CameraFollowMode.NONE
+            }
+            showRoutePlanner -> {
+                showRoutePlanner = false
+                activePlannerField = null
+                plannerSearchResults = emptyList()
+                activeRoute = null
             }
             activeRoute != null -> activeRoute = null
             selectedPlace != null -> selectedPlace = null
@@ -380,7 +573,7 @@ fun MapsApp(
     KrillionTabBackStackHandler(
         currentTab = selectedTab,
         onNavigateToTab = onSelectTab,
-        enabled = !showSettingsScreen && !isNavigating && activeRoute == null && selectedPlace == null,
+        enabled = !showSettingsScreen && mapPickTarget == null && !isNavigating && !showRoutePlanner && activeRoute == null && selectedPlace == null,
     )
 
     val navItems = MapsTab.entries.map { tab ->
@@ -497,12 +690,54 @@ fun MapsApp(
                                 userMarker = database.settings.userMarker,
                                 markerAccentHex = database.settings.markerAccentHex,
                                 location = location,
-                                selectedPin = selectedPlace?.let { GeoPoint(it.lat, it.lon) },
+                                originPin = routeOrigin?.let { MapsRoutingEngine.resolveEndpoint(it, location) } ?: activeRoute?.origin,
+                                selectedPin = routeDestination?.let { MapsRoutingEngine.resolveEndpoint(it, location) }
+                                    ?: activeRoute?.destination
+                                    ?: selectedPlace?.let { GeoPoint(it.lat, it.lon) },
                                 activeRoute = activeRoute,
                                 initialLat = if (location.hasFix) location.lat else database.lastLat,
                                 initialLon = if (location.hasFix) location.lon else database.lastLon,
                                 initialZoom = database.lastZoom,
+                                onMapClick = { pt ->
+                                    val target = mapPickTarget ?: return@MapLibreCanvasView false
+                                    val fallbackLabel = appResources.getString(R.string.label_dropped_pin)
+                                    val fallbackSub = String.format(Locale.US, "%.5f, %.5f", pt.lat, pt.lon)
+                                    val ep = RouteEndpoint(label = fallbackLabel, subtitle = fallbackSub, point = pt)
+                                    val nextOrigin = if (target == 0) ep else routeOrigin
+                                    val nextDest = if (target == 1) ep else routeDestination
+                                    mapPickTarget = null
+                                    showRoutePlanner = true
+                                    routeOrigin = nextOrigin
+                                    routeDestination = nextDest
+                                    originQuery = nextOrigin?.label.orEmpty()
+                                    destQuery = nextDest?.label.orEmpty()
+                                    activePlannerField = when {
+                                        nextOrigin == null -> 0
+                                        nextDest == null -> 1
+                                        else -> null
+                                    }
+                                    scope.launch {
+                                        val rev = MapsApiClient.reverseGeocode(pt.lat, pt.lon)
+                                        if (rev != null) {
+                                            val updated = RouteEndpoint(rev.name, rev.subtitle, GeoPoint(rev.lat, rev.lon))
+                                            if (target == 0 && routeOrigin?.point == pt) {
+                                                routeOrigin = updated
+                                                originQuery = updated.label
+                                            } else if (target == 1 && routeDestination?.point == pt) {
+                                                routeDestination = updated
+                                                destQuery = updated.label
+                                            }
+                                        }
+                                    }
+                                    if (MapsRoutingEngine.resolveEndpoint(nextOrigin, location) != null &&
+                                        MapsRoutingEngine.resolveEndpoint(nextDest, location) != null
+                                    ) {
+                                        calculateCurrentRoute(originOverride = nextOrigin, destOverride = nextDest)
+                                    }
+                                    true
+                                },
                                 onLongPress = { pt ->
+                                    if (mapPickTarget != null) return@MapLibreCanvasView
                                     val fallback = SearchPlaceResult(
                                         name = appResources.getString(R.string.label_dropped_pin),
                                         subtitle = String.format(Locale.US, "%.5f, %.5f", pt.lat, pt.lon),
@@ -511,6 +746,7 @@ fun MapsApp(
                                     )
                                     selectedPlace = fallback
                                     activeRoute = null
+                                    showRoutePlanner = false
                                     scope.launch {
                                         MapsApiClient.reverseGeocode(pt.lat, pt.lon)?.let { rev ->
                                             selectedPlace = rev
@@ -584,6 +820,375 @@ fun MapsApp(
                                         }
                                     }
                                 }
+                            } else if (mapPickTarget != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                                    border = BorderStroke(1.dp, if (mapPickTarget == 0) Color(0xFF10B981) else MaterialTheme.colorScheme.primary),
+                                    shadowElevation = 6.dp,
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .fillMaxWidth()
+                                        .statusBarsPadding()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(12.dp)
+                                                .clip(CircleShape)
+                                                .background(if (mapPickTarget == 0) Color(0xFF10B981) else MaterialTheme.colorScheme.primary),
+                                        )
+                                        Text(
+                                            text = appString(if (mapPickTarget == 0) R.string.label_pick_origin_hint else R.string.label_pick_dest_hint),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        TextButton(onClick = {
+                                            mapPickTarget = null
+                                            showRoutePlanner = true
+                                        }) {
+                                            Text(appString(R.string.btn_close))
+                                        }
+                                    }
+                                }
+                            } else if (showRoutePlanner) {
+                                val canCalc = MapsRoutingEngine.resolveEndpoint(routeOrigin, location) != null &&
+                                    MapsRoutingEngine.resolveEndpoint(routeDestination, location) != null
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .fillMaxWidth()
+                                        .statusBarsPadding()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(22.dp),
+                                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                        shadowElevation = 6.dp,
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
+                                                IconButton(
+                                                    onClick = {
+                                                        showRoutePlanner = false
+                                                        activePlannerField = null
+                                                        plannerSearchResults = emptyList()
+                                                    },
+                                                    modifier = Modifier.size(36.dp),
+                                                ) {
+                                                    Icon(Icons.Outlined.Close, contentDescription = appString(R.string.btn_close))
+                                                }
+                                                Text(
+                                                    text = appString(R.string.btn_directions),
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                TravelMode.entries.forEach { mode ->
+                                                    val active = (activeRoute?.mode ?: database.settings.travelMode) == mode
+                                                    FilterChip(
+                                                        selected = active,
+                                                        onClick = {
+                                                            repository.updateSettings { it.copy(travelMode = mode) }
+                                                            if (canCalc) calculateCurrentRoute(mode = mode)
+                                                        },
+                                                        label = {
+                                                            Icon(travelIcon(mode), contentDescription = appString(travelLabelRes(mode)), modifier = Modifier.size(16.dp))
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier.weight(1f),
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                ) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .padding(start = 6.dp, end = 4.dp)
+                                                                .size(10.dp)
+                                                                .clip(CircleShape)
+                                                                .background(Color(0xFF10B981)),
+                                                        )
+                                                        OutlinedTextField(
+                                                            value = originQuery,
+                                                            onValueChange = {
+                                                                originQuery = it
+                                                                activePlannerField = 0
+                                                                if (routeOrigin?.label != it) routeOrigin = null
+                                                            },
+                                                            placeholder = { Text(appString(R.string.hint_origin), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                                            singleLine = true,
+                                                            trailingIcon = {
+                                                                if (originQuery.isNotEmpty()) {
+                                                                    IconButton(onClick = {
+                                                                        originQuery = ""
+                                                                        routeOrigin = null
+                                                                        activePlannerField = 0
+                                                                    }) {
+                                                                        Icon(Icons.Outlined.Close, contentDescription = appString(R.string.btn_clear), modifier = Modifier.size(18.dp))
+                                                                    }
+                                                                }
+                                                            },
+                                                            colors = OutlinedTextFieldDefaults.colors(
+                                                                focusedBorderColor = Color(0xFF10B981),
+                                                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                                                            ),
+                                                            shape = RoundedCornerShape(14.dp),
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .onFocusChanged { if (it.isFocused) activePlannerField = 0 },
+                                                        )
+                                                    }
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Icon(
+                                                            Icons.Outlined.Place,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.primary,
+                                                            modifier = Modifier.padding(start = 2.dp, end = 2.dp).size(18.dp),
+                                                        )
+                                                        OutlinedTextField(
+                                                            value = destQuery,
+                                                            onValueChange = {
+                                                                destQuery = it
+                                                                activePlannerField = 1
+                                                                if (routeDestination?.label != it) routeDestination = null
+                                                            },
+                                                            placeholder = { Text(appString(R.string.hint_destination), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                                            singleLine = true,
+                                                            trailingIcon = {
+                                                                if (destQuery.isNotEmpty()) {
+                                                                    IconButton(onClick = {
+                                                                        destQuery = ""
+                                                                        routeDestination = null
+                                                                        activePlannerField = 1
+                                                                    }) {
+                                                                        Icon(Icons.Outlined.Close, contentDescription = appString(R.string.btn_clear), modifier = Modifier.size(18.dp))
+                                                                    }
+                                                                }
+                                                            },
+                                                            colors = OutlinedTextFieldDefaults.colors(
+                                                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                                                            ),
+                                                            shape = RoundedCornerShape(14.dp),
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .onFocusChanged { if (it.isFocused) activePlannerField = 1 },
+                                                        )
+                                                    }
+                                                }
+                                                IconButton(
+                                                    onClick = {
+                                                        val tmpEp = routeOrigin
+                                                        routeOrigin = routeDestination
+                                                        routeDestination = tmpEp
+                                                        originQuery = routeOrigin?.label.orEmpty()
+                                                        destQuery = routeDestination?.label.orEmpty()
+                                                        if (MapsRoutingEngine.resolveEndpoint(routeOrigin, location) != null &&
+                                                            MapsRoutingEngine.resolveEndpoint(routeDestination, location) != null
+                                                        ) {
+                                                            calculateCurrentRoute()
+                                                        }
+                                                    },
+                                                ) {
+                                                    Icon(Icons.Outlined.SwapVert, contentDescription = appString(R.string.btn_swap_points))
+                                                }
+                                            }
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                FilterChip(
+                                                    selected = routeOrigin?.isCurrentLocation == true && activePlannerField != 1,
+                                                    onClick = {
+                                                        val target = activePlannerField ?: if (routeOrigin == null) 0 else 1
+                                                        val myLocLabel = appResources.getString(R.string.label_my_location)
+                                                        val ep = RouteEndpoint(label = myLocLabel, isCurrentLocation = true)
+                                                        if (target == 0) {
+                                                            routeOrigin = ep
+                                                            originQuery = myLocLabel
+                                                        } else {
+                                                            routeDestination = ep
+                                                            destQuery = myLocLabel
+                                                        }
+                                                        if (!requestGpsOrPrompt()) return@FilterChip
+                                                        tracker.requestImmediateFix()
+                                                        activePlannerField = null
+                                                        if (location.hasFix &&
+                                                            MapsRoutingEngine.resolveEndpoint(routeOrigin, location) != null &&
+                                                            MapsRoutingEngine.resolveEndpoint(routeDestination, location) != null
+                                                        ) {
+                                                            calculateCurrentRoute()
+                                                        } else if (!location.hasFix) {
+                                                            showMessage(appResources.getString(R.string.label_gps_searching))
+                                                        }
+                                                    },
+                                                    leadingIcon = { Icon(Icons.Outlined.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                                                    label = { Text(appString(R.string.label_my_location), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                                )
+                                                FilterChip(
+                                                    selected = false,
+                                                    onClick = {
+                                                        mapPickTarget = activePlannerField ?: if (routeOrigin == null) 0 else 1
+                                                        activePlannerField = null
+                                                        plannerSearchResults = emptyList()
+                                                    },
+                                                    leadingIcon = { Icon(Icons.Outlined.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                                                    label = { Text(appString(R.string.btn_pick_on_map), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                                )
+                                            }
+                                            if (canCalc || isCalculatingRoute) {
+                                                Button(
+                                                    onClick = { calculateCurrentRoute() },
+                                                    enabled = !isCalculatingRoute,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                ) {
+                                                    if (isCalculatingRoute) {
+                                                        CircularProgressIndicator(strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                                                    } else {
+                                                        Icon(Icons.Outlined.Directions, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                    }
+                                                    Spacer(Modifier.width(6.dp))
+                                                    Text(appString(if (isCalculatingRoute) R.string.label_calculating_route else R.string.btn_calculate_route))
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    val showSavedSuggestions = activePlannerField != null &&
+                                        plannerSearchResults.isEmpty() &&
+                                        !isPlannerSearching &&
+                                        database.savedPlaces.isNotEmpty()
+                                    if (isPlannerSearching) {
+                                        Surface(
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.padding(12.dp),
+                                            ) {
+                                                CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                                                Text(appString(R.string.hint_search_place), style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                    } else if (plannerSearchResults.isNotEmpty()) {
+                                        Surface(
+                                            shape = RoundedCornerShape(18.dp),
+                                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                            shadowElevation = 6.dp,
+                                            modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp),
+                                        ) {
+                                            LazyColumn {
+                                                items(plannerSearchResults) { res ->
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clickable {
+                                                                val ep = RouteEndpoint(res.name, res.subtitle, GeoPoint(res.lat, res.lon))
+                                                                val field = activePlannerField ?: 1
+                                                                val nextO = if (field == 0) ep else routeOrigin
+                                                                val nextD = if (field == 1) ep else routeDestination
+                                                                routeOrigin = nextO
+                                                                routeDestination = nextD
+                                                                originQuery = nextO?.label.orEmpty()
+                                                                destQuery = nextD?.label.orEmpty()
+                                                                plannerSearchResults = emptyList()
+                                                                activePlannerField = when {
+                                                                    nextO == null -> 0
+                                                                    nextD == null -> 1
+                                                                    else -> null
+                                                                }
+                                                                repository.addRecentSearch(res)
+                                                                if (MapsRoutingEngine.resolveEndpoint(nextO, location) != null &&
+                                                                    MapsRoutingEngine.resolveEndpoint(nextD, location) != null
+                                                                ) {
+                                                                    calculateCurrentRoute(originOverride = nextO, destOverride = nextD)
+                                                                }
+                                                            }
+                                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                    ) {
+                                                        Icon(Icons.Outlined.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                                        Column(modifier = Modifier.weight(1f)) {
+                                                            Text(res.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                            if (res.subtitle.isNotBlank()) {
+                                                                Text(res.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else if (showSavedSuggestions) {
+                                        Surface(
+                                            shape = RoundedCornerShape(18.dp),
+                                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                            shadowElevation = 6.dp,
+                                            modifier = Modifier.fillMaxWidth().heightIn(max = 190.dp),
+                                        ) {
+                                            LazyColumn {
+                                                items(database.savedPlaces, key = { it.id }) { sp ->
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clickable {
+                                                                val ep = RouteEndpoint(sp.name, sp.subtitle, GeoPoint(sp.lat, sp.lon))
+                                                                val field = activePlannerField ?: 1
+                                                                val nextO = if (field == 0) ep else routeOrigin
+                                                                val nextD = if (field == 1) ep else routeDestination
+                                                                routeOrigin = nextO
+                                                                routeDestination = nextD
+                                                                originQuery = nextO?.label.orEmpty()
+                                                                destQuery = nextD?.label.orEmpty()
+                                                                activePlannerField = when {
+                                                                    nextO == null -> 0
+                                                                    nextD == null -> 1
+                                                                    else -> null
+                                                                }
+                                                                if (MapsRoutingEngine.resolveEndpoint(nextO, location) != null &&
+                                                                    MapsRoutingEngine.resolveEndpoint(nextD, location) != null
+                                                                ) {
+                                                                    calculateCurrentRoute(originOverride = nextO, destOverride = nextD)
+                                                                }
+                                                            }
+                                                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                    ) {
+                                                        Icon(Icons.Outlined.Flag, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                                        Text(sp.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             } else {
                                 Column(
                                     modifier = Modifier
@@ -626,6 +1231,9 @@ fun MapsApp(
                                                 IconButton(onClick = { searchQuery = ""; searchResults = emptyList() }) {
                                                     Icon(Icons.Outlined.Close, contentDescription = appString(R.string.btn_clear))
                                                 }
+                                            }
+                                            IconButton(onClick = { openRoutePlannerFor(origin = routeOrigin, dest = routeDestination) }) {
+                                                Icon(Icons.Outlined.Directions, contentDescription = appString(R.string.btn_directions), tint = MaterialTheme.colorScheme.primary)
                                             }
                                             IconButton(onClick = { onShowSettingsScreen(true) }) {
                                                 Icon(Icons.Outlined.Settings, contentDescription = null)
@@ -676,14 +1284,7 @@ fun MapsApp(
                                         Surface(
                                             shape = RoundedCornerShape(14.dp),
                                             color = MaterialTheme.colorScheme.primaryContainer,
-                                            onClick = {
-                                                permLauncher.launch(
-                                                    arrayOf(
-                                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                                        Manifest.permission.ACCESS_COARSE_LOCATION,
-                                                    ),
-                                                )
-                                            },
+                                            onClick = { requestGpsOrPrompt() },
                                         ) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
@@ -692,6 +1293,26 @@ fun MapsApp(
                                             ) {
                                                 Icon(Icons.Outlined.GpsNotFixed, contentDescription = null, modifier = Modifier.size(16.dp))
                                                 Text(appString(R.string.btn_grant_location), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                            }
+                                        }
+                                    } else if (!isLocationEnabled) {
+                                        Surface(
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = MaterialTheme.colorScheme.errorContainer,
+                                            onClick = { showEnableLocationDialog = true },
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                            ) {
+                                                Icon(Icons.Outlined.GpsNotFixed, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(16.dp))
+                                                Text(
+                                                    "${appString(R.string.label_gps_disabled)} • ${appString(R.string.btn_open_location_settings)}",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                                )
                                             }
                                         }
                                     }
@@ -744,27 +1365,23 @@ fun MapsApp(
                                 }
                                 Surface(
                                     onClick = {
-                                        if (!hasLocationPermission) {
-                                            permLauncher.launch(
-                                                arrayOf(
-                                                    Manifest.permission.ACCESS_FINE_LOCATION,
-                                                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                                                ),
+                                        if (!requestGpsOrPrompt()) return@Surface
+                                        tracker.requestImmediateFix()
+                                        followMode = when (followMode) {
+                                            CameraFollowMode.NONE -> CameraFollowMode.CENTER
+                                            CameraFollowMode.CENTER -> CameraFollowMode.HEADING
+                                            CameraFollowMode.HEADING -> CameraFollowMode.CENTER
+                                        }
+                                        if (location.hasFix) {
+                                            mapController.flyTo(
+                                                location.lat,
+                                                location.lon,
+                                                zoom = 16.0,
+                                                bearing = if (followMode == CameraFollowMode.HEADING) location.bearingDeg.toDouble() else 0.0,
                                             )
                                         } else {
-                                            followMode = when (followMode) {
-                                                CameraFollowMode.NONE -> CameraFollowMode.CENTER
-                                                CameraFollowMode.CENTER -> CameraFollowMode.HEADING
-                                                CameraFollowMode.HEADING -> CameraFollowMode.CENTER
-                                            }
-                                            if (location.hasFix) {
-                                                mapController.flyTo(
-                                                    location.lat,
-                                                    location.lon,
-                                                    zoom = 16.0,
-                                                    bearing = if (followMode == CameraFollowMode.HEADING) location.bearingDeg.toDouble() else 0.0,
-                                                )
-                                            }
+                                            pendingCenterOnGps = true
+                                            showMessage(appResources.getString(R.string.label_gps_searching))
                                         }
                                     },
                                     shape = CircleShape,
@@ -899,7 +1516,12 @@ fun MapsApp(
                                                         fontWeight = FontWeight.Bold,
                                                         color = MaterialTheme.colorScheme.primary,
                                                     )
-                                                    Text(route.destinationName, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    val routeLabel = if (route.originName.isNotBlank()) {
+                                                        appString(R.string.label_from_to, route.originName, route.destinationName)
+                                                    } else {
+                                                        route.destinationName
+                                                    }
+                                                    Text(routeLabel, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 }
                                                 IconButton(onClick = { activeRoute = null }) {
                                                     Icon(Icons.Outlined.Close, contentDescription = appString(R.string.btn_close))
@@ -911,7 +1533,7 @@ fun MapsApp(
                                                         selected = route.mode == mode,
                                                         onClick = {
                                                             repository.updateSettings { it.copy(travelMode = mode) }
-                                                            selectedPlace?.let { requestRouteTo(it, mode) }
+                                                            calculateCurrentRoute(mode = mode)
                                                         },
                                                         leadingIcon = {
                                                             Icon(travelIcon(mode), contentDescription = null, modifier = Modifier.size(16.dp))
@@ -940,14 +1562,7 @@ fun MapsApp(
                                                 }
                                                 Button(
                                                     onClick = {
-                                                        if (!hasLocationPermission) {
-                                                            permLauncher.launch(
-                                                                arrayOf(
-                                                                    Manifest.permission.ACCESS_FINE_LOCATION,
-                                                                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                                                                ),
-                                                            )
-                                                        }
+                                                        if (!requestGpsOrPrompt()) return@Button
                                                         isNavigating = true
                                                         followMode = CameraFollowMode.HEADING
                                                         currentStepIndex = 0
@@ -995,9 +1610,20 @@ fun MapsApp(
                                                     Icon(Icons.Outlined.Close, contentDescription = appString(R.string.btn_close))
                                                 }
                                             }
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                                                 Button(
-                                                    onClick = { requestRouteTo(place) },
+                                                    onClick = {
+                                                        val destEp = RouteEndpoint(place.name, place.subtitle, GeoPoint(place.lat, place.lon))
+                                                        val defaultOrigin = routeOrigin ?: if (location.hasFix) {
+                                                            RouteEndpoint(appResources.getString(R.string.label_my_location), isCurrentLocation = true)
+                                                        } else null
+                                                        openRoutePlannerFor(
+                                                            origin = defaultOrigin,
+                                                            dest = destEp,
+                                                            autoCalculate = defaultOrigin != null,
+                                                            focusField = if (defaultOrigin == null) 0 else null,
+                                                        )
+                                                    },
                                                     enabled = !isCalculatingRoute,
                                                     modifier = Modifier.weight(1.2f),
                                                 ) {
@@ -1008,6 +1634,20 @@ fun MapsApp(
                                                     }
                                                     Spacer(Modifier.width(6.dp))
                                                     Text(appString(if (isCalculatingRoute) R.string.label_calculating_route else R.string.btn_directions), maxLines = 1)
+                                                }
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        val originEp = RouteEndpoint(place.name, place.subtitle, GeoPoint(place.lat, place.lon))
+                                                        openRoutePlannerFor(
+                                                            origin = originEp,
+                                                            dest = routeDestination,
+                                                            autoCalculate = routeDestination != null,
+                                                            focusField = if (routeDestination == null) 1 else null,
+                                                        )
+                                                    },
+                                                    modifier = Modifier.weight(1.1f),
+                                                ) {
+                                                    Text(appString(R.string.btn_set_as_origin), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 }
                                                 OutlinedButton(
                                                     onClick = {
@@ -1022,6 +1662,7 @@ fun MapsApp(
                                                         MapsWidgetProvider.requestUpdate(context)
                                                         showMessage(appResources.getString(R.string.msg_place_saved))
                                                     },
+                                                    contentPadding = PaddingValues(horizontal = 10.dp),
                                                 ) {
                                                     Icon(
                                                         if (isSaved) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
@@ -1039,6 +1680,7 @@ fun MapsApp(
                                                             chooserTitle = place.name,
                                                         )
                                                     },
+                                                    contentPadding = PaddingValues(horizontal = 10.dp),
                                                 ) {
                                                     Icon(Icons.Outlined.Share, contentDescription = appString(R.string.btn_share_place), modifier = Modifier.size(18.dp))
                                                 }
@@ -1059,9 +1701,17 @@ fun MapsApp(
                                 mapController.flyTo(place.lat, place.lon, zoom = 15.5)
                             },
                             onRouteToPlace = { place ->
-                                val sr = SearchPlaceResult(place.name, place.subtitle, place.lat, place.lon)
+                                val destEp = RouteEndpoint(place.name, place.subtitle, GeoPoint(place.lat, place.lon))
+                                val defaultOrigin = routeOrigin ?: if (location.hasFix) {
+                                    RouteEndpoint(appResources.getString(R.string.label_my_location), isCurrentLocation = true)
+                                } else null
                                 onSelectTab(MapsTab.MAP)
-                                requestRouteTo(sr)
+                                openRoutePlannerFor(
+                                    origin = defaultOrigin,
+                                    dest = destEp,
+                                    autoCalculate = defaultOrigin != null,
+                                    focusField = if (defaultOrigin == null) 0 else null,
+                                )
                             },
                             onDeletePlace = { id ->
                                 repository.removePlace(id)
@@ -1075,6 +1725,8 @@ fun MapsApp(
                             settings = database.settings,
                             location = location,
                             hasPermission = hasLocationPermission,
+                            isLocationEnabled = isLocationEnabled,
+                            onEnableLocation = { showEnableLocationDialog = true },
                             onSelectMarker = { m -> repository.updateSettings { it.copy(userMarker = m) } },
                             onSelectAccent = { hex -> repository.updateSettings { it.copy(markerAccentHex = hex) } },
                             modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -1083,6 +1735,31 @@ fun MapsApp(
                 }
             }
         }
+    }
+
+    if (showEnableLocationDialog) {
+        AlertDialog(
+            onDismissRequest = { showEnableLocationDialog = false },
+            icon = { Icon(Icons.Outlined.GpsNotFixed, contentDescription = null) },
+            title = { Text(appString(R.string.label_gps_disabled)) },
+            text = { Text(appString(R.string.label_gps_disabled_msg)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showEnableLocationDialog = false
+                        pendingCenterOnGps = true
+                        openLocationSettings()
+                    },
+                ) {
+                    Text(appString(R.string.btn_open_location_settings))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEnableLocationDialog = false }) {
+                    Text(appString(R.string.btn_close))
+                }
+            },
+        )
     }
 
     if (showLayersSheet) {
@@ -1226,6 +1903,8 @@ private fun MarkerCustomizationScreen(
     settings: com.krillion.maps.model.MapsSettings,
     location: LiveLocationState,
     hasPermission: Boolean,
+    isLocationEnabled: Boolean,
+    onEnableLocation: () -> Unit,
     onSelectMarker: (UserMarkerStyle) -> Unit,
     onSelectAccent: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -1349,10 +2028,20 @@ private fun MarkerCustomizationScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     TelemetryRow(
                         label = appString(R.string.label_gps_fix),
-                        value = if (location.hasFix) String.format(Locale.US, "%.5f, %.5f", location.lat, location.lon)
-                        else if (hasPermission) appString(R.string.label_gps_waiting)
-                        else appString(R.string.btn_grant_location),
+                        value = when {
+                            !hasPermission -> appString(R.string.btn_grant_location)
+                            !isLocationEnabled -> appString(R.string.label_gps_disabled)
+                            location.hasFix -> String.format(Locale.US, "%.5f, %.5f", location.lat, location.lon)
+                            else -> appString(R.string.label_gps_waiting)
+                        },
                     )
+                    if (hasPermission && !isLocationEnabled) {
+                        OutlinedButton(onClick = onEnableLocation, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Outlined.GpsNotFixed, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(appString(R.string.btn_open_location_settings))
+                        }
+                    }
                     TelemetryRow(appString(R.string.label_gps_accuracy), if (location.hasFix) String.format(Locale.US, "%.0f m", location.accuracyMeters) else "--")
                     TelemetryRow(appString(R.string.label_gps_altitude), if (location.hasFix) String.format(Locale.US, "%.0f m", location.altitudeMeters) else "--")
                     TelemetryRow(appString(R.string.label_gps_heading), String.format(Locale.US, "%.0f deg", location.bearingDeg))

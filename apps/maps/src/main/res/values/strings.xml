@@ -8,6 +8,21 @@
     <string name="tab_markers">Avatar</string>
 
     <string name="hint_search_place">Search address, street, or place</string>
+    <string name="hint_origin">Starting point</string>
+    <string name="hint_destination">Destination</string>
+    <string name="label_my_location">My location</string>
+    <string name="btn_pick_on_map">Pick on map</string>
+    <string name="btn_swap_points">Swap origin and destination</string>
+    <string name="btn_set_as_origin">Start here</string>
+    <string name="btn_calculate_route">Calculate route</string>
+    <string name="label_pick_origin_hint">Tap the map to choose the starting point</string>
+    <string name="label_pick_dest_hint">Tap the map to choose the destination</string>
+    <string name="label_from_to">%1$s -&gt; %2$s</string>
+    <string name="label_gps_disabled">Location is turned off</string>
+    <string name="label_gps_disabled_msg">Location services are off on this device. Turn on GPS in system settings so Maps can detect your position.</string>
+    <string name="btn_open_location_settings">Turn on GPS</string>
+    <string name="label_gps_searching">Searching for GPS signal...</string>
+    <string name="label_choose_origin_first">Choose a starting point or turn on GPS</string>
     <string name="btn_directions">Routes</string>
     <string name="btn_start_nav">Start GPS</string>
     <string name="btn_stop_nav">Stop</string>

@@ -1,6 +1,7 @@
 package com.krillion.maps
 
 import com.krillion.maps.model.GeoPoint
+import com.krillion.maps.model.LiveLocationState
 import com.krillion.maps.model.MapStyleSpec
 import com.krillion.maps.model.MapViewStyle
 import com.krillion.maps.model.MapsDatabase
@@ -8,12 +9,14 @@ import com.krillion.maps.model.MapsJsonCodec
 import com.krillion.maps.model.MapsRoutingEngine
 import com.krillion.maps.model.MapsSettings
 import com.krillion.maps.model.MapsStyleEngine
+import com.krillion.maps.model.RouteEndpoint
 import com.krillion.maps.model.SavedPlace
 import com.krillion.maps.model.SearchPlaceResult
 import com.krillion.maps.model.TravelMode
 import com.krillion.maps.model.UserMarkerStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -123,11 +126,30 @@ class MapsEngineTest {
             "Destino",
             GeoPoint(-23.56, -46.64),
             ptBr = true,
+            originName = "Origem A",
+            origin = GeoPoint(-23.55, -46.63),
         )
         assertNotNull(parsed)
-        assertEquals(2, parsed!!.coordinates.size)
+        assertEquals("Origem A", parsed!!.originName)
+        assertEquals(-23.55, parsed.origin.lat, 0.0001)
+        assertEquals(-46.63, parsed.origin.lon, 0.0001)
+        assertEquals(2, parsed.coordinates.size)
         assertEquals(1, parsed.steps.size)
         assertTrue(parsed.steps.first().instruction.contains("esquerda"))
+    }
+
+    @Test
+    fun resolveEndpointHandlesManualAndLiveGps() {
+        val noFix = LiveLocationState(hasFix = false)
+        val withFix = LiveLocationState(lat = -23.55, lon = -46.63, hasFix = true)
+        val manual = RouteEndpoint(label = "Custom", point = GeoPoint(-22.90, -43.17))
+        val gps = RouteEndpoint(label = "My location", isCurrentLocation = true)
+
+        assertEquals(GeoPoint(-22.90, -43.17), MapsRoutingEngine.resolveEndpoint(manual, noFix))
+        assertEquals(GeoPoint(-22.90, -43.17), MapsRoutingEngine.resolveEndpoint(manual, withFix))
+        assertNull(MapsRoutingEngine.resolveEndpoint(gps, noFix))
+        assertEquals(GeoPoint(-23.55, -46.63), MapsRoutingEngine.resolveEndpoint(gps, withFix))
+        assertNull(MapsRoutingEngine.resolveEndpoint(null, withFix))
     }
 
     @Test
