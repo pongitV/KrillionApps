@@ -75,6 +75,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.2-RECORDER-3",
+    "name": "Krillion Recorder v0.3.2-RECORDER-3",
+    "published_at": "12/30/2026 20:16:43",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-RECORDER-3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-7...v0.3.2-RECORDER-3",
+    "assets": [
+      {
+        "name": "krillion-recorder-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-RECORDER-3/krillion-recorder-release.apk",
+        "size": 1889995
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.2-RECORDER-2",
     "name": "Krillion Recorder v0.3.2-RECORDER-2",
     "published_at": "12/30/2026 17:38:48",
@@ -146,6 +161,21 @@
         "name": "krillion-reader-release.apk",
         "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-READER-1/krillion-reader-release.apk",
         "size": 6811780
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-PHONE-2",
+    "name": "Krillion Phone v0.3.2-PHONE-2",
+    "published_at": "12/30/2026 20:16:39",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-PHONE-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-7...v0.3.2-PHONE-2",
+    "assets": [
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-PHONE-2/krillion-phone-release.apk",
+        "size": 2007307
       }
     ]
   },
