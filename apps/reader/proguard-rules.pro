@@ -1,4 +1,7 @@
 # Krillion Reader R8 rules
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
+-keep class * extends uy.kohesive.injekt.api.FullTypeReference { *; }
+-keep class * implements uy.kohesive.injekt.api.TypeReference { *; }
 -keep class eu.kanade.tachiyomi.** { *; }
 -keep class uy.kohesive.injekt.** { *; }
 -keep class okhttp3.** { *; }

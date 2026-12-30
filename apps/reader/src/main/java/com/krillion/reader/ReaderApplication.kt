@@ -5,7 +5,7 @@ import android.content.Context
 import eu.kanade.tachiyomi.network.NetworkHelper
 import kotlinx.serialization.json.Json
 import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.addSingleton
+import uy.kohesive.injekt.api.FullTypeReference
 
 /**
  * Application do Krillion Reader que inicializa o contêiner Injekt exigido pelas
@@ -21,9 +21,9 @@ class ReaderApplication : Application() {
             explicitNulls = false
             isLenient = true
         }
-        Injekt.addSingleton<Application>(this)
-        Injekt.addSingleton<Context>(appContext)
-        Injekt.addSingleton(networkHelper)
-        Injekt.addSingleton(json)
+        Injekt.addSingleton(object : FullTypeReference<Application>() {}, this)
+        Injekt.addSingleton(object : FullTypeReference<Context>() {}, appContext)
+        Injekt.addSingleton(object : FullTypeReference<NetworkHelper>() {}, networkHelper)
+        Injekt.addSingleton(object : FullTypeReference<Json>() {}, json)
     }
 }
