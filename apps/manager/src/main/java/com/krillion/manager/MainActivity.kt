@@ -42,6 +42,7 @@ class MainActivity : KrillionActivity() {
         val autoDeleteApkAfterInstall by vm.autoDeleteApkAfterInstall.collectAsStateWithLifecycle()
         val installedMap by vm.installedMap.collectAsStateWithLifecycle()
         val updateResult by vm.updateResult.collectAsStateWithLifecycle()
+        val commitHistory by vm.commitHistory.collectAsStateWithLifecycle()
         val backups by vm.backups.collectAsStateWithLifecycle()
         val cacheSizeBytes by vm.cacheSizeBytes.collectAsStateWithLifecycle()
         val canInstallPackages by vm.canInstallPackages.collectAsStateWithLifecycle()
@@ -78,6 +79,7 @@ class MainActivity : KrillionActivity() {
 
         LaunchedEffect(githubRepo) {
             vm.triggerUpdateCheck(githubRepo)
+            vm.triggerCommitHistoryFetch(githubRepo)
         }
 
         LaunchedEffect(autoDeleteApkAfterInstall) {
@@ -154,6 +156,7 @@ class MainActivity : KrillionActivity() {
                 installedMap = installedMap,
                 matchedUpdates = matchedUpdates,
                 updateResult = updateResult,
+                commitHistory = commitHistory,
                 backups = backups,
                 cacheSizeBytes = cacheSizeBytes,
                 autoDeleteApkAfterInstall = autoDeleteApkAfterInstall,
@@ -164,7 +167,16 @@ class MainActivity : KrillionActivity() {
                 onClearInstallState = vm::clearInstallStateIfNotBusy,
                 onRefreshAll = {
                     refreshState()
-                    if (githubRepo.isNotBlank()) vm.triggerUpdateCheck(githubRepo)
+                    if (githubRepo.isNotBlank()) {
+                        vm.triggerUpdateCheck(githubRepo)
+                        vm.triggerCommitHistoryFetch(githubRepo)
+                    }
+                },
+                onRefreshHistory = {
+                    if (githubRepo.isNotBlank()) {
+                        vm.triggerUpdateCheck(githubRepo)
+                        vm.triggerCommitHistoryFetch(githubRepo)
+                    }
                 },
                 onSaveGithubRepo = vm::saveGithubRepo,
                 onDownloadAndInstall = { url, fileName, onFeedback ->

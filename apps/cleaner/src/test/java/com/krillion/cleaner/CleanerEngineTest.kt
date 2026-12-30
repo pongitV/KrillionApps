@@ -119,4 +119,31 @@ class CleanerEngineTest {
         assertEquals(1, stats.remainingItems)
         assertEquals(300L, stats.queuedTrashBytes)
     }
+
+    @Test
+    fun nextSessionItemsSupportsRemainingAndAllModes() {
+        val dec = java.time.YearMonth.of(2026, 12)
+        val i1 = com.krillion.cleaner.model.SwipeMediaItem(1, "u1", "/p1", "1.jpg", 100L, 1000L, false, 0L, 100, 100, dec)
+        val i2 = com.krillion.cleaner.model.SwipeMediaItem(2, "u2", "/p2", "2.jpg", 100L, 2000L, false, 0L, 100, 100, dec)
+        val i3 = com.krillion.cleaner.model.SwipeMediaItem(3, "u3", "/p3", "3.jpg", 100L, 3000L, false, 0L, 100, 100, dec)
+        val items = listOf(i1, i2, i3)
+        val reviewed = setOf("u3")
+        val trashed = setOf("u2")
+
+        val onlyRem = com.krillion.cleaner.model.MediaSwipeProgressEngine.nextSessionItems(
+            items, reviewed, trashed, onlyRemaining = true,
+        )
+        assertEquals(listOf("u1"), onlyRem.map { it.uriString })
+
+        val allNonTrashed = com.krillion.cleaner.model.MediaSwipeProgressEngine.nextSessionItems(
+            items, reviewed, trashed, onlyRemaining = false,
+        )
+        assertEquals(listOf("u3", "u1"), allNonTrashed.map { it.uriString })
+
+        // Restoring u2 after undo makes it appear again in both modes
+        val afterUndo = com.krillion.cleaner.model.MediaSwipeProgressEngine.nextSessionItems(
+            items, reviewed, pendingTrashUris = emptySet(), onlyRemaining = true,
+        )
+        assertEquals(listOf("u2", "u1"), afterUndo.map { it.uriString })
+    }
 }

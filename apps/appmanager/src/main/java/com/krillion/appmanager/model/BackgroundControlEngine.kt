@@ -57,7 +57,7 @@ object BackgroundControlEngine {
         "echo \"$MARKER_DENY\"",
         "cmd appops query-op --user current RUN_ANY_IN_BACKGROUND deny 2>/dev/null || true",
         "echo \"$MARKER_WHITELIST\"",
-        "dumpsys deviceidle whitelist 2>/dev/null || true",
+        "cmd deviceidle whitelist 2>/dev/null || dumpsys deviceidle whitelist 2>/dev/null || true",
         "echo \"$MARKER_NETPOLICY\"",
         "cmd netpolicy list restrict-background-blacklist 2>/dev/null || true",
     ).joinToString("\n")
@@ -116,19 +116,27 @@ object BackgroundControlEngine {
         if (!AppOpsShizukuEngine.isSafeIdentifier(pkg)) return null
         return when (mode) {
             BackgroundRunMode.UNRESTRICTED -> listOf(
+                "(cmd deviceidle whitelist +$pkg 2>/dev/null || dumpsys deviceidle whitelist +$pkg 2>/dev/null || true)",
                 "cmd appops set --user current $pkg RUN_IN_BACKGROUND allow 2>/dev/null || true",
-                "dumpsys deviceidle whitelist +$pkg 2>/dev/null || true",
+                "cmd appops set --uid $pkg RUN_ANY_IN_BACKGROUND allow 2>/dev/null || true",
                 "am set-standby-bucket --user current $pkg active 2>/dev/null || true",
                 "cmd appops set --user current $pkg RUN_ANY_IN_BACKGROUND allow",
             )
             BackgroundRunMode.OPTIMIZED -> listOf(
-                "cmd appops set --user current $pkg RUN_IN_BACKGROUND default 2>/dev/null || true",
+                "cmd deviceidle whitelist -$pkg 2>/dev/null || true",
                 "dumpsys deviceidle whitelist -$pkg 2>/dev/null || true",
-                "cmd appops set --user current $pkg RUN_ANY_IN_BACKGROUND default",
+                "cmd deviceidle except-idle-whitelist -$pkg 2>/dev/null || true",
+                "cmd appops set --user current $pkg RUN_IN_BACKGROUND allow 2>/dev/null || true",
+                "cmd appops set --uid $pkg RUN_ANY_IN_BACKGROUND allow 2>/dev/null || true",
+                "am set-standby-bucket --user current $pkg working_set 2>/dev/null || true",
+                "cmd appops set --user current $pkg RUN_ANY_IN_BACKGROUND allow",
             )
             BackgroundRunMode.RESTRICTED -> listOf(
-                "cmd appops set --user current $pkg RUN_IN_BACKGROUND ignore 2>/dev/null || true",
+                "cmd deviceidle whitelist -$pkg 2>/dev/null || true",
                 "dumpsys deviceidle whitelist -$pkg 2>/dev/null || true",
+                "cmd deviceidle except-idle-whitelist -$pkg 2>/dev/null || true",
+                "cmd appops set --user current $pkg RUN_IN_BACKGROUND ignore 2>/dev/null || true",
+                "cmd appops set --uid $pkg RUN_ANY_IN_BACKGROUND ignore 2>/dev/null || true",
                 "(am set-standby-bucket --user current $pkg restricted 2>/dev/null || am set-standby-bucket --user current $pkg rare 2>/dev/null || true)",
                 "cmd appops set --user current $pkg RUN_ANY_IN_BACKGROUND ignore",
             )
@@ -176,8 +184,11 @@ object BackgroundControlEngine {
         if (valid.isEmpty()) return null
         val cmds = mutableListOf<String>()
         valid.forEach { (pkg, uid) ->
-            cmds += "cmd appops set --user current $pkg RUN_IN_BACKGROUND ignore 2>/dev/null || true"
+            cmds += "cmd deviceidle whitelist -$pkg 2>/dev/null || true"
             cmds += "dumpsys deviceidle whitelist -$pkg 2>/dev/null || true"
+            cmds += "cmd deviceidle except-idle-whitelist -$pkg 2>/dev/null || true"
+            cmds += "cmd appops set --user current $pkg RUN_IN_BACKGROUND ignore 2>/dev/null || true"
+            cmds += "cmd appops set --uid $pkg RUN_ANY_IN_BACKGROUND ignore 2>/dev/null || true"
             cmds += "(am set-standby-bucket --user current $pkg restricted 2>/dev/null || am set-standby-bucket --user current $pkg rare 2>/dev/null || true)"
             cmds += "cmd appops set --user current $pkg RUN_ANY_IN_BACKGROUND ignore"
             if (restrictData && uid >= 10_000) {

@@ -1,12 +1,17 @@
 package com.krillion.cleaner
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -28,11 +33,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FileCopy
 import androidx.compose.material.icons.outlined.FolderDelete
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Swipe
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.FileCopy
@@ -72,14 +82,24 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.krillion.cleaner.data.CleanerFileThumbnail
 import com.krillion.cleaner.data.CleanerScanner
 import com.krillion.cleaner.model.CleanerRulesEngine
 import com.krillion.cleaner.model.CleanerScanResult
 import com.krillion.cleaner.model.CleanerTab
 import com.krillion.cleaner.model.JunkCandidate
 import com.krillion.cleaner.model.JunkKind
+import com.krillion.cleaner.model.StorageTreeNode
 import com.krillion.cleaner.model.defaultCleanerFilters
+import com.krillion.cleaner.ui.CleanerFilePreviewDialog
+import com.krillion.cleaner.ui.CleanerFilePreviewItem
+import com.krillion.cleaner.ui.CleanerFloatingSelectionRail
+import com.krillion.cleaner.ui.CleanerRailAction
 import com.krillion.cleaner.ui.MediaSwipeScreen
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import com.krillion.core.designsystem.components.KrillionSkeletonBox
 import com.krillion.core.designsystem.components.KrillionSkeletonHandoff
 import com.krillion.core.common.KrillionFilterItem
@@ -122,6 +142,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CleanerApp(
     appState: KrillionAppState,
@@ -167,9 +188,76 @@ fun CleanerApp(
     var pendingConfirmDelete by remember { mutableStateOf<Set<String>?>(null) }
     var junkSheetTitle by remember { mutableStateOf<String?>(null) }
     var junkSheetItems by remember { mutableStateOf<List<JunkCandidate>>(emptyList()) }
+    var previewItem by remember { mutableStateOf<CleanerFilePreviewItem?>(null) }
     var mediaRefreshNonce by remember { mutableStateOf(0) }
+    val dateFmt = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.getDefault()) }
     val shizukuState by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { KrillionShizukuBridge.init(context) }
+
+    fun copyPathText(text: String) {
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText("path", text))
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(appResources.getString(R.string.msg_path_copied))
+        }
+    }
+
+    fun findStorageTreeSize(node: StorageTreeNode?, path: String): Long {
+        if (node == null) return 0L
+        if (node.path == path) return node.sizeBytes
+        for (child in node.children) {
+            val found = findStorageTreeSize(child, path)
+            if (found > 0L) return found
+        }
+        return 0L
+    }
+
+    fun findPreviewItemByPath(path: String): CleanerFilePreviewItem? {
+        scanResult.duplicateGroups.forEach { grp ->
+            grp.files.firstOrNull { it.path == path }?.let { file ->
+                return CleanerFilePreviewItem(
+                    path = file.path,
+                    name = file.name,
+                    folder = file.parentFolder,
+                    sizeBytes = file.sizeBytes,
+                    lastModifiedMs = file.lastModifiedMs,
+                    category = file.mimeCategory,
+                    hashHex = grp.hashHex,
+                )
+            }
+        }
+        scanResult.largestFiles.firstOrNull { it.path == path }?.let { item ->
+            return CleanerFilePreviewItem(
+                path = item.path,
+                name = item.name,
+                folder = item.folder,
+                sizeBytes = item.sizeBytes,
+                lastModifiedMs = item.lastModifiedMs,
+                category = item.category,
+            )
+        }
+        fun walk(node: StorageTreeNode?): StorageTreeNode? {
+            if (node == null) return null
+            if (node.path == path) return node
+            for (c in node.children) {
+                walk(c)?.let { return it }
+            }
+            return null
+        }
+        walk(scanResult.storageTreeRoot)?.let { node ->
+            return CleanerFilePreviewItem(
+                path = node.path,
+                name = node.name,
+                folder = node.path.substringBeforeLast('/', ""),
+                sizeBytes = node.sizeBytes,
+                lastModifiedMs = 0L,
+                category = node.category,
+                isDirectory = node.isDirectory,
+            )
+        }
+        return null
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -230,9 +318,15 @@ fun CleanerApp(
     }
 
     BackHandler(enabled = showSettingsScreen) { showSettingsScreen = false }
+    BackHandler(enabled = !showSettingsScreen && selectedPaths.isNotEmpty() && junkSheetTitle == null) {
+        selectedPaths = emptySet()
+    }
     com.krillion.core.designsystem.components.KrillionTabBackStackHandler(
         currentTab = selectedTab,
-        onNavigateToTab = { selectedTab = it },
+        onNavigateToTab = {
+            selectedPaths = emptySet()
+            selectedTab = it
+        },
         enabled = !showSettingsScreen,
     )
 
@@ -289,6 +383,7 @@ fun CleanerApp(
                     items = navTabs.map { it.second },
                     selectedIndex = navTabs.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0),
                     onSelect = { idx ->
+                        selectedPaths = emptySet()
                         selectedTab = navTabs[idx].first
                         viewPrefsRepo.saveTab(selectedTab.name)
                     },
@@ -527,31 +622,16 @@ fun CleanerApp(
                         CleanerTab.DUPLICATES -> {
                             Column(modifier = Modifier.fillMaxSize()) {
                             val q = searchQuery.trim().lowercase()
-                            val groups = scanResult.duplicateGroups.filter { grp ->
-                                q.isEmpty() || grp.files.any { it.name.lowercase().contains(q) }
+                            val groups = remember(scanResult.duplicateGroups, q) {
+                                scanResult.duplicateGroups.filter { grp ->
+                                    q.isEmpty() || grp.files.any {
+                                        it.name.lowercase().contains(q) || it.parentFolder.lowercase().contains(q)
+                                    }
+                                }
                             }
+                            val totalCopies = remember(groups) { groups.sumOf { it.files.size } }
+                            val totalReclaimable = remember(groups) { groups.sumOf { it.reclaimableBytes } }
                             KrillionActiveSearchChip(query = searchQuery, onOpenSearch = { showSearchDialog = true }, onClear = { searchQuery = "" })
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                OutlinedButton(
-                                    onClick = { selectedPaths = CleanerRulesEngine.selectDuplicatesKeepingNewest(groups) },
-                                    modifier = Modifier.weight(1f),
-                                ) { Text(appString(R.string.btn_keep_newest), maxLines = 1) }
-                                OutlinedButton(
-                                    onClick = { selectedPaths = CleanerRulesEngine.selectDuplicatesKeepingOldest(groups) },
-                                    modifier = Modifier.weight(1f),
-                                ) { Text(appString(R.string.btn_keep_oldest), maxLines = 1) }
-                            }
-                            val dupSelectedBytes = groups.flatMap { it.files }.filter { it.path in selectedPaths }.sumOf { it.sizeBytes }
-                            Button(
-                                enabled = selectedPaths.isNotEmpty(),
-                                onClick = { pendingConfirmDelete = selectedPaths },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                            ) {
-                                Text(appResources.getString(R.string.btn_clean_selected, CleanerRulesEngine.formatBytes(dupSelectedBytes)))
-                            }
                             if (groups.isEmpty()) {
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     KrillionEmptyState(
@@ -563,31 +643,216 @@ fun CleanerApp(
                             } else {
                                 LazyColumn(
                                     contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(KrillionTokens.ListPaddingWithFab),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    items(groups, key = { it.hashHex }) { grp ->
-                                        Card(
-                                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                        ) {
-                                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                                    Text("${grp.files.size} copies • ${CleanerRulesEngine.formatBytes(grp.sizeBytes)}", fontWeight = FontWeight.SemiBold)
-                                                    KrillionBadge(text = grp.files.first().mimeCategory, highlighted = true)
+                                    item(key = "dup_summary") {
+                                        KrillionBundledCard(contentPadding = PaddingValues(14.dp)) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = appResources.getString(R.string.dup_summary_fmt, groups.size, totalCopies),
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            fontWeight = FontWeight.Bold,
+                                                        )
+                                                        Text(
+                                                            text = appString(R.string.dup_hint_hold_select),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = CleanerRulesEngine.formatBytes(totalReclaimable),
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                    )
                                                 }
-                                                grp.files.forEach { file ->
-                                                    val checked = file.path in selectedPaths
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth().clickable {
-                                                            selectedPaths = if (checked) selectedPaths - file.path else selectedPaths + file.path
-                                                        }.padding(vertical = 4.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    OutlinedButton(
+                                                        onClick = { selectedPaths = CleanerRulesEngine.selectDuplicatesKeepingNewest(groups) },
+                                                        modifier = Modifier.weight(1f),
+                                                    ) { Text(appString(R.string.btn_keep_newest), maxLines = 1) }
+                                                    OutlinedButton(
+                                                        onClick = { selectedPaths = CleanerRulesEngine.selectDuplicatesKeepingOldest(groups) },
+                                                        modifier = Modifier.weight(1f),
+                                                    ) { Text(appString(R.string.btn_keep_oldest), maxLines = 1) }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    items(groups, key = { it.hashHex }) { grp ->
+                                        val sortedFiles = remember(grp.files) { grp.files.sortedByDescending { it.lastModifiedMs } }
+                                        val newestMs = sortedFiles.firstOrNull()?.lastModifiedMs ?: 0L
+                                        val oldestMs = sortedFiles.lastOrNull()?.lastModifiedMs ?: 0L
+                                        val hasDistinctDates = newestMs > oldestMs
+                                        val cover = sortedFiles.first()
+
+                                        Surface(
+                                            shape = RoundedCornerShape(18.dp),
+                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(12.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                // Group header with prominent thumbnail
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                ) {
+                                                    CleanerFileThumbnail(
+                                                        path = cover.path,
+                                                        fileName = cover.name,
+                                                        category = cover.mimeCategory,
+                                                        lastModifiedMs = cover.lastModifiedMs,
+                                                        size = 56.dp,
+                                                        modifier = Modifier.clickable {
+                                                            previewItem = CleanerFilePreviewItem(
+                                                                path = cover.path,
+                                                                name = cover.name,
+                                                                folder = cover.parentFolder,
+                                                                sizeBytes = cover.sizeBytes,
+                                                                lastModifiedMs = cover.lastModifiedMs,
+                                                                category = cover.mimeCategory,
+                                                                hashHex = grp.hashHex,
+                                                            )
+                                                        },
+                                                    )
+                                                    Column(
+                                                        modifier = Modifier.weight(1f),
+                                                        verticalArrangement = Arrangement.spacedBy(3.dp),
                                                     ) {
-                                                        Checkbox(checked = checked, onCheckedChange = null)
-                                                        Spacer(Modifier.width(6.dp))
-                                                        Column(modifier = Modifier.weight(1f)) {
-                                                            Text(file.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                                                            Text(file.parentFolder, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                        Text(
+                                                            text = cover.name,
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            fontWeight = FontWeight.Bold,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                        Text(
+                                                            text = "${appResources.getString(R.string.dup_copies_fmt, grp.files.size)} • ${CleanerRulesEngine.formatBytes(grp.sizeBytes)}",
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        )
+                                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                            KrillionBadge(text = cover.mimeCategory, highlighted = true)
+                                                            KrillionBadge(
+                                                                text = appResources.getString(R.string.dup_save_fmt, CleanerRulesEngine.formatBytes(grp.reclaimableBytes)),
+                                                                accentColor = androidx.compose.ui.graphics.Color(0xFF10B981),
+                                                                showDot = true,
+                                                            )
+                                                        }
+                                                    }
+                                                }
+
+                                                // Copy rows with thumbnails and hold-to-select
+                                                sortedFiles.forEachIndexed { idx, file ->
+                                                    val checked = file.path in selectedPaths
+                                                    val isNewest = hasDistinctDates && idx == 0
+                                                    val dateStr = remember(file.lastModifiedMs) {
+                                                        if (file.lastModifiedMs > 0L) {
+                                                            Instant.ofEpochMilli(file.lastModifiedMs)
+                                                                .atZone(ZoneId.systemDefault())
+                                                                .format(dateFmt)
+                                                        } else {
+                                                            ""
+                                                        }
+                                                    }
+                                                    Surface(
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        color = if (checked) {
+                                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
+                                                        } else {
+                                                            MaterialTheme.colorScheme.surfaceContainer
+                                                        },
+                                                        border = BorderStroke(
+                                                            width = if (checked) 1.5.dp else 1.dp,
+                                                            color = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                                        ),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .combinedClickable(
+                                                                onClick = {
+                                                                    if (selectedPaths.isNotEmpty()) {
+                                                                        selectedPaths = if (checked) selectedPaths - file.path else selectedPaths + file.path
+                                                                    } else {
+                                                                        previewItem = CleanerFilePreviewItem(
+                                                                            path = file.path,
+                                                                            name = file.name,
+                                                                            folder = file.parentFolder,
+                                                                            sizeBytes = file.sizeBytes,
+                                                                            lastModifiedMs = file.lastModifiedMs,
+                                                                            category = file.mimeCategory,
+                                                                            hashHex = grp.hashHex,
+                                                                        )
+                                                                    }
+                                                                },
+                                                                onLongClick = {
+                                                                    selectedPaths = if (checked) selectedPaths - file.path else selectedPaths + file.path
+                                                                },
+                                                            ),
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                        ) {
+                                                            CleanerFileThumbnail(
+                                                                path = file.path,
+                                                                fileName = file.name,
+                                                                category = file.mimeCategory,
+                                                                lastModifiedMs = file.lastModifiedMs,
+                                                                size = 44.dp,
+                                                                selected = checked,
+                                                            )
+                                                            Column(modifier = Modifier.weight(1f)) {
+                                                                Row(
+                                                                    verticalAlignment = Alignment.CenterVertically,
+                                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                                ) {
+                                                                    Text(
+                                                                        text = file.name,
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis,
+                                                                        style = MaterialTheme.typography.bodyMedium,
+                                                                        fontWeight = FontWeight.Medium,
+                                                                        modifier = Modifier.weight(1f, fill = false),
+                                                                    )
+                                                                    if (isNewest) {
+                                                                        KrillionBadge(
+                                                                            text = appString(R.string.dup_badge_newest),
+                                                                            accentColor = androidx.compose.ui.graphics.Color(0xFF10B981),
+                                                                        )
+                                                                    }
+                                                                }
+                                                                Text(
+                                                                    text = file.parentFolder,
+                                                                    maxLines = 1,
+                                                                    overflow = TextOverflow.Ellipsis,
+                                                                    style = MaterialTheme.typography.labelSmall,
+                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                )
+                                                                if (dateStr.isNotEmpty()) {
+                                                                    Text(
+                                                                        text = dateStr,
+                                                                        maxLines = 1,
+                                                                        style = MaterialTheme.typography.labelSmall,
+                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                    )
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -623,7 +888,21 @@ fun CleanerApp(
                                     item(key = "wiztree_map") {
                                         com.krillion.cleaner.ui.WizTreeStorageMap(
                                             root = treeRoot,
-                                            onDeletePath = { path -> pendingConfirmDelete = setOf(path) },
+                                            selectedPaths = selectedPaths,
+                                            onToggleSelect = { path ->
+                                                selectedPaths = if (path in selectedPaths) selectedPaths - path else selectedPaths + path
+                                            },
+                                            onInspectNode = { node ->
+                                                previewItem = CleanerFilePreviewItem(
+                                                    path = node.path,
+                                                    name = node.name,
+                                                    folder = node.path.substringBeforeLast('/', ""),
+                                                    sizeBytes = node.sizeBytes,
+                                                    lastModifiedMs = 0L,
+                                                    category = node.category,
+                                                    isDirectory = node.isDirectory,
+                                                )
+                                            },
                                         )
                                     }
                                 } else {
@@ -674,21 +953,88 @@ fun CleanerApp(
                                         )
                                     }
                                     items(large, key = { it.path }) { item ->
+                                        val isSelected = item.path in selectedPaths
+                                        val dateStr = remember(item.lastModifiedMs) {
+                                            if (item.lastModifiedMs > 0L) {
+                                                Instant.ofEpochMilli(item.lastModifiedMs)
+                                                    .atZone(ZoneId.systemDefault())
+                                                    .format(dateFmt)
+                                            } else {
+                                                ""
+                                            }
+                                        }
                                         Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = if (isSelected) {
+                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceContainerLow
+                                            },
+                                            border = BorderStroke(
+                                                width = if (isSelected) 1.5.dp else 1.dp,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                            ),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp)
+                                                .combinedClickable(
+                                                    onClick = {
+                                                        if (selectedPaths.isNotEmpty()) {
+                                                            selectedPaths = if (isSelected) selectedPaths - item.path else selectedPaths + item.path
+                                                        } else {
+                                                            previewItem = CleanerFilePreviewItem(
+                                                                path = item.path,
+                                                                name = item.name,
+                                                                folder = item.folder,
+                                                                sizeBytes = item.sizeBytes,
+                                                                lastModifiedMs = item.lastModifiedMs,
+                                                                category = item.category,
+                                                            )
+                                                        }
+                                                    },
+                                                    onLongClick = {
+                                                        selectedPaths = if (isSelected) selectedPaths - item.path else selectedPaths + item.path
+                                                    },
+                                                ),
                                         ) {
-                                            Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                Column(modifier = Modifier.weight(1f)) {
+                                            Row(
+                                                modifier = Modifier.padding(12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            ) {
+                                                CleanerFileThumbnail(
+                                                    path = item.path,
+                                                    fileName = item.name,
+                                                    category = item.category,
+                                                    lastModifiedMs = item.lastModifiedMs,
+                                                    size = 46.dp,
+                                                    selected = isSelected,
+                                                )
+                                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                                     Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    Text("${item.category} • ${item.folder}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    ) {
+                                                        KrillionBadge(text = item.category, highlighted = true)
+                                                        if (dateStr.isNotEmpty()) {
+                                                            Text(dateStr, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                        }
+                                                    }
+                                                    Text(
+                                                        item.folder,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
                                                 }
-                                                Text(CleanerRulesEngine.formatBytes(item.sizeBytes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                                IconButton(onClick = { pendingConfirmDelete = setOf(item.path) }) {
-                                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.swiper_delete), tint = MaterialTheme.colorScheme.error)
-                                                }
+                                                Text(
+                                                    CleanerRulesEngine.formatBytes(item.sizeBytes),
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
                                             }
                                         }
                                     }
@@ -699,7 +1045,73 @@ fun CleanerApp(
                     }
                 }
             }
-                if (selectedTab == CleanerTab.DUPLICATES || selectedTab == CleanerTab.STORAGE) {
+                val isSelectionTab = selectedTab == CleanerTab.DUPLICATES || selectedTab == CleanerTab.STORAGE
+                if (isSelectionTab) {
+                    val railActions = buildList {
+                        add(
+                            CleanerRailAction(
+                                icon = Icons.Outlined.SelectAll,
+                                label = appString(R.string.rail_all),
+                                onClick = {
+                                    val allPaths = if (selectedTab == CleanerTab.DUPLICATES) {
+                                        scanResult.duplicateGroups.flatMap { it.files }.mapTo(HashSet()) { it.path }
+                                    } else {
+                                        scanResult.largestFiles.mapTo(HashSet()) { it.path }
+                                    }
+                                    selectedPaths = if (allPaths.isNotEmpty() && allPaths.all { it in selectedPaths }) {
+                                        emptySet()
+                                    } else {
+                                        allPaths
+                                    }
+                                },
+                            ),
+                        )
+                        if (selectedTab == CleanerTab.DUPLICATES) {
+                            add(
+                                CleanerRailAction(
+                                    icon = Icons.Outlined.Schedule,
+                                    label = appString(R.string.rail_newest),
+                                    onClick = {
+                                        selectedPaths = CleanerRulesEngine.selectDuplicatesKeepingNewest(scanResult.duplicateGroups)
+                                    },
+                                ),
+                            )
+                            add(
+                                CleanerRailAction(
+                                    icon = Icons.Outlined.History,
+                                    label = appString(R.string.rail_oldest),
+                                    onClick = {
+                                        selectedPaths = CleanerRulesEngine.selectDuplicatesKeepingOldest(scanResult.duplicateGroups)
+                                    },
+                                ),
+                            )
+                        }
+                        if (selectedPaths.size == 1) {
+                            val singlePath = selectedPaths.first()
+                            add(
+                                CleanerRailAction(
+                                    icon = Icons.Outlined.Info,
+                                    label = appString(R.string.rail_info),
+                                    onClick = { previewItem = findPreviewItemByPath(singlePath) },
+                                ),
+                            )
+                        }
+                        add(
+                            CleanerRailAction(
+                                icon = Icons.Outlined.ContentCopy,
+                                label = appString(R.string.rail_copy),
+                                onClick = { copyPathText(selectedPaths.joinToString("\n")) },
+                            ),
+                        )
+                    }
+                    CleanerFloatingSelectionRail(
+                        selectedCount = selectedPaths.size,
+                        actions = railActions,
+                        onClearSelection = { selectedPaths = emptySet() },
+                        onDeleteSelected = { pendingConfirmDelete = selectedPaths },
+                    )
+                }
+                if (isSelectionTab && selectedPaths.isEmpty()) {
                     KrillionExpandableSearchFab(
                         expanded = showSearchDialog,
                         query = searchQuery,
@@ -736,9 +1148,14 @@ fun CleanerApp(
     }
 
     pendingConfirmDelete?.let { targets ->
-        val total = (scanResult.allJunk.filter { it.path in targets }.sumOf { it.sizeBytes }) +
-            (scanResult.duplicateGroups.flatMap { it.files }.filter { it.path in targets }.sumOf { it.sizeBytes }) +
-            (scanResult.largestFiles.filter { it.path in targets }.sumOf { it.sizeBytes })
+        val knownSizes = buildMap<String, Long> {
+            scanResult.allJunk.forEach { put(it.path, it.sizeBytes) }
+            scanResult.duplicateGroups.flatMap { it.files }.forEach { put(it.path, it.sizeBytes) }
+            scanResult.largestFiles.forEach { put(it.path, it.sizeBytes) }
+        }
+        val total = targets.sumOf { path ->
+            knownSizes[path] ?: findStorageTreeSize(scanResult.storageTreeRoot, path)
+        }
         AlertDialog(
             onDismissRequest = { pendingConfirmDelete = null },
             title = { Text(appString(R.string.confirm_clean_title)) },
@@ -832,6 +1249,24 @@ fun CleanerApp(
                 TextButton(onClick = { junkSheetTitle = null }) {
                     Text(appString(DesignR.string.krillion_btn_close))
                 }
+            },
+        )
+    }
+
+    val activePreview = previewItem
+    if (activePreview != null) {
+        val isSel = activePreview.path in selectedPaths
+        CleanerFilePreviewDialog(
+            item = activePreview,
+            isSelected = isSel,
+            onDismiss = { previewItem = null },
+            onToggleSelect = {
+                selectedPaths = if (isSel) selectedPaths - activePreview.path else selectedPaths + activePreview.path
+            },
+            onCopyPath = { copyPathText(activePreview.path) },
+            onDelete = {
+                previewItem = null
+                pendingConfirmDelete = setOf(activePreview.path)
             },
         )
     }

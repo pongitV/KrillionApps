@@ -1,9 +1,11 @@
 package com.krillion.cleaner.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,11 +24,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,6 +43,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.krillion.cleaner.data.CleanerFileThumbnail
+import com.krillion.cleaner.data.cleanerCategoryColor
 import com.krillion.cleaner.model.CleanerRulesEngine
 import com.krillion.cleaner.model.StorageTreeNode
 import kotlin.math.roundToInt
@@ -57,18 +57,7 @@ private data class TreemapRect(
     val h: Float,
 )
 
-private fun categoryColor(cat: String): Color = when (cat) {
-    "Videos" -> Color(0xFF2563EB)
-    "Images" -> Color(0xFF059669)
-    "Audio" -> Color(0xFF7C3AED)
-    "APKs" -> Color(0xFFDC2626)
-    "Documents" -> Color(0xFFD97706)
-    "Archives" -> Color(0xFF0891B2)
-    "Cache" -> Color(0xFFEA580C)
-    "Android" -> Color(0xFF475569)
-    "Folder" -> Color(0xFF334155)
-    else -> Color(0xFF52525B)
-}
+private fun categoryColor(cat: String): Color = cleanerCategoryColor(cat)
 
 /**
  * Computes proportional binary/slice-and-dice squarified treemap rectangles (WizTree style).
@@ -106,12 +95,16 @@ private fun layoutTreemap(
 }
 
 /**
- * Interactive WizTree-style storage treemap with breadcrumb drill-down and proportional tiles.
+ * Interactive WizTree-style storage treemap with breadcrumb drill-down, proportional tiles,
+ * real thumbnails, and Files-style hold-to-select support.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WizTreeStorageMap(
     root: StorageTreeNode,
-    onDeletePath: (String) -> Unit,
+    selectedPaths: Set<String>,
+    onToggleSelect: (String) -> Unit,
+    onInspectNode: (StorageTreeNode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var stack by remember(root.path, root.sizeBytes) { mutableStateOf(listOf(root)) }
@@ -177,21 +170,29 @@ fun WizTreeStorageMap(
                     } else {
                         categoryColor(rect.node.category)
                     }
+                    val tileSelected = rect.node.path in selectedPaths
                     Box(
                         modifier = Modifier
                             .offset { IntOffset(rect.x.roundToInt(), rect.y.roundToInt()) }
                             .size(wDp, hDp)
                             .padding(1.5.dp)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(fillColor.copy(alpha = 0.88f))
-                            .border(1.dp, Color.Black.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                            .clickable {
-                                if (rect.node.isDirectory && rect.node.children.isNotEmpty()) {
-                                    stack = stack + rect.node
-                                } else {
-                                    onDeletePath(rect.node.path)
-                                }
-                            }
+                            .background(fillColor.copy(alpha = if (tileSelected) 1f else 0.88f))
+                            .border(
+                                width = if (tileSelected) 2.dp else 1.dp,
+                                color = if (tileSelected) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(6.dp),
+                            )
+                            .combinedClickable(
+                                onClick = {
+                                    when {
+                                        selectedPaths.isNotEmpty() -> onToggleSelect(rect.node.path)
+                                        rect.node.isDirectory && rect.node.children.isNotEmpty() -> stack = stack + rect.node
+                                        else -> onInspectNode(rect.node)
+                                    }
+                                },
+                                onLongClick = { onToggleSelect(rect.node.path) },
+                            )
                             .padding(5.dp),
                     ) {
                         if (wDp > 56.dp && hDp > 34.dp) {
@@ -222,42 +223,46 @@ fun WizTreeStorageMap(
         // Breakdown rows for current folder
         current.children.filter { it.sizeBytes > 0L }.take(18).forEach { child ->
             val pct = if (current.sizeBytes > 0L) (child.sizeBytes.toFloat() / current.sizeBytes * 100f) else 0f
-            val dotColor = if (child.isDirectory) {
-                categoryColor(child.children.firstOrNull()?.category ?: child.category)
-            } else {
-                categoryColor(child.category)
-            }
+            val isSelected = child.path in selectedPaths
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLow
+                },
+                border = BorderStroke(
+                    width = if (isSelected) 1.5.dp else 1.dp,
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .clickable {
-                        if (child.isDirectory && child.children.isNotEmpty()) {
-                            stack = stack + child
-                        }
-                    },
+                    .combinedClickable(
+                        onClick = {
+                            when {
+                                selectedPaths.isNotEmpty() -> onToggleSelect(child.path)
+                                child.isDirectory && child.children.isNotEmpty() -> stack = stack + child
+                                else -> onInspectNode(child)
+                            }
+                        },
+                        onLongClick = { onToggleSelect(child.path) },
+                    ),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .background(dotColor.copy(alpha = 0.22f), RoundedCornerShape(10.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = if (child.isDirectory) Icons.Outlined.Folder else Icons.Outlined.InsertDriveFile,
-                            contentDescription = null,
-                            tint = dotColor,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                    CleanerFileThumbnail(
+                        path = child.path,
+                        fileName = child.name,
+                        category = child.category,
+                        lastModifiedMs = 0L,
+                        isDirectory = child.isDirectory,
+                        size = 42.dp,
+                        selected = isSelected,
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(child.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
@@ -266,16 +271,7 @@ fun WizTreeStorageMap(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (!child.isDirectory) {
-                        IconButton(onClick = { onDeletePath(child.path) }, modifier = Modifier.size(34.dp)) {
-                            Icon(
-                                Icons.Outlined.DeleteOutline,
-                                contentDescription = child.name,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    } else {
+                    if (child.isDirectory) {
                         Icon(
                             Icons.Outlined.ChevronRight,
                             contentDescription = null,

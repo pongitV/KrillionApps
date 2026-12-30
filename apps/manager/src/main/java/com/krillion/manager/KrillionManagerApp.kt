@@ -49,6 +49,7 @@ import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.InstallMobile
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
@@ -60,6 +61,7 @@ import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -149,6 +151,7 @@ import com.krillion.manager.data.AppBackupManager
 import com.krillion.manager.data.AppInstallStage
 import com.krillion.manager.data.AppInstallUiState
 import com.krillion.manager.data.AppUpdateStatus
+import com.krillion.manager.data.CommitHistoryResult
 import com.krillion.manager.model.BackupRetentionEngine
 import com.krillion.core.common.KrillionSuiteAppearance
 import com.krillion.core.common.backup.AppBackupSnapshot
@@ -197,6 +200,11 @@ enum class ManagerTab(
         selectedIcon = Icons.Rounded.Backup,
         unselectedIcon = Icons.Outlined.Backup,
     ),
+    HISTORY(
+        labelRes = R.string.tab_history,
+        selectedIcon = Icons.Rounded.History,
+        unselectedIcon = Icons.Outlined.History,
+    ),
 }
 
 /**
@@ -225,6 +233,7 @@ fun KrillionManagerApp(
     installedMap: Map<String, InstalledAppInfo>,
     matchedUpdates: Map<String, MatchedAppRelease>,
     updateResult: UpdateCheckResult,
+    commitHistory: CommitHistoryResult = CommitHistoryResult.Idle,
     backups: List<ApkBackupEntry>,
     cacheSizeBytes: Long,
     autoDeleteApkAfterInstall: Boolean,
@@ -234,6 +243,7 @@ fun KrillionManagerApp(
     installState: AppInstallUiState? = null,
     onClearInstallState: (String?) -> Unit = {},
     onRefreshAll: () -> Unit,
+    onRefreshHistory: () -> Unit = onRefreshAll,
     onSaveGithubRepo: (String) -> Unit,
     onDownloadAndInstall: (url: String, fileName: String, onFeedback: (launched: Boolean, sha256: String?, error: String?) -> Unit) -> Unit,
     onBackupApp: (KrillionAppSpec, (success: Boolean, fileName: String?) -> Unit) -> Unit,
@@ -801,6 +811,25 @@ fun KrillionManagerApp(
                         exportBackupLauncher.launch(entry.file.name)
                     },
                     onRequestDeleteBackup = { pendingDeleteBackup = it },
+                    modifier = Modifier.padding(innerPadding.withoutBottom()),
+                )
+
+                ManagerTab.HISTORY -> UpdateHistoryScreen(
+                    githubRepo = githubRepo,
+                    commitHistory = commitHistory,
+                    updateResult = updateResult,
+                    onRefresh = onRefreshHistory,
+                    onConfigureRepo = { onShowRepoDialog(true) },
+                    onOpenUrl = { url ->
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }.onFailure {
+                            showMessage(appResources.getString(R.string.msg_cannot_open_browser))
+                        }
+                    },
                     modifier = Modifier.padding(innerPadding.withoutBottom()),
                 )
             }

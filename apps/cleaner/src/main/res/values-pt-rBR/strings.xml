@@ -88,4 +88,24 @@
     <string name="media_month_done_sub">Todas as fotos e vídeos deste mês já foram verificados.</string>
     <string name="media_reset_month">Resetar progresso do mês</string>
     <string name="media_undo">Desfazer</string>
+    <string name="media_previous">Anterior</string>
+    <string name="media_back_to_previous">Voltar para anterior</string>
+    <string name="dup_summary_fmt">%1$d grupos • %2$d cópias</string>
+    <string name="dup_copies_fmt">%1$d cópias</string>
+    <string name="dup_save_fmt">Economize %1$s</string>
+    <string name="dup_badge_newest">Mais novo</string>
+    <string name="dup_hint_hold_select">Segure um item para selecionar e abrir as opções laterais</string>
+    <string name="rail_all">Tudo</string>
+    <string name="rail_newest">Mais novo</string>
+    <string name="rail_oldest">Mais antigo</string>
+    <string name="rail_info">Detalhes</string>
+    <string name="rail_copy">Caminho</string>
+    <string name="rail_delete">Excluir</string>
+    <string name="preview_size">Tamanho</string>
+    <string name="preview_modified">Modificado</string>
+    <string name="preview_path">Caminho</string>
+    <string name="preview_sha256">SHA-256</string>
+    <string name="msg_path_copied">Caminho copiado</string>
+    <string name="btn_selected">Selecionado</string>
+    <string name="btn_select">Selecionar</string>
 </resources>

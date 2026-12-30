@@ -147,6 +147,7 @@ class MainActivity : KrillionActivity() {
                                     unrestrictedPackages = backgroundSnapshot.unrestrictedPackages - pkg,
                                 )
                             }
+                            bgRefreshNonce++
                             onDone(true, null)
                         } else {
                             onDone(false, res.exceptionOrNull()?.localizedMessage)

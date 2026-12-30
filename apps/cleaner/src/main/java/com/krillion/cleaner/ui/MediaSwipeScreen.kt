@@ -18,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -31,8 +32,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Undo
@@ -97,6 +100,7 @@ import com.krillion.core.designsystem.components.KrillionEmptyState
 import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
 import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.components.KrillionPermissionCard
+import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
 import com.krillion.core.designsystem.components.krillionListPaddingWithDock
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
@@ -118,6 +122,7 @@ private enum class MonthFilterMode {
 private data class SwipeDecision(
     val item: SwipeMediaItem,
     val markedForDelete: Boolean,
+    val wasPreviouslyReviewed: Boolean,
 )
 
 @Composable
@@ -228,13 +233,14 @@ fun MediaSwipeScreen(
                     MediaSwipeRepository.saveReviewedUris(context, reviewedUris)
                 },
                 onUndo = { decision ->
-                    if (decision.markedForDelete) {
-                        pendingTrashUris = pendingTrashUris - decision.item.uriString
+                    val nextReviewed = if (decision.wasPreviouslyReviewed) {
+                        reviewedUris + decision.item.uriString
                     } else {
-                        val next = reviewedUris - decision.item.uriString
-                        reviewedUris = next
-                        MediaSwipeRepository.saveReviewedUris(context, next)
+                        reviewedUris - decision.item.uriString
                     }
+                    reviewedUris = nextReviewed
+                    pendingTrashUris = pendingTrashUris - decision.item.uriString
+                    MediaSwipeRepository.saveReviewedUris(context, nextReviewed)
                 },
                 onOpenTrashConfirm = { showTrashConfirm = true },
                 modifier = modifier,
@@ -540,15 +546,24 @@ private fun MonthSwipeSessionScreen(
     val context = LocalContext.current
     val appResources = LocalAppResources.current
     val scope = rememberCoroutineScope()
+    val dockBottom = LocalKrillionDockBottomPadding.current
 
     var onlyRemaining by remember(group.yearMonth) { mutableStateOf(true) }
-    val sessionQueue = remember(group.yearMonth, onlyRemaining, group.items.size) {
-        MediaSwipeProgressEngine.nextSessionItems(group.items, reviewedUris, pendingTrashUris, onlyRemaining)
-    }
+    var allModeCursor by remember(group.yearMonth, onlyRemaining) { mutableStateOf(0) }
     val history = remember(group.yearMonth) { mutableStateListOf<SwipeDecision>() }
-    val current = sessionQueue.firstOrNull { item ->
-        item.uriString !in pendingTrashUris && (!onlyRemaining || item.uriString !in reviewedUris)
+
+    val remainingItems = remember(group.items, reviewedUris, pendingTrashUris) {
+        group.items.filter { it.uriString !in pendingTrashUris && it.uriString !in reviewedUris }
     }
+    val allModeItems = remember(group.items, pendingTrashUris) {
+        group.items.filter { it.uriString !in pendingTrashUris }
+    }
+    val current = if (onlyRemaining) {
+        remainingItems.firstOrNull()
+    } else {
+        allModeItems.getOrNull(allModeCursor)
+    }
+    val canGoBack = history.isNotEmpty() || (!onlyRemaining && allModeCursor > 0)
 
     val offsetX = remember { Animatable(0f) }
     val monthFmt = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()) }
@@ -565,23 +580,42 @@ private fun MonthSwipeSessionScreen(
         scope.launch {
             val targetX = if (delete) -1100f else 1100f
             offsetX.animateTo(targetX, animationSpec = tween(durationMillis = 180))
-            history.add(SwipeDecision(item, delete))
+            val wasReviewed = item.uriString in reviewedUris
+            history.add(SwipeDecision(item, delete, wasReviewed))
             if (delete) onMarkDelete(item) else onMarkKeep(item)
+            if (!onlyRemaining && !delete) {
+                allModeCursor = (allModeCursor + 1).coerceAtMost(allModeItems.size)
+            }
             offsetX.snapTo(0f)
         }
     }
 
+    fun goPrevious() {
+        if (history.isNotEmpty()) {
+            val last = history.removeAt(history.lastIndex)
+            onUndo(last)
+            if (!onlyRemaining) {
+                allModeCursor = (allModeCursor - 1).coerceAtLeast(0)
+            }
+        } else if (!onlyRemaining && allModeCursor > 0) {
+            allModeCursor--
+        }
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    val cardHeight = (maxHeight - dockBottom - 236.dp).coerceIn(280.dp, 500.dp)
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = dockBottom + 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // Header with back, progress and trash button
+        // Header with back, previous/undo, progress and trash button
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = appString(DesignR.string.krillion_cd_back))
@@ -597,6 +631,20 @@ private fun MonthSwipeSessionScreen(
                     ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(
+                enabled = canGoBack,
+                onClick = ::goPrevious,
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.Undo,
+                    contentDescription = appString(R.string.media_previous),
+                    tint = if (canGoBack) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                    },
                 )
             }
             if (pendingTrashUris.isNotEmpty()) {
@@ -649,7 +697,12 @@ private fun MonthSwipeSessionScreen(
         }
 
         if (current == null) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .height(cardHeight)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(
                         Icons.Outlined.CheckCircle,
@@ -663,6 +716,13 @@ private fun MonthSwipeSessionScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (canGoBack) {
+                        OutlinedButton(onClick = ::goPrevious) {
+                            Icon(Icons.AutoMirrored.Outlined.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(appString(R.string.media_back_to_previous))
+                        }
+                    }
                     if (pendingTrashUris.isNotEmpty()) {
                         Button(
                             onClick = onOpenTrashConfirm,
@@ -681,7 +741,7 @@ private fun MonthSwipeSessionScreen(
             val swipeThreshold = 190f
             Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .height(cardHeight)
                     .fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
@@ -846,22 +906,28 @@ private fun MonthSwipeSessionScreen(
                 }
 
                 Surface(
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(999.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
-                        .size(48.dp)
-                        .clickable(enabled = history.isNotEmpty()) {
-                            val last = history.removeAt(history.lastIndex)
-                            onUndo(last)
-                        },
+                        .height(48.dp)
+                        .clickable(enabled = canGoBack, onClick = ::goPrevious),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         Icon(
                             Icons.AutoMirrored.Outlined.Undo,
-                            contentDescription = appString(R.string.media_undo),
-                            tint = if (history.isNotEmpty()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                            modifier = Modifier.size(22.dp),
+                            contentDescription = appString(R.string.media_previous),
+                            tint = if (canGoBack) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = appString(R.string.media_previous),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (canGoBack) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                         )
                     }
                 }
@@ -885,6 +951,7 @@ private fun MonthSwipeSessionScreen(
                 }
             }
         }
+    }
     }
 }
 

@@ -63,6 +63,7 @@ data class GitHubRelease(
     val htmlUrl: String,
     val isPrerelease: Boolean,
     val apkAssets: List<GitHubReleaseAsset>,
+    val body: String = "",
 )
 
 sealed interface UpdateError {
@@ -152,6 +153,7 @@ object GitHubUpdateChecker {
                         htmlUrl = obj.optString("html_url"),
                         isPrerelease = obj.optBoolean("prerelease", false),
                         apkAssets = apkAssets,
+                        body = obj.optString("body").trim(),
                     )
                 }
                 if (jsonArray.length() < perPage) break

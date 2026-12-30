@@ -8,7 +8,9 @@ import com.krillion.manager.data.ApkBackupEntry
 import com.krillion.manager.data.AppBackupManager
 import com.krillion.manager.data.AppInstallStage
 import com.krillion.manager.data.AppInstallUiState
+import com.krillion.manager.data.CommitHistoryResult
 import com.krillion.manager.data.DEFAULT_GITHUB_REPO
+import com.krillion.manager.data.GitHubHistoryClient
 import com.krillion.manager.data.GitHubUpdateChecker
 import com.krillion.manager.data.InstalledAppInfo
 import com.krillion.manager.data.InstalledAppsInspector
@@ -48,6 +50,13 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
 
     private val _updateResult = MutableStateFlow<UpdateCheckResult>(UpdateCheckResult.Idle)
     val updateResult: StateFlow<UpdateCheckResult> = _updateResult.asStateFlow()
+
+    private val _commitHistory = MutableStateFlow<CommitHistoryResult>(
+        GitHubHistoryClient.loadCachedCommits(appContext).let { cached ->
+            if (cached.isNotEmpty()) CommitHistoryResult.Success(cached, fromCache = true) else CommitHistoryResult.Idle
+        },
+    )
+    val commitHistory: StateFlow<CommitHistoryResult> = _commitHistory.asStateFlow()
 
     private val _backups = MutableStateFlow<List<ApkBackupEntry>>(emptyList())
     val backups: StateFlow<List<ApkBackupEntry>> = _backups.asStateFlow()
@@ -115,6 +124,19 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun triggerCommitHistoryFetch(repoOverride: String = githubRepo.value) {
+        if (repoOverride.isBlank()) {
+            _commitHistory.value = CommitHistoryResult.RepoNotConfigured
+            return
+        }
+        if (_commitHistory.value !is CommitHistoryResult.Success) {
+            _commitHistory.value = CommitHistoryResult.Loading
+        }
+        viewModelScope.launch {
+            _commitHistory.value = GitHubHistoryClient.fetchCommits(appContext, repoOverride)
+        }
+    }
+
     fun saveGithubRepo(newRepo: String) {
         viewModelScope.launch {
             preferencesRepository.setGithubRepo(newRepo)
@@ -122,6 +144,11 @@ class ManagerViewModel(application: Application) : AndroidViewModel(application)
                 UpdateCheckResult.RepoNotConfigured
             } else {
                 UpdateCheckResult.Idle
+            }
+            _commitHistory.value = if (newRepo.isBlank()) {
+                CommitHistoryResult.RepoNotConfigured
+            } else {
+                CommitHistoryResult.Idle
             }
         }
     }

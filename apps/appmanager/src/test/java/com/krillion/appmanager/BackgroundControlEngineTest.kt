@@ -44,16 +44,23 @@ class BackgroundControlEngineTest {
     fun buildsRunModeCommandsWithAuthoritativeFinalLine() {
         val restricted = BackgroundControlEngine.buildSetRunModeCommand("com.example.app", BackgroundRunMode.RESTRICTED)
         assertNotNull(restricted)
-        assertTrue(restricted!!.lines().last() == "cmd appops set --user current com.example.app RUN_ANY_IN_BACKGROUND ignore")
+        assertTrue(restricted!!.contains("cmd deviceidle whitelist -com.example.app"))
+        assertTrue(restricted.contains("dumpsys deviceidle whitelist -com.example.app"))
+        assertTrue(restricted.contains("cmd deviceidle except-idle-whitelist -com.example.app"))
+        assertTrue(restricted.lines().last() == "cmd appops set --user current com.example.app RUN_ANY_IN_BACKGROUND ignore")
 
         val optimized = BackgroundControlEngine.buildSetRunModeCommand("com.example.app", BackgroundRunMode.OPTIMIZED)
         assertNotNull(optimized)
-        assertTrue(optimized!!.lines().last() == "cmd appops set --user current com.example.app RUN_ANY_IN_BACKGROUND default")
+        assertTrue(optimized!!.contains("cmd deviceidle whitelist -com.example.app"))
+        assertTrue(optimized.contains("dumpsys deviceidle whitelist -com.example.app"))
+        assertTrue(optimized.contains("cmd deviceidle except-idle-whitelist -com.example.app"))
+        assertTrue(optimized.contains("am set-standby-bucket --user current com.example.app working_set"))
+        assertTrue(optimized.lines().last() == "cmd appops set --user current com.example.app RUN_ANY_IN_BACKGROUND allow")
 
         val unrestricted = BackgroundControlEngine.buildSetRunModeCommand("com.example.app", BackgroundRunMode.UNRESTRICTED)
         assertNotNull(unrestricted)
-        assertTrue(unrestricted!!.lines().last() == "cmd appops set --user current com.example.app RUN_ANY_IN_BACKGROUND allow")
-        assertTrue(unrestricted.contains("dumpsys deviceidle whitelist +com.example.app"))
+        assertTrue(unrestricted!!.contains("cmd deviceidle whitelist +com.example.app"))
+        assertTrue(unrestricted.lines().last() == "cmd appops set --user current com.example.app RUN_ANY_IN_BACKGROUND allow")
 
         assertNull(BackgroundControlEngine.buildSetRunModeCommand("com.bad;reboot", BackgroundRunMode.RESTRICTED))
     }

@@ -316,4 +316,15 @@
     <string name="install_stage_sha_fmt">SHA-256: %1$s</string>
     <string name="btn_downloading_apk">Baixando...</string>
     <string name="btn_installing_apk">Instalando...</string>
+    <string name="tab_history">Histórico</string>
+    <string name="history_view_commits">Commits</string>
+    <string name="history_view_releases">Releases</string>
+    <string name="history_summary_fmt">%1$d commits • %2$d releases</string>
+    <string name="history_cached_badge">Em cache</string>
+    <string name="history_loading">Carregando histórico de commits…</string>
+    <string name="history_empty_commits">Nenhum commit encontrado</string>
+    <string name="history_empty_commits_sub">Toque em Verificar agora para carregar os commits recentes do GitHub.</string>
+    <string name="history_filter_all">Todos</string>
+    <string name="hint_search_history">Pesquisar commits, apps ou tags…</string>
+    <string name="history_assets_fmt">%1$d APK(s)</string>
 </resources>
