@@ -30,7 +30,7 @@ fun AnalogClockCanvas(
     val hourMinuteColor = MaterialTheme.colorScheme.onSurface
     val secondColor = MaterialTheme.colorScheme.primary
 
-    Canvas(modifier = modifier.size(size).krillionCanvasSemantics("Analog clock")) {
+    Canvas(modifier = modifier.size(size).krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.clock.R.string.cd_analog_clock))) {
         val radius = this.size.minDimension / 2f
         val center = Offset(this.size.width / 2f, this.size.height / 2f)
 

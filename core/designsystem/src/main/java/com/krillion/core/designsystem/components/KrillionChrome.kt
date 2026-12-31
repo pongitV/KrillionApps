@@ -1,5 +1,11 @@
 package com.krillion.core.designsystem.components
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material3.OutlinedTextField
 import android.app.Activity
 import android.app.role.RoleManager
 import android.content.Context
@@ -283,6 +289,20 @@ fun KrillionSettingsCard(
     }
 }
 
+private data class SettingEntry(val title: String, val subtitle: String?)
+private val LocalSettingSections = compositionLocalOf<MutableMap<BringIntoViewRequester, SettingEntry>?> { null }
+
+@Composable
+internal fun Modifier.settingAnchor(title: String, subtitle: String? = null): Modifier {
+    val sections = LocalSettingSections.current ?: return this
+    val anchor = remember { BringIntoViewRequester() }
+    DisposableEffect(title, subtitle, sections, anchor) {
+        sections[anchor] = SettingEntry(title, subtitle)
+        onDispose { sections.remove(anchor) }
+    }
+    return bringIntoViewRequester(anchor)
+}
+
 /**
  * Grupo visual padronizado de configurações com fundo secundário (`surfaceContainerLow`),
  * borda sutil e título destacado na cor primária (padrão Krillion Music).
@@ -291,11 +311,11 @@ fun KrillionSettingsCard(
 fun KrillionSettingsGroup(
     title: String,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(14.dp),
+    contentPadding: PaddingValues = PaddingValues(contentSpace(14.dp)),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
-        modifier = modifier
+        modifier = modifier.settingAnchor(title)
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(18.dp),
@@ -330,7 +350,7 @@ fun KrillionSettingsGroupRows(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
-        modifier = modifier
+        modifier = modifier.settingAnchor(title)
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(18.dp),
@@ -379,158 +399,190 @@ fun KrillionSettingsScreen(
         contract = ActivityResultContracts.StartActivityForResult(),
     ) { }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(top = 6.dp, bottom = 24.dp),
-    ) {
-        KrillionSettingsGroupRows(title = appString(R.string.krillion_section_appearance)) {
-            KrillionSwitchRow(
-                title = appString(R.string.krillion_pref_dynamic_color_title),
-                subtitle = appString(
-                    if (supportsDynamicColor) {
-                        R.string.krillion_pref_dynamic_color_on_sub
-                    } else {
-                        R.string.krillion_pref_dynamic_color_off_sub
-                    },
-                ),
-                icon = Icons.Outlined.Palette,
-                checked = themePreferences.dynamicColor && supportsDynamicColor,
-                onCheckedChange = onDynamicColorChange,
-                enabled = supportsDynamicColor,
+    val sections = remember { androidx.compose.runtime.mutableStateMapOf<BringIntoViewRequester, SettingEntry>() }
+    var query by rememberSaveable { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    CompositionLocalProvider(LocalSettingSections provides sections) {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(top = 6.dp, bottom = 24.dp),
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                label = { Text(appString(R.string.krillion_find_section)) },
+                singleLine = true,
+                trailingIcon = if (query.isNotEmpty()) {
+                    { TextButton(onClick = { query = "" }) { Text(appString(R.string.krillion_search_clear)) } }
+                } else null,
             )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-            )
-
-            KrillionPreferenceRow(
-                title = appString(R.string.krillion_pref_language_title),
-                subtitle = themePreferences.language.displayName,
-                icon = Icons.Outlined.Language,
-                onClick = { showLanguagePicker = true },
-            )
-        }
-
-        if (defaultAppConfig != null || secondaryDefaultAppConfig != null) {
-            KrillionSettingsGroupRows(title = appString(R.string.krillion_section_default_app)) {
-                if (defaultAppConfig != null) {
-                    KrillionPreferenceRow(
-                        title = defaultAppConfig.title,
-                        subtitle = defaultAppConfig.subtitle,
-                        icon = Icons.Outlined.StarOutline,
-                        onClick = {
-                            openDefaultAppRequest(
-                                context = context,
-                                config = defaultAppConfig,
-                                onRoleIntent = { roleIntent ->
-                                    runCatching { roleLauncher.launch(roleIntent) }
-                                },
-                            )
-                        },
-                    )
+            if (query.isNotBlank()) {
+                val term = query.trim()
+                val matches = sections.entries.filter { (_, entry) ->
+                    entry.title.contains(term, ignoreCase = true) ||
+                        entry.subtitle?.contains(term, ignoreCase = true) == true
+                }.sortedBy { it.value.title }
+                if (matches.isEmpty()) {
+                    Text(appString(R.string.krillion_no_section), Modifier.padding(16.dp))
                 }
-                if (defaultAppConfig != null && secondaryDefaultAppConfig != null) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                    )
-                }
-                if (secondaryDefaultAppConfig != null) {
-                    KrillionPreferenceRow(
-                        title = secondaryDefaultAppConfig.title,
-                        subtitle = secondaryDefaultAppConfig.subtitle,
-                        icon = Icons.Outlined.StarOutline,
-                        onClick = {
-                            openDefaultAppRequest(
-                                context = context,
-                                config = secondaryDefaultAppConfig,
-                                onRoleIntent = { roleIntent ->
-                                    runCatching { roleLauncher.launch(roleIntent) }
-                                },
-                            )
-                        },
-                    )
+                matches.forEach { (anchor, entry) ->
+                    TextButton(onClick = {
+                        keyboard?.hide()
+                        scope.launch { anchor.bringIntoView() }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(entry.title) }
                 }
             }
-        }
-
-        if (showBatteryOptimizationOption) {
-            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-            val ignoringBattery = powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
-            KrillionSettingsGroupRows(title = appString(R.string.krillion_section_battery)) {
-                KrillionPreferenceRow(
-                    title = appString(R.string.krillion_pref_battery_title),
+            KrillionSettingsGroupRows(title = appString(R.string.krillion_section_appearance)) {
+                KrillionSwitchRow(
+                    title = appString(R.string.krillion_pref_dynamic_color_title),
                     subtitle = appString(
-                        if (ignoringBattery) {
-                            R.string.krillion_pref_battery_unrestricted_sub
+                        if (supportsDynamicColor) {
+                            R.string.krillion_pref_dynamic_color_on_sub
                         } else {
-                            R.string.krillion_pref_battery_optimized_sub
+                            R.string.krillion_pref_dynamic_color_off_sub
                         },
                     ),
-                    icon = Icons.Outlined.BatteryChargingFull,
-                    onClick = {
-                        val opened = runCatching {
-                            context.startActivity(
-                                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                },
-                            )
-                        }.isSuccess
-                        if (!opened) {
-                            runCatching {
+                    icon = Icons.Outlined.Palette,
+                    checked = themePreferences.dynamicColor && supportsDynamicColor,
+                    onCheckedChange = onDynamicColorChange,
+                    enabled = supportsDynamicColor,
+                )
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                )
+
+                KrillionPreferenceRow(
+                    title = appString(R.string.krillion_pref_language_title),
+                    subtitle = themePreferences.language.displayName,
+                    icon = Icons.Outlined.Language,
+                    onClick = { showLanguagePicker = true },
+                )
+            }
+
+            if (defaultAppConfig != null || secondaryDefaultAppConfig != null) {
+                KrillionSettingsGroupRows(title = appString(R.string.krillion_section_default_app)) {
+                    if (defaultAppConfig != null) {
+                        KrillionPreferenceRow(
+                            title = defaultAppConfig.title,
+                            subtitle = defaultAppConfig.subtitle,
+                            icon = Icons.Outlined.StarOutline,
+                            onClick = {
+                                openDefaultAppRequest(
+                                    context = context,
+                                    config = defaultAppConfig,
+                                    onRoleIntent = { roleIntent ->
+                                        runCatching { roleLauncher.launch(roleIntent) }
+                                    },
+                                )
+                            },
+                        )
+                    }
+                    if (defaultAppConfig != null && secondaryDefaultAppConfig != null) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        )
+                    }
+                    if (secondaryDefaultAppConfig != null) {
+                        KrillionPreferenceRow(
+                            title = secondaryDefaultAppConfig.title,
+                            subtitle = secondaryDefaultAppConfig.subtitle,
+                            icon = Icons.Outlined.StarOutline,
+                            onClick = {
+                                openDefaultAppRequest(
+                                    context = context,
+                                    config = secondaryDefaultAppConfig,
+                                    onRoleIntent = { roleIntent ->
+                                        runCatching { roleLauncher.launch(roleIntent) }
+                                    },
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+
+            if (showBatteryOptimizationOption) {
+                val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                val ignoringBattery = powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
+                KrillionSettingsGroupRows(title = appString(R.string.krillion_section_battery)) {
+                    KrillionPreferenceRow(
+                        title = appString(R.string.krillion_pref_battery_title),
+                        subtitle = appString(
+                            if (ignoringBattery) {
+                                R.string.krillion_pref_battery_unrestricted_sub
+                            } else {
+                                R.string.krillion_pref_battery_optimized_sub
+                            },
+                        ),
+                        icon = Icons.Outlined.BatteryChargingFull,
+                        onClick = {
+                            val opened = runCatching {
                                 context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.parse("package:${context.packageName}"),
-                                    ).apply {
+                                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
                                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     },
                                 )
+                            }.isSuccess
+                            if (!opened) {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            Uri.parse("package:${context.packageName}"),
+                                        ).apply {
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        },
+                                    )
+                                }
                             }
-                        }
-                    },
+                        },
+                    )
+                }
+            }
+
+            if (extraSections != null) {
+                extraSections()
+            }
+
+            KrillionSettingsGroupRows(title = appString(R.string.krillion_section_about)) {
+                KrillionPreferenceRow(
+                    title = appString(R.string.krillion_pref_version_title),
+                    subtitle = versionName,
+                    icon = Icons.Outlined.Info,
+                    onClick = null,
+                )
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                )
+
+                KrillionPreferenceRow(
+                    title = appString(R.string.krillion_pref_license_title),
+                    subtitle = appString(R.string.krillion_pref_license_sub),
+                    icon = Icons.Outlined.Description,
+                    onClick = null,
+                )
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                )
+
+                KrillionPreferenceRow(
+                    title = appString(R.string.krillion_pref_privacy_title),
+                    subtitle = privacySummary,
+                    icon = Icons.Outlined.Lock,
+                    onClick = null,
                 )
             }
-        }
-
-        if (extraSections != null) {
-            extraSections()
-        }
-
-        KrillionSettingsGroupRows(title = appString(R.string.krillion_section_about)) {
-            KrillionPreferenceRow(
-                title = appString(R.string.krillion_pref_version_title),
-                subtitle = versionName,
-                icon = Icons.Outlined.Info,
-                onClick = {},
-            )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-            )
-
-            KrillionPreferenceRow(
-                title = appString(R.string.krillion_pref_license_title),
-                subtitle = appString(R.string.krillion_pref_license_sub),
-                icon = Icons.Outlined.Description,
-                onClick = {},
-            )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-            )
-
-            KrillionPreferenceRow(
-                title = appString(R.string.krillion_pref_privacy_title),
-                subtitle = privacySummary,
-                icon = Icons.Outlined.Lock,
-                onClick = {},
-            )
         }
     }
 
@@ -551,7 +603,7 @@ fun KrillionSettingsScreen(
                                         showLanguagePicker = false
                                     },
                                 )
-                                .padding(vertical = 10.dp),
+                                .padding(vertical = contentSpace(10.dp)),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             RadioButton(

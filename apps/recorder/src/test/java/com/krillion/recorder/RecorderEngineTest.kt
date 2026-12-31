@@ -130,4 +130,23 @@ class RecorderEngineTest {
         assertEquals(1, expired.size)
         assertTrue(expired.first().title == "Old")
     }
+
+    @Test
+    fun streamingTrimMatchesInMemoryTrimAtFrameBoundaries() {
+        val source = java.io.File.createTempFile("input", ".wav")
+        val target = java.io.File.createTempFile("output", ".wav")
+        try {
+            val pcm = ByteArray(44100 * 4 * 3) { it.toByte() }
+            val original = WavAudioEngine.buildHeader(pcm.size.toLong(), 44100, 2) + pcm
+            source.writeBytes(original)
+            val expected = WavAudioEngine.trimWavBytes(original, 117, 2499)
+            assertNotNull(WavAudioEngine.trimWavFile(source, target, 117, 2499))
+            org.junit.Assert.assertArrayEquals(expected, target.readBytes())
+            org.junit.Assert.assertNull(WavAudioEngine.trimWavFile(source, target, 800, 700))
+            org.junit.Assert.assertArrayEquals(expected, target.readBytes())
+        } finally {
+            source.delete()
+            target.delete()
+        }
+    }
 }

@@ -124,4 +124,6 @@
     <string name="dup_reset_progress">Reset progress</string>
     <string name="dup_all_reviewed_title">All duplicate groups reviewed</string>
     <string name="dup_all_reviewed_sub">Switch to Reviewed or All to revisit, or reset progress.</string>
+    <string name="show_more_copies">Show more (%1$d remaining)</string>
+    <string name="keep_newest">Keeping the newest copy in %1$d groups.</string>
 </resources>

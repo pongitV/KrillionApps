@@ -175,7 +175,7 @@ fun NoteEditorScreen(
     onDuplicate: (NoteItem) -> Unit,
     onUpsertTemplate: (NoteTemplateItem) -> Unit,
     onDeleteTemplate: (String) -> Unit,
-    onOpenLinkedNote: (String) -> Unit,
+    onOpenLinkedNote: (String, NoteItem) -> Unit,
     onMoveToTrash: (String) -> Unit,
     onBack: (NoteItem) -> Unit,
 ) {
@@ -225,7 +225,10 @@ fun NoteEditorScreen(
     fun updateBody(newValue: TextFieldValue, recordUndo: Boolean = true) {
         if (recordUndo && newValue.text != bodyField.text) {
             textUndoStack.add(bodyField.text)
-            if (textUndoStack.size > 40) textUndoStack.removeAt(0)
+            // Limita o histórico de notas extensas a cerca de 2 MiB de caracteres UTF-16.
+            while (textUndoStack.size > 40 || textUndoStack.sumOf { it.length.toLong() } > 1_048_576L) {
+                textUndoStack.removeAt(0)
+            }
             textRedoStack.clear()
         }
         bodyField = newValue
@@ -237,7 +240,9 @@ fun NoteEditorScreen(
     fun updateStrokes(newStrokes: List<DrawingStroke>, recordUndo: Boolean = true) {
         if (recordUndo) {
             drawUndoStack.add(draft.strokes)
-            if (drawUndoStack.size > 40) drawUndoStack.removeAt(0)
+            while (drawUndoStack.size > 40 || drawUndoStack.sumOf { it.size.toLong() } > 50_000L) {
+                drawUndoStack.removeAt(0)
+            }
             drawRedoStack.clear()
         }
         updateDraft { it.copy(strokes = newStrokes) }
@@ -869,14 +874,14 @@ fun NoteEditorScreen(
                             ) {
                                 wikiLinks.forEach { target ->
                                     AssistChip(
-                                        onClick = { onOpenLinkedNote(target) },
+                                        onClick = { onOpenLinkedNote(target, draft) },
                                         label = { Text(appString(R.string.links_outgoing, target)) },
                                     )
                                 }
                                 backlinks.forEach { source ->
                                     val labelTitle = source.title.ifBlank { appString(R.string.note_untitled) }
                                     AssistChip(
-                                        onClick = { onOpenLinkedNote(labelTitle) },
+                                        onClick = { onOpenLinkedNote(labelTitle, draft) },
                                         label = { Text(appString(R.string.links_backlink, labelTitle)) },
                                     )
                                 }

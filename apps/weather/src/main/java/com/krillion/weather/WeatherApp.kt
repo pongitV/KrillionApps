@@ -497,6 +497,15 @@ private fun ForecastScreen(
             }
         }
         item(key = "hero") {
+            if (snap.fetchedAtMillis > 0L) {
+                Text(
+                    text = appString(R.string.weather_source_time,
+                        com.krillion.core.common.KrillionFormatters.formatShortDateTime(snap.fetchedAtMillis)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            }
             HeroForecastCard(
                 location = location,
                 snap = snap,
@@ -642,7 +651,7 @@ private fun HourlyChartCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(84.dp)
-                .krillionCanvasSemantics("Hourly temperature chart", "${minT.toInt()}..${maxT.toInt()}"),
+                .krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.weather.R.string.cd_hourly_temperature_chart), "${minT.toInt()}..${maxT.toInt()}"),
         ) {
             val w = size.width
             val h = size.height

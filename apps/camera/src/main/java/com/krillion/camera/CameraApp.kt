@@ -956,7 +956,7 @@ fun CameraApp(
                     )
 
                     // Grades de enquadramento e nível de horizonte
-                    Canvas(modifier = Modifier.fillMaxSize().krillionCanvasSemantics("Camera framing grid")) {
+                    Canvas(modifier = Modifier.fillMaxSize().krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.camera.R.string.cd_camera_framing_grid))) {
                         val w = size.width
                         val h = size.height
                         val gridColor = Color.White.copy(alpha = 0.44f)

@@ -147,4 +147,8 @@
     <string name="map_style_satellite">Satélite</string>
     <string name="map_style_topo">Relevo</string>
     <string name="map_layer_radar">Radar de Chuva</string>
+    <string name="cd_hourly_temperature_chart">Temperatura por hora</string>
+    <string name="cd_moon_phase_illustration">Fase da Lua</string>
+    <string name="cd_weather_risk_map">Mapa de riscos meteorológicos</string>
+    <string name="weather_source_time">Atualizado em %1$s</string>
 </resources>

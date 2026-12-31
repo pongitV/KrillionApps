@@ -59,7 +59,7 @@ Detailed wave tracking and remaining milestones live in [docs/ROADMAP.md](docs/R
 
 | App | Ideal benchmark | Already matched | Next milestones (native / external) |
 | :--- | :--- | :--- | :--- |
-| **Krillion Manager** | Obtainium + F-Droid + Neo Backup | 20-app catalog, up to 300 GitHub Releases, `A1`/`A2` hotfixes, SHA-256 installer, auto APK cleanup, `JobScheduler` | APKS/XAPK install, scheduled backups, custom feeds |
+| **Krillion Manager** | Obtainium + F-Droid + Neo Backup | 24-app catalog, up to 300 GitHub Releases, `A1`/`A2` hotfixes, SHA-256 installer, auto APK cleanup, `JobScheduler` | APKS/XAPK install, scheduled backups, custom feeds |
 | **App Freezer** | Hail + Ice Box | `Unfrozen`/`Frozen`/`Policy` tabs, custom auto-freeze timer, real icons, whitelist, Disable/Suspend/Hide | Native Shizuku/Dhizuku/Device Owner, Accessibility auto-freeze |
 | **App Manager** | MuntashirAkon App Manager + Canta | AppOps tab, GitHub Canta/UAD-NG debloat with icons & color badges, full-screen inspector, SDK scanner, diff | Direct Shizuku Binder IPC, split-APK extractor/signer, firewall |
 | **Calculator** | GeoGebra + WolframAlpha + NumWorks | Scientific, graphs, `2x2`/`3x3` matrices, symbolic/ODE/Taylor solver, units, programmer, persisted prefs | Polar/implicit plots, LaTeX, advanced finance/statistics |
@@ -159,10 +159,9 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 # Build all Debug APKs into apks/debug/
 .\gradlew.bat assembleAllDebug
 
-# Publish a locally built APK directly to GitHub Releases
-pwsh -File tools\publish-release.ps1 -Tag "v0.1.1.A5" -Title "Krillion Launcher v0.1.1.A5" -Files "apks\debug\krillion-launcher-debug.apk"
+# Build the apps and UI tests
+.\gradlew.bat assembleSuiteUiTests
+python tools/verify-suite.py --apks
 ```
 
-Every APK built with `assembleDebug` or `assembleAllDebug` is collected at the repository root under `apks/debug/` as `krillion-<app>-debug.apk`. Run `.\gradlew.bat cleanApks` to clear that folder.
-
-> **Note about Krillion Manager:** `apks/debug/` is local and ignored by Git. On a phone, **Krillion Manager** fetches updates from **GitHub Releases** (`pongitV/KrillionApps`, up to 300 releases) and supports numbered letter hotfixes (`v0.1.1.A`..`Z`, then `v0.1.1.A1`, `v0.1.1.A2`, ...). Build APKs locally and publish them using `tools/publish-release.ps1`.
+See the [validation and release guide](docs/QUALIDADE.md) for signing, emulator tests and hotfix naming. Manager lists the 24 apps in `tools/active-apps.txt`. Gallery includes video playback and editing. The legacy Video module is excluded from new suite packages.

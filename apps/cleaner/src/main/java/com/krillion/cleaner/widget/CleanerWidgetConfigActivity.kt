@@ -13,7 +13,7 @@ class CleanerWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
 
     override val showMaxItemsSlider: Boolean = false
 
-    override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
+    override suspend fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         val (hero, sub, badge) = CleanerWidgetProvider.loadSummary(context)
         return KrillionWidgetPreviewData(
             headerTitle = defaultTitle,
@@ -24,7 +24,7 @@ class CleanerWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
         )
     }
 
-    override fun onWidgetConfigured(
+    override suspend fun onWidgetConfigured(
         context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,

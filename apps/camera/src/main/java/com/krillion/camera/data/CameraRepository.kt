@@ -16,11 +16,12 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class CameraRepository(context: Context) {
     private val file = context.filesDir.resolve("krillion_camera_db.json")
+    private val writer = com.krillion.core.common.SnapshotWriter(file, CameraJsonCodec::encode)
     private val _database = MutableStateFlow(loadInitial())
     val database: StateFlow<CameraDatabase> = _database.asStateFlow()
 
     fun updateSettings(transform: (CameraSettingsState) -> CameraSettingsState) {
-        update { db -> db.copy(settings = transform(db.settings)) }
+        update(delayMs = 150L) { db -> db.copy(settings = transform(db.settings)) }
     }
 
     fun addPreset(label: String, rule: String) {
@@ -43,10 +44,11 @@ class CameraRepository(context: Context) {
         update { db -> db.copy(presets = defaultCameraPresets()) }
     }
 
-    private fun update(transform: (CameraDatabase) -> CameraDatabase) {
+    private fun update(delayMs: Long = 0, transform: (CameraDatabase) -> CameraDatabase) {
         val next = transform(_database.value)
+        if (next == _database.value) return
         _database.value = next
-        AtomicFileStore.writeTextAtomic(file, CameraJsonCodec.encode(next))
+        writer.save(next, delayMs)
     }
 
     private fun loadInitial(): CameraDatabase {

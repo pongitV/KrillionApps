@@ -9,7 +9,9 @@ plugins {
 
 val rootDebugApksDir = layout.projectDirectory.dir("apks/debug")
 val rootReleaseApksDir = layout.projectDirectory.dir("apks/release")
-val rootApksDir = layout.projectDirectory.dir("apks")
+val activeApps = file("tools/active-apps.txt").readLines().filter(String::isNotBlank)
+require(activeApps.isNotEmpty() && activeApps.distinct().size == activeApps.size)
+activeApps.forEach { require(findProject(":apps:$it") != null) { "Unknown app: $it" } }
 
 subprojects {
     pluginManager.withPlugin("com.android.application") {
@@ -22,7 +24,11 @@ subprojects {
             defaultConfig {
                 minSdk = 26
                 targetSdk = 36
+                testInstrumentationRunner = "com.krillion.quality.SuiteSmoke"
+
             }
+
+            sourceSets.getByName("androidTest").kotlin.srcDir(rootProject.file("tools/androidTest/java"))
 
             val ksPath = System.getenv("KRILLION_KEYSTORE_PATH")
             val ksPass = System.getenv("KRILLION_KEYSTORE_PASSWORD")
@@ -120,9 +126,7 @@ tasks.register("assembleAllDebug") {
     group = "build"
     description = "Builds all app debug APKs and collects them into apks/debug."
     dependsOn(
-        subprojects
-            .filter { it.path.startsWith(":apps:") && it.path.count { ch -> ch == ':' } == 2 }
-            .map { "${it.path}:assembleDebug" }
+        activeApps.map { ":apps:$it:assembleDebug" }
     )
 }
 
@@ -130,9 +134,7 @@ tasks.register("assembleAllRelease") {
     group = "build"
     description = "Builds all app R8-minified release APKs and collects them into apks/release."
     dependsOn(
-        subprojects
-            .filter { it.path.startsWith(":apps:") && it.path.count { ch -> ch == ':' } == 2 }
-            .map { "${it.path}:assembleRelease" }
+        activeApps.map { ":apps:$it:assembleRelease" }
     )
 }
 
@@ -152,5 +154,12 @@ tasks.register("testAllDebug") {
 tasks.register<Delete>("cleanApks") {
     group = "build"
     description = "Deletes generated APKs in the root apks directory."
-    delete(rootApksDir)
+    delete(rootDebugApksDir, rootReleaseApksDir)
+}
+
+tasks.register("assembleSuiteUiTests") {
+    group = "verification"
+    description = "Builds app and smoke test APKs for each active application."
+    dependsOn("assembleAllDebug")
+    dependsOn(activeApps.map { ":apps:$it:assembleDebugAndroidTest" })
 }

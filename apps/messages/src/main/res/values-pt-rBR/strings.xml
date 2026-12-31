@@ -152,4 +152,5 @@
     <string name="wifi_message_hint">Mensagem Wi-Fi criptografada</string>
     <string name="wifi_chat_empty_thread">Inicie uma conversa criptografada por Wi-Fi</string>
     <string name="wifi_react_title">Reação</string>
+    <string name="new_messages_count">Novas mensagens (%1$d) ↓</string>
 </resources>

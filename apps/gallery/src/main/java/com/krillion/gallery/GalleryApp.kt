@@ -138,7 +138,7 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.common.KrillionFormatters
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
-import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionAppScaffold
 import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
 import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
@@ -272,26 +272,35 @@ fun GalleryApp(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        var name = "Image"
-        context.contentResolver.query(uri, null, null, null, null)?.use { c ->
-            val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (idx >= 0 && c.moveToFirst()) name = c.getString(idx).orEmpty().ifBlank { "Image" }
+        scope.launch {
+            val metadata = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val name = context.contentResolver.query(
+                        uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null,
+                    )?.use { if (it.moveToFirst()) it.getString(0) else null }
+                    (name ?: uri.lastPathSegment.orEmpty()) to context.contentResolver.getType(uri).orEmpty()
+                }.getOrNull()
+            }
+            if (metadata == null) {
+                showMessage(appResources.getString(R.string.msg_action_failed))
+                return@launch
+            }
+            val (name, mime) = metadata
+            onAddSafMediaItem(
+                GalleryMediaItem(
+                    uriString = uri.toString(),
+                    displayName = name,
+                    bucketName = "SAF",
+                    mimeType = mime,
+                    sizeBytes = 0L,
+                    width = 0,
+                    height = 0,
+                    durationMs = 0L,
+                    dateModifiedSec = System.currentTimeMillis() / 1000L,
+                    isVideo = mime.startsWith("video/"),
+                ),
+            )
         }
-        val mime = context.contentResolver.getType(uri).orEmpty()
-        onAddSafMediaItem(
-            GalleryMediaItem(
-                uriString = uri.toString(),
-                displayName = name,
-                bucketName = "SAF",
-                mimeType = mime,
-                sizeBytes = 0L,
-                width = 0,
-                height = 0,
-                durationMs = 0L,
-                dateModifiedSec = System.currentTimeMillis() / 1000L,
-                isVideo = mime.startsWith("video/"),
-            ),
-        )
     }
 
     BackHandler(enabled = showSettingsScreen) { onShowSettingsScreen(false) }
@@ -301,7 +310,15 @@ fun GalleryApp(
         enabled = !showSettingsScreen,
     )
 
-    Scaffold(
+    val navItems = GalleryTab.entries.map { tab ->
+        val label = appString(tab.labelRes)
+        KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
+    }
+    KrillionAppScaffold(
+        showNavigation = !showSettingsScreen,
+        items = navItems,
+        selectedIndex = selectedTab.ordinal,
+        onSelect = { idx -> onSelectTab(GalleryTab.entries[idx]) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             KrillionTopAppBar(
@@ -326,20 +343,6 @@ fun GalleryApp(
                     }
                 },
             )
-        },
-        bottomBar = {
-            if (!showSettingsScreen) {
-                val navItems = GalleryTab.entries.map { tab ->
-                    val label = appString(tab.labelRes)
-                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
-                }
-                KrillionGlideNavigationBar(
-                    items = navItems,
-                    selectedIndex = selectedTab.ordinal,
-                    onSelect = { idx -> onSelectTab(GalleryTab.entries[idx]) },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                )
-            }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
@@ -461,23 +464,7 @@ fun GalleryApp(
             },
         )
     } ?: viewingUri?.let { uriStr ->
-        val viewerItems = remember(mediaItems, selectedAlbum, searchQuery, selectedFilterId, database.annotations, gridSort) {
-            val activeFilter = database.filters.firstOrNull { it.id == selectedFilterId }
-            val q = searchQuery.trim().lowercase()
-            val list = mediaItems.filter { item ->
-                val ann = database.annotations[item.uriString]
-                val okAlbum = selectedAlbum == null || item.bucketName == selectedAlbum
-                val okFilter = activeFilter == null || GalleryFilterEngine.matches(item, ann, activeFilter)
-                val okQuery = q.isEmpty() || item.displayName.lowercase().contains(q) || item.bucketName.lowercase().contains(q)
-                okAlbum && okFilter && okQuery
-            }
-            val sorted = when (gridSort.sortFieldId) {
-                "name" -> list.sortedBy { it.displayName.lowercase() }
-                "size" -> list.sortedBy { it.sizeBytes }
-                else -> list.sortedBy { it.dateModifiedSec }
-            }
-            if (gridSort.sortAscending) sorted else sorted.reversed()
-        }
+        val viewerItems = rememberGalleryItems(database, mediaItems, selectedFilterId, selectedAlbum, searchQuery, gridSort)
         val fallbackName = Uri.parse(uriStr).lastPathSegment?.substringAfterLast('/') ?: "Media"
         val fallbackIsVideo = fallbackName.substringAfterLast('.', "").lowercase() in setOf("mp4", "mkv", "webm", "mov", "avi", "3gp", "m4v")
         val fallbackItem = GalleryMediaItem(
@@ -640,6 +627,34 @@ fun GalleryApp(
 }
 
 @Composable
+private fun rememberGalleryItems(
+    database: GalleryDatabase,
+    mediaItems: List<GalleryMediaItem>,
+    selectedFilterId: String?,
+    selectedAlbum: String?,
+    searchQuery: String,
+    gridSort: KrillionGridSortConfig,
+): List<GalleryMediaItem> {
+    val activeFilter = remember(database.filters, selectedFilterId) { database.filters.firstOrNull { it.id == selectedFilterId } }
+    return remember(mediaItems, activeFilter, selectedAlbum, searchQuery, database.annotations, gridSort) {
+        val q = searchQuery.trim().lowercase()
+        val list = mediaItems.filter { item ->
+            val ann = database.annotations[item.uriString]
+            val okAlbum = selectedAlbum == null || item.bucketName == selectedAlbum
+            val okFilter = activeFilter == null || GalleryFilterEngine.matches(item, ann, activeFilter)
+            val okQuery = q.isEmpty() || item.displayName.lowercase().contains(q) || item.bucketName.lowercase().contains(q)
+            okAlbum && okFilter && okQuery
+        }
+        val sorted = when (gridSort.sortFieldId) {
+            "name" -> list.sortedBy { it.displayName.lowercase() }
+            "size" -> list.sortedBy { it.sizeBytes }
+            else -> list.sortedBy { it.dateModifiedSec }
+        }
+        if (gridSort.sortAscending) sorted else sorted.reversed()
+    }
+}
+
+@Composable
 private fun TimelineScreen(
     database: GalleryDatabase,
     mediaItems: List<GalleryMediaItem>,
@@ -663,23 +678,7 @@ private fun TimelineScreen(
     modifier: Modifier = Modifier,
 ) {
     val appResources = LocalAppResources.current
-    val activeFilter = remember(database.filters, selectedFilterId) { database.filters.firstOrNull { it.id == selectedFilterId } }
-    val filtered = remember(mediaItems, activeFilter, selectedAlbum, searchQuery, database.annotations, gridSort) {
-        val q = searchQuery.trim().lowercase()
-        val list = mediaItems.filter { item ->
-            val ann = database.annotations[item.uriString]
-            val okAlbum = selectedAlbum == null || item.bucketName == selectedAlbum
-            val okFilter = activeFilter == null || GalleryFilterEngine.matches(item, ann, activeFilter)
-            val okQuery = q.isEmpty() || item.displayName.lowercase().contains(q) || item.bucketName.lowercase().contains(q)
-            okAlbum && okFilter && okQuery
-        }
-        val sorted = when (gridSort.sortFieldId) {
-            "name" -> list.sortedBy { it.displayName.lowercase() }
-            "size" -> list.sortedBy { it.sizeBytes }
-            else -> list.sortedBy { it.dateModifiedSec }
-        }
-        if (gridSort.sortAscending) sorted else sorted.reversed()
-    }
+    val filtered = rememberGalleryItems(database, mediaItems, selectedFilterId, selectedAlbum, searchQuery, gridSort)
     val gridState = rememberLazyGridState()
     LaunchedEffect(scrollTargetUri, filtered) {
         val target = scrollTargetUri ?: return@LaunchedEffect

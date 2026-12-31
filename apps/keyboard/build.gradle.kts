@@ -8,7 +8,11 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.keyboard"
-        versionCode = 15
-        versionName = "0.3.5-KEYBOARD-2"
+        versionCode = 16
+        versionName = "0.3.6-RC-1"
     }
+}
+
+dependencies {
+    implementation("androidx.customview:customview:1.1.0")
 }

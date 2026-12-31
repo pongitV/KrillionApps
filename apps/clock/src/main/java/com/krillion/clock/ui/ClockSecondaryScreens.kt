@@ -1,5 +1,7 @@
 package com.krillion.clock.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.krillion.core.designsystem.components.KrillionTimer
 import android.Manifest
 import android.content.pm.PackageManager
 import android.media.RingtoneManager
@@ -146,42 +148,30 @@ internal fun IntervalRunnerDialog(
     preset: IntervalPreset,
     onDismiss: () -> Unit,
 ) {
-    var currentRound by remember(preset.id) { mutableIntStateOf(1) }
-    var isWork by remember(preset.id) { mutableStateOf(true) }
-    var secondsLeft by remember(preset.id) { mutableIntStateOf(preset.workSeconds) }
-    var running by remember(preset.id) { mutableStateOf(true) }
-    var finished by remember(preset.id) { mutableStateOf(false) }
+    var currentRound by rememberSaveable(preset.id) { mutableIntStateOf(1) }
+    var isWork by rememberSaveable(preset.id) { mutableStateOf(true) }
+    var secondsLeft by rememberSaveable(preset.id) { mutableIntStateOf(preset.workSeconds) }
+    var running by rememberSaveable(preset.id) { mutableStateOf(true) }
+    var finished by rememberSaveable(preset.id) { mutableStateOf(false) }
 
-    LaunchedEffect(running, isWork, currentRound, finished) {
-        if (!running || finished) return@LaunchedEffect
-        while (running && !finished) {
-            delay(1000L)
-            if (secondsLeft > 1) {
-                secondsLeft--
-            } else if (isWork) {
-                if (preset.restSeconds > 0 && currentRound < preset.rounds) {
-                    isWork = false
-                    secondsLeft = preset.restSeconds
-                } else if (currentRound < preset.rounds) {
-                    currentRound++
-                    secondsLeft = preset.workSeconds
-                } else {
-                    finished = true
-                    running = false
-                    secondsLeft = 0
-                }
+    KrillionTimer(preset.id.toString(), running && !finished) { elapsed ->
+        var remaining = elapsed
+        while (!finished && remaining >= secondsLeft) {
+            remaining -= secondsLeft
+            if (currentRound >= preset.rounds) {
+                finished = true
+                running = false
+                secondsLeft = 0
+            } else if (isWork && preset.restSeconds > 0) {
+                isWork = false
+                secondsLeft = preset.restSeconds
             } else {
-                if (currentRound < preset.rounds) {
-                    currentRound++
-                    isWork = true
-                    secondsLeft = preset.workSeconds
-                } else {
-                    finished = true
-                    running = false
-                    secondsLeft = 0
-                }
+                currentRound++
+                isWork = true
+                secondsLeft = preset.workSeconds
             }
         }
+        if (!finished) secondsLeft -= remaining
     }
 
     AlertDialog(

@@ -125,6 +125,8 @@ object ReleaseUpdateMatcher {
     ): Map<String, MatchedAppRelease> {
         val result = LinkedHashMap<String, MatchedAppRelease>()
         for (release in releases) {
+            // O feed Atom não inclui o indicador de pré-release do GitHub.
+            if (release.isPrerelease || parseSuffixRank(release.tagName).first < 0) continue
             for (asset in release.apkAssets) {
                 val app = matchAssetToApp(asset.name, apps) ?: continue
                 val existing = result[app.id]

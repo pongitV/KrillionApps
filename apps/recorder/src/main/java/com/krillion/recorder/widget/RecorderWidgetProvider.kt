@@ -1,7 +1,7 @@
 package com.krillion.recorder.widget
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
+import com.krillion.core.common.KrillionWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
@@ -15,24 +15,7 @@ import com.krillion.recorder.data.RecorderRepository
 import com.krillion.recorder.model.CapturePhase
 import com.krillion.recorder.service.RecorderService
 
-class RecorderWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id ->
-            val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "recorder")
-            renderWidget(context, appWidgetManager, id, cfg)
-        }
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        val cfg = KrillionWidgetConfigStore.get(context, appWidgetId, defaultMode = "recorder")
-        renderWidget(context, appWidgetManager, appWidgetId, cfg, newOptions)
-    }
-
+class RecorderWidgetProvider : KrillionWidgetProvider("recorder", Companion::renderWidget) {
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         KrillionWidgetConfigStore.delete(context, appWidgetIds)
     }
@@ -88,9 +71,11 @@ class RecorderWidgetProvider : AppWidgetProvider() {
         fun requestUpdate(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = manager.getAppWidgetIds(ComponentName(context, RecorderWidgetProvider::class.java))
-            ids.forEach { id ->
-                val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "recorder")
-                renderWidget(context, manager, id, cfg)
+            KrillionWidgetProvider.enqueue {
+                ids.forEach { id ->
+                    val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "recorder")
+                    renderWidget(context, manager, id, cfg)
+                }
             }
         }
     }

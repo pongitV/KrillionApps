@@ -330,15 +330,19 @@ private fun ChapterPageImage(
     onCenterTap: () -> Unit = {},
     onSideTap: (isNext: Boolean) -> Unit = {},
 ) {
+    val targetWidth = androidx.compose.ui.platform.LocalContext.current.resources.displayMetrics.widthPixels
     var bitmap by remember(item) { mutableStateOf<Bitmap?>(null) }
     var failed by remember(item) { mutableStateOf(false) }
 
-    LaunchedEffect(item, source) {
+    LaunchedEffect(item, source, targetWidth) {
         failed = false
         bitmap = withContext(Dispatchers.IO) {
             runCatching {
                 when (item) {
-                    is ChapterPageItem.LocalFile -> BitmapFactory.decodeFile(item.file.absolutePath)
+                    is ChapterPageItem.LocalFile -> {
+                        val options = item.file.inputStream().use { PdfAndCbzLoader.sampleOptions(it, targetWidth) }
+                        BitmapFactory.decodeFile(item.file.absolutePath, options)
+                    }
                     is ChapterPageItem.CbzEntry -> PdfAndCbzLoader.loadCbzImage(item.zipFile, item.entryName)
                     is ChapterPageItem.RemotePage -> {
                         val s = source ?: return@runCatching null
@@ -347,7 +351,10 @@ private fun ChapterPageImage(
                             page.imageUrl = s.getImageUrl(page)
                         }
                         s.getImage(page).use { resp ->
-                            BitmapFactory.decodeStream(resp.body.byteStream())
+                            val options = resp.peekBody(256L * 1024L).use { header ->
+                                PdfAndCbzLoader.sampleOptions(header.byteStream(), targetWidth)
+                            }
+                            BitmapFactory.decodeStream(resp.body.byteStream(), null, options)
                         }
                     }
                 }

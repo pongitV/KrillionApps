@@ -511,12 +511,12 @@ abstract class KrillionBaseWidgetConfigActivity : KrillionActivity() {
     protected open val defaultMode: String
         get() = modeOptions.firstOrNull()?.id ?: "default"
 
-    protected abstract fun buildPreviewData(
+    protected abstract suspend fun buildPreviewData(
         context: Context,
         config: KrillionWidgetConfig,
     ): KrillionWidgetPreviewData
 
-    protected abstract fun onWidgetConfigured(
+    protected abstract suspend fun onWidgetConfigured(
         context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,
@@ -560,7 +560,9 @@ abstract class KrillionBaseWidgetConfigActivity : KrillionActivity() {
                         val finalCfg = saved.copy(appWidgetId = appWidgetId)
                         KrillionWidgetConfigStore.save(ctx, finalCfg)
                         AppWidgetManager.getInstance(ctx)?.let { mgr ->
-                            onWidgetConfigured(ctx.applicationContext, mgr, appWidgetId, finalCfg)
+                            com.krillion.core.common.KrillionWidgetProvider.enqueue {
+                                onWidgetConfigured(ctx.applicationContext, mgr, appWidgetId, finalCfg)
+                            }
                         }
                         val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
                         setResult(Activity.RESULT_OK, result)
@@ -580,7 +582,7 @@ private fun KrillionWidgetEditorScreen(
     initialConfig: KrillionWidgetConfig,
     showMaxItemsSlider: Boolean,
     showMetaToggle: Boolean,
-    previewProvider: (KrillionWidgetConfig) -> KrillionWidgetPreviewData,
+    previewProvider: suspend (KrillionWidgetConfig) -> KrillionWidgetPreviewData,
     onCancel: () -> Unit,
     onSave: (KrillionWidgetConfig) -> Unit,
 ) {
@@ -610,7 +612,16 @@ private fun KrillionWidgetEditorScreen(
             showMeta = showMeta,
         )
     }
-    val preview = remember(draftConfig) { previewProvider(draftConfig) }
+    val preview by androidx.compose.runtime.produceState(
+        initialValue = KrillionWidgetPreviewData(defaultTitle, ""),
+        key1 = draftConfig.mode,
+        key2 = draftConfig.maxItems,
+        key3 = draftConfig.showMeta,
+    ) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            previewProvider(draftConfig)
+        }
+    }
     val (br, bg, bb) = KrillionWidgetConfigStore.parseRgb(bgColorHex)
     val (ar, ag, ab) = KrillionWidgetConfigStore.parseRgb(accentColorHex)
     val isLight = bgOpacityPct >= 45 && KrillionWidgetConfigStore.isLightColorHex(bgColorHex)

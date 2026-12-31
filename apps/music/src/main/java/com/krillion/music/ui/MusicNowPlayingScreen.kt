@@ -1,5 +1,6 @@
 package com.krillion.music.ui
 
+import com.krillion.core.designsystem.components.KrillionPlaybackSlider
 import com.krillion.music.ui.*
 import android.Manifest
 import android.graphics.Bitmap
@@ -481,11 +482,9 @@ internal fun NowPlayingScreen(
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 )
 
-                Slider(
-                    value = frac,
-                    onValueChange = { next -> onSeekTo((next * total).toLong()) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                androidx.compose.runtime.key(track.uriString) {
+                    KrillionPlaybackSlider(positionMs, total, onSeekTo, Modifier.fillMaxWidth(), if (isPlaying) 150 else 0)
+                }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(formatTime(positionMs), style = MaterialTheme.typography.labelSmall)
                     Text(formatTime(total), style = MaterialTheme.typography.labelSmall)

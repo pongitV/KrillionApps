@@ -22,7 +22,7 @@ class CalendarWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
             KrillionWidgetModeOption("month", getString(R.string.widget_calendar_mode_this_month)),
         )
 
-    override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
+    override suspend fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         val (count, rows) = CalendarWidgetProvider.loadRows(context, config.mode)
         return KrillionWidgetPreviewData(
             headerTitle = config.titleOverride.ifBlank { defaultTitle },
@@ -31,7 +31,7 @@ class CalendarWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
         )
     }
 
-    override fun onWidgetConfigured(
+    override suspend fun onWidgetConfigured(
         context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,

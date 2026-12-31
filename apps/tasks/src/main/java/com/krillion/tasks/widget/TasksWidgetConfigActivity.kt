@@ -19,7 +19,7 @@ class TasksWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
             KrillionWidgetModeOption("today", getString(R.string.widget_tasks_mode_today)),
         )
 
-    override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
+    override suspend fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         val (count, rows) = TasksWidgetProvider.loadRows(context, config.mode)
         return KrillionWidgetPreviewData(
             headerTitle = defaultTitle,
@@ -28,7 +28,7 @@ class TasksWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
         )
     }
 
-    override fun onWidgetConfigured(
+    override suspend fun onWidgetConfigured(
         context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,

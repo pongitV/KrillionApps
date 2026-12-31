@@ -202,4 +202,5 @@
     <string name="viewer_error">Could not preview this document</string>
     <string name="viewer_truncated_warning">Showing first 2,000 rows x 100 columns for performance</string>
     <string name="viewer_slide_num">Slide %1$d</string>
+    <string name="cd_storage_treemap">Storage treemap</string>
 </resources>

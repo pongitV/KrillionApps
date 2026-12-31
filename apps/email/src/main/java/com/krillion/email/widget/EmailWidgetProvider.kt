@@ -1,7 +1,7 @@
 package com.krillion.email.widget
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
+import com.krillion.core.common.KrillionWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
@@ -16,24 +16,7 @@ import com.krillion.email.model.EmailJsonCodec
 import com.krillion.email.model.MailFolder
 import java.io.File
 
-class EmailWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id ->
-            val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "unread")
-            renderWidget(context, appWidgetManager, id, cfg)
-        }
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        val cfg = KrillionWidgetConfigStore.get(context, appWidgetId, defaultMode = "unread")
-        renderWidget(context, appWidgetManager, appWidgetId, cfg, newOptions)
-    }
-
+class EmailWidgetProvider : KrillionWidgetProvider("unread", Companion::renderWidget) {
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         KrillionWidgetConfigStore.delete(context, appWidgetIds)
     }
@@ -83,9 +66,11 @@ class EmailWidgetProvider : AppWidgetProvider() {
         fun requestUpdate(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = manager.getAppWidgetIds(ComponentName(context, EmailWidgetProvider::class.java))
-            ids.forEach { id ->
-                val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "unread")
-                renderWidget(context, manager, id, cfg)
+            KrillionWidgetProvider.enqueue {
+                ids.forEach { id ->
+                    val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "unread")
+                    renderWidget(context, manager, id, cfg)
+                }
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.krillion.messages
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateMapOf
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -400,6 +402,7 @@ fun MessagesApp(
     }
 
     // Tela completa de conversa SMS aberta
+    val drafts = remember { mutableStateMapOf<String, String>() }
     val activeAddress = openThreadAddress
     if (activeAddress != null) {
         val threadSummary = threads.firstOrNull { activeAddress in it.addresses || it.address == activeAddress }
@@ -415,6 +418,7 @@ fun MessagesApp(
         ThreadDetailScreen(
             title = threadSummary?.displayName ?: activeAddress,
             address = activeAddress,
+            drafts = drafts,
             messages = threadMessages,
             templates = database.quickTemplates,
             isPinned = isPinned,
@@ -432,6 +436,7 @@ fun MessagesApp(
                     Toast.LENGTH_SHORT,
                 ).show()
                 if (ok) onRefresh()
+                ok
             },
             onShareThread = {
                 val transcript = threadMessages.joinToString("\n") { m ->
@@ -2159,25 +2164,52 @@ private fun ThreadDetailScreen(
     onDeleteThread: () -> Unit,
     onDeleteMessages: (List<String>) -> Unit,
     onCopyOtp: (String) -> Unit,
-    onSendReply: (String) -> Unit,
+    drafts: MutableMap<String, String>,
+    onSendReply: (String) -> Boolean,
     onShareThread: () -> Unit,
 ) {
     val context = LocalContext.current
-    var replyBody by remember { mutableStateOf("") }
+    var replyBody by rememberSaveable(address) { mutableStateOf(drafts[address].orEmpty()) }
+    androidx.compose.runtime.DisposableEffect(address) {
+        onDispose { if (replyBody.isBlank()) drafts.remove(address) else drafts[address] = replyBody }
+    }
     var confirmDelete by remember { mutableStateOf(false) }
     var selectedMessageIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var confirmDeleteSelected by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty() && selectedMessageIds.isEmpty()) {
+    var lastId by rememberSaveable(address) { mutableStateOf<String?>(null) }
+    var pending by rememberSaveable(address) { mutableStateOf(0) }
+    val tail = messages.lastOrNull()?.id
+    LaunchedEffect(address, tail) {
+        val previous = lastId
+        lastId = tail
+        if (tail == null) { pending = 0; return@LaunchedEffect }
+        if (previous == tail) return@LaunchedEffect
+        val oldIndex = messages.indexOfLast { it.id == previous }
+        val visible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+        if (previous == null || (oldIndex >= 0 && visible >= oldIndex && selectedMessageIds.isEmpty())) {
             listState.scrollToItem(messages.lastIndex)
+            pending = 0
+        } else if (oldIndex >= 0) {
+            pending += messages.lastIndex - oldIndex
         }
+    }
+    LaunchedEffect(listState.canScrollForward, tail) {
+        if (!listState.canScrollForward) pending = 0
     }
 
     BackHandler(enabled = selectedMessageIds.isNotEmpty()) { selectedMessageIds = emptySet() }
 
+    val threadScope = rememberCoroutineScope()
     Scaffold(
+        floatingActionButton = {
+            if (pending > 0 && messages.isNotEmpty()) {
+                androidx.compose.material3.FilledTonalButton(onClick = {
+                    threadScope.launch { listState.scrollToItem(messages.lastIndex); pending = 0 }
+                }) { Text(appString(R.string.new_messages_count, pending)) }
+            }
+        },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             if (selectedMessageIds.isNotEmpty()) {
@@ -2320,8 +2352,7 @@ private fun ThreadDetailScreen(
                             enabled = replyBody.isNotBlank(),
                             onClick = {
                                 if (replyBody.isNotBlank()) {
-                                    onSendReply(replyBody)
-                                    replyBody = ""
+                                    if (onSendReply(replyBody)) replyBody = ""
                                 }
                             },
                         ) {

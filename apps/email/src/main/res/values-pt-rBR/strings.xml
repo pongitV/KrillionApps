@@ -235,4 +235,6 @@
     <string name="settings_default_app_title">App de e-mail padrão</string>
     <string name="settings_default_app_sub">Escolha o Krillion Email nos apps padrão do Android</string>
     <string name="settings_accounts_summary_fmt">%1$d conta(s) IMAP/SMTP vinculada(s) e criptografada(s) no Android Keystore.</string>
+    <string name="unsaved_mail">Salvar o rascunho antes de fechar?</string>
+    <string name="discard_mail">Descartar</string>
 </resources>

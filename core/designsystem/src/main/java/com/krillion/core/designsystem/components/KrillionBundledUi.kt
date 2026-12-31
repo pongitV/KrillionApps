@@ -156,7 +156,7 @@ fun KrillionBundledCard(
     accentStripeColor: Color? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     shape: Shape = RoundedCornerShape(LocalKrillionSuiteAppearance.current.cardCornerRadiusDp.dp),
-    contentPadding: PaddingValues = PaddingValues(16.dp),
+    contentPadding: PaddingValues = PaddingValues(contentSpace(16.dp)),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val suiteAppearance = LocalKrillionSuiteAppearance.current
@@ -276,7 +276,7 @@ fun KrillionPrimaryFab(
             }
         } else {
             Row(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = contentSpace(14.dp)),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -328,7 +328,7 @@ fun KrillionExpandableSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onExpandedChange(!expanded) }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = contentSpace(14.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
@@ -394,25 +394,25 @@ fun <T> KrillionTabTransition(
     label: String = "krillion_tab_transition",
     content: @Composable (T) -> Unit,
 ) {
+    val stateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val reducedMotion = rememberReducedMotion()
-    val fadeInSpec = krillionTween<Float>(200, easing = FastOutSlowInEasing)
-    val scaleInSpec = krillionTween<Float>(220, easing = FastOutSlowInEasing)
-    val fadeOutSpec = krillionTween<Float>(130)
+    val fadeInSpec = krillionTween<Float>(160, easing = FastOutSlowInEasing)
+    val fadeOutSpec = krillionTween<Float>(100)
     AnimatedContent(
         targetState = targetState,
         modifier = modifier,
         transitionSpec = {
             if (reducedMotion) {
-                fadeIn(tween(100)) togetherWith fadeOut(tween(80))
+                androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
             } else {
-                (fadeIn(fadeInSpec) +
-                    scaleIn(scaleInSpec, initialScale = 0.975f)) togetherWith
-                    fadeOut(fadeOutSpec)
-            }
+                fadeIn(fadeInSpec) togetherWith fadeOut(fadeOutSpec)
+            }.using(null)
         },
         label = label,
     ) { state ->
-        content(state)
+        // As abas são enums. A tela de configurações usa o estado nulo.
+        val key = (state as? Enum<*>)?.name ?: state?.toString() ?: "_settings"
+        stateHolder.SaveableStateProvider(key) { content(state) }
     }
 }
 

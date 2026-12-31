@@ -1,5 +1,9 @@
 package com.krillion.keyboard.ime
 
+import androidx.customview.widget.ExploreByTouchHelper
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import com.krillion.keyboard.R
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -90,6 +94,73 @@ class KrillionKeyboardView(
     private data class ReleaseAnim(val rect: RectF, val startMs: Long, val popupLabel: String?, val isChar: Boolean)
 
     private val keyRects = mutableListOf<KeyRect>()
+    private val keyAccessibility = object : ExploreByTouchHelper(this) {
+        override fun getVirtualViewAt(x: Float, y: Float): Int {
+            val index = keyRects.indexOfFirst { it.rect.contains(x, y) }
+            if (index >= 0) return index
+            val tool = toolbarRects.indexOfFirst { it.rect.contains(x, y) }
+            if (tool >= 0) return 1000 + tool
+            val cell = gridRects.indexOfFirst { it.second.contains(x, y) }
+            return if (cell >= 0) 2000 + cell else INVALID_ID
+        }
+
+        override fun getVisibleVirtualViews(ids: MutableList<Int>) {
+            toolbarRects.indices.forEach { ids.add(1000 + it) }
+            ids.addAll(keyRects.indices)
+            gridRects.indices.forEach { ids.add(2000 + it) }
+        }
+
+        private fun bounds(id: Int) = when {
+            id >= 2000 -> gridRects.getOrNull(id - 2000)?.second
+            id >= 1000 -> toolbarRects.getOrNull(id - 1000)?.rect
+            else -> keyRects.getOrNull(id)?.rect
+        }
+
+        override fun onPopulateNodeForVirtualView(id: Int, node: AccessibilityNodeInfoCompat) {
+            val rect = android.graphics.Rect()
+            bounds(id)?.roundOut(rect)
+            node.setBoundsInParent(rect)
+            node.className = "android.widget.Button"
+            val spec = keyRects.getOrNull(id)?.key
+            node.contentDescription = when (spec?.action) {
+                KeyAction.SHIFT -> context.getString(when (shiftState) {
+                    ShiftState.OFF -> R.string.key_shift_off
+                    ShiftState.SHIFT -> R.string.key_shift_on
+                    ShiftState.CAPS_LOCK -> R.string.key_caps_on
+                })
+                KeyAction.BACKSPACE -> context.getString(R.string.key_backspace_cd)
+                KeyAction.ENTER -> context.getString(R.string.key_enter_cd)
+                KeyAction.SPACE -> context.getString(R.string.key_space_cd)
+                KeyAction.SWITCH_LANG -> context.getString(R.string.key_language_cd)
+                else -> spec?.label ?: toolbarRects.getOrNull(id - 1000)?.label
+                    ?: gridRects.getOrNull(id - 2000)?.first?.substringAfter(':').orEmpty()
+            }
+            node.isClickable = true
+            node.addAction(AccessibilityNodeInfoCompat.ACTION_CLICK)
+        }
+
+        override fun onPerformActionForVirtualView(id: Int, action: Int, args: android.os.Bundle?): Boolean {
+            if (action != AccessibilityNodeInfoCompat.ACTION_CLICK || !isEnabled) return false
+            val rect = bounds(id) ?: return false
+            val key = keyRects.getOrNull(id)?.key
+            if (key != null) {
+                listener?.onKeyDownFeedback()
+                listener?.onKeyPressed(key)
+            } else {
+                handlePointerPress(rect.centerX(), rect.centerY())
+            }
+            return true
+        }
+    }
+
+    init {
+        if (!previewOnly || interactivePreview) ViewCompat.setAccessibilityDelegate(this, keyAccessibility)
+    }
+
+    override fun dispatchHoverEvent(event: MotionEvent): Boolean =
+        ((!previewOnly || interactivePreview) && keyAccessibility.dispatchHoverEvent(event)) ||
+            super.dispatchHoverEvent(event)
+
     private val toolbarRects = mutableListOf<ToolbarRect>()
     private val gridRects = mutableListOf<Pair<String, RectF>>()
     private val releaseAnims = mutableListOf<ReleaseAnim>()
@@ -200,12 +271,14 @@ class KrillionKeyboardView(
             requestLayout()
         }
         rebuildKeyLayout()
+        keyAccessibility.invalidateRoot()
         invalidate()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         rebuildKeyLayout()
+        keyAccessibility.invalidateRoot()
     }
 
     private fun dp(v: Float): Float = v * density

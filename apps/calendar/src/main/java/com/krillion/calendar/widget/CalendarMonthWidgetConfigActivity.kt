@@ -22,7 +22,7 @@ class CalendarMonthWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
             KrillionWidgetModeOption("month", getString(R.string.widget_calendar_month_label)),
         )
 
-    override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
+    override suspend fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         val ym = YearMonth.now()
         val label = ym.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
             .replaceFirstChar { it.titlecase(Locale.getDefault()) }
@@ -38,7 +38,7 @@ class CalendarMonthWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
         )
     }
 
-    override fun onWidgetConfigured(
+    override suspend fun onWidgetConfigured(
         context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,

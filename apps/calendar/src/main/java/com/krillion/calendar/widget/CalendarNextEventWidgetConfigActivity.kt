@@ -17,7 +17,7 @@ class CalendarNextEventWidgetConfigActivity : KrillionBaseWidgetConfigActivity()
 
     override val showMaxItemsSlider: Boolean = false
 
-    override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
+    override suspend fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         val now = LocalDateTime.now()
         val nextPair = CalendarWidgetDataLoader.loadNextUpcomingEvent(context, now)
         val allDay = context.getString(R.string.all_day_label)
@@ -33,7 +33,7 @@ class CalendarNextEventWidgetConfigActivity : KrillionBaseWidgetConfigActivity()
         )
     }
 
-    override fun onWidgetConfigured(
+    override suspend fun onWidgetConfigured(
         context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,

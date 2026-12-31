@@ -109,7 +109,7 @@ import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
-import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionAppScaffold
 import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
 import com.krillion.core.designsystem.components.krillionListPaddingWithDock
 import com.krillion.core.designsystem.components.withoutBottom
@@ -299,7 +299,15 @@ fun AppManagerApp(
         enabled = !showSettingsScreen,
     )
 
-    Scaffold(
+    val navItems = AppManagerTab.entries.map { tab ->
+        val label = appString(tab.labelRes)
+        KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
+    }
+    KrillionAppScaffold(
+        showNavigation = !showSettingsScreen,
+        items = navItems,
+        selectedIndex = selectedTab.ordinal,
+        onSelect = { idx -> onSelectTab(AppManagerTab.entries[idx]) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             KrillionTopAppBar(
@@ -319,20 +327,6 @@ fun AppManagerApp(
                     }
                 },
             )
-        },
-        bottomBar = {
-            if (!showSettingsScreen) {
-                val navItems = AppManagerTab.entries.map { tab ->
-                    val label = appString(tab.labelRes)
-                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
-                }
-                KrillionGlideNavigationBar(
-                    items = navItems,
-                    selectedIndex = selectedTab.ordinal,
-                    onSelect = { idx -> onSelectTab(AppManagerTab.entries[idx]) },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                )
-            }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
@@ -1562,6 +1556,7 @@ private fun BackgroundControlScreen(
             },
             confirmButton = {
                 KrillionHoldToConfirmButton(
+                    insideConfirmationDialog = true,
                     label = appString(R.string.btn_confirm),
                     icon = Icons.Outlined.Check,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -1619,6 +1614,7 @@ private fun PackageInspectorSheet(
     onCopyText: (String, String) -> Unit,
     onShareAudit: (String?) -> Unit,
 ) {
+    var componentQuery by remember(entry.packageName) { mutableStateOf("") }
     var innerTab by remember { mutableIntStateOf(0) }
     var sha256 by remember(entry.sourceDir) { mutableStateOf<String?>(null) }
     var permQuery by remember(entry.packageName) { mutableStateOf("") }
@@ -1881,7 +1877,16 @@ private fun PackageInspectorSheet(
                                 ShizukuInlineBanner(rootAvailable = false, shizukuState = shizukuState)
                             }
                         }
-                        items(items = entry.components.take(250)) { comp ->
+                        item("componentSearch") {
+                            OutlinedTextField(
+                                value = componentQuery,
+                                onValueChange = { componentQuery = it },
+                                label = { Text(appString(R.string.filter_components)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        items(items = entry.components.filter { it.name.contains(componentQuery, ignoreCase = true) }) { comp ->
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,

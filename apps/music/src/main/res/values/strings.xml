@@ -217,4 +217,7 @@
     <string name="btn_folders_select_all">Select all</string>
     <string name="btn_folders_music_only">Music only</string>
     <string name="btn_folders_reset_default">Default filter</string>
+    <string name="cd_dsp_frequency_response">DSP frequency response</string>
+    <string name="cd_audio_waveform_visualizer">Audio waveform visualizer</string>
+    <string name="cd_playback_spectrogram">Playback spectrogram</string>
 </resources>

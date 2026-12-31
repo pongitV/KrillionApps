@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Interface gráfica WPF (tema AMOLED escuro + laranja Krillion) para executar,
-    configurar e testar os 19 apps Krillion no emulador Android local.
+    configurar e testar os apps ativos Krillion no emulador Android local.
 #>
 [CmdletBinding()]
 param(
@@ -24,12 +24,7 @@ $AvdName = "krillion_api36"
 $AvdHome = if ($env:ANDROID_AVD_HOME) { $env:ANDROID_AVD_HOME } else { Join-Path $env:USERPROFILE ".android\avd" }
 $ConfigPath = Join-Path $AvdHome "$AvdName.avd\config.ini"
 
-$KrillionApps = @(
-    "appmanager", "calculator", "calendar", "camera", "clock",
-    "contacts", "email", "files", "freezer", "gallery",
-    "manager", "messages", "music", "notes", "phone",
-    "sysinfo", "tasks", "video", "weather"
-)
+$KrillionApps = @(Get-Content -LiteralPath (Join-Path $RepoRoot "tools/active-apps.txt"))
 
 function Resolve-AndroidSdk {
     $candidates = @(
@@ -152,7 +147,7 @@ $ShellExe = if (Get-Command pwsh -ErrorAction SilentlyContinue) { "pwsh" } else 
                         </WrapPanel>
                     </Border>
 
-                    <TextBlock Grid.Row="1" Text="Aplicativos Krillion (19) - selecione um app abaixo:" Foreground="#BDBDBD" FontSize="12" Margin="2,0,0,6"/>
+                    <TextBlock Grid.Row="1" Text="Aplicativos Krillion ($($KrillionApps.Count)) - selecione um app abaixo:" Foreground="#BDBDBD" FontSize="12" Margin="2,0,0,6"/>
 
                     <!-- Lista vertical de apps -->
                     <ListBox x:Name="AppsList" Grid.Row="2" Background="#161616" BorderBrush="#2A2A2A" BorderThickness="1" Foreground="#F2F2F2">
@@ -177,7 +172,7 @@ $ShellExe = if (Get-Command pwsh -ErrorAction SilentlyContinue) { "pwsh" } else 
                     <WrapPanel Grid.Row="3" Margin="0,10,0,0">
                         <Button x:Name="BtnInstallSelected" Content="Instalar Selecionado" Style="{StaticResource PrimaryBtn}"/>
                         <Button x:Name="BtnLaunchSelected" Content="Abrir Selecionado" Style="{StaticResource SecondaryBtn}"/>
-                        <Button x:Name="BtnInstallAll" Content="Instalar Todos (19)" Style="{StaticResource SecondaryBtn}"/>
+                        <Button x:Name="BtnInstallAll" Content="Instalar Todos ($($KrillionApps.Count))" Style="{StaticResource SecondaryBtn}"/>
                         <Button x:Name="BtnSmokeSelected" Content="Smoke Test" Style="{StaticResource SecondaryBtn}"/>
                         <Button x:Name="BtnLogcatSelected" Content="Logcat do App" Style="{StaticResource SecondaryBtn}"/>
                         <Button x:Name="BtnRefreshApps" Content="Atualizar Lista" Style="{StaticResource SecondaryBtn}"/>
@@ -507,7 +502,7 @@ $Ctrl.BtnLaunchSelected.Add_Click({
     Start-BackgroundCommand -Label "Abrir $id" -CliArgs @("-Action", "launch", "-App", $id)
 })
 $Ctrl.BtnInstallAll.Add_Click({
-    Start-BackgroundCommand -Label "Instalar todos os 19 APKs" -CliArgs @("-Action", "install", "-App", "all")
+    Start-BackgroundCommand -Label "Instalar todos os $($KrillionApps.Count) APKs" -CliArgs @("-Action", "install", "-App", "all")
 })
 $Ctrl.BtnSmokeSelected.Add_Click({
     $id = Get-SelectedAppId

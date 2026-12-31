@@ -1,7 +1,7 @@
 package com.krillion.maps.widget
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
+import com.krillion.core.common.KrillionWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
@@ -16,24 +16,7 @@ import com.krillion.maps.model.MapsJsonCodec
 import java.io.File
 import java.util.Locale
 
-class MapsWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id ->
-            val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "saved")
-            renderWidget(context, appWidgetManager, id, cfg)
-        }
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        val cfg = KrillionWidgetConfigStore.get(context, appWidgetId, defaultMode = "saved")
-        renderWidget(context, appWidgetManager, appWidgetId, cfg, newOptions)
-    }
-
+class MapsWidgetProvider : KrillionWidgetProvider("saved", Companion::renderWidget) {
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         KrillionWidgetConfigStore.delete(context, appWidgetIds)
     }
@@ -78,9 +61,11 @@ class MapsWidgetProvider : AppWidgetProvider() {
         fun requestUpdate(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = manager.getAppWidgetIds(ComponentName(context, MapsWidgetProvider::class.java))
-            ids.forEach { id ->
-                val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "saved")
-                renderWidget(context, manager, id, cfg)
+            KrillionWidgetProvider.enqueue {
+                ids.forEach { id ->
+                    val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "saved")
+                    renderWidget(context, manager, id, cfg)
+                }
             }
         }
     }

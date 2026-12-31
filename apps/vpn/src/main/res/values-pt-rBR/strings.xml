@@ -161,4 +161,6 @@
     <string name="widget_vpn_blocked">Bloqueados</string>
     <string name="widget_vpn_act_open">Abrir VPN</string>
     <string name="widget_vpn_act_toggle">Alternar</string>
+    <string name="cd_vpn_shield_status">Estado da proteção VPN</string>
+    <string name="cd_vpn_throughput_graph">Gráfico de tráfego da VPN</string>
 </resources>

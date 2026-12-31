@@ -1,5 +1,8 @@
 package com.krillion.core.common
 
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.io.OutputStream
 import java.io.File
 
 /**
@@ -25,12 +28,25 @@ object AtomicFileStore {
      * Grava [bytes] em [file] de forma atômica usando arquivo temporário irmão.
      */
     fun writeBytesAtomic(file: File, bytes: ByteArray) {
-        file.parentFile?.mkdirs()
-        val tempFile = File(file.parentFile, "${file.name}.tmp")
-        tempFile.writeBytes(bytes)
-        if (!tempFile.renameTo(file)) {
-            file.writeBytes(bytes)
-            tempFile.delete()
+        writeAtomic(file) { it.write(bytes) }
+    }
+
+    private val locks = Array(64) { Any() }
+
+    /** Mesmo diretório e troca atômica. Uma falha mantém o original intacto. */
+    fun writeAtomic(file: File, write: (OutputStream) -> Unit) {
+        val target = file.absoluteFile
+        synchronized(locks[target.path.hashCode() and 63]) {
+            val dir = requireNotNull(target.parentFile)
+            dir.mkdirs()
+            val temp = File.createTempFile("krillion-", ".tmp", dir)
+            try {
+                temp.outputStream().use(write)
+                Files.move(temp.toPath(), target.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                temp.delete()
+            }
         }
     }
 }

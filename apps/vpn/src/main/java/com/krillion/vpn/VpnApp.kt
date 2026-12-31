@@ -193,27 +193,34 @@ fun VpnApp(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val displayName = runCatching {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                if (c.moveToFirst()) c.getString(0) else null
+        coroutineScope.launch {
+            val (displayName, text) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val displayName = runCatching {
+                    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                        if (c.moveToFirst()) c.getString(0) else null
+                    }
+                }.getOrNull() ?: "Imported"
+                val text = runCatching {
+                    context.contentResolver.openInputStream(uri)?.use {
+                        com.krillion.core.common.KrillionDocumentIO.readLimited(it, 1024 * 1024).decodeToString()
+                    }
+                }.getOrNull()
+                displayName to text
             }
-        }.getOrNull() ?: "Imported"
-        val text = runCatching {
-            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-        }.getOrNull()
-        if (text != null) {
-            val imported = viewModel.importWgQuick(text, displayName)
-            if (imported != null) {
-                showMessage(
-                    appResources.getString(
-                        if (imported.amnezia.isActive) R.string.msg_amnezia_note else R.string.msg_profile_imported,
-                    ),
-                )
+            if (text != null) {
+                val imported = viewModel.importWgQuick(text, displayName)
+                if (imported != null) {
+                    showMessage(
+                        appResources.getString(
+                            if (imported.amnezia.isActive) R.string.msg_amnezia_note else R.string.msg_profile_imported,
+                        ),
+                    )
+                } else {
+                    showMessage(appResources.getString(R.string.msg_profile_invalid))
+                }
             } else {
                 showMessage(appResources.getString(R.string.msg_profile_invalid))
             }
-        } else {
-            showMessage(appResources.getString(R.string.msg_profile_invalid))
         }
     }
 

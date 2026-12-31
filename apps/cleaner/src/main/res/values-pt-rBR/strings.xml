@@ -124,4 +124,6 @@
     <string name="dup_reset_progress">Resetar progresso</string>
     <string name="dup_all_reviewed_title">Todos os grupos revisados</string>
     <string name="dup_all_reviewed_sub">Mude para Revisados ou Todos para rever, ou resete o progresso.</string>
+    <string name="show_more_copies">Ver mais (%1$d restantes)</string>
+    <string name="keep_newest">A cópia mais recente será mantida em %1$d grupos.</string>
 </resources>

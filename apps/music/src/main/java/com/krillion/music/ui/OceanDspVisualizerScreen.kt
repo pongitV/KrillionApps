@@ -334,7 +334,7 @@ fun OceanDspVisualizerScreen(
                             Canvas(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .krillionCanvasSemantics("DSP frequency response"),
+                                    .krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.music.R.string.cd_dsp_frequency_response)),
                             ) {
                                 val w = size.width
                                 val h = size.height
@@ -770,7 +770,7 @@ fun FullScreenEqualizerDialog(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(horizontal = 14.dp, vertical = 12.dp)
-                            .krillionCanvasSemantics("Audio waveform visualizer"),
+                            .krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.music.R.string.cd_audio_waveform_visualizer)),
                     ) {
                         val w = size.width
                         val h = size.height

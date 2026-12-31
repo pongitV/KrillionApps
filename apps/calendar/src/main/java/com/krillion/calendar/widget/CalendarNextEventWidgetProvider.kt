@@ -1,7 +1,7 @@
 package com.krillion.calendar.widget
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
+import com.krillion.core.common.KrillionWidgetProvider
 import android.content.Context
 import android.os.Bundle
 import com.krillion.calendar.MainActivity
@@ -14,24 +14,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-class CalendarNextEventWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id ->
-            val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "next_event")
-            renderWidget(context, appWidgetManager, id, cfg)
-        }
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        val cfg = KrillionWidgetConfigStore.get(context, appWidgetId, defaultMode = "next_event")
-        renderWidget(context, appWidgetManager, appWidgetId, cfg, newOptions)
-    }
-
+class CalendarNextEventWidgetProvider : KrillionWidgetProvider("next_event", Companion::renderWidget) {
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         KrillionWidgetConfigStore.delete(context, appWidgetIds)
     }

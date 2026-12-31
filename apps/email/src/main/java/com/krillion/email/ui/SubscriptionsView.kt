@@ -266,6 +266,7 @@ fun SubscriptionsView(
             },
             confirmButton = {
                 KrillionHoldToConfirmButton(
+                    insideConfirmationDialog = true,
                     label = appString(R.string.subs_unsub_btn),
                     icon = Icons.Outlined.Unsubscribe,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,

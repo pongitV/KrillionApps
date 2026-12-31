@@ -221,7 +221,7 @@ fun WeatherRiskMapCanvas(
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
-                    .krillionCanvasSemantics("Weather risk map")
+                    .krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.weather.R.string.cd_weather_risk_map))
                     .pointerInput(Unit) {
                         detectTransformGestures { _, panChange, gestureZoom, _ ->
                             val zoomDelta = if (gestureZoom != 1f && gestureZoom > 0f) {

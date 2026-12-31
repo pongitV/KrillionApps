@@ -137,4 +137,5 @@
     <string name="msg_batch_restricted">%1$d apps restritos</string>
     <string name="btn_confirm">Confirmar</string>
     <string name="btn_cancel">Cancelar</string>
+    <string name="filter_components">Filtrar componentes</string>
 </resources>

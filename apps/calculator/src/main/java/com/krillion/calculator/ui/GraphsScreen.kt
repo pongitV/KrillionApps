@@ -298,7 +298,7 @@ private fun FunctionPlotCanvas(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(16.dp))
-            .krillionCanvasSemantics("Graph plot")
+            .krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.calculator.R.string.cd_graph_plot))
             .pointerInput(halfSpanX) {
                 detectDragGestures { change, dragAmount ->
                     change.consume()

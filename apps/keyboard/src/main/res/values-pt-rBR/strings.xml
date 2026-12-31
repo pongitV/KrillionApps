@@ -103,4 +103,11 @@
     <string name="section_kb_lang_layout">Idioma e Layout</string>
     <string name="section_kb_feedback">Resposta, Velocidade e Gestos</string>
     <string name="section_kb_smart">Privacidade, Dicionário e Histórico</string>
+    <string name="key_shift_off">Shift desativado</string>
+    <string name="key_shift_on">Shift ativado</string>
+    <string name="key_caps_on">Maiúsculas fixas</string>
+    <string name="key_backspace_cd">Apagar</string>
+    <string name="key_enter_cd">Enter</string>
+    <string name="key_space_cd">Espaço</string>
+    <string name="key_language_cd">Trocar idioma</string>
 </resources>

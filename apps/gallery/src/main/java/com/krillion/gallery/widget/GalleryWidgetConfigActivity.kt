@@ -13,7 +13,7 @@ class GalleryWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
 
     override val showMaxItemsSlider: Boolean = false
 
-    override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
+    override suspend fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         val (hero, sub, triple) = GalleryWidgetProvider.loadSummary(context)
         return KrillionWidgetPreviewData(
             headerTitle = defaultTitle,
@@ -24,7 +24,7 @@ class GalleryWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
         )
     }
 
-    override fun onWidgetConfigured(
+    override suspend fun onWidgetConfigured(
         context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,

@@ -25,7 +25,7 @@ class CalendarScheduleWidgetConfigActivity : KrillionBaseWidgetConfigActivity() 
             KrillionWidgetModeOption("today", getString(R.string.widget_calendar_mode_today)),
         )
 
-    override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
+    override suspend fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         val today = LocalDate.now()
         val end = CalendarWidgetDataLoader.endDateForMode(today, config.mode)
         val events = CalendarWidgetDataLoader.loadEventsInRange(context, today, end, limit = 12)
@@ -41,7 +41,7 @@ class CalendarScheduleWidgetConfigActivity : KrillionBaseWidgetConfigActivity() 
         )
     }
 
-    override fun onWidgetConfigured(
+    override suspend fun onWidgetConfigured(
         context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,

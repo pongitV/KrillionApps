@@ -213,7 +213,15 @@ fun LauncherUniversalSearchScreen(
             results = UniversalSearchResults()
             return@LaunchedEffect
         }
-        delay(60)
+        // Exibe primeiro as fontes locais, sem aguardar os provedores do Android.
+        results = LauncherUniversalSearchEngine.searchAll(
+            context = context, query = trimmed, folders = folders,
+            searchConfig = searchConfig.copy(
+                searchCalendar = false, searchContacts = false,
+                searchFiles = false, searchMedia = false,
+            ),
+        )
+        delay(120)
         results = LauncherUniversalSearchEngine.searchAll(
             context = context,
             query = trimmed,

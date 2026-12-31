@@ -1,7 +1,7 @@
 package com.krillion.notes.widget
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
+import com.krillion.core.common.KrillionWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
@@ -16,24 +16,7 @@ import com.krillion.notes.data.NotesJsonCodec
 import com.krillion.notes.model.NotesDatabase
 import java.io.File
 
-class NotesWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id ->
-            val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "recent")
-            renderWidget(context, appWidgetManager, id, cfg)
-        }
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        val cfg = KrillionWidgetConfigStore.get(context, appWidgetId, defaultMode = "recent")
-        renderWidget(context, appWidgetManager, appWidgetId, cfg, newOptions)
-    }
-
+class NotesWidgetProvider : KrillionWidgetProvider("recent", Companion::renderWidget) {
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         KrillionWidgetConfigStore.delete(context, appWidgetIds)
     }
@@ -47,7 +30,7 @@ class NotesWidgetProvider : AppWidgetProvider() {
                 runCatching { NotesJsonCodec.decode(raw) }.getOrNull()
             } ?: NotesDatabase()
 
-            val active = db.notes.filterNot { it.isTrashed }
+            val active = db.notes.filterNot { it.isTrashed || it.isLocked }
             val filtered = when (mode) {
                 "pinned" -> active.filter { it.isPinned }.sortedByDescending { it.updatedAt }
                 else -> active.sortedWith(compareByDescending<com.krillion.notes.model.NoteItem> { it.isPinned }.thenByDescending { it.updatedAt })
@@ -90,9 +73,11 @@ class NotesWidgetProvider : AppWidgetProvider() {
         fun requestUpdate(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = manager.getAppWidgetIds(ComponentName(context, NotesWidgetProvider::class.java))
-            ids.forEach { id ->
-                val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "recent")
-                renderWidget(context, manager, id, cfg)
+            KrillionWidgetProvider.enqueue {
+                ids.forEach { id ->
+                    val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "recent")
+                    renderWidget(context, manager, id, cfg)
+                }
             }
         }
     }

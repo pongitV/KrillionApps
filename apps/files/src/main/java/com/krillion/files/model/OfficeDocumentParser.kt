@@ -74,7 +74,7 @@ object OfficeDocumentParser {
     }
 
     fun parseStream(fileName: String, input: InputStream): ParsedOfficeDocument? {
-        val bytes = runCatching { input.readBytes() }.getOrNull() ?: return null
+        val bytes = runCatching { com.krillion.core.common.KrillionDocumentIO.readLimited(input, 32 * 1024 * 1024) }.getOrNull() ?: return null
         return parse(fileName, bytes)
     }
 

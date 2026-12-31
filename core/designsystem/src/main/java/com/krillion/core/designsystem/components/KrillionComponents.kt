@@ -1,5 +1,7 @@
 package com.krillion.core.designsystem.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,7 +49,7 @@ fun KrillionSectionHeader(
         modifier = modifier
             .fillMaxWidth()
             .semantics { heading() }
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = contentSpace(10.dp)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -80,17 +82,18 @@ fun KrillionPreferenceRow(
     title: String,
     subtitle: String? = null,
     icon: ImageVector? = null,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     val contentAlpha = if (enabled) 1f else 0.38f
     Row(
-        modifier = modifier
+        modifier = modifier.settingAnchor(title, subtitle)
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .heightIn(min = 48.dp)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = contentSpace(14.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -139,14 +142,16 @@ fun KrillionSwitchRow(
 ) {
     val contentAlpha = if (enabled) 1f else 0.38f
     Row(
-        modifier = modifier
+        modifier = modifier.settingAnchor(title, subtitle)
             .fillMaxWidth()
-            .clickable(
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = checked,
                 enabled = enabled,
                 role = Role.Switch,
-                onClick = { onCheckedChange(!checked) },
+                onValueChange = onCheckedChange,
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = contentSpace(12.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {

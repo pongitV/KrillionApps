@@ -70,6 +70,25 @@ class ReleaseUpdateMatcherTest {
     }
 
     @Test
+    fun skipsTestBuildsEvenWhenFeedOmitsPrereleaseFlag() {
+        val stable = GitHubRelease(
+            tagName = "v0.3.5-GALLERY-2",
+            title = "Krillion Gallery",
+            publishedAt = "2026-12-01",
+            htmlUrl = "",
+            isPrerelease = false,
+            apkAssets = listOf(GitHubReleaseAsset("gallery-release.apk", "https://example.com/gallery.apk", 42L)),
+        )
+        val rc = stable.copy(tagName = "v0.3.6-RC-1")
+        val preview = stable.copy(tagName = "v0.3.7", isPrerelease = true)
+        val apps = KrillionAppCatalog.allApps
+        val tests = listOf(preview, rc)
+        assertTrue(ReleaseUpdateMatcher.computeMatchedUpdates(apps, emptyMap(), tests).isEmpty())
+        val matched = ReleaseUpdateMatcher.computeMatchedUpdates(apps, emptyMap(), tests + stable)
+        assertEquals(stable.tagName, matched["gallery"]?.releaseTag)
+    }
+
+    @Test
     fun computesUpdateStatusesFromInstalledAppsAndReleases() {
         val apps = KrillionAppCatalog.allApps
         val installed = mapOf(

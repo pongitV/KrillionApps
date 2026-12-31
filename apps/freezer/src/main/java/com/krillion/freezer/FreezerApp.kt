@@ -80,7 +80,7 @@ import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
-import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionAppScaffold
 import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
 import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
@@ -266,7 +266,15 @@ fun FreezerApp(
         enabled = !showSettingsScreen,
     )
 
-    Scaffold(
+    val navItems = FreezerTab.entries.map { tab ->
+        val label = appString(tab.labelRes)
+        KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
+    }
+    KrillionAppScaffold(
+        showNavigation = !showSettingsScreen,
+        items = navItems,
+        selectedIndex = selectedTab.ordinal,
+        onSelect = { idx -> onSelectTab(FreezerTab.entries[idx]) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             KrillionTopAppBar(
@@ -301,20 +309,6 @@ fun FreezerApp(
                     }
                 },
             )
-        },
-        bottomBar = {
-            if (!showSettingsScreen) {
-                val navItems = FreezerTab.entries.map { tab ->
-                    val label = appString(tab.labelRes)
-                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
-                }
-                KrillionGlideNavigationBar(
-                    items = navItems,
-                    selectedIndex = selectedTab.ordinal,
-                    onSelect = { idx -> onSelectTab(FreezerTab.entries[idx]) },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                )
-            }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
@@ -857,10 +851,7 @@ private fun AppGroupsConfigDialog(
 
 @Composable
 private fun PolicySwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 12.dp))
-        KrillionSwitch(checked = checked, onCheckedChange = onCheckedChange)
-    }
+    com.krillion.core.designsystem.components.KrillionToggleRow(label, checked, onCheckedChange)
 }
 
 private fun buildMarkdownReport(db: FreezerDatabase, apps: List<FreezerAppEntry>): String = buildString {
@@ -868,7 +859,7 @@ private fun buildMarkdownReport(db: FreezerDatabase, apps: List<FreezerAppEntry>
     appendLine("# Krillion App Freezer")
     appendLine("- Mode: ${db.freezeMode.name}")
     appendLine("- Frozen apps: ${frozen.size} / ${apps.size}")
-    frozen.take(50).forEach { app ->
+    frozen.forEach { app ->
         appendLine("- `${app.packageName}` (${app.label})")
     }
 }
