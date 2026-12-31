@@ -77,7 +77,6 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
@@ -132,7 +131,6 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Sensors
@@ -451,16 +449,6 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
         hasSearchFab = true,
     ),
     SuitePreviewAppSpec(
-        id = "video",
-        packageName = "com.krillion.video",
-        label = "Video",
-        tabs = listOf(
-            KrillionNavItem("Videos", Icons.Outlined.PlayCircle, Icons.Rounded.PlayCircle),
-            KrillionNavItem("Folders", Icons.Outlined.Folder, Icons.Rounded.Folder),
-        ),
-        hasSearchFab = true,
-    ),
-    SuitePreviewAppSpec(
         id = "weather",
         packageName = "com.krillion.weather",
         label = "Weather",
@@ -767,10 +755,6 @@ private fun sampleItemsForApp(id: String): List<SamplePreviewRow> = when (id) {
         SamplePreviewRow("Midnight Waves", "FLAC • 24-bit / 96 kHz", "Hi-Res", Icons.Outlined.LibraryMusic),
         SamplePreviewRow("Amber Horizon", "MP3 • 320 kbps", "3:42", Icons.Outlined.AudioFile),
         SamplePreviewRow("Studio Pulse", "OPUS • 160 kbps", "4:15", Icons.Outlined.Equalizer),
-    )
-    "video" -> listOf(
-        SamplePreviewRow("Demo_Reel_2026.mp4", "1080p • 60 fps", "02:18", Icons.Outlined.PlayCircle),
-        SamplePreviewRow("Beach_Sunset.mkv", "4K • HDR10", "01:05", Icons.Outlined.VideoFile),
     )
     "gallery" -> listOf(
         SamplePreviewRow("Camera", "148 photos • 12 videos", "Album", Icons.Outlined.PhotoLibrary),

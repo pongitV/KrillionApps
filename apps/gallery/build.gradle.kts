@@ -8,8 +8,8 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.gallery"
-        versionCode = 29
-        versionName = "0.3.5-GALLERY-1"
+        versionCode = 30
+        versionName = "0.3.5-GALLERY-2"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }

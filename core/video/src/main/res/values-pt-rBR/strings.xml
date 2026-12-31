@@ -99,4 +99,6 @@
     <string name="kv_editor_range_b_label">Fim B (s)</string>
     <string name="kv_editor_set_a_playhead">A = Agulha</string>
     <string name="kv_editor_set_b_playhead">B = Agulha</string>
+    <string name="kv_play">Reproduzir</string>
+    <string name="kv_pause">Pausar</string>
 </resources>

@@ -178,9 +178,10 @@ class ReleaseUpdateMatcherTest {
     }
 
     @Test
-    fun catalogHasTwentyOneAppsAndMatchesEveryDebugApkWithoutCollisions() {
+    fun catalogMatchesEveryDebugApkWithoutCollisions() {
         val apps = KrillionAppCatalog.allApps
-        assertEquals(25, apps.size)
+        assertEquals(24, apps.size)
+        assertFalse(apps.any { it.id == "video" || it.packageName == "com.krillion.video" })
         assertTrue(apps.any { it.id == "cleaner" && it.packageName == "com.krillion.cleaner" })
         assertTrue(apps.any { it.id == "vpn" && it.packageName == "com.krillion.vpn" })
         assertTrue(apps.any { it.id == "recorder" && it.packageName == "com.krillion.recorder" })
@@ -256,7 +257,7 @@ class ReleaseUpdateMatcherTest {
     }
 
     @Test
-    fun matchesAllTwentyAppsWhenSuiteReleaseIsBehindTenPlusHotfixReleases() {
+    fun matchesAllAppsWhenSuiteReleaseIsBehindTenPlusHotfixReleases() {
         val apps = KrillionAppCatalog.allApps
         val hotfixLetters = ('L' downTo 'A').toList()
         val hotfixes = hotfixLetters.mapIndexed { idx, letter ->
@@ -292,9 +293,10 @@ class ReleaseUpdateMatcherTest {
             installedMap = emptyMap(),
             releases = hotfixes + suiteRelease,
         )
-        assertEquals(25, matched.size)
+        assertEquals(apps.size, matched.size)
         assertEquals("v0.1.1.L", matched["gallery"]?.releaseTag)
-        assertEquals("v0.1.1.K", matched["video"]?.releaseTag)
+        assertFalse(matched.containsKey("video"))
+        assertEquals("v0.1.1.J", matched["music"]?.releaseTag)
         assertEquals("v0.1.1", matched["notes"]?.releaseTag)
         assertEquals("v0.1.1", matched["cleaner"]?.releaseTag)
         assertEquals("v0.1.1", matched["launcher"]?.releaseTag)

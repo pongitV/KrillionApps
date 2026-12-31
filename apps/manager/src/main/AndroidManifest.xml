@@ -9,7 +9,6 @@
     <!-- Explicit package visibility for all Krillion suite apps on Android 11+ -->
     <queries>
         <package android:name="com.krillion.music" />
-        <package android:name="com.krillion.video" />
         <package android:name="com.krillion.gallery" />
         <package android:name="com.krillion.camera" />
         <package android:name="com.krillion.notes" />

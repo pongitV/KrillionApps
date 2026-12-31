@@ -108,11 +108,9 @@
     <string name="app_music_name">Music</string>
     <string name="app_music_desc">Local music player with custom codecs (NDK/FFmpeg) and DSP support.</string>
 
-    <string name="app_video_name">Video</string>
-    <string name="app_video_desc">Offline video player with hardware acceleration and advanced subtitles.</string>
 
     <string name="app_gallery_name">Gallery</string>
-    <string name="app_gallery_desc">Fast local organizer and viewer for device photos and videos.</string>
+    <string name="app_gallery_desc">Organize photos and videos, play and edit videos offline with the built-in player.</string>
 
     <string name="app_camera_name">Camera</string>
     <string name="app_camera_desc">Clean, private camera without extra metadata or telemetry.</string>

@@ -21,7 +21,6 @@ import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.SystemUpdate
@@ -54,13 +53,6 @@ object KrillionAppCatalog {
             packageName = "com.krillion.music",
             descriptionRes = R.string.app_music_desc,
             icon = Icons.Outlined.MusicNote,
-        ),
-        KrillionAppSpec(
-            id = "video",
-            nameRes = R.string.app_video_name,
-            packageName = "com.krillion.video",
-            descriptionRes = R.string.app_video_desc,
-            icon = Icons.Outlined.PlayCircle,
         ),
         KrillionAppSpec(
             id = "gallery",

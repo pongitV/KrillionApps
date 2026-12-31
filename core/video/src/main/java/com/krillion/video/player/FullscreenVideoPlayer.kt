@@ -17,7 +17,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -131,6 +132,7 @@ fun FullscreenVideoPlayer(
 
     var posMs by remember(item.uriString) { mutableLongStateOf(initialResumeMs.coerceAtLeast(0L)) }
     var durMs by remember(item.uriString) { mutableLongStateOf(item.durationMs.coerceAtLeast(1L)) }
+    var showLoop by remember(item.uriString) { mutableStateOf(false) }
     var abPointA by remember(item.uriString) { mutableStateOf<Long?>(null) }
     var abPointB by remember(item.uriString) { mutableStateOf<Long?>(null) }
 
@@ -216,19 +218,20 @@ fun FullscreenVideoPlayer(
         }
     }
 
-    LaunchedEffect(exoPlayer, abPointA, abPointB) {
+    LaunchedEffect(exoPlayer, isPlaying, showControls, isLocked, abPointA, abPointB) {
         while (true) {
-            delay(250L)
             val current = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
             posMs = current
-            val total = runCatching { exoPlayer.duration }.getOrDefault(C.TIME_UNSET)
-            if (total > 0L && total != C.TIME_UNSET) {
-                durMs = total
-            }
             val a = abPointA
             val b = abPointB
             if (a != null && b != null && b > a && current >= b) {
                 safeSeekTo(a)
+            }
+            if (!isPlaying) break
+            if (showControls && !isLocked) {
+                withFrameNanos { }
+            } else {
+                delay(if (b != null) 40L else 250L)
             }
         }
     }
@@ -350,7 +353,7 @@ fun FullscreenVideoPlayer(
                     .fillMaxWidth()
                     .background(Color.Black.copy(alpha = 0.55f))
                     .statusBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 8.dp, vertical = 0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -391,186 +394,34 @@ fun FullscreenVideoPlayer(
                         .fillMaxWidth()
                         .background(Color.Black.copy(alpha = 0.76f))
                         .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = 8.dp),
                 ) {
-                    Slider(
-                        value = (posMs.toFloat() / durMs.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f),
-                        onValueChange = { frac -> safeSeekTo((frac * durMs).toLong()) },
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            "${formatVideoDuration(posMs)} / ${formatVideoDuration(durMs)}",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                        IconButton(
-                            onClick = {
-                                runCatching {
-                                    if (exoPlayer.isPlaying) {
-                                        exoPlayer.pause()
-                                    } else {
-                                        if (exoPlayer.playbackState == Player.STATE_ENDED) {
-                                            exoPlayer.seekTo(0L)
-                                        }
-                                        exoPlayer.play()
-                                    }
-                                }
-                            },
+                    val actions: @Composable RowScope.() -> Unit = {
+                        TextButton(
+                            onClick = { showLoop = !showLoop },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(0.dp),
                         ) {
-                            Icon(
-                                if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                                contentDescription = null,
-                                tint = Color.White,
+                            Text(
+                                "A–B",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (showLoop || abPointA != null) MaterialTheme.colorScheme.primary else Color.White,
                             )
                         }
-                    }
-
-                    // Painel horizontal ampliado e detalhado do Loop A-B
-                    val pointA = abPointA
-                    val pointB = abPointB
-                    val abStatus = when {
-                        pointA != null && pointB != null -> appString(
-                            R.string.kv_ab_loop_active_fmt,
-                            formatVideoDuration(pointA),
-                            formatVideoDuration(pointB),
-                            formatVideoDuration((pointB - pointA).coerceAtLeast(0L)),
-                        )
-                        pointA != null -> appString(R.string.kv_ab_loop_waiting_b, formatVideoDuration(pointA))
-                        else -> appString(R.string.kv_ab_loop_off)
-                    }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color.White.copy(alpha = 0.08f),
-                        border = BorderStroke(
-                            1.dp,
-                            if (abPointA != null && abPointB != null) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.18f),
-                        ),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = appString(R.string.kv_ab_loop_title),
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Text(
-                                    text = abStatus,
-                                    color = if (abPointA != null && abPointB != null) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.78f),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            val safeDur = durMs.coerceAtLeast(1L).toFloat()
-                            val startFrac = ((abPointA ?: 0L).toFloat() / safeDur).coerceIn(0f, 1f)
-                            val endFrac = ((abPointB ?: abPointA ?: 0L).toFloat() / safeDur).coerceIn(startFrac, 1f)
-                            BoxWithConstraints(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(Color.White.copy(alpha = 0.18f)),
-                            ) {
-                                if (abPointA != null) {
-                                    val barW = maxWidth * (endFrac - startFrac).coerceAtLeast(0.02f)
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(start = maxWidth * startFrac)
-                                            .width(barW)
-                                            .height(6.dp)
-                                            .clip(RoundedCornerShape(3.dp))
-                                            .background(MaterialTheme.colorScheme.primary),
-                                    )
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        val nextA = posMs
-                                        abPointA = nextA
-                                        val curB = abPointB
-                                        if (curB != null && curB <= nextA) abPointB = null
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                                ) {
-                                    Text(
-                                        text = abPointA?.let { "A: ${formatVideoDuration(it)}" } ?: appString(R.string.kv_ab_loop_set_a),
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        if (abPointA == null) {
-                                            abPointA = 0L
-                                        }
-                                        val aVal = abPointA ?: 0L
-                                        abPointB = posMs.coerceAtLeast(aVal + 500L).coerceAtMost(durMs)
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                                ) {
-                                    Text(
-                                        text = abPointB?.let { "B: ${formatVideoDuration(it)}" } ?: appString(R.string.kv_ab_loop_set_b),
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                OutlinedButton(
-                                    onClick = { abPointA = null; abPointB = null },
-                                    enabled = abPointA != null || abPointB != null,
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                                ) {
-                                    Text(
-                                        text = appString(R.string.kv_ab_loop_clear),
-                                        color = if (abPointA != null || abPointB != null) Color.White else Color.White.copy(alpha = 0.4f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // Linha equilibrada de ações principais: Velocidade, Editar e PiP
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedButton(
+                        TextButton(
                             onClick = { showSpeedDialog = true },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
                         ) {
                             Text(
                                 text = "${String.format(Locale.US, "%.2g", speed)}x",
+                                style = MaterialTheme.typography.labelMedium,
                                 color = Color.White,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Button(
+                        IconButton(
                             onClick = {
                                 val savedPos = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
                                 onSaveResume(savedPos)
@@ -578,19 +429,12 @@ fun FullscreenVideoPlayer(
                                 onOpenEditor(item.copy(durationMs = durMs, width = videoWidth, height = videoHeight))
                             },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                         ) {
-                            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = appString(R.string.kv_btn_edit_video),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Icon(Icons.Outlined.Edit, appString(R.string.kv_btn_edit_video), Modifier.size(18.dp), tint = Color.White)
                         }
-                        OutlinedButton(
+                        TextButton(
                             onClick = {
-                                val act = context.findActivity() ?: return@OutlinedButton
+                                val act = context.findActivity() ?: return@TextButton
                                 showControls = false
                                 val (w, h) = PipAspectHelper.clampPipAspectRatio(videoWidth, videoHeight)
                                 val params = android.app.PictureInPictureParams.Builder()
@@ -599,14 +443,174 @@ fun FullscreenVideoPlayer(
                                 runCatching { act.enterPictureInPictureMode(params) }
                             },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
                         ) {
                             Text(
                                 text = appString(R.string.kv_btn_pip),
+                                style = MaterialTheme.typography.labelMedium,
                                 color = Color.White,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                        }
+                    }
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val wide = maxWidth >= 560.dp
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = {
+                                        runCatching {
+                                            if (exoPlayer.isPlaying) {
+                                                exoPlayer.pause()
+                                            } else {
+                                                if (exoPlayer.playbackState == Player.STATE_ENDED) {
+                                                    exoPlayer.seekTo(0L)
+                                                }
+                                                exoPlayer.play()
+                                            }
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                                        contentDescription = appString(if (isPlaying) R.string.kv_pause else R.string.kv_play),
+                                        modifier = Modifier.size(22.dp),
+                                        tint = Color.White,
+                                    )
+                                }
+                                PlaybackProgress(
+                                    position = { posMs },
+                                    duration = durMs,
+                                    onSeek = { safeSeekTo(it) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (wide) Row(Modifier.width(212.dp), content = actions)
+                            }
+                            if (!wide) Row(Modifier.fillMaxWidth(), content = actions)
+                        }
+                    }
+                    if (showLoop) {
+                        val pointA = abPointA
+                        val pointB = abPointB
+                        val abStatus = when {
+                            pointA != null && pointB != null -> appString(
+                                R.string.kv_ab_loop_active_fmt,
+                                formatVideoDuration(pointA),
+                                formatVideoDuration(pointB),
+                                formatVideoDuration((pointB - pointA).coerceAtLeast(0L)),
+                            )
+                            pointA != null -> appString(R.string.kv_ab_loop_waiting_b, formatVideoDuration(pointA))
+                            else -> appString(R.string.kv_ab_loop_off)
+                        }
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.White.copy(alpha = 0.08f),
+                            border = BorderStroke(
+                                1.dp,
+                                if (abPointA != null && abPointB != null) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.18f),
+                            ),
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = appString(R.string.kv_ab_loop_title),
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = abStatus,
+                                        color = if (abPointA != null && abPointB != null) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.78f),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                val safeDur = durMs.coerceAtLeast(1L).toFloat()
+                                val startFrac = ((abPointA ?: 0L).toFloat() / safeDur).coerceIn(0f, 1f)
+                                val endFrac = ((abPointB ?: abPointA ?: 0L).toFloat() / safeDur).coerceIn(startFrac, 1f)
+                                BoxWithConstraints(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(Color.White.copy(alpha = 0.18f)),
+                                ) {
+                                    if (abPointA != null) {
+                                        val barW = maxWidth * (endFrac - startFrac).coerceAtLeast(0.02f)
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(start = maxWidth * startFrac)
+                                                .width(barW)
+                                                .height(6.dp)
+                                                .clip(RoundedCornerShape(3.dp))
+                                                .background(MaterialTheme.colorScheme.primary),
+                                        )
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val nextA = posMs
+                                            abPointA = nextA
+                                            val curB = abPointB
+                                            if (curB != null && curB <= nextA) abPointB = null
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(
+                                            text = abPointA?.let { "A: ${formatVideoDuration(it)}" } ?: appString(R.string.kv_ab_loop_set_a),
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            if (abPointA == null) {
+                                                abPointA = 0L
+                                            }
+                                            val aVal = abPointA ?: 0L
+                                            abPointB = posMs.coerceAtLeast(aVal + 500L).coerceAtMost(durMs)
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(
+                                            text = abPointB?.let { "B: ${formatVideoDuration(it)}" } ?: appString(R.string.kv_ab_loop_set_b),
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    OutlinedButton(
+                                        onClick = { abPointA = null; abPointB = null },
+                                        enabled = abPointA != null || abPointB != null,
+                                        modifier = Modifier.weight(1f),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(
+                                            text = appString(R.string.kv_ab_loop_clear),
+                                            color = if (abPointA != null || abPointB != null) Color.White else Color.White.copy(alpha = 0.4f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -647,6 +651,37 @@ fun FullscreenVideoPlayer(
                     Text(appString(DesignR.string.krillion_btn_cancel))
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun PlaybackProgress(
+    position: () -> Long,
+    duration: Long,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier,
+) {
+    var preview by remember { mutableStateOf<Float?>(null) }
+    val seconds by remember(position, duration) {
+        derivedStateOf { (preview?.let { (it * duration).toLong() } ?: position()) / 1000L }
+    }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Slider(
+            value = preview ?: (position().toFloat() / duration).coerceIn(0f, 1f),
+            onValueChange = { preview = it },
+            onValueChangeFinished = {
+                preview?.let { onSeek((it * duration).toLong()) }
+                preview = null
+            },
+            modifier = Modifier.weight(1f).height(40.dp),
+        )
+        Text(
+            remember(seconds, duration) { "${formatVideoDuration(seconds * 1000)} / ${formatVideoDuration(duration)}" },
+            modifier = Modifier.padding(horizontal = 4.dp),
+            color = Color.White,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
         )
     }
 }

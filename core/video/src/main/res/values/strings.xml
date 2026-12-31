@@ -99,4 +99,6 @@
     <string name="kv_editor_range_b_label">End B (s)</string>
     <string name="kv_editor_set_a_playhead">Set A = Playhead</string>
     <string name="kv_editor_set_b_playhead">Set B = Playhead</string>
+    <string name="kv_play">Play</string>
+    <string name="kv_pause">Pause</string>
 </resources>
