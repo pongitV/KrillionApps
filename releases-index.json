@@ -1,5 +1,20 @@
 [
   {
+    "tag_name": "v0.3.6-GALLERY-1",
+    "name": "Krillion Gallery 0.3.6-GALLERY-1",
+    "published_at": "2026-12-31T21:32:38Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-GALLERY-1",
+    "prerelease": false,
+    "body": "Deslize para a esquerda ou para a direita sobre o vídeo para passar à próxima foto ou vídeo ou voltar ao item anterior. O gesto respeita a ordem da Galeria.\n\nPara mudar a posição do vídeo, use a barra de progresso ou toque duas vezes nas laterais para avançar ou voltar 10 segundos.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-GALLERY-1",
+    "assets": [
+      {
+        "name": "gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-GALLERY-1/gallery-release.apk",
+        "size": 14612726
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6",
     "name": "KrillionApps v0.3.6",
     "published_at": "12/31/2026 21:11:54",
