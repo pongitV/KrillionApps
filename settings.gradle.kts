@@ -24,6 +24,7 @@ rootProject.name = "KrillionApps"
 
 include(":core:common")
 include(":core:designsystem")
+include(":core:video")
 include(":apps:manager")
 include(":apps:calculator")
 include(":apps:notes")

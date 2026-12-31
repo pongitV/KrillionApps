@@ -1,6 +1,7 @@
 package com.krillion.gallery.model
 
 import androidx.compose.runtime.Immutable
+import com.krillion.video.model.VideoLibraryItem
 import com.krillion.core.common.KrillionFilterItem
 
 enum class MediaKind {
@@ -24,6 +25,18 @@ data class GalleryMediaItem(
 ) {
     val kind: MediaKind get() = if (isVideo) MediaKind.VIDEO else MediaKind.IMAGE
 }
+
+internal fun GalleryMediaItem.toVideoLibraryItem(): VideoLibraryItem = VideoLibraryItem(
+    uriString = uriString,
+    title = displayName,
+    folderName = bucketName,
+    durationMs = durationMs,
+    sizeBytes = sizeBytes,
+    width = width,
+    height = height,
+    mimeType = mimeType.takeIf { it.startsWith("video/", ignoreCase = true) } ?: "video/*",
+    dateAddedSec = dateModifiedSec,
+)
 
 data class ExifMetadataSnapshot(
     val cameraMake: String = "",

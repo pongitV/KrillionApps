@@ -265,6 +265,27 @@ object KeyboardLayoutEngine {
         return BackspacePlan(BackspaceMode.SEND_KEYCODE_DEL, 1)
     }
 
+    class ShiftSession {
+        var state = ShiftState.SHIFT
+        private var lastTapMs: Long? = null
+
+        fun tap(nowMs: Long) {
+            val previous = lastTapMs
+            state = when {
+                state == ShiftState.CAPS_LOCK -> ShiftState.OFF
+                previous != null && nowMs - previous in 0L until 360L -> ShiftState.CAPS_LOCK
+                state == ShiftState.SHIFT -> ShiftState.OFF
+                else -> ShiftState.SHIFT
+            }
+            lastTapMs = nowMs
+        }
+
+        fun consume() {
+            if (state == ShiftState.SHIFT) state = ShiftState.OFF
+            lastTapMs = null
+        }
+    }
+
     fun parseHexColor(hex: String, fallback: Int): Int {
         val clean = hex.trim().removePrefix("#")
         return if (clean.length == 6) {

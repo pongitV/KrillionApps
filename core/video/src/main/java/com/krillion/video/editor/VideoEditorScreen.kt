@@ -122,7 +122,7 @@ import com.krillion.core.designsystem.components.KrillionProgressButton
 import com.krillion.core.designsystem.components.KrillionSwitch
 import com.krillion.core.designsystem.locale.LocalAppResources
 import com.krillion.core.designsystem.locale.appString
-import com.krillion.video.R
+import com.krillion.core.video.R
 import com.krillion.video.data.VideoExportEngine
 import com.krillion.video.data.VideoLibraryLoader
 import com.krillion.video.model.EditorAspectRatio
@@ -150,11 +150,11 @@ private enum class EditorTool(
     @param:StringRes val labelRes: Int,
     val icon: ImageVector,
 ) {
-    CLIP(R.string.editor_tool_clip, Icons.Outlined.Videocam),
-    COLOR(R.string.editor_tool_color, Icons.Outlined.Palette),
-    TRANSFORM(R.string.editor_tool_transform, Icons.Outlined.Transform),
-    LAYERS(R.string.editor_tool_layers, Icons.Outlined.Layers),
-    AUDIO(R.string.editor_tool_audio, Icons.Outlined.GraphicEq),
+    CLIP(R.string.kv_editor_tool_clip, Icons.Outlined.Videocam),
+    COLOR(R.string.kv_editor_tool_color, Icons.Outlined.Palette),
+    TRANSFORM(R.string.kv_editor_tool_transform, Icons.Outlined.Transform),
+    LAYERS(R.string.kv_editor_tool_layers, Icons.Outlined.Layers),
+    AUDIO(R.string.kv_editor_tool_audio, Icons.Outlined.GraphicEq),
 }
 
 private val EDITOR_TEXT_COLORS = listOf(
@@ -612,7 +612,7 @@ fun VideoEditorScreen(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = appString(R.string.editor_title),
+                        text = appString(R.string.kv_editor_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -633,7 +633,7 @@ fun VideoEditorScreen(
                         undoVersion++
                     },
                 ) {
-                    Icon(Icons.AutoMirrored.Outlined.Undo, contentDescription = appString(R.string.editor_cd_undo))
+                    Icon(Icons.AutoMirrored.Outlined.Undo, contentDescription = appString(R.string.kv_editor_cd_undo))
                 }
                 IconButton(
                     enabled = canRedo,
@@ -642,7 +642,7 @@ fun VideoEditorScreen(
                         undoVersion++
                     },
                 ) {
-                    Icon(Icons.AutoMirrored.Outlined.Redo, contentDescription = appString(R.string.editor_cd_redo))
+                    Icon(Icons.AutoMirrored.Outlined.Redo, contentDescription = appString(R.string.kv_editor_cd_redo))
                 }
                 Button(
                     onClick = {
@@ -654,7 +654,7 @@ fun VideoEditorScreen(
                     },
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 ) {
-                    Text(appString(R.string.editor_export), maxLines = 1)
+                    Text(appString(R.string.kv_editor_export), maxLines = 1)
                 }
             }
         }
@@ -882,7 +882,7 @@ fun VideoEditorScreen(
                 ) {
                     Icon(Icons.Outlined.ContentCut, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(appString(R.string.editor_split), maxLines = 1)
+                    Text(appString(R.string.kv_editor_split), maxLines = 1)
                 }
             }
         }
@@ -1184,7 +1184,7 @@ fun VideoEditorScreen(
                     result.onSuccess { uri ->
                         exportedUri = uri
                     }.onFailure { err ->
-                        exportError = err.localizedMessage ?: appResources.getString(R.string.editor_export_failed, "error")
+                        exportError = err.localizedMessage ?: appResources.getString(R.string.kv_editor_export_failed, "error")
                     }
                 }
             },
@@ -1223,7 +1223,7 @@ private fun ClipInspectorPanel(
         OutlinedTextField(
             value = startText,
             onValueChange = { startText = it },
-            label = { Text(appString(R.string.editor_trim_start)) },
+            label = { Text(appString(R.string.kv_editor_trim_start)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.weight(1f),
@@ -1231,7 +1231,7 @@ private fun ClipInspectorPanel(
         OutlinedTextField(
             value = endText,
             onValueChange = { endText = it },
-            label = { Text(appString(R.string.editor_trim_end)) },
+            label = { Text(appString(R.string.kv_editor_trim_end)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.weight(1f),
@@ -1244,7 +1244,7 @@ private fun ClipInspectorPanel(
             },
             modifier = Modifier.align(Alignment.CenterVertically),
         ) {
-            Text(appString(R.string.btn_apply))
+            Text(appString(R.string.kv_btn_apply))
         }
     }
 
@@ -1252,7 +1252,7 @@ private fun ClipInspectorPanel(
         OutlinedTextField(
             value = speedText,
             onValueChange = { speedText = it },
-            label = { Text(appString(R.string.editor_speed_label)) },
+            label = { Text(appString(R.string.kv_editor_speed_label)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.weight(1f),
@@ -1263,7 +1263,7 @@ private fun ClipInspectorPanel(
                 onUpdateSpeed(sp)
             },
         ) {
-            Text(appString(R.string.btn_apply))
+            Text(appString(R.string.kv_btn_apply))
         }
     }
 
@@ -1271,21 +1271,21 @@ private fun ClipInspectorPanel(
         OutlinedButton(onClick = onSplit, modifier = Modifier.weight(1f), contentPadding = PaddingValues(8.dp)) {
             Icon(Icons.Outlined.ContentCut, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text(appString(R.string.editor_split), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(appString(R.string.kv_editor_split), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(onClick = onDuplicate, modifier = Modifier.weight(1f), contentPadding = PaddingValues(8.dp)) {
             Icon(Icons.Outlined.FileCopy, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text(appString(R.string.editor_duplicate), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(appString(R.string.kv_editor_duplicate), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { onMove(-1) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(8.dp)) {
-            Text(appString(R.string.editor_move_left), maxLines = 1)
+            Text(appString(R.string.kv_editor_move_left), maxLines = 1)
         }
         OutlinedButton(onClick = { onMove(1) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(8.dp)) {
-            Text(appString(R.string.editor_move_right), maxLines = 1)
+            Text(appString(R.string.kv_editor_move_right), maxLines = 1)
         }
         OutlinedButton(
             onClick = onDelete,
@@ -1295,14 +1295,14 @@ private fun ClipInspectorPanel(
         ) {
             Icon(Icons.Outlined.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text(appString(R.string.editor_delete), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(appString(R.string.kv_editor_delete), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 
     Button(onClick = onAddClip, modifier = Modifier.fillMaxWidth()) {
         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(appString(R.string.editor_add_clip))
+        Text(appString(R.string.kv_editor_add_clip))
     }
 }
 
@@ -1317,30 +1317,30 @@ private fun ColorInspectorPanel(
         itemLabel = { preset -> appString(presetLabelRes(preset)) },
         onSelect = { preset -> onChange(project.copy(colorPreset = preset)) },
         leadingIcon = Icons.Outlined.Palette,
-        prefixLabel = appString(R.string.editor_preset_label),
+        prefixLabel = appString(R.string.kv_editor_preset_label),
         modifier = Modifier.fillMaxWidth(),
     )
 
     EditorSliderRow(
-        label = "${appString(R.string.editor_brightness)}: ${(project.brightness * 100).roundToInt()}%",
+        label = "${appString(R.string.kv_editor_brightness)}: ${(project.brightness * 100).roundToInt()}%",
         value = project.brightness,
         valueRange = -0.5f..0.5f,
         onValueChange = { onChange(project.copy(brightness = it)) },
     )
     EditorSliderRow(
-        label = "${appString(R.string.editor_contrast)}: ${(project.contrast * 100).roundToInt()}%",
+        label = "${appString(R.string.kv_editor_contrast)}: ${(project.contrast * 100).roundToInt()}%",
         value = project.contrast,
         valueRange = -0.5f..0.5f,
         onValueChange = { onChange(project.copy(contrast = it)) },
     )
     EditorSliderRow(
-        label = "${appString(R.string.editor_saturation)}: ${project.saturation.roundToInt()}",
+        label = "${appString(R.string.kv_editor_saturation)}: ${project.saturation.roundToInt()}",
         value = project.saturation,
         valueRange = -100f..100f,
         onValueChange = { onChange(project.copy(saturation = it)) },
     )
     EditorSliderRow(
-        label = "${appString(R.string.editor_hue)}: ${project.hue.roundToInt()}°",
+        label = "${appString(R.string.kv_editor_hue)}: ${project.hue.roundToInt()}°",
         value = project.hue,
         valueRange = -180f..180f,
         onValueChange = { onChange(project.copy(hue = it)) },
@@ -1359,7 +1359,7 @@ private fun ColorInspectorPanel(
         },
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(appString(R.string.editor_reset_color))
+        Text(appString(R.string.kv_editor_reset_color))
     }
 }
 
@@ -1376,7 +1376,7 @@ private fun TransformInspectorPanel(
         ) {
             Icon(Icons.AutoMirrored.Outlined.RotateRight, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text(appString(R.string.editor_rotate_90), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(appString(R.string.kv_editor_rotate_90), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(
             onClick = { onChange(project.copy(flipHorizontal = !project.flipHorizontal)) },
@@ -1385,14 +1385,14 @@ private fun TransformInspectorPanel(
         ) {
             Icon(Icons.Outlined.Flip, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text(appString(R.string.editor_flip_h), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(appString(R.string.kv_editor_flip_h), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(
             onClick = { onChange(project.copy(flipVertical = !project.flipVertical)) },
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(8.dp),
         ) {
-            Text(appString(R.string.editor_flip_v), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(appString(R.string.kv_editor_flip_v), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 
@@ -1402,7 +1402,7 @@ private fun TransformInspectorPanel(
         itemLabel = { aspect -> aspectLabel(aspect) },
         onSelect = { aspect -> onChange(project.copy(aspectRatio = aspect)) },
         leadingIcon = Icons.Outlined.Transform,
-        prefixLabel = appString(R.string.editor_aspect_label),
+        prefixLabel = appString(R.string.kv_editor_aspect_label),
         modifier = Modifier.fillMaxWidth(),
     )
 
@@ -1412,7 +1412,7 @@ private fun TransformInspectorPanel(
         OutlinedTextField(
             value = fadeInText,
             onValueChange = { fadeInText = it },
-            label = { Text(appString(R.string.editor_fade_in)) },
+            label = { Text(appString(R.string.kv_editor_fade_in)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.weight(1f),
@@ -1420,7 +1420,7 @@ private fun TransformInspectorPanel(
         OutlinedTextField(
             value = fadeOutText,
             onValueChange = { fadeOutText = it },
-            label = { Text(appString(R.string.editor_fade_out)) },
+            label = { Text(appString(R.string.kv_editor_fade_out)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.weight(1f),
@@ -1432,7 +1432,7 @@ private fun TransformInspectorPanel(
                 onChange(project.copy(fadeInMs = fi, fadeOutMs = fo))
             },
         ) {
-            Text(appString(R.string.btn_apply))
+            Text(appString(R.string.kv_btn_apply))
         }
     }
 }
@@ -1453,7 +1453,7 @@ private fun LayersInspectorPanel(
     onDeleteMediaLayer: (String) -> Unit,
 ) {
     Text(
-        text = appString(R.string.editor_layers_hint),
+        text = appString(R.string.kv_editor_layers_hint),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -1462,23 +1462,23 @@ private fun LayersInspectorPanel(
         Button(onClick = onAddVideoLayer, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
             Icon(Icons.Outlined.Videocam, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text(appString(R.string.editor_quick_add_video), maxLines = 1, fontSize = 11.sp)
+            Text(appString(R.string.kv_editor_quick_add_video), maxLines = 1, fontSize = 11.sp)
         }
         Button(onClick = onAddImageLayer, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
             Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text(appString(R.string.editor_quick_add_image), maxLines = 1, fontSize = 11.sp)
+            Text(appString(R.string.kv_editor_quick_add_image), maxLines = 1, fontSize = 11.sp)
         }
         Button(onClick = onAddText, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
             Icon(Icons.Outlined.Title, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text(appString(R.string.editor_quick_add_text), maxLines = 1, fontSize = 11.sp)
+            Text(appString(R.string.kv_editor_quick_add_text), maxLines = 1, fontSize = 11.sp)
         }
     }
 
     if (project.mediaLayers.isEmpty() && project.textLayers.isEmpty()) {
         Text(
-            text = appString(R.string.editor_no_text_layers),
+            text = appString(R.string.kv_editor_no_text_layers),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1513,7 +1513,7 @@ private fun LayersInspectorPanel(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(layer.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            text = "${appString(if (isVideo) R.string.editor_layer_video else R.string.editor_layer_image)}  •  ${formatEditorTime(layer.startMs)} - ${formatEditorTime(layer.endMs)}",
+                            text = "${appString(if (isVideo) R.string.kv_editor_layer_video else R.string.kv_editor_layer_image)}  •  ${formatEditorTime(layer.startMs)} - ${formatEditorTime(layer.endMs)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1522,7 +1522,7 @@ private fun LayersInspectorPanel(
                         IconButton(onClick = { onUpdateMediaLayer(layer.copy(muted = !layer.muted)) }) {
                             Icon(
                                 if (layer.muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
-                                contentDescription = appString(R.string.editor_mute_all),
+                                contentDescription = appString(R.string.kv_editor_mute_all),
                             )
                         }
                     }
@@ -1546,20 +1546,20 @@ private fun LayersInspectorPanel(
                 if (isSel) {
                     HorizontalDivider()
                     EditorSliderRow(
-                        label = "${appString(R.string.editor_layer_scale)}: ${(layer.scale * 100).roundToInt()}%",
+                        label = "${appString(R.string.kv_editor_layer_scale)}: ${(layer.scale * 100).roundToInt()}%",
                         value = layer.scale,
                         valueRange = 0.15f..0.95f,
                         onValueChange = { onUpdateMediaLayer(layer.copy(scale = it)) },
                     )
                     EditorSliderRow(
-                        label = "${appString(R.string.editor_layer_opacity)}: ${(layer.opacity * 100).roundToInt()}%",
+                        label = "${appString(R.string.kv_editor_layer_opacity)}: ${(layer.opacity * 100).roundToInt()}%",
                         value = layer.opacity,
                         valueRange = 0.15f..1.0f,
                         onValueChange = { onUpdateMediaLayer(layer.copy(opacity = it)) },
                     )
                     if (isVideo) {
                         EditorSliderRow(
-                            label = "${appString(R.string.editor_layer_volume)}: ${(layer.volume * 100).roundToInt()}%",
+                            label = "${appString(R.string.kv_editor_layer_volume)}: ${(layer.volume * 100).roundToInt()}%",
                             value = layer.volume,
                             valueRange = 0f..1.5f,
                             onValueChange = { onUpdateMediaLayer(layer.copy(volume = it)) },
@@ -1620,14 +1620,14 @@ private fun AudioInspectorPanel(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(appString(R.string.editor_mute_all), style = MaterialTheme.typography.bodyMedium)
+        Text(appString(R.string.kv_editor_mute_all), style = MaterialTheme.typography.bodyMedium)
         KrillionSwitch(
             checked = project.muteAllAudio,
             onCheckedChange = { onChange(project.copy(muteAllAudio = it)) },
         )
     }
     EditorSliderRow(
-        label = "${appString(R.string.editor_master_volume)}: ${(project.masterVolume * 100).roundToInt()}%",
+        label = "${appString(R.string.kv_editor_master_volume)}: ${(project.masterVolume * 100).roundToInt()}%",
         value = project.masterVolume,
         valueRange = 0f..2f,
         onValueChange = { onChange(project.copy(masterVolume = it)) },
@@ -1635,11 +1635,11 @@ private fun AudioInspectorPanel(
     Button(onClick = onAddAudio, modifier = Modifier.fillMaxWidth()) {
         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(appString(R.string.editor_add_audio))
+        Text(appString(R.string.kv_editor_add_audio))
     }
     if (project.audioTracks.isEmpty()) {
         Text(
-            text = appString(R.string.editor_no_audio_tracks),
+            text = appString(R.string.kv_editor_no_audio_tracks),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1681,7 +1681,7 @@ private fun AudioInspectorPanel(
                         ) {
                             Icon(
                                 if (track.muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
-                                contentDescription = appString(R.string.editor_mute_all),
+                                contentDescription = appString(R.string.kv_editor_mute_all),
                             )
                         }
                         IconButton(onClick = { onDeleteTrack(track.id) }) {
@@ -1706,7 +1706,7 @@ private fun AudioInspectorPanel(
                     )
 
                     EditorSliderRow(
-                        label = "${appString(R.string.editor_layer_volume)}: ${(track.volume * 100).roundToInt()}%",
+                        label = "${appString(R.string.kv_editor_layer_volume)}: ${(track.volume * 100).roundToInt()}%",
                         value = track.volume,
                         valueRange = 0f..2f,
                         onValueChange = { v ->
@@ -1745,7 +1745,7 @@ private fun LayerRangeControls(
             OutlinedTextField(
                 value = startText,
                 onValueChange = { startText = it },
-                label = { Text(appString(R.string.editor_range_a_label)) },
+                label = { Text(appString(R.string.kv_editor_range_a_label)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.weight(1f),
@@ -1753,7 +1753,7 @@ private fun LayerRangeControls(
             OutlinedTextField(
                 value = endText,
                 onValueChange = { endText = it },
-                label = { Text(appString(R.string.editor_range_b_label)) },
+                label = { Text(appString(R.string.kv_editor_range_b_label)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.weight(1f),
@@ -1766,7 +1766,7 @@ private fun LayerRangeControls(
                 },
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
             ) {
-                Text(appString(R.string.btn_apply))
+                Text(appString(R.string.kv_btn_apply))
             }
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1777,7 +1777,7 @@ private fun LayerRangeControls(
                 },
                 modifier = Modifier.weight(1f),
             ) {
-                Text(appString(R.string.editor_set_a_playhead), maxLines = 1, fontSize = 11.sp)
+                Text(appString(R.string.kv_editor_set_a_playhead), maxLines = 1, fontSize = 11.sp)
             }
             TextButton(
                 onClick = {
@@ -1786,7 +1786,7 @@ private fun LayerRangeControls(
                 },
                 modifier = Modifier.weight(1f),
             ) {
-                Text(appString(R.string.editor_set_b_playhead), maxLines = 1, fontSize = 11.sp)
+                Text(appString(R.string.kv_editor_set_b_playhead), maxLines = 1, fontSize = 11.sp)
             }
         }
     }
@@ -1823,20 +1823,20 @@ private fun TextLayerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(appString(if (initial.text.isEmpty()) R.string.editor_add_text else R.string.editor_edit_text)) },
+        title = { Text(appString(if (initial.text.isEmpty()) R.string.kv_editor_add_text else R.string.kv_editor_edit_text)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text(appString(R.string.editor_text_content)) },
+                    label = { Text(appString(R.string.kv_editor_text_content)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = startSec,
                         onValueChange = { startSec = it },
-                        label = { Text(appString(R.string.editor_range_a_label)) },
+                        label = { Text(appString(R.string.kv_editor_range_a_label)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
@@ -1844,7 +1844,7 @@ private fun TextLayerDialog(
                     OutlinedTextField(
                         value = endSec,
                         onValueChange = { endSec = it },
-                        label = { Text(appString(R.string.editor_range_b_label)) },
+                        label = { Text(appString(R.string.kv_editor_range_b_label)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
@@ -1855,19 +1855,19 @@ private fun TextLayerDialog(
                         onClick = { startSec = String.format(Locale.US, "%.1f", playheadMs / 1000f) },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(appString(R.string.editor_set_a_playhead), maxLines = 1, fontSize = 11.sp)
+                        Text(appString(R.string.kv_editor_set_a_playhead), maxLines = 1, fontSize = 11.sp)
                     }
                     TextButton(
                         onClick = { endSec = String.format(Locale.US, "%.1f", playheadMs / 1000f) },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(appString(R.string.editor_set_b_playhead), maxLines = 1, fontSize = 11.sp)
+                        Text(appString(R.string.kv_editor_set_b_playhead), maxLines = 1, fontSize = 11.sp)
                     }
                 }
                 OutlinedTextField(
                     value = sizeSp,
                     onValueChange = { sizeSp = it },
-                    label = { Text(appString(R.string.editor_text_size)) },
+                    label = { Text(appString(R.string.kv_editor_text_size)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
@@ -1887,10 +1887,10 @@ private fun TextLayerDialog(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = hasBg, onCheckedChange = { hasBg = it })
-                    Text(appString(R.string.editor_text_bg), style = MaterialTheme.typography.bodySmall)
+                    Text(appString(R.string.kv_editor_text_bg), style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.width(12.dp))
                     Checkbox(checked = bold, onCheckedChange = { bold = it })
-                    Text(appString(R.string.editor_text_bold), style = MaterialTheme.typography.bodySmall)
+                    Text(appString(R.string.kv_editor_text_bold), style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
@@ -1942,16 +1942,16 @@ private fun ExportVideoDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(appString(R.string.editor_export_title)) },
+        title = { Text(appString(R.string.kv_editor_export_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when {
                     isExporting -> {
-                        Text(appString(R.string.editor_export_progress, (progress * 100).roundToInt()))
+                        Text(appString(R.string.kv_editor_export_progress, (progress * 100).roundToInt()))
                         LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                     }
                     exportedUri != null -> {
-                        Text(appString(R.string.editor_export_done), color = MaterialTheme.colorScheme.primary)
+                        Text(appString(R.string.kv_editor_export_done), color = MaterialTheme.colorScheme.primary)
                     }
                     else -> {
                         KrillionDropdownSelector(
@@ -1959,14 +1959,14 @@ private fun ExportVideoDialog(
                             selectedItem = project.exportResolution,
                             itemLabel = { res ->
                                 when (res) {
-                                    EditorExportResolution.ORIGINAL -> appString(R.string.editor_res_original)
+                                    EditorExportResolution.ORIGINAL -> appString(R.string.kv_editor_res_original)
                                     EditorExportResolution.P1080 -> "1080p"
                                     EditorExportResolution.P720 -> "720p"
                                     EditorExportResolution.P480 -> "480p"
                                 }
                             },
                             onSelect = onChangeResolution,
-                            prefixLabel = appString(R.string.editor_export_resolution),
+                            prefixLabel = appString(R.string.kv_editor_export_resolution),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Row(
@@ -1974,11 +1974,11 @@ private fun ExportVideoDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(appString(R.string.editor_mute_all))
+                            Text(appString(R.string.kv_editor_mute_all))
                             KrillionSwitch(checked = project.muteAllAudio, onCheckedChange = onToggleMute)
                         }
                         errorMessage?.let { err ->
-                            Text(appString(R.string.editor_export_failed, err), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            Text(appString(R.string.kv_editor_export_failed, err), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -1986,10 +1986,10 @@ private fun ExportVideoDialog(
         },
         confirmButton = {
             if (exportedUri != null) {
-                Button(onClick = { onOpenExported(exportedUri) }) { Text(appString(R.string.editor_export_open)) }
+                Button(onClick = { onOpenExported(exportedUri) }) { Text(appString(R.string.kv_editor_export_open)) }
             } else {
                 KrillionProgressButton(
-                    text = appString(R.string.editor_export_start),
+                    text = appString(R.string.kv_editor_export_start),
                     loading = isExporting,
                     progress = progress,
                     onClick = onStartExport,
@@ -2020,19 +2020,19 @@ private fun decodePreviewBitmap(context: android.content.Context, uri: Uri, maxD
 
 @StringRes
 private fun presetLabelRes(preset: EditorColorPreset): Int = when (preset) {
-    EditorColorPreset.NONE -> R.string.editor_preset_none
-    EditorColorPreset.VIVID -> R.string.editor_preset_vivid
-    EditorColorPreset.WARM -> R.string.editor_preset_warm
-    EditorColorPreset.COOL -> R.string.editor_preset_cool
-    EditorColorPreset.BW -> R.string.editor_preset_bw
-    EditorColorPreset.VINTAGE -> R.string.editor_preset_vintage
-    EditorColorPreset.CINEMA -> R.string.editor_preset_cinema
-    EditorColorPreset.INVERT -> R.string.editor_preset_invert
+    EditorColorPreset.NONE -> R.string.kv_editor_preset_none
+    EditorColorPreset.VIVID -> R.string.kv_editor_preset_vivid
+    EditorColorPreset.WARM -> R.string.kv_editor_preset_warm
+    EditorColorPreset.COOL -> R.string.kv_editor_preset_cool
+    EditorColorPreset.BW -> R.string.kv_editor_preset_bw
+    EditorColorPreset.VINTAGE -> R.string.kv_editor_preset_vintage
+    EditorColorPreset.CINEMA -> R.string.kv_editor_preset_cinema
+    EditorColorPreset.INVERT -> R.string.kv_editor_preset_invert
 }
 
 @Composable
 private fun aspectLabel(aspect: EditorAspectRatio): String = when (aspect) {
-    EditorAspectRatio.ORIGINAL -> appString(R.string.editor_aspect_original)
+    EditorAspectRatio.ORIGINAL -> appString(R.string.kv_editor_aspect_original)
     EditorAspectRatio.RATIO_16_9 -> "16:9"
     EditorAspectRatio.RATIO_9_16 -> "9:16"
     EditorAspectRatio.RATIO_1_1 -> "1:1"

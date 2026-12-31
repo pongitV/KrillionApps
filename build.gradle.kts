@@ -141,6 +141,7 @@ tasks.register("testAllDebug") {
     description = "Runs all debug unit tests across core and app modules."
     dependsOn(":core:common:testDebugUnitTest")
     dependsOn(":core:designsystem:testDebugUnitTest")
+    dependsOn(":core:video:testDebugUnitTest")
     dependsOn(
         subprojects
             .filter { it.path.startsWith(":apps:") && it.path.count { ch -> ch == ':' } == 2 }

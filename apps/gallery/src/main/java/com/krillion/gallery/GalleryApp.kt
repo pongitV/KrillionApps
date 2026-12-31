@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
-import android.widget.VideoView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,6 +49,12 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import com.krillion.gallery.editor.PhotoEditorScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.krillion.video.data.VideoLibraryLoader
+import com.krillion.video.data.VideoRepository
+import com.krillion.video.editor.VideoEditorScreen
+import com.krillion.video.model.VideoLibraryItem
+import com.krillion.video.player.FullscreenVideoPlayer
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -60,8 +65,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.RotateRight
-import androidx.compose.material.icons.automirrored.outlined.VolumeOff
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
 import androidx.compose.material.icons.outlined.Collections
@@ -172,6 +175,7 @@ import com.krillion.gallery.model.ExifMetadataSnapshot
 import com.krillion.gallery.model.GalleryDatabase
 import com.krillion.gallery.model.GalleryFilterEngine
 import com.krillion.gallery.model.GalleryMediaItem
+import com.krillion.gallery.model.toVideoLibraryItem
 import com.krillion.gallery.model.ImageEditorEngine
 import com.krillion.gallery.model.MediaAnnotation
 import com.krillion.gallery.model.PhotoFilterPreset
@@ -247,6 +251,9 @@ fun GalleryApp(
     var showGridSortDialog by remember { mutableStateOf(false) }
     var lastClosedUri by remember { mutableStateOf<String?>(null) }
     var editingPhotoItem by remember { mutableStateOf<GalleryMediaItem?>(null) }
+    var editingVideoItem by remember { mutableStateOf<VideoLibraryItem?>(null) }
+    val videoRepository = remember { VideoRepository(context.applicationContext) }
+    val videoDb by videoRepository.database.collectAsStateWithLifecycle()
 
     fun showMessage(msg: String) {
         scope.launch {
@@ -427,6 +434,32 @@ fun GalleryApp(
                 onRefresh()
             },
         )
+    } ?: editingVideoItem?.let { editTarget ->
+        VideoEditorScreen(
+            initialItem = editTarget,
+            onDismiss = { editingVideoItem = null },
+            onExportedVideo = { uri ->
+                editingVideoItem = null
+                scope.launch {
+                    val exported = VideoLibraryLoader.inspectSafVideo(context, uri)
+                    onAddSafMediaItem(
+                        GalleryMediaItem(
+                            uriString = exported.uriString,
+                            displayName = exported.title,
+                            bucketName = "KrillionVideo",
+                            mimeType = exported.mimeType.ifBlank { "video/mp4" },
+                            sizeBytes = exported.sizeBytes,
+                            width = exported.width,
+                            height = exported.height,
+                            durationMs = exported.durationMs,
+                            dateModifiedSec = exported.dateAddedSec,
+                            isVideo = true,
+                        ),
+                    )
+                    onRefresh()
+                }
+            },
+        )
     } ?: viewingUri?.let { uriStr ->
         val viewerItems = remember(mediaItems, selectedAlbum, searchQuery, selectedFilterId, database.annotations, gridSort) {
             val activeFilter = database.filters.firstOrNull { it.id == selectedFilterId }
@@ -501,43 +534,91 @@ fun GalleryApp(
                 showMessage(appResources.getString(R.string.msg_action_failed))
             }
         }
-        androidx.compose.runtime.key(uriStr) {
-            FullscreenMediaDialog(
-                items = activeList,
-                initialIndex = initialIdx,
-                annotations = database.annotations,
-                onDismissToUri = { settledUri ->
-                    lastClosedUri = settledUri
+        val initialViewerItem = activeList.getOrNull(initialIdx) ?: fallbackItem
+        if (initialViewerItem.isVideo) {
+            val videoItem = initialViewerItem.toVideoLibraryItem()
+            val isFav = database.annotations[initialViewerItem.uriString]?.tags?.contains("fav") == true
+            FullscreenVideoPlayer(
+                item = videoItem,
+                initialResumeMs = videoDb.resumePositionsMs[videoItem.uriString] ?: 0L,
+                initialSpeed = videoDb.defaultSpeed,
+                onSaveResume = { posMs -> videoRepository.saveResumePosition(videoItem.uriString, posMs) },
+                onUpdateDefaultSpeed = videoRepository::setDefaultSpeed,
+                onOpenEditor = { target ->
+                    onClearExternalViewItem()
+                    onViewUri(null)
+                    editingVideoItem = target
+                },
+                onDismiss = {
+                    lastClosedUri = initialViewerItem.uriString
                     onClearExternalViewItem()
                     onViewUri(null)
                 },
-            onToggleFavorite = { targetUri -> onToggleFavorite(targetUri) },
-            onUpdateAnnotation = { targetUri, rating, tags ->
-                onSetRating(targetUri, rating)
-                onSetTags(targetUri, tags)
-            },
-            onEditPhoto = { targetItem ->
-                onViewUri(null)
-                editingPhotoItem = targetItem
-            },
-            onShareClean = { targetItem ->
-                scope.launch {
-                    val file = GalleryMediaLoader.prepareCleanShareFile(context, Uri.parse(targetItem.uriString), targetItem.displayName)
-                    if (file == null) {
-                        showMessage(appResources.getString(R.string.msg_action_failed))
-                    } else {
-                        val contentUri = FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.fileprovider", file)
-                        val share = Intent(Intent.ACTION_SEND).apply {
-                            type = "image/jpeg"
-                            putExtra(Intent.EXTRA_STREAM, contentUri)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        context.startActivity(Intent.createChooser(share, appResources.getString(DesignR.string.krillion_cd_share)))
+                topBarExtraActions = {
+                    KrillionLiquidToggleIcon(
+                        checked = isFav,
+                        onCheckedChange = { onToggleFavorite(initialViewerItem.uriString) },
+                        checkedIcon = Icons.Outlined.Star,
+                        uncheckedIcon = Icons.Outlined.StarBorder,
+                        contentDescription = initialViewerItem.displayName,
+                        checkedTint = Color(0xFFFFA726),
+                        uncheckedTint = Color.White,
+                    )
+                    IconButton(onClick = { deleteMediaItem(initialViewerItem) }) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = appString(R.string.btn_delete_media),
+                            tint = Color.White,
+                        )
                     }
-                }
-            },
-            onDeleteMedia = ::deleteMediaItem,
-        )
+                },
+            )
+        } else {
+            androidx.compose.runtime.key(uriStr) {
+                FullscreenMediaDialog(
+                    items = activeList,
+                    initialIndex = initialIdx,
+                    annotations = database.annotations,
+                    onDismissToUri = { settledUri ->
+                        lastClosedUri = settledUri
+                        onClearExternalViewItem()
+                        onViewUri(null)
+                    },
+                    onToggleFavorite = { targetUri -> onToggleFavorite(targetUri) },
+                    onUpdateAnnotation = { targetUri, rating, tags ->
+                        onSetRating(targetUri, rating)
+                        onSetTags(targetUri, tags)
+                    },
+                    onEditPhoto = { targetItem ->
+                        onViewUri(null)
+                        editingPhotoItem = targetItem
+                    },
+                    onPlayVideo = { targetItem ->
+                        onViewUri(targetItem.uriString)
+                    },
+                    onEditVideo = { targetItem ->
+                        onViewUri(null)
+                        editingVideoItem = targetItem.toVideoLibraryItem()
+                    },
+                    onShareClean = { targetItem ->
+                        scope.launch {
+                            val file = GalleryMediaLoader.prepareCleanShareFile(context, Uri.parse(targetItem.uriString), targetItem.displayName)
+                            if (file == null) {
+                                showMessage(appResources.getString(R.string.msg_action_failed))
+                            } else {
+                                val contentUri = FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.fileprovider", file)
+                                val share = Intent(Intent.ACTION_SEND).apply {
+                                    type = "image/jpeg"
+                                    putExtra(Intent.EXTRA_STREAM, contentUri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(share, appResources.getString(DesignR.string.krillion_cd_share)))
+                            }
+                        }
+                    },
+                    onDeleteMedia = ::deleteMediaItem,
+                )
+            }
         }
     }
 
@@ -691,9 +772,6 @@ private fun TimelineScreen(
     }
 }
 
-private fun GalleryMediaItem.isPlayableVideo(): Boolean =
-    isVideo && (mimeType.isBlank() || mimeType.startsWith("video/", ignoreCase = true))
-
 @Composable
 private fun MediaThumbnailTile(
     item: GalleryMediaItem,
@@ -721,7 +799,7 @@ private fun MediaThumbnailTile(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        if (item.isPlayableVideo()) {
+        if (item.isVideo) {
             Surface(
                 shape = CircleShape,
                 color = Color.Black.copy(alpha = 0.56f),
@@ -769,7 +847,7 @@ private fun AlbumMosaicCell(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            if (item.isPlayableVideo()) {
+            if (item.isVideo) {
                 Surface(
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.58f),
@@ -1268,6 +1346,8 @@ private fun FullscreenMediaDialog(
     onToggleFavorite: (String) -> Unit,
     onUpdateAnnotation: (String, Int, List<String>) -> Unit,
     onEditPhoto: (GalleryMediaItem) -> Unit,
+    onPlayVideo: (GalleryMediaItem) -> Unit,
+    onEditVideo: (GalleryMediaItem) -> Unit,
     onShareClean: (GalleryMediaItem) -> Unit,
     onDeleteMedia: (GalleryMediaItem) -> Unit,
 ) {
@@ -1394,83 +1474,17 @@ private fun FullscreenMediaDialog(
                                 },
                         )
                     }
-                    if (pageItem.isPlayableVideo()) {
-                        var playingVideo by remember(pageItem.uriString) { mutableStateOf(false) }
-                        var muted by remember(pageItem.uriString) { mutableStateOf(false) }
-                        var videoRef by remember(pageItem.uriString) { mutableStateOf<VideoView?>(null) }
-
-                        androidx.compose.runtime.DisposableEffect(pageItem.uriString, pagerState.currentPage) {
-                            onDispose {
-                                runCatching { videoRef?.stopPlayback() }
-                                videoRef = null
-                            }
-                        }
-
-                        if (playingVideo && page == pagerState.currentPage) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color.Black)
-                                    .clickable {
-                                        val vv = videoRef
-                                        if (vv != null) {
-                                            runCatching {
-                                                if (vv.isPlaying) {
-                                                    vv.pause()
-                                                    playingVideo = false
-                                                } else {
-                                                    vv.start()
-                                                }
-                                            }
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                androidx.compose.ui.viewinterop.AndroidView(
-                                    factory = { ctx ->
-                                        VideoView(ctx).apply {
-                                            setVideoURI(Uri.parse(pageItem.uriString))
-                                            setOnPreparedListener { mp ->
-                                                mp.isLooping = true
-                                                val vol = if (muted) 0f else 1f
-                                                mp.setVolume(vol, vol)
-                                                start()
-                                            }
-                                            videoRef = this
-                                        }
-                                    },
-                                    update = { vv ->
-                                        vv.setOnPreparedListener { mp ->
-                                            mp.isLooping = true
-                                            val vol = if (muted) 0f else 1f
-                                            mp.setVolume(vol, vol)
-                                            vv.start()
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                IconButton(
-                                    onClick = { muted = !muted },
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .navigationBarsPadding()
-                                        .padding(end = 16.dp, bottom = 76.dp)
-                                        .background(Color.Black.copy(alpha = 0.55f), CircleShape),
-                                ) {
-                                    Icon(
-                                        imageVector = if (muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                    )
-                                }
-                            }
-                        } else {
+                    if (pageItem.isVideo) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             Surface(
                                 shape = CircleShape,
-                                color = Color.Black.copy(alpha = 0.62f),
+                                color = Color.Black.copy(alpha = 0.68f),
                                 modifier = Modifier
-                                    .size(68.dp)
-                                    .clickable { playingVideo = true },
+                                    .size(72.dp)
+                                    .clickable { onPlayVideo(pageItem) },
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.PlayCircle,
@@ -1478,6 +1492,19 @@ private fun FullscreenMediaDialog(
                                     tint = Color.White,
                                     modifier = Modifier.padding(10.dp).fillMaxSize(),
                                 )
+                            }
+                            if (pageItem.durationMs > 0L) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color.Black.copy(alpha = 0.72f),
+                                ) {
+                                    Text(
+                                        text = KrillionFormatters.formatDurationMs(pageItem.durationMs, includeHours = true),
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -1544,7 +1571,11 @@ private fun FullscreenMediaDialog(
                     IconButton(onClick = { showExif = true }) {
                         Icon(Icons.Outlined.Info, contentDescription = appString(R.string.btn_exif), tint = Color.White)
                     }
-                    if (!item.isPlayableVideo()) {
+                    if (item.isVideo) {
+                        IconButton(onClick = { onEditVideo(item) }) {
+                            Icon(Icons.Outlined.Edit, contentDescription = appString(R.string.btn_edit_photo), tint = Color.White)
+                        }
+                    } else {
                         IconButton(onClick = { onEditPhoto(item) }) {
                             Icon(Icons.Outlined.Edit, contentDescription = appString(R.string.btn_edit_photo), tint = Color.White)
                         }

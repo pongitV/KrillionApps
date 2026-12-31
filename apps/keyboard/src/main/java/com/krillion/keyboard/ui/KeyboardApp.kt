@@ -1000,7 +1000,7 @@ private fun LiveKeyboardStudioPreview(
         if (database.settings.language == KeyboardLanguage.PT_BR) R.string.label_space_pt else R.string.label_space_en,
     )
     var previewLayer by remember { mutableStateOf(KeyboardLayer.ALPHA) }
-    var previewShift by remember { mutableStateOf(ShiftState.OFF) }
+    var previewShift by remember { mutableStateOf(ShiftState.SHIFT) }
     var previewTyped by remember { mutableStateOf("") }
 
     KrillionBundledCard(contentPadding = PaddingValues(8.dp)) {

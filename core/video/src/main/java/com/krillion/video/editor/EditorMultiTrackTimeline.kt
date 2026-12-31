@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.krillion.core.designsystem.locale.appString
-import com.krillion.video.R
+import com.krillion.core.video.R
 import com.krillion.video.model.EditorClip
 import com.krillion.video.model.EditorProject
 import com.krillion.video.model.MediaOverlayType
@@ -162,7 +162,7 @@ fun EditorMultiTrackTimeline(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = "${appString(R.string.editor_track_video)} (${selectedIdx + 1}/${project.clips.size})",
+                        text = "${appString(R.string.kv_editor_track_video)} (${selectedIdx + 1}/${project.clips.size})",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -177,14 +177,14 @@ fun EditorMultiTrackTimeline(
                             onClick = { onMoveSelectedClip(-1) },
                             modifier = Modifier.size(28.dp),
                         ) {
-                            Icon(Icons.Outlined.ChevronLeft, contentDescription = appString(R.string.editor_move_left), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.ChevronLeft, contentDescription = appString(R.string.kv_editor_move_left), modifier = Modifier.size(18.dp))
                         }
                         IconButton(
                             enabled = selectedIdx < project.clips.lastIndex,
                             onClick = { onMoveSelectedClip(1) },
                             modifier = Modifier.size(28.dp),
                         ) {
-                            Icon(Icons.Outlined.ChevronRight, contentDescription = appString(R.string.editor_move_right), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.ChevronRight, contentDescription = appString(R.string.kv_editor_move_right), modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -513,7 +513,7 @@ fun EditorMultiTrackTimeline(
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                         ) {
                             Text(
-                                text = appString(R.string.editor_timeline_empty_layers),
+                                text = appString(R.string.kv_editor_timeline_empty_layers),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -551,25 +551,25 @@ fun EditorMultiTrackTimeline(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 QuickAddLayerPill(
-                    label = appString(R.string.editor_quick_add_video),
+                    label = appString(R.string.kv_editor_quick_add_video),
                     icon = Icons.Outlined.Videocam,
                     accent = videoLayerColor,
                     onClick = onQuickAddVideoLayer,
                 )
                 QuickAddLayerPill(
-                    label = appString(R.string.editor_quick_add_image),
+                    label = appString(R.string.kv_editor_quick_add_image),
                     icon = Icons.Outlined.Image,
                     accent = imageLayerColor,
                     onClick = onQuickAddImageLayer,
                 )
                 QuickAddLayerPill(
-                    label = appString(R.string.editor_quick_add_text),
+                    label = appString(R.string.kv_editor_quick_add_text),
                     icon = Icons.Outlined.Title,
                     accent = textLayerColor,
                     onClick = onQuickAddTextLayer,
                 )
                 QuickAddLayerPill(
-                    label = appString(R.string.editor_quick_add_audio),
+                    label = appString(R.string.kv_editor_quick_add_audio),
                     icon = Icons.Outlined.GraphicEq,
                     accent = audioLayerColor,
                     onClick = onQuickAddAudioTrack,

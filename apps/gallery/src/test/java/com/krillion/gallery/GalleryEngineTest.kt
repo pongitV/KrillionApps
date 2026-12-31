@@ -5,6 +5,7 @@ import com.krillion.gallery.model.GalleryDatabase
 import com.krillion.gallery.model.GalleryFilterEngine
 import com.krillion.gallery.model.GalleryJsonCodec
 import com.krillion.gallery.model.GalleryMediaItem
+import com.krillion.gallery.model.toVideoLibraryItem
 import com.krillion.gallery.model.GalleryVaultCrypto
 import com.krillion.gallery.model.MediaAnnotation
 import com.krillion.gallery.model.defaultGalleryFilters
@@ -15,6 +16,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GalleryEngineTest {
+    @Test
+    fun playerReceivesOriginalUriAndMetadataEvenForGenericProviders() {
+        val clip = GalleryMediaItem(
+            "content://provider/42", "Clip.mp4", "Camera", "application/octet-stream",
+            2048L, 1920, 1080, 12345L, 100L, isVideo = true,
+        )
+        val video = clip.toVideoLibraryItem()
+        assertEquals(clip.uriString, video.uriString)
+        assertEquals(clip.displayName, video.title)
+        assertEquals(clip.durationMs, video.durationMs)
+        assertEquals(clip.width, video.width)
+        assertEquals(clip.height, video.height)
+        assertEquals("video/*", video.mimeType)
+        assertEquals("video/mp4", clip.copy(mimeType = "video/mp4").toVideoLibraryItem().mimeType)
+    }
+
     @Test
     fun matchesGalleryEditableFilterRules() {
         val portraitPhoto = GalleryMediaItem(

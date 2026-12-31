@@ -30,8 +30,7 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
     private lateinit var repository: KeyboardRepository
     private var keyboardView: KrillionKeyboardView? = null
     private var currentLayer: KeyboardLayer = KeyboardLayer.ALPHA
-    private var shiftState: ShiftState = ShiftState.OFF
-    private var lastShiftTapMs: Long = 0L
+    private var shift = KeyboardLayoutEngine.ShiftSession()
     private var lastSpaceTapMs: Long = 0L
     private var isPasswordField: Boolean = false
 
@@ -124,9 +123,28 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
         }
         selectionStart = info?.initialSelStart ?: -1
         selectionEnd = info?.initialSelEnd ?: -1
+        shift = KeyboardLayoutEngine.ShiftSession()
+        lastSpaceTapMs = 0L
         seedComposingBufferFromCursor()
-        updateAutoCap()
         syncView()
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        super.onFinishInputView(finishingInput)
+        resetTransientSessionState()
+        syncView()
+    }
+
+    override fun onFinishInput() {
+        super.onFinishInput()
+        resetTransientSessionState()
+    }
+
+    private fun resetTransientSessionState() {
+        shift = KeyboardLayoutEngine.ShiftSession()
+        lastSpaceTapMs = 0L
+        lastCommittedChar = null
+        composingWord.setLength(0)
     }
 
     override fun onUpdateSelection(
@@ -138,6 +156,7 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
         candidatesEnd: Int,
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        if (selectionStart == newSelStart && selectionEnd == newSelEnd) return
         selectionStart = newSelStart
         selectionEnd = newSelEnd
         seedComposingBufferFromCursor()
@@ -182,7 +201,7 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
         keyboardView?.updateState(
             settings = s,
             layer = currentLayer,
-            shiftState = shiftState,
+            shiftState = shift.state,
             suggestions = suggestions,
             clipboardItems = if (s.clipboardHistoryEnabled && !s.incognitoMode) db.clipboardHistory else emptyList(),
             spaceLabel = spaceLabel,
@@ -190,8 +209,9 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
     }
 
     private fun updateAutoCap(forceFromConnection: Boolean = false) {
+        if (isPasswordField) return
         val s = repository.database.value.settings
-        if (!s.autoCapitalize || isPasswordField || shiftState == ShiftState.CAPS_LOCK) return
+        if (!s.autoCapitalize || shift.state == ShiftState.CAPS_LOCK) return
         val shouldCap = if (forceFromConnection || lastCommittedChar == null) {
             val before = currentInputConnection?.getTextBeforeCursor(4, 0)?.toString().orEmpty()
             lastCommittedChar = before.lastOrNull()
@@ -200,7 +220,7 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
             val c = lastCommittedChar
             c == '\n' || c == '.' || c == '?' || c == '!'
         }
-        shiftState = if (shouldCap) ShiftState.SHIFT else ShiftState.OFF
+        shift.state = if (shouldCap) ShiftState.SHIFT else ShiftState.OFF
     }
 
     override fun onKeyDownFeedback() {
@@ -249,21 +269,12 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
                     composingWord.setLength(0)
                     lastCommittedChar = out.lastOrNull()
                 }
-                if (shiftState == ShiftState.SHIFT) shiftState = ShiftState.OFF
+                shift.consume()
                 if (out == "." || out == "?" || out == "!") {
                     lastSpaceTapMs = 0L
                 }
             }
-            KeyAction.SHIFT -> {
-                val now = System.currentTimeMillis()
-                shiftState = when {
-                    shiftState == ShiftState.CAPS_LOCK -> ShiftState.OFF
-                    now - lastShiftTapMs < 360L -> ShiftState.CAPS_LOCK
-                    shiftState == ShiftState.SHIFT -> ShiftState.OFF
-                    else -> ShiftState.SHIFT
-                }
-                lastShiftTapMs = now
-            }
+            KeyAction.SHIFT -> shift.tap(android.os.SystemClock.elapsedRealtime())
             KeyAction.BACKSPACE -> {
                 handleBackspace(ic)
             }
@@ -286,8 +297,8 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
                     lastSpaceTapMs = now
                     val shouldCapAfterPunct = lastCommittedChar == '.' || lastCommittedChar == '?' || lastCommittedChar == '!'
                     lastCommittedChar = ' '
-                    if (s.autoCapitalize && !isPasswordField && shiftState != ShiftState.CAPS_LOCK) {
-                        shiftState = if (shouldCapAfterPunct) ShiftState.SHIFT else ShiftState.OFF
+                    if (s.autoCapitalize && !isPasswordField && shift.state != ShiftState.CAPS_LOCK) {
+                        shift.state = if (shouldCapAfterPunct) ShiftState.SHIFT else ShiftState.OFF
                     }
                 }
                 composingWord.setLength(0)
@@ -367,7 +378,7 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
             composingWord.setLength(0)
         }
         lastCommittedChar = text.lastOrNull()
-        if (shiftState == ShiftState.SHIFT) shiftState = ShiftState.OFF
+        shift.consume()
         syncView()
     }
 

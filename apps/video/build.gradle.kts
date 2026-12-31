@@ -8,14 +8,11 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.video"
-        versionCode = 28
-        versionName = "0.3.5"
+        versionCode = 29
+        versionName = "0.3.5-VIDEO-1"
     }
 }
 
 dependencies {
-    implementation(libs.androidx.media3.exoplayer)
-    implementation(libs.androidx.media3.ui)
-    implementation(libs.androidx.media3.transformer)
-    implementation(libs.androidx.media3.effect)
+    implementation(project(":core:video"))
 }

@@ -383,4 +383,23 @@ class KeyboardEngineTest {
         val rawField = KeyboardLayoutEngine.planBackspace(null, 0, 0, "abc", "", true)
         assertEquals(KeyboardLayoutEngine.BackspaceMode.SEND_KEYCODE_DEL, rawField.mode)
     }
+
+    @Test
+    fun reopeningStartsWithOneShotShiftEvenAfterCapsLockOrRecentTap() {
+        val first = KeyboardLayoutEngine.ShiftSession()
+        first.tap(1000)
+        first.tap(1100)
+        first.consume()
+        assertEquals(ShiftState.CAPS_LOCK, first.state)
+
+        val reopened = KeyboardLayoutEngine.ShiftSession()
+        assertEquals(ShiftState.SHIFT, reopened.state)
+        reopened.tap(1200)
+        assertEquals(ShiftState.OFF, reopened.state)
+
+        val next = KeyboardLayoutEngine.ShiftSession()
+        assertEquals(ShiftState.SHIFT, next.state)
+        next.consume()
+        assertEquals(ShiftState.OFF, next.state)
+    }
 }
