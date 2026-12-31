@@ -9,6 +9,6 @@ android {
     defaultConfig {
         applicationId = "com.krillion.tasks"
         versionCode = 29
-        versionName = "0.3.6-RC-1"
+        versionName = "0.3.6"
     }
 }
