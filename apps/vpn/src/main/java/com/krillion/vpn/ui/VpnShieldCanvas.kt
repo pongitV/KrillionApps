@@ -70,7 +70,7 @@ internal fun VpnProtectionButton(
         contentAlignment = Alignment.Center,
         modifier = modifier.size(196.dp),
     ) {
-        Canvas(modifier = Modifier.fillMaxSize().krillionCanvasSemantics("VPN shield status", state.name)) {
+        Canvas(modifier = Modifier.fillMaxSize().krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.vpn.R.string.cd_vpn_shield_status), state.name)) {
             val pulse = if (isAnimating) (clockMsState.value % periodMs.toLong()) / periodMs else 0f
             val center = Offset(size.width / 2f, size.height / 2f)
             val baseRadius = size.minDimension * 0.34f
@@ -146,7 +146,7 @@ internal fun VpnThroughputSparkline(
         modifier = modifier
             .fillMaxWidth()
             .height(54.dp)
-            .krillionCanvasSemantics("VPN throughput graph"),
+            .krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.vpn.R.string.cd_vpn_throughput_graph)),
     ) {
         val gridColor = lineColor.copy(alpha = 0.14f)
         drawLine(

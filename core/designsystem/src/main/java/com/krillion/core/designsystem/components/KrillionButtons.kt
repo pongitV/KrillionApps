@@ -1,5 +1,19 @@
 package com.krillion.core.designsystem.components
 
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import com.krillion.core.designsystem.R
+import kotlinx.coroutines.delay
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -74,7 +88,7 @@ import kotlin.math.roundToInt
 
 /**
  * #2 Hold to Confirm: destructive CTA that fills smoothly while held and drains
- * back if released early. Includes TalkBack direct-click fallback.
+ * back if released early. Includes TalkBack confirmation dialog.
  */
 @Composable
 fun KrillionHoldToConfirmButton(
@@ -89,6 +103,7 @@ fun KrillionHoldToConfirmButton(
     contentColor: Color = MaterialTheme.colorScheme.onErrorContainer,
     filledContentColor: Color = MaterialTheme.colorScheme.onError,
     holdingLabel: String? = null,
+    insideConfirmationDialog: Boolean = false,
     shape: Shape = RoundedCornerShape(12.dp),
 ) {
     val reducedMotion = rememberReducedMotion()
@@ -106,26 +121,50 @@ fun KrillionHoldToConfirmButton(
         label = "hold_confirm_ink",
     )
 
+    val confirm by rememberUpdatedState(onConfirmed)
+    var confirmAccessible by remember(label, enabled) { mutableStateOf(false) }
+    val activate = {
+        if (insideConfirmationDialog) confirm() else confirmAccessible = true
+    }
+    if (confirmAccessible && enabled) {
+        AlertDialog(
+            onDismissRequest = { confirmAccessible = false },
+            title = { Text(label) },
+            confirmButton = {
+                TextButton(onClick = { confirmAccessible = false; confirm() }) {
+                    Text(androidx.compose.ui.res.stringResource(R.string.krillion_btn_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmAccessible = false }) {
+                    Text(androidx.compose.ui.res.stringResource(R.string.krillion_btn_cancel))
+                }
+            },
+        )
+    }
     val gestureMod = if (enabled) {
         Modifier.pointerInput(enabled, holdDurationMillis, reducedMotion) {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false)
                 isHolding = true
                 val fillJob = scope.launch {
-                    val dur = if (reducedMotion) 120 else holdDurationMillis
-                    progress.animateTo(
-                        targetValue = 1f,
-                        animationSpec = tween(durationMillis = dur, easing = LinearEasing),
-                    )
-                    if (progress.value >= 0.999f) {
+                    val duration = holdDurationMillis.coerceAtLeast(1)
+                    val started = android.os.SystemClock.elapsedRealtime()
+                    if (!reducedMotion) {
+                        progress.animateTo(1f, tween(duration, easing = LinearEasing))
+                    }
+                    // A escala das animações nunca deve encurtar a proteção.
+                    delay((duration - (android.os.SystemClock.elapsedRealtime() - started)).coerceAtLeast(0L))
+                    if (isHolding) {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onConfirmed()
+                        confirm()
                         progress.snapTo(0f)
                         isHolding = false
                     }
                 }
-                waitForUpOrCancellation()
-                if (fillJob.isActive) {
+                try {
+                    waitForUpOrCancellation()
+                } finally {
                     fillJob.cancel()
                     isHolding = false
                     scope.launch {
@@ -146,12 +185,23 @@ fun KrillionHoldToConfirmButton(
             .defaultMinSize(minHeight = 48.dp)
             .clip(shape)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+            .onKeyEvent { event ->
+                if (!enabled || (event.key != Key.Enter && event.key != Key.Spacebar && event.key != Key.DirectionCenter)) {
+                    false
+                } else {
+                    if (event.type == KeyEventType.KeyUp) activate()
+                    true
+                }
+            }
+            .focusable(enabled)
             .semantics(mergeDescendants = true) {
+                role = Role.Button
                 contentDescription = label
+                if (!enabled) disabled()
                 onClick(label = label) {
                     if (enabled) {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onConfirmed()
+                        activate()
                         true
                     } else {
                         false

@@ -1,5 +1,6 @@
 package com.krillion.reader.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -55,7 +56,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -159,8 +159,8 @@ fun ReaderApp(
     val appResources = LocalAppResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val installedExtensions by repository.extensionLoader.installed.collectAsState()
-    val shizukuState by KrillionShizukuBridge.state.collectAsState()
+    val installedExtensions by repository.extensionLoader.installed.collectAsStateWithLifecycle()
+    val shizukuState by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
 
     var openShelfId by remember { mutableStateOf<String?>(null) }
     var openWorkId by remember { mutableStateOf<String?>(null) }

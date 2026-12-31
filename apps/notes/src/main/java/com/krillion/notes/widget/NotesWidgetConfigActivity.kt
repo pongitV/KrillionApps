@@ -19,7 +19,7 @@ class NotesWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
             KrillionWidgetModeOption("pinned", getString(R.string.widget_notes_mode_pinned)),
         )
 
-    override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
+    override suspend fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         val (count, rows, rowIcons) = NotesWidgetProvider.loadRows(context, config.mode)
         return KrillionWidgetPreviewData(
             headerTitle = defaultTitle,
@@ -29,7 +29,7 @@ class NotesWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
         )
     }
 
-    override fun onWidgetConfigured(
+    override suspend fun onWidgetConfigured(
         context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,

@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
  * Coletor local e somente leitura de informações detalhadas do aparelho sem permissões extras.
  */
 object SysInfoCollector {
-    fun collect(context: Context): SystemReport {
+    fun collect(context: Context, previous: SystemReport? = null): SystemReport {
         val appContext = context.applicationContext
         val memInfoRaw = runCatching { File("/proc/meminfo").readText() }.getOrDefault("")
         val cpuInfoRaw = runCatching { File("/proc/cpuinfo").readText() }.getOrDefault("")
@@ -50,10 +50,10 @@ object SysInfoCollector {
             battery = collectBattery(appContext),
             cpu = collectCpuAndGpu(appContext, cpuInfoRaw),
             display = collectDisplay(appContext),
-            sensors = collectSensors(appContext),
-            cameras = collectCameras(appContext),
-            codecs = collectCodecs(),
-            features = collectFeatures(appContext),
+            sensors = previous?.sensors ?: collectSensors(appContext),
+            cameras = previous?.cameras ?: collectCameras(appContext),
+            codecs = previous?.codecs ?: collectCodecs(),
+            features = previous?.features ?: collectFeatures(appContext),
             networkInterfaces = collectNetworkInterfaces(),
         )
     }

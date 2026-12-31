@@ -23,7 +23,7 @@ import com.krillion.calendar.data.KrillionTasksCalendarReader
 import com.krillion.calendar.model.WorldHolidayEngine
 import com.krillion.core.common.KrillionTasksCalendarContract
 import com.krillion.core.common.KrillionViewPrefsRepository
-import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionAppScaffold
 import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
 import com.krillion.core.designsystem.components.krillionListPaddingWithDock
 import com.krillion.core.designsystem.components.withoutBottom
@@ -528,7 +528,15 @@ fun CalendarApp(
         enabled = !showSettingsScreen,
     )
 
-    Scaffold(
+    val navItems = CalendarTab.entries.map { tab ->
+        val label = appString(tab.labelRes)
+        KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
+    }
+    KrillionAppScaffold(
+        showNavigation = !showSettingsScreen && !(selectedTab == CalendarTab.AGENDA && searchExpanded),
+        items = navItems,
+        selectedIndex = selectedTab.ordinal,
+        onSelect = { idx -> onSelectTab(CalendarTab.entries[idx]) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             KrillionTopAppBar(
@@ -562,20 +570,6 @@ fun CalendarApp(
                     }
                 },
             )
-        },
-        bottomBar = {
-            if (!showSettingsScreen && !(selectedTab == CalendarTab.AGENDA && searchExpanded)) {
-                val navItems = CalendarTab.entries.map { tab ->
-                    val label = appString(tab.labelRes)
-                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
-                }
-                KrillionGlideNavigationBar(
-                    items = navItems,
-                    selectedIndex = selectedTab.ordinal,
-                    onSelect = { idx -> onSelectTab(CalendarTab.entries[idx]) },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                )
-            }
         },
         floatingActionButton = {
             if (!showSettingsScreen && !(selectedTab == CalendarTab.AGENDA && searchExpanded)) {
@@ -928,6 +922,7 @@ fun CalendarApp(
                             }
                             val blocks = remember(filteredEvents, selectedDate) {
                                 TimelineGridEngine.buildThreeDayBlocks(filteredEvents, selectedDate.toEpochDay())
+                                .groupBy { it.dayOffset to it.startMinute / 60 }
                             }
                             val locale = Locale.getDefault()
                             Row(
@@ -954,9 +949,9 @@ fun CalendarApp(
                                     .padding(start = 16.dp, end = 16.dp, bottom = 92.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
-                                (6..22).forEach { hour ->
+                                (0..23).forEach { hour ->
                                     Row(
-                                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         verticalAlignment = Alignment.Top,
                                     ) {
@@ -967,17 +962,15 @@ fun CalendarApp(
                                             modifier = Modifier.width(42.dp),
                                         )
                                         (0..2).forEach { offset ->
-                                            val matching = blocks.filter {
-                                                it.dayOffset == offset && (it.startMinute / 60) == hour
-                                            }
-                                            Surface(
-                                                modifier = Modifier.weight(1f).height(50.dp),
+                                            val matching = blocks[offset to hour].orEmpty()
+                                        Surface(
+                                                modifier = Modifier.weight(1f).heightIn(min = 50.dp),
                                                 shape = RoundedCornerShape(8.dp),
                                                 color = if (matching.isNotEmpty()) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                                                 border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
                                             ) {
                                                 Column(modifier = Modifier.padding(4.dp)) {
-                                                    matching.take(2).forEach { blk ->
+                                                    matching.forEach { blk ->
                                                         Text(
                                                             text = blk.event.title,
                                                             style = MaterialTheme.typography.labelSmall,

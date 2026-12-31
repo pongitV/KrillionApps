@@ -147,4 +147,8 @@
     <string name="map_style_satellite">Satellite</string>
     <string name="map_style_topo">Relief</string>
     <string name="map_layer_radar">Rain Radar</string>
+    <string name="cd_hourly_temperature_chart">Hourly temperature chart</string>
+    <string name="cd_moon_phase_illustration">Moon phase illustration</string>
+    <string name="cd_weather_risk_map">Weather risk map</string>
+    <string name="weather_source_time">Updated %1$s</string>
 </resources>

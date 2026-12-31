@@ -69,6 +69,7 @@ fun KrillionConfirmDialog(
         confirmButton = {
             if (isDestructive) {
                 KrillionHoldToConfirmButton(
+                    insideConfirmationDialog = true,
                     label = confirmLabel,
                     onConfirmed = onConfirm,
                     holdDurationMillis = holdDurationMillis,
@@ -80,6 +81,7 @@ fun KrillionConfirmDialog(
                 )
             } else {
                 KrillionHoldToConfirmButton(
+                    insideConfirmationDialog = true,
                     label = confirmLabel,
                     onConfirmed = onConfirm,
                     holdDurationMillis = holdDurationMillis,

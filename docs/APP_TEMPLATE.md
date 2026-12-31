@@ -95,3 +95,12 @@ android {
 
 - O `build.gradle.kts` da raiz registra `copyDebugApkToRoot` para todo módulo `com.android.application`: após `:apps:<nome>:assembleDebug`, o APK é copiado para `apks/debug/krillion-<nome>-debug.apk`.
 - Use `.\gradlew.bat assembleAllDebug` para gerar todos os APKs Debug na raiz e `.\gradlew.bat testAllDebug` para rodar todos os testes unitários (`:core:common` + todos os apps).
+
+## 7. Integração de um app novo
+
+- Registre o identificador em `tools/active-apps.txt` e no `KrillionAppCatalog`. Inclua os textos em inglês e em português do Brasil.
+- Use `KrillionAppScaffold` para telas com abas. Preserve o estado de cada aba e teste a ordem do botão Voltar. Em telas com conteúdo rolável, mantenha os controles acessíveis com fonte grande.
+- Use `KrillionPreferenceRow` e `KrillionSwitchRow` dentro de `KrillionSettingsScreen` para incluir as opções na busca. Prefira uma ação acessível por linha, com alvo de toque de pelo menos 48 dp.
+- Para ações irreversíveis, mostre uma única confirmação com o efeito explicado. Para ações reversíveis, ofereça desfazer. Preserve os dados anteriores se a escrita falhar.
+- Use `KrillionWidgetProvider` para renderização assíncrona de widgets. Exclua dados protegidos também das prévias e dos resultados de busca.
+- Siga o [roteiro de validação](QUALIDADE.md) antes de distribuir.

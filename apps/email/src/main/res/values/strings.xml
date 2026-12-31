@@ -235,4 +235,6 @@
     <string name="settings_default_app_title">Default email app</string>
     <string name="settings_default_app_sub">Choose Krillion Email in Android default apps</string>
     <string name="settings_accounts_summary_fmt">%1$d linked IMAP/SMTP account(s) encrypted in Android Keystore.</string>
+    <string name="unsaved_mail">Save your draft before closing?</string>
+    <string name="discard_mail">Discard</string>
 </resources>

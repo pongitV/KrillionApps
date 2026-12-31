@@ -2,7 +2,7 @@ package com.krillion.phone.widget
 
 import android.Manifest
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
+import com.krillion.core.common.KrillionWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
@@ -18,24 +18,7 @@ import com.krillion.core.designsystem.widget.KrillionWidgetRemoteHelper
 import com.krillion.phone.MainActivity
 import com.krillion.phone.R
 
-class PhoneWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id ->
-            val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "recents")
-            renderWidget(context, appWidgetManager, id, cfg)
-        }
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        val cfg = KrillionWidgetConfigStore.get(context, appWidgetId, defaultMode = "recents")
-        renderWidget(context, appWidgetManager, appWidgetId, cfg, newOptions)
-    }
-
+class PhoneWidgetProvider : KrillionWidgetProvider("recents", Companion::renderWidget) {
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         KrillionWidgetConfigStore.delete(context, appWidgetIds)
     }
@@ -56,6 +39,7 @@ class PhoneWidgetProvider : AppWidgetProvider() {
                         arrayOf(
                             ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
                             ContactsContract.CommonDataKinds.Phone.NUMBER,
+                            ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
                         ),
                         null,
                         null,
@@ -65,7 +49,7 @@ class PhoneWidgetProvider : AppWidgetProvider() {
                         while (c.moveToNext() && rows.size < 6) {
                             val name = c.getString(0).orEmpty()
                             val num = c.getString(1).orEmpty()
-                            if (name.isNotBlank() && seen.add(name)) {
+                            if (name.isNotBlank() && seen.add(c.getString(2) ?: num)) {
                                 rows += name to num
                                 rowIcons += null
                             }
@@ -132,9 +116,11 @@ class PhoneWidgetProvider : AppWidgetProvider() {
         fun requestUpdate(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = manager.getAppWidgetIds(ComponentName(context, PhoneWidgetProvider::class.java))
-            ids.forEach { id ->
-                val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "recents")
-                renderWidget(context, manager, id, cfg)
+            KrillionWidgetProvider.enqueue {
+                ids.forEach { id ->
+                    val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "recents")
+                    renderWidget(context, manager, id, cfg)
+                }
             }
         }
     }

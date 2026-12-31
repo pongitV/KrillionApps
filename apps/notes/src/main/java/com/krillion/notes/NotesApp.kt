@@ -1,5 +1,6 @@
 package com.krillion.notes
 
+import com.krillion.core.designsystem.components.rememberKrillionUndo
 import com.krillion.notes.ui.*
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -54,7 +55,6 @@ import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
 import com.krillion.core.designsystem.components.krillionListPaddingWithDock
 import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
-import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
 import com.krillion.core.designsystem.components.KrillionLiquidToggleIcon
 import com.krillion.core.designsystem.components.krillionMagneticPress
 import com.krillion.core.designsystem.components.krillionScrollVelocityTilt
@@ -270,12 +270,27 @@ fun NotesApp(
     onImportBackupJson: suspend (String) -> Int,
 ) {
     val scope = rememberCoroutineScope()
+    var unlockingNote by remember { mutableStateOf<NoteItem?>(null) }
+    unlockingNote?.let { note ->
+        UnlockPinDialog(
+            note = note,
+            onUnlocked = {
+                unlockingNote = null
+                onOpenNote(note, EditorMode.TEXT)
+            },
+            onDismiss = { unlockingNote = null },
+        )
+    }
+
+    fun requestOpen(note: NoteItem) {
+        if (note.isLocked) unlockingNote = note else onOpenNote(note, EditorMode.TEXT)
+    }
     if (editingNote != null) {
         NoteEditorScreen(
             initialNote = editingNote,
             initialMode = initialEditorMode,
             folders = database.folders,
-            allNotes = database.notes,
+            allNotes = database.notes.filterNot { it.isLocked || it.isTrashed },
             templates = database.templates,
             availableFilters = allFilters,
             onCopyAttachment = onCopyAttachment,
@@ -283,13 +298,14 @@ fun NotesApp(
             onDuplicate = onDuplicateNote,
             onUpsertTemplate = onUpsertTemplate,
             onDeleteTemplate = onDeleteTemplate,
-            onOpenLinkedNote = { targetTitle ->
+            onOpenLinkedNote = { targetTitle, draft ->
                 scope.launch {
+                    onAutoSaveNote(draft)
                     val existing = database.notes.firstOrNull {
                         !it.isTrashed && it.title.equals(targetTitle.trim(), ignoreCase = true)
                     }
                     if (existing != null) {
-                        onOpenNote(existing, EditorMode.TEXT)
+                        requestOpen(existing)
                     } else {
                         val created = NoteItem(
                             title = targetTitle.trim(),
@@ -313,6 +329,7 @@ fun NotesApp(
     val context = LocalContext.current
     val appResources = LocalAppResources.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val offerUndo = rememberKrillionUndo(snackbarHostState)
     val viewPrefsRepo = remember { KrillionViewPrefsRepository(context, "notes") }
     val initialPrefs = remember { viewPrefsRepo.load() }
     var gridSort by remember {
@@ -340,7 +357,6 @@ fun NotesApp(
     var confirmTrashNote by remember { mutableStateOf<NoteItem?>(null) }
     var confirmDeleteNoteForever by remember { mutableStateOf<NoteItem?>(null) }
     var confirmEmptyTrash by remember { mutableStateOf(false) }
-    var unlockingNote by remember { mutableStateOf<NoteItem?>(null) }
     var showDefaultTemplateDialog by remember { mutableStateOf(false) }
     var useRegexSearch by remember { mutableStateOf(false) }
 
@@ -599,8 +615,8 @@ fun NotesApp(
                 LocalKrillionDockBottomPadding provides innerPadding.calculateBottomPadding(),
             ) {
                 ObsidianGraphTab(
-                    notes = database.notes.filterNot { it.isTrashed },
-                    onOpenNote = { note -> onOpenNote(note, EditorMode.TEXT) },
+                    notes = database.notes.filterNot { it.isTrashed || it.isLocked },
+                    onOpenNote = ::requestOpen,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding.withoutBottom()),
@@ -735,11 +751,11 @@ fun NotesApp(
                             .padding(horizontal = 16.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        KrillionHoldToConfirmButton(
-                            label = appString(R.string.btn_empty_trash),
-                            onConfirmed = onEmptyTrash,
-                            icon = Icons.Outlined.DeleteSweep,
-                        )
+                        TextButton(onClick = { confirmEmptyTrash = true }) {
+                            Icon(Icons.Outlined.DeleteSweep, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(appString(R.string.btn_empty_trash))
+                        }
                     }
                 }
 
@@ -781,10 +797,8 @@ fun NotesApp(
                                     onClick = {
                                         if (isTrashTab) {
                                             onRestoreNote(note.id)
-                                        } else if (note.isLocked) {
-                                            unlockingNote = note
                                         } else {
-                                            onOpenNote(note, EditorMode.TEXT)
+                                            requestOpen(note)
                                         }
                                     },
                                     onTogglePin = { onTogglePin(note.id) },
@@ -817,10 +831,8 @@ fun NotesApp(
                                     onClick = {
                                         if (isTrashTab) {
                                             onRestoreNote(note.id)
-                                        } else if (note.isLocked) {
-                                            unlockingNote = note
                                         } else {
-                                            onOpenNote(note, EditorMode.TEXT)
+                                            requestOpen(note)
                                         }
                                     },
                                     onTogglePin = { onTogglePin(note.id) },
@@ -1014,6 +1026,7 @@ fun NotesApp(
             isDestructive = false,
             onConfirm = {
                 onMoveToTrash(note.id)
+                offerUndo { onRestoreNote(note.id) }
                 confirmTrashNote = null
             },
             onDismiss = { confirmTrashNote = null },
@@ -1046,17 +1059,6 @@ fun NotesApp(
                 confirmEmptyTrash = false
             },
             onDismiss = { confirmEmptyTrash = false },
-        )
-    }
-
-    unlockingNote?.let { note ->
-        UnlockPinDialog(
-            note = note,
-            onUnlocked = {
-                unlockingNote = null
-                onOpenNote(note, EditorMode.TEXT)
-            },
-            onDismiss = { unlockingNote = null },
         )
     }
 

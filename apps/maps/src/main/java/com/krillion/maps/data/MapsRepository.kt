@@ -7,19 +7,14 @@ import com.krillion.maps.model.MapsJsonCodec
 import com.krillion.maps.model.MapsSettings
 import com.krillion.maps.model.SavedPlace
 import com.krillion.maps.model.SearchPlaceResult
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import java.io.File
 
 class MapsRepository private constructor(context: Context) {
     private val dbFile = File(context.applicationContext.filesDir, "maps_db.json")
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
+    private val writer = com.krillion.core.common.SnapshotWriter(dbFile, MapsJsonCodec::encode)
     private val _database = MutableStateFlow(loadDatabase())
     val database: StateFlow<MapsDatabase> = _database.asStateFlow()
 
@@ -31,12 +26,9 @@ class MapsRepository private constructor(context: Context) {
     }
 
     private fun save(next: MapsDatabase) {
+        if (_database.value == next) return
         _database.value = next
-        ioScope.launch {
-            runCatching {
-                AtomicFileStore.writeTextAtomic(dbFile, MapsJsonCodec.encode(next))
-            }
-        }
+        writer.save(next)
     }
 
     fun updateSettings(transform: (MapsSettings) -> MapsSettings) {

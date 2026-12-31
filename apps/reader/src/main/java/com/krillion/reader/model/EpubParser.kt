@@ -10,21 +10,26 @@ import java.util.zip.ZipInputStream
  * além de texto/Markdown e busca local sem dependências externas.
  */
 object EpubParser {
+    private val binaryExtensions = setOf("png", "jpg", "jpeg", "gif", "webp", "woff", "woff2", "ttf", "css")
     fun parseEpubFile(file: File, fallbackTitle: String): ParsedBook {
-        return parseEpubBytes(file.readBytes(), fallbackTitle)
+        return file.inputStream().buffered().use { parseStream(it, fallbackTitle) }
     }
 
-    fun parseEpubBytes(bytes: ByteArray, fallbackTitle: String): ParsedBook {
+    fun parseEpubBytes(bytes: ByteArray, fallbackTitle: String): ParsedBook =
+        parseStream(ByteArrayInputStream(bytes), fallbackTitle)
+
+    private fun parseStream(source: java.io.InputStream, fallbackTitle: String): ParsedBook {
         val entries = LinkedHashMap<String, ByteArray>()
         val maxEntryBytes = 8L * 1024L * 1024L
         val maxTotalBytes = 48L * 1024L * 1024L
         var totalBytes = 0L
-        ZipInputStream(ByteArrayInputStream(bytes)).use { zis ->
+        ZipInputStream(source).use { zis ->
             var entry = zis.nextEntry
             while (entry != null) {
                 if (!entry.isDirectory) {
                     val norm = normalizeZipPath(entry.name)
                     if (norm.isNotEmpty() && !norm.contains("..")) {
+                        val keep = norm.substringAfterLast('.').lowercase() !in binaryExtensions
                         val out = java.io.ByteArrayOutputStream()
                         val buf = ByteArray(16 * 1024)
                         var entryBytes = 0L
@@ -36,9 +41,12 @@ object EpubParser {
                             if (entryBytes > maxEntryBytes || totalBytes > maxTotalBytes) {
                                 return ParsedBook(fallbackTitle, "", emptyList())
                             }
-                            out.write(buf, 0, read)
+                            if (keep) out.write(buf, 0, read)
                         }
-                        entries[norm] = out.toByteArray()
+                        // O leitor de texto não exibe imagens, fontes ou folhas de estilo.
+                        if (keep) {
+                            entries[norm] = out.toByteArray()
+                        }
                     }
                 }
                 entry = zis.nextEntry

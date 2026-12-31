@@ -1,5 +1,6 @@
 package com.krillion.manager.data
 
+import kotlinx.coroutines.ensureActive
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -164,6 +165,7 @@ object InternalApkInstaller {
                         FileOutputStream(tempFile).use { output ->
                             val buffer = ByteArray(16 * 1024)
                             while (true) {
+                                kotlin.coroutines.coroutineContext.ensureActive()
                                 val read = input.read(buffer)
                                 if (read <= 0) break
                                 output.write(buffer, 0, read)
@@ -215,8 +217,9 @@ object InternalApkInstaller {
             if (attemptResult.isSuccess) return@withContext attemptResult
             lastError = attemptResult.exceptionOrNull()
             tempFile.delete()
+            kotlin.coroutines.coroutineContext.ensureActive()
             if (attempt < MAX_RETRIES - 1) {
-                runCatching { Thread.sleep(600L * (attempt + 1)) }
+                kotlinx.coroutines.delay(600L * (attempt + 1))
             }
         }
         Result.failure(lastError ?: IllegalStateException("Download failed"))

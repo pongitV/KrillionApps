@@ -112,7 +112,7 @@ import com.krillion.core.common.KrillionFilterMutations
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
-import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionAppScaffold
 import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
 import com.krillion.core.designsystem.components.krillionListPaddingWithDock
 import com.krillion.core.designsystem.components.withoutBottom
@@ -370,7 +370,15 @@ fun PhoneApp(
         return
     }
 
-    Scaffold(
+    val navItems = PhoneTab.entries.map { tab ->
+        val label = appString(tab.labelRes)
+        KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
+    }
+    KrillionAppScaffold(
+        showNavigation = !showSettingsScreen,
+        items = navItems,
+        selectedIndex = selectedTab.ordinal,
+        onSelect = { idx -> onSelectTab(PhoneTab.entries[idx]) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             KrillionTopAppBar(
@@ -390,20 +398,6 @@ fun PhoneApp(
                     }
                 },
             )
-        },
-        bottomBar = {
-            if (!showSettingsScreen) {
-                val navItems = PhoneTab.entries.map { tab ->
-                    val label = appString(tab.labelRes)
-                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
-                }
-                KrillionGlideNavigationBar(
-                    items = navItems,
-                    selectedIndex = selectedTab.ordinal,
-                    onSelect = { idx -> onSelectTab(PhoneTab.entries[idx]) },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                )
-            }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->

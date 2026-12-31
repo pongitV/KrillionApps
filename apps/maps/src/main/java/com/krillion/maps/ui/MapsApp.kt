@@ -1,5 +1,6 @@
 package com.krillion.maps.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -97,7 +98,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -218,8 +218,8 @@ fun MapsApp(
     }
 
     val tracker = remember { MapsLocationTracker(context) }
-    val location by tracker.state.collectAsState()
-    val isLocationEnabled by tracker.locationEnabled.collectAsState()
+    val location by tracker.state.collectAsStateWithLifecycle()
+    val isLocationEnabled by tracker.locationEnabled.collectAsStateWithLifecycle()
     var hasLocationPermission by remember { mutableStateOf(tracker.hasLocationPermission()) }
     var showEnableLocationDialog by remember { mutableStateOf(false) }
     var autoPromptedLocationOff by remember { mutableStateOf(false) }

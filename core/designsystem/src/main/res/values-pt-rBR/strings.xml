@@ -88,4 +88,8 @@
     <string name="krillion_widget_cfg_max_items">Máximo de itens (%1$d)</string>
     <string name="krillion_widget_cfg_show_meta">Mostrar detalhes</string>
     <string name="krillion_widget_cfg_save">Salvar widget</string>
+    <string name="krillion_item_removed">Item removido</string>
+    <string name="krillion_undo_action">Desfazer</string>
+    <string name="krillion_find_section">Buscar configurações</string>
+    <string name="krillion_no_section">Nenhuma configuração encontrada</string>
 </resources>

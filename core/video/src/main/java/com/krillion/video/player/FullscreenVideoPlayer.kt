@@ -1,5 +1,6 @@
 package com.krillion.video.player
 
+import com.krillion.core.designsystem.components.KrillionPlaybackSlider
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -42,7 +43,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -90,6 +90,9 @@ import com.krillion.video.model.PipAspectHelper
 import com.krillion.video.model.VideoLibraryItem
 import kotlinx.coroutines.delay
 import java.util.Locale
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -115,6 +118,7 @@ fun FullscreenVideoPlayer(
     onUpdateDefaultSpeed: (Float) -> Unit,
     onOpenEditor: (VideoLibraryItem) -> Unit,
     onDismiss: () -> Unit,
+    onMediaStep: ((Int) -> Unit)? = null,
     topBarExtraActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -243,7 +247,29 @@ fun FullscreenVideoPlayer(
         onDismiss()
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+    val accessibility = androidx.compose.ui.platform.LocalAccessibilityManager.current
+    var touching by remember { mutableStateOf(false) }
+    LaunchedEffect(isPlaying) {
+        if (!isPlaying && context.findActivity()?.isInPictureInPictureMode != true) {
+            showControls = true
+        }
+    }
+    LaunchedEffect(isPlaying, showControls, showLoop, showSpeedDialog, touching, isLocked) {
+        if (isPlaying && showControls && !touching && !showLoop && !showSpeedDialog && !isLocked) {
+            delay(accessibility?.calculateRecommendedTimeoutMillis(
+                originalTimeoutMillis = 4000L, containsIcons = true, containsText = true, containsControls = true,
+            ) ?: 4000L)
+            showControls = false
+        }
+    }
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                touching = event.changes.any { it.pressed }
+            }
+        }
+    }) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -283,10 +309,10 @@ fun FullscreenVideoPlayer(
             }
         }
 
-        // Camada de gestos: toque (controles), toque duplo (-10s/+10s) e arrasto horizontal (seek)
-        var dragSeekAccumulatorMs by remember(item.uriString) { mutableLongStateOf(0L) }
-        LaunchedEffect(hudText, dragSeekAccumulatorMs) {
-            if (hudText != null && dragSeekAccumulatorMs == 0L) {
+        val navigate by rememberUpdatedState(onMediaStep)
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        LaunchedEffect(item.uriString, hudText) {
+            if (hudText != null) {
                 delay(900L)
                 hudText = null
             }
@@ -294,7 +320,7 @@ fun FullscreenVideoPlayer(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(isLocked) {
+                .pointerInput(item.uriString, isLocked) {
                     detectTapGestures(
                         onTap = { showControls = !showControls },
                         onDoubleTap = { offset ->
@@ -306,27 +332,19 @@ fun FullscreenVideoPlayer(
                         },
                     )
                 }
-                .pointerInput(isLocked, durMs) {
+                .pointerInput(item.uriString, isLocked, rtl, onMediaStep != null) {
+                    if (isLocked || navigate == null) return@pointerInput
+                    val threshold = 48.dp.toPx()
+                    var distance = 0f
                     detectHorizontalDragGestures(
-                        onDragStart = { dragSeekAccumulatorMs = 0L },
+                        onDragStart = { distance = 0f },
+                        onDragCancel = { distance = 0f },
                         onDragEnd = {
-                            if (!isLocked && abs(dragSeekAccumulatorMs) >= 1000L) {
-                                val current = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
-                                safeSeekTo(current + dragSeekAccumulatorMs)
-                            }
-                            dragSeekAccumulatorMs = 0L
-                            hudText = null
+                            mediaSwipeStep(distance, threshold, rtl)?.let { navigate?.invoke(it) }
                         },
-                        onDragCancel = {
-                            dragSeekAccumulatorMs = 0L
-                            hudText = null
-                        },
-                    ) { change, dragAmount ->
-                        if (isLocked) return@detectHorizontalDragGestures
+                    ) { change, delta ->
                         change.consume()
-                        val w = size.width.toFloat().coerceAtLeast(1f)
-                        dragSeekAccumulatorMs += ((dragAmount / w) * 60_000f).toLong()
-                        hudText = appResources.getString(R.string.kv_gesture_seek_hud, (dragSeekAccumulatorMs / 1000L).toInt())
+                        distance += delta
                     }
                 },
         )
@@ -662,19 +680,17 @@ private fun PlaybackProgress(
     onSeek: (Long) -> Unit,
     modifier: Modifier,
 ) {
-    var preview by remember { mutableStateOf<Float?>(null) }
+    var preview by remember { mutableStateOf<Long?>(null) }
     val seconds by remember(position, duration) {
-        derivedStateOf { (preview?.let { (it * duration).toLong() } ?: position()) / 1000L }
+        derivedStateOf { (preview ?: position()) / 1000L }
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Slider(
-            value = preview ?: (position().toFloat() / duration).coerceIn(0f, 1f),
-            onValueChange = { preview = it },
-            onValueChangeFinished = {
-                preview?.let { onSeek((it * duration).toLong()) }
-                preview = null
-            },
-            modifier = Modifier.weight(1f).height(40.dp),
+        KrillionPlaybackSlider(
+            positionMs = position(),
+            durationMs = duration,
+            onSeek = onSeek,
+            modifier = Modifier.weight(1f),
+            onPreview = { preview = it },
         )
         Text(
             remember(seconds, duration) { "${formatVideoDuration(seconds * 1000)} / ${formatVideoDuration(duration)}" },
@@ -684,4 +700,9 @@ private fun PlaybackProgress(
             maxLines = 1,
         )
     }
+}
+
+internal fun mediaSwipeStep(distance: Float, threshold: Float, rtl: Boolean): Int? {
+    if (abs(distance) < threshold) return null
+    return if ((distance < 0f) != rtl) 1 else -1
 }

@@ -1,5 +1,6 @@
 package com.krillion.email
 
+import androidx.compose.foundation.verticalScroll
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -1203,30 +1204,49 @@ private fun ComposeMailDialog(
     onSaveDraft: (MailAccount?, String, String, String) -> Unit,
     onSendMail: (MailAccount?, String, String, String) -> Unit,
 ) {
-    var selectedAccount by remember(accounts, defaultAccountId) {
-        mutableStateOf(accounts.firstOrNull { it.id == defaultAccountId } ?: accounts.firstOrNull())
+    var selectedId by rememberSaveable(defaultAccountId) { mutableStateOf(defaultAccountId) }
+    val selectedAccount = accounts.firstOrNull { it.id == selectedId } ?: accounts.firstOrNull()
+    var to by rememberSaveable(initialTo) { mutableStateOf(initialTo) }
+    var subject by rememberSaveable(initialSubject) { mutableStateOf(initialSubject) }
+    var body by rememberSaveable(initialBody) { mutableStateOf(initialBody) }
+    var askDiscard by rememberSaveable { mutableStateOf(false) }
+    fun close() {
+        if (to != initialTo || subject != initialSubject || body != initialBody) askDiscard = true
+        else onDismiss()
     }
-    var to by remember(initialTo) { mutableStateOf(initialTo) }
-    var subject by remember(initialSubject) { mutableStateOf(initialSubject) }
-    var body by remember(initialBody) { mutableStateOf(initialBody) }
+    if (askDiscard) {
+        AlertDialog(
+            onDismissRequest = { askDiscard = false },
+            title = { Text(appString(R.string.unsaved_mail)) },
+            confirmButton = {
+                TextButton(onClick = { onSaveDraft(selectedAccount, to, subject, body) }) {
+                    Text(appString(R.string.save_draft))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(appString(R.string.discard_mail)) }
+            },
+        )
+        return
+    }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = ::close,
         title = { Text(appString(R.string.compose_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (accounts.size > 1) {
                     KrillionDropdownSelector(
                         items = accounts,
                         selectedItem = selectedAccount ?: accounts.first(),
                         itemLabel = { it.emailAddress.ifBlank { it.displayName } },
-                        onSelect = { selectedAccount = it },
+                        onSelect = { selectedId = it.id },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
                     Text(
                         text = if (selectedAccount != null) {
-                            appString(R.string.from_account_label, selectedAccount!!.emailAddress)
+                            appString(R.string.from_account_label, selectedAccount.emailAddress)
                         } else {
                             appString(R.string.no_account_local)
                         },
@@ -1255,7 +1275,7 @@ private fun ComposeMailDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(appString(DesignR.string.krillion_btn_cancel)) }
+            TextButton(onClick = ::close) { Text(appString(DesignR.string.krillion_btn_cancel)) }
         },
     )
 }

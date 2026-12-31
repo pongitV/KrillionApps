@@ -285,7 +285,7 @@ internal fun StorageTab(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(180.dp)
-                            .krillionCanvasSemantics("Storage treemap")
+                            .krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.files.R.string.cd_storage_treemap))
                             .pointerInput(rects) {
                                 detectTapGestures { tap ->
                                     val nx = tap.x / size.width.coerceAtLeast(1)

@@ -202,4 +202,5 @@
     <string name="viewer_error">Não foi possível visualizar este documento</string>
     <string name="viewer_truncated_warning">Exibindo até 2.000 linhas x 100 colunas por desempenho</string>
     <string name="viewer_slide_num">Slide %1$d</string>
+    <string name="cd_storage_treemap">Mapa de uso do armazenamento</string>
 </resources>

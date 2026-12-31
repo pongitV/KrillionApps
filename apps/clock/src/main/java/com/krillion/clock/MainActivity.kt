@@ -1,5 +1,7 @@
 package com.krillion.clock
 
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
@@ -72,14 +74,43 @@ class MainActivity : KrillionActivity() {
         var selectedAlarmGroupId by rememberSaveable { mutableStateOf<String?>(null) }
 
         var currentTime by remember { mutableStateOf(ZonedDateTime.now()) }
-        val timers = remember { mutableStateListOf<CountdownTimerItem>() }
+        val timers = rememberSaveable(
+            saver = listSaver<SnapshotStateList<CountdownTimerItem>, Any>(
+                save = { items ->
+                    listOf(SystemClock.elapsedRealtime()) + items.flatMap {
+                        listOf(it.id, it.label, it.totalMillis, it.remainingMillis, it.isRunning)
+                    }
+                },
+                restore = { values ->
+                    val elapsed = (SystemClock.elapsedRealtime() - values.first() as Long).coerceAtLeast(0L)
+                    mutableStateListOf<CountdownTimerItem>().apply {
+                        values.drop(1).chunked(5).forEach { row ->
+                            val running = row[4] as Boolean
+                            val remaining = row[3] as Long
+                            // Um último tick entrega o aviso de um timer que venceu na rotação.
+                            add(CountdownTimerItem(row[0] as String, row[1] as String, row[2] as Long,
+                                if (running) (remaining - elapsed).coerceAtLeast(1L) else remaining, running))
+                        }
+                    }
+                },
+            ),
+        ) { mutableStateListOf<CountdownTimerItem>() }
         var finishedTimerAlert by remember { mutableStateOf<CountdownTimerItem?>(null) }
 
         var stopwatchRunning by rememberSaveable { mutableStateOf(false) }
         var stopwatchAccumulatedMs by rememberSaveable { mutableLongStateOf(0L) }
         var stopwatchStartElapsedMs by rememberSaveable { mutableLongStateOf(0L) }
         var stopwatchDisplayMs by rememberSaveable { mutableLongStateOf(0L) }
-        val stopwatchLaps = remember { mutableStateListOf<StopwatchLap>() }
+        val stopwatchLaps = rememberSaveable(
+            saver = listSaver<SnapshotStateList<StopwatchLap>, Long>(
+                save = { laps -> laps.flatMap { listOf(it.index.toLong(), it.lapMillis, it.totalMillis) } },
+                restore = { values ->
+                    mutableStateListOf<StopwatchLap>().apply {
+                        values.chunked(3).forEach { add(StopwatchLap(it[0].toInt(), it[1], it[2])) }
+                    }
+                },
+            ),
+        ) { mutableStateListOf<StopwatchLap>() }
 
         // Sincroniza alarmes agendados ao abrir o aplicativo
         LaunchedEffect(Unit) {

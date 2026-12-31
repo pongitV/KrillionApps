@@ -7,7 +7,7 @@
     - criar e otimizar um AVD local (krillion_api36) usando o Android SDK instalado;
     - iniciar/parar o emulador;
     - instalar, abrir, alternar tema escuro/claro, tirar screenshots e ler logcat;
-    - executar smoke test nos 19 apps e auditar o pipeline de áudio via dumpsys.
+    - executar smoke test nos apps ativos e auditar o pipeline de áudio via dumpsys.
 #>
 [CmdletBinding()]
 param(
@@ -35,13 +35,8 @@ $AvdName = "krillion_api36"
 $SystemImage = "system-images;android-36;google_apis_playstore;x86_64"
 $DeviceProfile = "pixel_6"
 
-# Catálogo dos 19 aplicativos da suíte Krillion.
-$KrillionApps = @(
-    "appmanager", "calculator", "calendar", "camera", "clock",
-    "contacts", "email", "files", "freezer", "gallery",
-    "manager", "messages", "music", "notes", "phone",
-    "sysinfo", "tasks", "video", "weather"
-)
+# Catálogo dos aplicativos ativos da suíte Krillion.
+$KrillionApps = @(Get-Content -LiteralPath (Join-Path $RepoRoot "tools/active-apps.txt"))
 
 function Resolve-AndroidSdk {
     $candidates = @(
@@ -381,7 +376,7 @@ function Invoke-Menu {
         Write-Host "1) Criar / otimizar AVD ($AvdName)"
         Write-Host "2) Iniciar emulador"
         Write-Host "3) Iniciar emulador (Cold Boot)"
-        Write-Host "4) Instalar TODOS os 19 APKs"
+        Write-Host "4) Instalar TODOS os $($KrillionApps.Count) APKs"
         Write-Host "5) Instalar 1 app específico"
         Write-Host "6) Abrir um app"
         Write-Host "7) Alternar tema escuro / claro"

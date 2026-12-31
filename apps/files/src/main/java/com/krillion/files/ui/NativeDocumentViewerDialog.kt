@@ -171,8 +171,8 @@ fun NativeDocumentViewerDialog(
                     if (pdfPageCount <= 0) error("Empty PDF")
                 } else {
                     val bytes = when {
-                        localFile != null && localFile.isFile -> localFile.readBytes()
-                        contentUri != null -> context.contentResolver.openInputStream(contentUri)?.use { it.readBytes() }
+                        localFile != null && localFile.isFile -> localFile.inputStream().use { com.krillion.core.common.KrillionDocumentIO.readLimited(it, 32 * 1024 * 1024) }
+                        contentUri != null -> context.contentResolver.openInputStream(contentUri)?.use { com.krillion.core.common.KrillionDocumentIO.readLimited(it, 32 * 1024 * 1024) }
                             ?: error("Cannot read URI")
                         else -> error("No document source")
                     }

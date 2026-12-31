@@ -114,4 +114,5 @@
     <string name="exif_badge_clean">All metadata stripped</string>
     <string name="exif_badge_count">%1$d of 5 tag groups kept</string>
     <string name="presets_reset_short">Reset defaults</string>
+    <string name="cd_camera_framing_grid">Camera framing grid</string>
 </resources>

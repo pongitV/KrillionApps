@@ -159,4 +159,6 @@
     <string name="shizuku_sysinfo_benefit">Leia diagnósticos avançados de uptime, bateria e térmico via Shizuku.</string>
     <string name="shizuku_diag_title">Diagnósticos do Sistema (Shizuku)</string>
     <string name="shizuku_diag_loading">Lendo diagnósticos do sistema...</string>
+    <string name="cd_live_metric_sparkline">Gráfico da métrica em tempo real</string>
+    <string name="cd_multi_touch_test_surface">Área de teste de multitoque</string>
 </resources>

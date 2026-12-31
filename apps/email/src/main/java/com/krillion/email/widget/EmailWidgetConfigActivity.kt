@@ -18,7 +18,7 @@ class EmailWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
             KrillionWidgetModeOption("inbox", getString(R.string.widget_email_mode_inbox)),
         )
 
-    override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
+    override suspend fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         val (unread, rows) = EmailWidgetProvider.loadRows(context, config.mode)
         return KrillionWidgetPreviewData(
             headerTitle = defaultTitle,
@@ -27,7 +27,7 @@ class EmailWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
         )
     }
 
-    override fun onWidgetConfigured(
+    override suspend fun onWidgetConfigured(
         context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,

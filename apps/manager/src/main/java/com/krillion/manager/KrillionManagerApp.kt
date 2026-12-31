@@ -1,4 +1,6 @@
 package com.krillion.manager
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.krillion.manager.ui.*
 
 import android.content.ClipData
@@ -265,6 +267,8 @@ fun KrillionManagerApp(
     var pendingExportPassphrase by remember { mutableStateOf<String?>(null) }
     var pendingEncryptedRestoreBytes by remember { mutableStateOf<ByteArray?>(null) }
     var pendingRestoreSnapshots by remember { mutableStateOf<List<AppBackupSnapshot>?>(null) }
+    var downloadJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var failures by remember { mutableStateOf<Map<MatchedAppRelease, String>>(emptyMap()) }
     var batchUpdating by remember { mutableStateOf(false) }
     var batchProgressLabel by remember { mutableStateOf<String?>(null) }
     var selectedAppIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -399,54 +403,98 @@ fun KrillionManagerApp(
         batchUpdating = true
         batchProgressLabel = null
         selectedAppIds = emptySet()
+        failures = emptyMap()
         coroutineScope.launch {
+            val failed = linkedMapOf<MatchedAppRelease, String>()
             var okCount = 0
-            var signatureMismatchCount = 0
             var selfUpdateScheduled = false
-            ordered.forEachIndexed { idx, rel ->
-                val spec = KrillionAppCatalog.allApps.find { it.id == rel.appId }
-                val appLabel = spec?.let { appResources.getString(it.nameRes) } ?: rel.appId
-                batchProgressLabel = appResources.getString(
-                    if (rel.status == AppUpdateStatus.NOT_INSTALLED_AVAILABLE) {
-                        R.string.batch_progress_install_fmt
-                    } else {
-                        R.string.btn_batch_progress_fmt
-                    },
-                    idx + 1,
-                    ordered.size,
-                    appLabel,
-                )
-                val dl = InternalApkInstaller.downloadApk(context, rel.asset.downloadUrl, rel.asset.name, onProgress = { })
-                val file = dl.getOrNull()?.file ?: return@forEachIndexed
-                val isSelf = rel.appId == "manager"
-                val outcome = InternalApkInstaller.installApk(
-                    context = context,
-                    apkFile = file,
-                    isSelfUpdate = isSelf,
-                )
-                if (outcome.ok) {
-                    okCount++
-                    if (outcome.selfUpdateScheduled) {
-                        selfUpdateScheduled = true
-                    } else if (outcome.silentShizuku && autoDeleteApkAfterInstall) {
-                        InternalApkInstaller.deleteCachedFile(context, file)
+            try {
+                ordered.forEachIndexed { idx, rel ->
+                    val spec = KrillionAppCatalog.allApps.find { it.id == rel.appId }
+                    val label = spec?.let { appResources.getString(it.nameRes) } ?: rel.appId
+                    val progress = appResources.getString(
+                        if (rel.status == AppUpdateStatus.NOT_INSTALLED_AVAILABLE)
+                            R.string.batch_progress_install_fmt else R.string.btn_batch_progress_fmt,
+                        idx + 1, ordered.size, label,
+                    )
+                    batchProgressLabel = progress
+                    downloadJob = coroutineContext[kotlinx.coroutines.Job]
+                    try {
+                        val file = InternalApkInstaller.downloadApk(
+                            context, rel.asset.downloadUrl, rel.asset.name,
+                            onProgress = { fraction ->
+                                if (fraction >= 0f) batchProgressLabel = "$progress · ${(fraction * 100).toInt()}%"
+                            },
+                        ).getOrThrow().file
+                        downloadJob = null
+                        val outcome = InternalApkInstaller.installApk(
+                            context, apkFile = file, isSelfUpdate = rel.appId == "manager",
+                        )
+                        if (!outcome.ok) {
+                            failed[rel] = when (outcome.errorDetail) {
+                                "INSTALL_FAILED_UPDATE_INCOMPATIBLE" -> appResources.getString(R.string.msg_signature_mismatch)
+                                else -> outcome.errorDetail ?: appResources.getString(R.string.msg_installer_failed)
+                            }
+                        } else {
+                            okCount++
+                            if (outcome.selfUpdateScheduled) selfUpdateScheduled = true
+                            else if (outcome.silentShizuku && autoDeleteApkAfterInstall) {
+                                InternalApkInstaller.deleteCachedFile(context, file)
+                            }
+                        }
+                    } catch (cancel: kotlinx.coroutines.CancellationException) {
+                        throw cancel
+                    } catch (error: Exception) {
+                        failed[rel] = if (downloadJob != null)
+                            appResources.getString(R.string.msg_download_failed, error.localizedMessage.orEmpty())
+                        else appResources.getString(R.string.msg_installer_failed)
                     }
-                } else if (outcome.errorDetail == "INSTALL_FAILED_UPDATE_INCOMPATIBLE") {
-                    signatureMismatchCount++
                 }
-                if (outcome.ok && outcome.silentShizuku && !isSelf) {
-                    onRefreshAll()
+                if (failed.isEmpty()) {
+                    showMessage(if (selfUpdateScheduled) appResources.getString(R.string.msg_self_update_scheduled)
+                        else appResources.getString(R.string.msg_batch_install_done, okCount, ordered.size))
                 }
+            } finally {
+                failures = failed.toMap()
+                downloadJob = null
+                batchUpdating = false
+                batchProgressLabel = null
+                onRefreshAll()
             }
-            batchUpdating = false
-            batchProgressLabel = null
-            when {
-                selfUpdateScheduled -> showMessage(appResources.getString(R.string.msg_self_update_scheduled))
-                signatureMismatchCount > 0 -> showMessage(appResources.getString(R.string.msg_signature_mismatch))
-                else -> showMessage(appResources.getString(R.string.msg_batch_install_done, okCount, ordered.size))
-            }
-            onRefreshAll()
         }
+    }
+
+    downloadJob?.let { job ->
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(batchProgressLabel.orEmpty()) },
+            confirmButton = {
+                TextButton(onClick = { job.cancel() }) { Text(appString(R.string.btn_cancel)) }
+            },
+        )
+    }
+    if (failures.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { failures = emptyMap() },
+            title = { Text(appString(R.string.batch_failures, failures.size)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    failures.forEach { (release, reason) ->
+                        val spec = KrillionAppCatalog.allApps.find { it.id == release.appId }
+                        val label = spec?.let { appResources.getString(it.nameRes) } ?: release.appId
+                        Text("$label · $reason", modifier = Modifier.padding(vertical = 6.dp))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { executeBatchInstallOrUpdate(failures.keys.toList()) }) {
+                    Text(appString(R.string.retry_failed))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { failures = emptyMap() }) { Text(appString(R.string.btn_cancel)) }
+            },
+        )
     }
 
     fun executeBatchUninstall(targets: List<KrillionAppSpec>) {

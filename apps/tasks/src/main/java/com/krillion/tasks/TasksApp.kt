@@ -1,5 +1,8 @@
 package com.krillion.tasks
 
+import com.krillion.core.designsystem.components.rememberKrillionUndo
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.krillion.core.designsystem.components.KrillionTimer
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -228,13 +231,14 @@ fun TasksApp(
     onConsumeOpenCreateTask: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val offerUndo = rememberKrillionUndo(snackbarHostState)
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val appResources = LocalAppResources.current
 
     var editingTask by remember { mutableStateOf<TaskItem?>(null) }
     var showTaskDialog by remember { mutableStateOf(false) }
-    var focusTargetTask by remember { mutableStateOf<TaskItem?>(null) }
+    var focusTargetId by rememberSaveable { mutableStateOf<String?>(null) }
     var showSortMenu by remember { mutableStateOf(false) }
     var showTagsMenu by remember { mutableStateOf(false) }
     var showCreateListDialog by remember { mutableStateOf(false) }
@@ -531,7 +535,7 @@ fun TasksApp(
                                     editingTask = task
                                     showTaskDialog = true
                                 },
-                                onFocusTask = { focusTargetTask = it },
+                                onFocusTask = { focusTargetId = it.id },
                             )
                         } else {
                             TaskListFeed(
@@ -549,7 +553,7 @@ fun TasksApp(
                                     }
                                 },
                                 onToggleSubtask = onToggleSubtask,
-                                onFocusTask = { focusTargetTask = it },
+                                onFocusTask = { focusTargetId = it.id },
                                 onEditTask = { task ->
                                     editingTask = task
                                     showTaskDialog = true
@@ -825,6 +829,7 @@ fun TasksApp(
             message = appString(R.string.confirm_delete_task_msg),
             onConfirm = {
                 onDeleteTask(task.id)
+                offerUndo { onUpsertTask(task) }
                 pendingDeleteTask = null
             },
             onDismiss = { pendingDeleteTask = null },
@@ -856,7 +861,7 @@ fun TasksApp(
         )
     }
 
-    focusTargetTask?.let { target ->
+    database.tasks.firstOrNull { it.id == focusTargetId }?.let { target ->
         PomodoroFocusDialog(
             task = target,
             onFinish = { loggedMins ->
@@ -864,9 +869,9 @@ fun TasksApp(
                     onLogFocusMinutes(target.id, loggedMins)
                     showMessage(appResources.getString(R.string.msg_focus_logged, loggedMins))
                 }
-                focusTargetTask = null
+                focusTargetId = null
             },
-            onDismiss = { focusTargetTask = null },
+            onDismiss = { focusTargetId = null },
         )
     }
 }
@@ -982,17 +987,16 @@ private fun PomodoroFocusDialog(
     onFinish: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var isBreak by remember { mutableStateOf(false) }
-    var running by remember { mutableStateOf(true) }
-    var remainingSec by remember { mutableIntStateOf(25 * 60) }
-    var elapsedFocusSec by remember { mutableIntStateOf(0) }
+    var isBreak by rememberSaveable(task.id) { mutableStateOf(false) }
+    var running by rememberSaveable(task.id) { mutableStateOf(true) }
+    var remainingSec by rememberSaveable(task.id) { mutableIntStateOf(25 * 60) }
+    var elapsedFocusSec by rememberSaveable(task.id) { mutableIntStateOf(0) }
 
-    LaunchedEffect(running, isBreak) {
-        while (running && remainingSec > 0) {
-            delay(1000L)
-            remainingSec--
-            if (!isBreak) elapsedFocusSec++
-        }
+    KrillionTimer("${task.id}:$isBreak", running && remainingSec > 0) { seconds ->
+        val used = minOf(seconds, remainingSec)
+        remainingSec -= used
+        if (!isBreak) elapsedFocusSec += used
+        if (remainingSec == 0) running = false
     }
 
     val mins = remainingSec / 60

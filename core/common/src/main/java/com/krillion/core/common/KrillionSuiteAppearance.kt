@@ -1,5 +1,7 @@
 package com.krillion.core.common
 
+enum class KrillionSpacing(val factor: Float) { COMPACT(0.75f), STANDARD(1f), COMFORTABLE(1.25f) }
+
 enum class KrillionDockStyle {
     FLOATING,
     DOCKED,
@@ -93,6 +95,7 @@ data class KrillionPaletteOverride(
 data class KrillionAppAppearanceOverride(
     val dark: KrillionPaletteOverride? = null,
     val light: KrillionPaletteOverride? = null,
+    val spacing: KrillionSpacing? = null,
     val dockStyle: KrillionDockStyle? = null,
     val dockAlignment: KrillionDockAlignment? = null,
     val dockLabelMode: KrillionDockLabelMode? = null,
@@ -104,6 +107,7 @@ data class KrillionAppAppearanceOverride(
     val isEmpty: Boolean
         get() = (dark == null || dark.isEmpty) &&
             (light == null || light.isEmpty) &&
+            spacing == null &&
             dockStyle == null &&
             dockAlignment == null &&
             dockLabelMode == null &&
@@ -126,6 +130,7 @@ data class KrillionAppAppearanceOverride(
 data class KrillionSuiteAppearance(
     val dark: KrillionThemePalette = KrillionThemePalette.DefaultDark,
     val light: KrillionThemePalette = KrillionThemePalette.DefaultLight,
+    val spacing: KrillionSpacing = KrillionSpacing.STANDARD,
     val dockStyle: KrillionDockStyle = KrillionDockStyle.FLOATING,
     val dockAlignment: KrillionDockAlignment = KrillionDockAlignment.SPREAD,
     val dockLabelMode: KrillionDockLabelMode = KrillionDockLabelMode.ALWAYS,
@@ -154,6 +159,7 @@ data class KrillionSuiteAppearance(
         return copy(
             dark = ov.dark?.applyOver(dark) ?: dark,
             light = ov.light?.applyOver(light) ?: light,
+            spacing = ov.spacing ?: spacing,
             dockStyle = ov.dockStyle ?: dockStyle,
             dockAlignment = ov.dockAlignment ?: dockAlignment,
             dockLabelMode = ov.dockLabelMode ?: dockLabelMode,
@@ -233,6 +239,8 @@ object KrillionSuiteAppearanceJson {
         appendPalette(sb, appearance.light, KrillionThemePalette.DefaultLight)
         sb.append(",\"dockStyle\":")
         KrillionJson.appendQuoted(sb, appearance.dockStyle.name)
+        sb.append(",\"spacing\":")
+        KrillionJson.appendQuoted(sb, appearance.spacing.name)
         sb.append(",\"dockAlignment\":")
         KrillionJson.appendQuoted(sb, appearance.dockAlignment.name)
         sb.append(",\"dockLabelMode\":")
@@ -344,6 +352,7 @@ object KrillionSuiteAppearanceJson {
             KrillionSuiteAppearance(
                 dark = dark,
                 light = light,
+                spacing = KrillionSpacing.entries.find { it.name == root["spacing"] } ?: KrillionSpacing.STANDARD,
                 dockStyle = dockStyle,
                 dockAlignment = dockAlignment,
                 dockLabelMode = dockLabelMode,
@@ -416,6 +425,10 @@ object KrillionSuiteAppearanceJson {
             sep("light")
             appendPaletteOverride(sb, it)
         }
+        ov.spacing?.let {
+            sep("spacing")
+            KrillionJson.appendQuoted(sb, it.name)
+        }
         ov.dockStyle?.let {
             sep("dockStyle")
             KrillionJson.appendQuoted(sb, it.name)
@@ -478,6 +491,7 @@ object KrillionSuiteAppearanceJson {
         return KrillionAppAppearanceOverride(
             dark = decodePaletteOverride(map["dark"] as? Map<*, *>),
             light = decodePaletteOverride(map["light"] as? Map<*, *>),
+            spacing = KrillionSpacing.entries.find { it.name == map["spacing"] },
             dockStyle = dockStyle,
             dockAlignment = dockAlignment,
             dockLabelMode = dockLabelMode,

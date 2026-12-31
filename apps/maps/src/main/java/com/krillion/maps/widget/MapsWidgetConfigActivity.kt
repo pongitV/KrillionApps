@@ -11,7 +11,7 @@ class MapsWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
     override val defaultTitle: String
         get() = getString(R.string.app_name)
 
-    override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
+    override suspend fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         val (count, rows) = MapsWidgetProvider.loadRows(context)
         return KrillionWidgetPreviewData(
             headerTitle = defaultTitle,
@@ -20,7 +20,7 @@ class MapsWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
         )
     }
 
-    override fun onWidgetConfigured(
+    override suspend fun onWidgetConfigured(
         context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,

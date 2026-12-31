@@ -12,3 +12,4 @@ local.properties
 captures/
 tools/krillion-emulator/screenshots/
 .DS_Store
+/release-backups/

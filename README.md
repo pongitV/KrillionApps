@@ -59,7 +59,7 @@ O acompanhamento detalhado das ondas concluídas e dos itens pendentes fica em [
 
 | App | Referência ideal | Já entregue | Próximos marcos (nativos / externos) |
 | :--- | :--- | :--- | :--- |
-| **Krillion Manager** | Obtainium + F-Droid + Neo Backup | Catálogo 20 apps, até 300 Releases GitHub, hotfixes `A1`/`A2`, instalador SHA-256, limpeza automática de APK, `JobScheduler` | APKS/XAPK, backup automático agendado, feeds customizados |
+| **Krillion Manager** | Obtainium + F-Droid + Neo Backup | Catálogo de 24 apps, até 300 Releases GitHub, hotfixes `A1`/`A2`, instalador SHA-256, limpeza automática de APK, `JobScheduler` | APKS/XAPK, backup automático agendado, feeds customizados |
 | **App Freezer** | Hail + Ice Box | Abas `Unfrozen`/`Frozen`/`Policy`, auto-freeze customizável, ícones reais, whitelist, Disable/Suspend/Hide | Shizuku/Dhizuku/Device Owner nativo, auto-freeze via Accessibility |
 | **App Manager** | MuntashirAkon App Manager + Canta | Aba AppOps, debloat Canta/UAD-NG do GitHub com ícones e badges coloridos, inspetor em tela cheia, scanner de SDKs, diff | IPC Shizuku direto, extrator/assinador de split-APK, firewall |
 | **Calculator** | GeoGebra + WolframAlpha + NumWorks | Científico, gráficos, matrizes `2x2`/`3x3`, solver simbólico/ODE/Taylor, unidades, programador, preferências persistentes | Plots polares/implícitos, LaTeX, finanças/estatística avançada |
@@ -159,10 +159,9 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 # Gerar todos os APKs Debug na pasta apks/debug/
 .\gradlew.bat assembleAllDebug
 
-# Publicar um APK compilado localmente direto no GitHub Releases
-pwsh -File tools\publish-release.ps1 -Tag "v0.1.1.A5" -Title "Krillion Launcher v0.1.1.A5" -Files "apks\debug\krillion-launcher-debug.apk"
+# Compilar os apps e os testes de interface
+.\gradlew.bat assembleSuiteUiTests
+python tools/verify-suite.py --apks
 ```
 
-Todos os APKs gerados via `assembleDebug` ou `assembleAllDebug` ficam reunidos na raiz em `apks/debug/` com o padrão `krillion-<app>-debug.apk`. Use `.\gradlew.bat cleanApks` para limpar essa pasta.
-
-> **Importante sobre o Krillion Manager:** a pasta `apks/debug/` é local e ignorada pelo Git. No celular, o **Krillion Manager** consulta **GitHub Releases** (`pongitV/KrillionApps`, até 300 releases) e suporta versões de hotfix (`v0.1.1.A`..`Z`, depois `v0.1.1.A1`, `v0.1.1.A2`, ...). Para que as últimas versões apareçam no Manager, compile localmente e publique os APKs usando `tools/publish-release.ps1`.
+O [guia de validação e distribuição](docs/QUALIDADE.md) explica a assinatura, os testes em emulador e a nomenclatura das correções. O Manager lista os 24 apps de `tools/active-apps.txt`. O Gallery reúne fotos, reprodução e edição de vídeos. O módulo Video permanece no histórico e fora dos novos pacotes da suíte.

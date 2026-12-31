@@ -19,7 +19,7 @@ class PhoneWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
             KrillionWidgetModeOption("contacts", getString(R.string.widget_phone_mode_contacts)),
         )
 
-    override fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
+    override suspend fun buildPreviewData(context: Context, config: KrillionWidgetConfig): KrillionWidgetPreviewData {
         val (count, rows, rowIcons) = PhoneWidgetProvider.loadRows(context, config.mode)
         return KrillionWidgetPreviewData(
             headerTitle = defaultTitle,
@@ -29,7 +29,7 @@ class PhoneWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
         )
     }
 
-    override fun onWidgetConfigured(
+    override suspend fun onWidgetConfigured(
         context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,

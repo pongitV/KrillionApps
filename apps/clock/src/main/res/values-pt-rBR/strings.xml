@@ -145,4 +145,5 @@
     <string name="pref_test_alarm_sub">Abrir a tela cheia do alarme para pré-visualizar</string>
     <string name="pref_test_alarm_label">Prévia do Alarme</string>
     <string name="alarm_wake_up_hint">Hora de acordar</string>
+    <string name="cd_analog_clock">Relógio analógico</string>
 </resources>

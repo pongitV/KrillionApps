@@ -1,5 +1,7 @@
 package com.krillion.core.designsystem.components
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -306,7 +308,7 @@ fun KrillionToggleRow(
     subtitle: String? = null,
 ) {
     Row(
-        modifier = modifier
+        modifier = modifier.settingAnchor(label, subtitle)
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .toggleable(
@@ -395,7 +397,7 @@ fun KrillionActionInputBar(
                 ),
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                    .padding(horizontal = 14.dp, vertical = contentSpace(14.dp)),
                 decorationBox = { innerTextField ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty()) {
@@ -724,12 +726,17 @@ class KrillionTabBackStack<T>(
  * Intercepta o gesto/botão Voltar do Android para retornar à última aba visitada antes de sair do app.
  */
 @Composable
-fun <T> KrillionTabBackStackHandler(
+fun <T : Any> KrillionTabBackStackHandler(
     currentTab: T,
     onNavigateToTab: (T) -> Unit,
     enabled: Boolean = true,
 ) {
-    val history = remember { mutableStateListOf<T>() }
+    val history = rememberSaveable(
+        saver = listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<T>, T>(
+            save = { stack -> stack.filter { canBeSaved(it) } },
+            restore = { saved -> mutableStateListOf<T>().apply { addAll(saved) } },
+        ),
+    ) { mutableStateListOf<T>() }
     var lastObserved by remember { mutableStateOf(currentTab) }
 
     SideEffect {

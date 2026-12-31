@@ -1,5 +1,6 @@
 package com.krillion.cleaner
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -120,7 +121,7 @@ import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
-import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionAppScaffold
 import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
 import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
@@ -432,7 +433,21 @@ fun CleanerApp(
         CleanerTab.STORAGE -> appString(R.string.tab_storage)
     }
 
-    Scaffold(
+    val navTabs = listOf(
+        CleanerTab.OVERVIEW to KrillionNavItem(appString(R.string.tab_overview), Icons.Outlined.CleaningServices, Icons.Rounded.CleaningServices),
+        CleanerTab.MEDIA_SWIPE to KrillionNavItem(appString(R.string.tab_media_swipe), Icons.Outlined.Swipe, Icons.Rounded.Swipe),
+        CleanerTab.DUPLICATES to KrillionNavItem(appString(R.string.tab_duplicates), Icons.Outlined.FileCopy, Icons.Rounded.FileCopy),
+        CleanerTab.STORAGE to KrillionNavItem(appString(R.string.tab_storage), Icons.Outlined.PieChart, Icons.Rounded.PieChart),
+    )
+    KrillionAppScaffold(
+        showNavigation = !showSettingsScreen,
+        items = navTabs.map { it.second },
+        selectedIndex = navTabs.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0),
+        onSelect = { idx ->
+            transientSelectedPaths = emptySet()
+            selectedTab = navTabs[idx].first
+            viewPrefsRepo.saveTab(selectedTab.name)
+        },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             KrillionTopAppBar(
@@ -465,26 +480,6 @@ fun CleanerApp(
                     }
                 },
             )
-        },
-        bottomBar = {
-            if (!showSettingsScreen) {
-                val navTabs = listOf(
-                    CleanerTab.OVERVIEW to KrillionNavItem(appString(R.string.tab_overview), Icons.Outlined.CleaningServices, Icons.Rounded.CleaningServices),
-                    CleanerTab.MEDIA_SWIPE to KrillionNavItem(appString(R.string.tab_media_swipe), Icons.Outlined.Swipe, Icons.Rounded.Swipe),
-                    CleanerTab.DUPLICATES to KrillionNavItem(appString(R.string.tab_duplicates), Icons.Outlined.FileCopy, Icons.Rounded.FileCopy),
-                    CleanerTab.STORAGE to KrillionNavItem(appString(R.string.tab_storage), Icons.Outlined.PieChart, Icons.Rounded.PieChart),
-                )
-                KrillionGlideNavigationBar(
-                    items = navTabs.map { it.second },
-                    selectedIndex = navTabs.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0),
-                    onSelect = { idx ->
-                        transientSelectedPaths = emptySet()
-                        selectedTab = navTabs[idx].first
-                        viewPrefsRepo.saveTab(selectedTab.name)
-                    },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                )
-            }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
@@ -968,7 +963,13 @@ fun CleanerApp(
                                                 }
 
                                                 // Copy rows with thumbnails and hold-to-select
-                                                sortedFiles.forEachIndexed { idx, file ->
+                                                var limit by rememberSaveable(grp.hashHex) { mutableStateOf(12) }
+                                                if (sortedFiles.size > limit) {
+                                                    androidx.compose.material3.TextButton(onClick = { limit += 12 }) {
+                                                        Text(appString(R.string.show_more_copies, sortedFiles.size - limit))
+                                                    }
+                                                }
+                                                sortedFiles.take(limit).forEachIndexed { idx, file ->
                                                     val checked = file.path in dupProgress.selectedPaths
                                                     val isNewest = hasDistinctDates && idx == 0
                                                     val dateStr = remember(file.lastModifiedMs) {
@@ -1376,7 +1377,15 @@ fun CleanerApp(
         )
     }
 
-    pendingConfirmDelete?.let { targets ->
+    pendingConfirmDelete?.let { requested ->
+        val protectedPaths = remember(requested, scanResult.duplicateGroups) {
+            scanResult.duplicateGroups.mapNotNull { group ->
+                if (group.files.isNotEmpty() && group.files.all { it.path in requested }) {
+                    group.files.maxByOrNull { it.lastModifiedMs }?.path
+                } else null
+            }.toSet()
+        }
+        val targets = requested - protectedPaths
         val knownSizes = buildMap<String, Long> {
             scanResult.allJunk.forEach { put(it.path, it.sizeBytes) }
             scanResult.duplicateGroups.flatMap { it.files }.forEach { put(it.path, it.sizeBytes) }
@@ -1391,7 +1400,7 @@ fun CleanerApp(
                 R.string.confirm_clean_msg,
                 targets.size,
                 CleanerRulesEngine.formatBytes(total),
-            ),
+            ) + if (protectedPaths.isEmpty()) "" else "\n" + appString(R.string.keep_newest, protectedPaths.size),
             confirmLabel = appString(R.string.swiper_delete),
             onConfirm = { executeDelete(targets) },
             onDismiss = { pendingConfirmDelete = null },

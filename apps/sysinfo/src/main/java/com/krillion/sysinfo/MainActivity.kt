@@ -72,8 +72,9 @@ class MainActivity : KrillionActivity() {
             if (!liveRefresh || !isForeground) return@LaunchedEffect
             while (liveRefresh && isForeground) {
                 delay(1000L)
+                val previous = report
                 val next = withContext(Dispatchers.IO) {
-                    SysInfoCollector.collect(applicationContext)
+                    SysInfoCollector.collect(applicationContext, previous)
                 }
                 report = next
                 telemetryHistory = SysInfoTelemetryHistory.append(telemetryHistory, next)

@@ -98,7 +98,7 @@ import com.krillion.core.common.KrillionShareHelper
 import com.krillion.core.common.shizuku.KrillionShizukuBridge
 import com.krillion.core.designsystem.R as DesignR
 import com.krillion.core.designsystem.app.KrillionAppState
-import com.krillion.core.designsystem.components.KrillionGlideNavigationBar
+import com.krillion.core.designsystem.components.KrillionAppScaffold
 import com.krillion.core.designsystem.components.LocalKrillionDockBottomPadding
 import com.krillion.core.designsystem.components.withoutBottom
 import com.krillion.core.designsystem.components.KrillionNavItem
@@ -213,7 +213,15 @@ fun SysInfoApp(
         enabled = !showSettingsScreen,
     )
 
-    Scaffold(
+    val navItems = SysInfoTab.entries.map { tab ->
+        val label = appString(tab.labelRes)
+        KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
+    }
+    KrillionAppScaffold(
+        showNavigation = !showSettingsScreen,
+        items = navItems,
+        selectedIndex = selectedTab.ordinal,
+        onSelect = { idx -> onSelectTab(SysInfoTab.entries[idx]) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             KrillionTopAppBar(
@@ -269,20 +277,6 @@ fun SysInfoApp(
                     }
                 },
             )
-        },
-        bottomBar = {
-            if (!showSettingsScreen) {
-                val navItems = SysInfoTab.entries.map { tab ->
-                    val label = appString(tab.labelRes)
-                    KrillionNavItem(label = label, icon = tab.unselectedIcon, selectedIcon = tab.selectedIcon, contentDescription = label)
-                }
-                KrillionGlideNavigationBar(
-                    items = navItems,
-                    selectedIndex = selectedTab.ordinal,
-                    onSelect = { idx -> onSelectTab(SysInfoTab.entries[idx]) },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                )
-            }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
@@ -1273,7 +1267,7 @@ private fun TelemetrySparklineCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(64.dp)
-                .krillionCanvasSemantics("Live metric sparkline"),
+                .krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.sysinfo.R.string.cd_live_metric_sparkline)),
         ) {
             val w = size.width
             val h = size.height
@@ -1392,7 +1386,7 @@ private fun DisplayDiagnosticsDialog(
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
-                        .krillionCanvasSemantics("Multi-touch test surface")
+                        .krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.sysinfo.R.string.cd_multi_touch_test_surface))
                         .pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) {

@@ -2,7 +2,7 @@ package com.krillion.vpn.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
+import com.krillion.core.common.KrillionWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -17,24 +17,7 @@ import com.krillion.vpn.data.VpnRepository
 import com.krillion.vpn.model.VpnConnectionMode
 import com.krillion.vpn.model.VpnConnectionState
 
-class VpnWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id ->
-            val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "vpn")
-            renderWidget(context, appWidgetManager, id, cfg)
-        }
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        val cfg = KrillionWidgetConfigStore.get(context, appWidgetId, defaultMode = "vpn")
-        renderWidget(context, appWidgetManager, appWidgetId, cfg, newOptions)
-    }
-
+class VpnWidgetProvider : KrillionWidgetProvider("vpn", Companion::renderWidget) {
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         KrillionWidgetConfigStore.delete(context, appWidgetIds)
     }
@@ -105,9 +88,11 @@ class VpnWidgetProvider : AppWidgetProvider() {
         fun requestUpdate(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = manager.getAppWidgetIds(ComponentName(context, VpnWidgetProvider::class.java))
-            ids.forEach { id ->
-                val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "vpn")
-                renderWidget(context, manager, id, cfg)
+            KrillionWidgetProvider.enqueue {
+                ids.forEach { id ->
+                    val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "vpn")
+                    renderWidget(context, manager, id, cfg)
+                }
             }
         }
     }

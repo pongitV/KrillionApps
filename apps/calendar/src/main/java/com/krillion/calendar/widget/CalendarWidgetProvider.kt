@@ -2,7 +2,7 @@ package com.krillion.calendar.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
+import com.krillion.core.common.KrillionWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -18,30 +18,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-class CalendarWidgetProvider : AppWidgetProvider() {
+class CalendarWidgetProvider : KrillionWidgetProvider("week", Companion::renderWidget) {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == KrillionTasksCalendarContract.ACTION_TASKS_CHANGED) {
             CalendarWidgetUpdater.updateAll(context)
             return
         }
         super.onReceive(context, intent)
-    }
-
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id ->
-            val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "week")
-            renderWidget(context, appWidgetManager, id, cfg)
-        }
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        val cfg = KrillionWidgetConfigStore.get(context, appWidgetId, defaultMode = "week")
-        renderWidget(context, appWidgetManager, appWidgetId, cfg, newOptions)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {

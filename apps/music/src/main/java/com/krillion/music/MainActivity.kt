@@ -314,7 +314,7 @@ class MainActivity : KrillionActivity() {
 
         LaunchedEffect(isPlaying, abPointAMs, abPointBMs, sleepDeadlineMs) {
             while (isPlaying) {
-                delay(350L)
+                delay(if (abPointBMs != null) 50L else 150L)
                 MusicPlaybackController.syncPlaybackMetrics()
                 val pos = MusicPlaybackController.positionMs.value
                 if (AbRepeatEngine.shouldLoopBack(pos, abPointAMs, abPointBMs)) {

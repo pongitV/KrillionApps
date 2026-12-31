@@ -66,14 +66,28 @@ object PdfAndCbzLoader {
         }.getOrDefault(emptyList())
     }
 
+    /** A leitura das dimensões usa um fluxo independente, sem duplicar o arquivo na memória. */
+    fun sampleOptions(header: java.io.InputStream, width: Int): BitmapFactory.Options {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeStream(header, null, bounds)
+        val w = bounds.outWidth.coerceAtLeast(1)
+        val h = bounds.outHeight.coerceAtLeast(1)
+        var sample = 1
+        while (w / sample > width.coerceAtLeast(640) * 2 ||
+            (w / sample).toLong() * (h / sample) > 6_000_000L || h / sample > 8192
+        ) sample *= 2
+        return BitmapFactory.Options().apply { inSampleSize = sample }
+    }
+
     fun loadCbzImage(file: File, entryName: String): Bitmap? {
         val key = "cbz:${file.absolutePath}:$entryName"
         bitmapCache.get(key)?.let { if (!it.isRecycled) return it }
         return runCatching {
             ZipFile(file).use { zip ->
                 val entry = zip.getEntry(entryName) ?: return null
+                val options = zip.getInputStream(entry).use { sampleOptions(it, 1600) }
                 zip.getInputStream(entry).use { input ->
-                    val bmp = BitmapFactory.decodeStream(input) ?: return null
+                    val bmp = BitmapFactory.decodeStream(input, null, options) ?: return null
                     bitmapCache.put(key, bmp)
                     bmp
                 }

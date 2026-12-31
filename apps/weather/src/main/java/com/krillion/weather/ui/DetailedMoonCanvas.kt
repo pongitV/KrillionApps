@@ -45,7 +45,7 @@ fun DetailedMoonCanvas(
         label = "twinkle_phase",
     )
 
-    Canvas(modifier = modifier.clip(RoundedCornerShape(18.dp)).krillionCanvasSemantics("Moon phase illustration")) {
+    Canvas(modifier = modifier.clip(RoundedCornerShape(18.dp)).krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.weather.R.string.cd_moon_phase_illustration))) {
         val twinklePhase = twinklePhaseState.value
         val w = size.width
         val h = size.height

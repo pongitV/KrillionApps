@@ -2,7 +2,7 @@ package com.krillion.calendar.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
+import com.krillion.core.common.KrillionWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -22,7 +22,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-class CalendarMonthWidgetProvider : AppWidgetProvider() {
+class CalendarMonthWidgetProvider : KrillionWidgetProvider("month", Companion::renderWidget) {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         val appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
@@ -41,23 +41,6 @@ class CalendarMonthWidgetProvider : AppWidgetProvider() {
                 refreshSingle(context, appWidgetId)
             }
         }
-    }
-
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id ->
-            val cfg = KrillionWidgetConfigStore.get(context, id, defaultMode = "month")
-            renderWidget(context, appWidgetManager, id, cfg)
-        }
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        val cfg = KrillionWidgetConfigStore.get(context, appWidgetId, defaultMode = "month")
-        renderWidget(context, appWidgetManager, appWidgetId, cfg, newOptions)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {

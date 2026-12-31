@@ -1,5 +1,7 @@
 package com.krillion.recorder.ui
 
+import com.krillion.core.designsystem.components.rememberKrillionUndo
+import com.krillion.core.designsystem.components.KrillionPlaybackSlider
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -149,6 +151,7 @@ fun RecorderApp(
     val appResources = LocalAppResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val offerUndo = rememberKrillionUndo(snackbarHostState)
     val supportedFormats = remember { RecordingFormat.availableFormats(Build.VERSION.SDK_INT) }
 
     fun showMessage(msg: String) {
@@ -242,7 +245,6 @@ fun RecorderApp(
 
     fun releasePlayer() {
         runCatching {
-            mediaPlayer?.stop()
             mediaPlayer?.release()
         }
         mediaPlayer = null
@@ -275,35 +277,43 @@ fun RecorderApp(
 
     fun togglePlay(entry: RecordingEntry) {
         if (playingEntryId == entry.id && mediaPlayer != null) {
-            if (isPlaying) {
-                runCatching { mediaPlayer?.pause() }
-                isPlaying = false
-            } else {
-                runCatching { mediaPlayer?.start() }
-                isPlaying = true
-            }
+            runCatching {
+                if (isPlaying) mediaPlayer?.pause() else mediaPlayer?.start()
+                isPlaying = !isPlaying
+            }.onFailure { releasePlayer(); showMessage(appResources.getString(R.string.playback_error)) }
             return
         }
         releasePlayer()
         val file = repository.fileFor(entry)
-        if (!file.exists()) return
-        runCatching {
-            val mp = MediaPlayer().apply {
-                setDataSource(file.absolutePath)
-                prepare()
-                playbackParams = PlaybackParams().setSpeed(playbackSpeed)
-                setOnCompletionListener {
-                    isPlaying = false
-                    playbackPositionMs = duration.toLong()
-                }
-                start()
+        val mp = MediaPlayer()
+        mediaPlayer = mp
+        mp.setOnErrorListener { player, _, _ ->
+            if (player === mediaPlayer) {
+                releasePlayer()
+                showMessage(appResources.getString(R.string.playback_error))
             }
-            mediaPlayer = mp
-            playingEntryId = entry.id
-            playbackDurationMs = mp.duration.toLong().coerceAtLeast(1L)
-            playbackPositionMs = 0L
-            isPlaying = true
+            true
         }
+        mp.setOnCompletionListener { player ->
+            if (player === mediaPlayer) {
+                isPlaying = false
+                playbackPositionMs = player.duration.toLong()
+            }
+        }
+        mp.setOnPreparedListener { player ->
+            if (player !== mediaPlayer) return@setOnPreparedListener
+            playingEntryId = entry.id
+            playbackDurationMs = player.duration.toLong().coerceAtLeast(1L)
+            runCatching {
+                player.playbackParams = PlaybackParams().setSpeed(playbackSpeed)
+                player.start()
+                isPlaying = true
+            }.onFailure { releasePlayer(); showMessage(appResources.getString(R.string.playback_error)) }
+        }
+        runCatching {
+            mp.setDataSource(file.absolutePath)
+            mp.prepareAsync()
+        }.onFailure { releasePlayer(); showMessage(appResources.getString(R.string.playback_error)) }
     }
 
     fun shareEntry(entry: RecordingEntry) {
@@ -517,7 +527,10 @@ fun RecorderApp(
                                 if (playingEntryId == entry.id) releasePlayer()
                                 repository.moveToTrash(entry.id)
                                 RecorderWidgetProvider.requestUpdate(context)
-                                showMessage(appResources.getString(R.string.msg_moved_trash))
+                                offerUndo {
+                                    repository.restoreFromTrash(entry.id)
+                                    RecorderWidgetProvider.requestUpdate(context)
+                                }
                             },
                         )
 
@@ -1070,11 +1083,9 @@ private fun RecordingsTabContent(
                     }
 
                     if (active) {
-                        val maxDur = playbackDurationMs.coerceAtLeast(1L).toFloat()
-                        Slider(
-                            value = playbackPositionMs.coerceIn(0L, playbackDurationMs).toFloat(),
-                            onValueChange = { onSeek(it.toLong()) },
-                            valueRange = 0f..maxDur,
+                        KrillionPlaybackSlider(
+                            playbackPositionMs, playbackDurationMs, onSeek,
+                            interpolateMs = if (isPlaying) 150 else 0,
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),

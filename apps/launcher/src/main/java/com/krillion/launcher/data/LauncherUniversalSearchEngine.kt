@@ -1,5 +1,6 @@
 package com.krillion.launcher.data
 
+import kotlinx.coroutines.async
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
@@ -266,6 +267,14 @@ object LauncherUniversalSearchEngine {
         if (trimmed.isEmpty()) {
             return@withContext UniversalSearchResults()
         }
+        val contacts = async {
+            if (searchConfig.searchContacts && hasContactsPermission(context)) queryContacts(context, trimmed)
+            else emptyList()
+        }
+        val events = async {
+            if (searchConfig.searchCalendar && hasCalendarPermission(context)) queryCalendarEvents(context, trimmed)
+            else emptyList()
+        }
         val (fileHits, mediaHits) = if (
             (searchConfig.searchFiles || searchConfig.searchMedia) &&
             (hasMediaPermission(context) || hasAllFilesPermission(context))
@@ -280,10 +289,10 @@ object LauncherUniversalSearchEngine {
             directUrl = if (searchConfig.searchWeb) detectDirectUrl(trimmed) else null,
             apps = if (includeApps && searchConfig.searchApps) searchApps(trimmed, installedApps, customLabels) else emptyList(),
             mathResult = if (searchConfig.searchMath) LauncherCategoryEngine.evaluateQuickMath(trimmed) else null,
-            contacts = if (searchConfig.searchContacts && hasContactsPermission(context)) queryContacts(context, trimmed) else emptyList(),
+            contacts = contacts.await(),
             files = if (searchConfig.searchFiles) fileHits else emptyList(),
             media = if (searchConfig.searchMedia) mediaHits else emptyList(),
-            calendarEvents = if (searchConfig.searchCalendar && hasCalendarPermission(context)) queryCalendarEvents(context, trimmed) else emptyList(),
+            calendarEvents = events.await(),
             folders = searchFolders(trimmed, folders),
             settings = if (searchConfig.searchSettings) searchSystemSettings(trimmed) else emptyList(),
         )

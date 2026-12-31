@@ -328,4 +328,10 @@
     <string name="pref_high_refresh_120hz_title">120Hz fluid animations</string>
     <string name="pref_high_refresh_120hz_on_sub">120Hz ultra-fluid animations across all Krillion apps</string>
     <string name="pref_high_refresh_120hz_off_sub">24fps cinema/battery-saver animation mode (default)</string>
+    <string name="batch_failures">Unsuccessful requests (%1$d)</string>
+    <string name="retry_failed">Retry failed requests</string>
+    <string name="appearance_spacing">Content spacing</string>
+    <string name="appearance_spacing_compact">Compact</string>
+    <string name="appearance_spacing_standard">Standard</string>
+    <string name="appearance_spacing_comfortable">Comfortable</string>
 </resources>

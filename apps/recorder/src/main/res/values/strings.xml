@@ -101,4 +101,5 @@
     <string name="export_as_wav">Export as WAV (Lossless)</string>
     <string name="export_as_m4a">Export as M4A (AAC)</string>
     <string name="badge_call_recording">Call</string>
+    <string name="playback_error">Unable to play recording</string>
 </resources>

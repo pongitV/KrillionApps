@@ -114,4 +114,5 @@
     <string name="exif_badge_clean">Todos metadados removidos</string>
     <string name="exif_badge_count">%1$d de 5 grupos mantidos</string>
     <string name="presets_reset_short">Restaurar padrões</string>
+    <string name="cd_camera_framing_grid">Grade de enquadramento</string>
 </resources>

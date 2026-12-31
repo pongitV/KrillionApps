@@ -46,7 +46,7 @@ fun OceanShrimpSpectrogram(
         modifier = modifier
             .fillMaxWidth()
             .height(92.dp)
-            .krillionCanvasSemantics("Playback spectrogram", "${(progress * 100).toInt()}%")
+            .krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.music.R.string.cd_playback_spectrogram), "${(progress * 100).toInt()}%")
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val frac = (offset.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)

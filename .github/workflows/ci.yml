@@ -29,7 +29,9 @@ jobs:
         with:
           packages: 'ndk;28.2.13676358 cmake;3.22.1'
 
-      - name: Run unit tests across core and all 20 apps
+      - name: Run unit tests across core and all apps
         run: |
           chmod +x gradlew
-          ./gradlew testAllDebug --no-daemon --max-workers=2 --stacktrace
+          python3 tools/verify-suite.py
+          ./gradlew testAllDebug assembleSuiteUiTests --no-daemon --max-workers=2 --stacktrace
+          python3 tools/verify-suite.py --apks

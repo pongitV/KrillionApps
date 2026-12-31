@@ -1,5 +1,8 @@
 package com.krillion.core.designsystem.components
 
+import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -108,9 +111,9 @@ fun krillionListPaddingWithDock(
     val dockBottom = LocalKrillionDockBottomPadding.current
     return PaddingValues(
         start = base.calculateStartPadding(ld),
-        top = base.calculateTopPadding(),
+        top = contentSpace(base.calculateTopPadding()),
         end = base.calculateEndPadding(ld),
-        bottom = base.calculateBottomPadding() + dockBottom,
+        bottom = contentSpace(base.calculateBottomPadding()) + dockBottom,
     )
 }
 
@@ -384,11 +387,22 @@ fun KrillionAdaptiveNavigationLayout(
             val safeIndex = selectedIndex.coerceIn(0, items.lastIndex)
             Row(modifier = Modifier.fillMaxSize()) {
                 NavigationRail(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    items.forEachIndexed { idx, item ->
+                    val appearance = LocalKrillionSuiteAppearance.current
+                    val pkg = LocalContext.current.packageName
+                    val order = remember(items.size, pkg, appearance.appTabOrders, appearance.dockReverseOrder) {
+                        KrillionSuiteAppearance.resolveTabDisplayOrder(
+                            itemCount = items.size,
+                            customOrder = appearance.appTabOrders[pkg],
+                            reverse = appearance.dockReverseOrder,
+                        )
+                    }
+                    order.forEach { idx ->
+                        val item = items[idx]
                         val isSelected = idx == safeIndex
                         val iconVec = if (isSelected) item.selectedIcon else item.icon
                         NavigationRailItem(
@@ -552,5 +566,48 @@ fun KrillionGlideTabRow(
                 }
             }
         }
+    }
+}
+
+/** Ajusta o espaço interno, preservando escala de fonte e alvos de toque. */
+@Composable
+internal fun contentSpace(value: Dp): Dp = value * LocalKrillionSuiteAppearance.current.spacing.factor
+
+/** Mesmo conjunto de destinos, ações e insets em telas estreitas ou largas. */
+@Composable
+fun KrillionAppScaffold(
+    items: List<KrillionNavItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    showNavigation: Boolean,
+    topBar: @Composable () -> Unit,
+    snackbarHost: @Composable () -> Unit,
+    floatingActionButton: @Composable () -> Unit = {},
+    containerColor: Color = MaterialTheme.colorScheme.background,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    KrillionAdaptiveNavigationLayout(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        showNavigation = showNavigation,
+    ) { expanded ->
+        Scaffold(
+            containerColor = containerColor,
+            topBar = topBar,
+            bottomBar = {
+                if (!expanded && showNavigation) {
+                    KrillionGlideNavigationBar(
+                        items = items,
+                        selectedIndex = selectedIndex,
+                        onSelect = onSelect,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    )
+                }
+            },
+            snackbarHost = snackbarHost,
+            floatingActionButton = floatingActionButton,
+            content = content,
+        )
     }
 }

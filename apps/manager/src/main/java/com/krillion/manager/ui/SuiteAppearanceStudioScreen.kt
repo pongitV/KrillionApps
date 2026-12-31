@@ -1,5 +1,6 @@
 package com.krillion.manager.ui
 
+import com.krillion.core.common.KrillionSpacing
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -608,6 +609,43 @@ internal fun SuiteAppearanceStudioScreen(
 
                 KrillionBundledCard(contentPadding = PaddingValues(14.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ParameterHeaderRow(
+                            label = appString(R.string.appearance_spacing),
+                            isModified = if (singleApp == null) draft.spacing != KrillionSpacing.STANDARD else appOverride?.spacing != null,
+                            resetContentDescription = resetParamCd,
+                            onReset = {
+                                if (singleApp == null) {
+                                    draft = draft.copy(spacing = KrillionSuiteAppearance.Default.spacing)
+                                } else {
+                                    updateSingleAppOverride { it.copy(spacing = null) }
+                                }
+                            },
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            KrillionSpacing.entries.forEach { style ->
+                                OptionPill(
+                                    label = appString(
+                                        when (style) {
+                                            KrillionSpacing.STANDARD -> R.string.appearance_spacing_standard
+                                            KrillionSpacing.COMFORTABLE -> R.string.appearance_spacing_comfortable
+                                            KrillionSpacing.COMPACT -> R.string.appearance_spacing_compact
+                                        },
+                                    ),
+                                    selected = resolvedAppearance.spacing == style,
+                                    onClick = {
+                                        if (singleApp == null) {
+                                            draft = draft.copy(spacing = style)
+                                        } else {
+                                            updateSingleAppOverride { it.copy(spacing = style) }
+                                        }
+                                    },
+                                )
+                            }
+                        }
+
                         ParameterHeaderRow(
                             label = appString(R.string.appearance_dock_style),
                             isModified = styleModified,
