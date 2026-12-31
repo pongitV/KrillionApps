@@ -1,5 +1,35 @@
 [
   {
+    "tag_name": "v0.3.6-GALLERY-2",
+    "name": "Krillion Gallery 0.3.6-GALLERY-2",
+    "published_at": "2026-12-31T22:18:42Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-GALLERY-2",
+    "prerelease": false,
+    "body": "- Fotos e vídeos agora compartilham a mesma tela. Deslize para navegar entre os itens sem sair do visualizador.\n- A miniatura permanece visível até o primeiro quadro do vídeo. As mídias vizinhas são carregadas antecipadamente.\n- O próximo vídeo começa quando o deslize termina.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-1...v0.3.6-GALLERY-2",
+    "assets": [
+      {
+        "name": "gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-GALLERY-2/gallery-release.apk",
+        "size": 14630770
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-READER-1",
+    "name": "Krillion Reader 0.3.6-READER-1",
+    "published_at": "2026-12-31T22:18:36Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-1",
+    "prerelease": false,
+    "body": "- Os capítulos mostram onde a leitura parou e o total de páginas quando disponível.\n- A rolagem vertical nas estantes evita aberturas acidentais. Para levantar uma obra em foco, segure e deslize para cima.\n- A instalação de extensões verifica o histórico de certificados e mostra o motivo das falhas por extensão.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-GALLERY-1...v0.3.6-READER-1",
+    "assets": [
+      {
+        "name": "reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-READER-1/reader-release.apk",
+        "size": 6851700
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-GALLERY-1",
     "name": "Krillion Gallery 0.3.6-GALLERY-1",
     "published_at": "2026-12-31T21:32:38Z",
