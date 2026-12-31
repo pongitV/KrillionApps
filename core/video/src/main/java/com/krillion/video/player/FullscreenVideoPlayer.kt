@@ -1,5 +1,10 @@
 package com.krillion.video.player
 
+import android.view.LayoutInflater
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import com.krillion.core.designsystem.components.rememberReducedMotion
 import com.krillion.core.designsystem.components.KrillionPlaybackSlider
 import android.app.Activity
 import android.content.Context
@@ -9,7 +14,6 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,10 +94,6 @@ import com.krillion.video.model.PipAspectHelper
 import com.krillion.video.model.VideoLibraryItem
 import kotlinx.coroutines.delay
 import java.util.Locale
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import kotlin.math.abs
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -118,13 +118,20 @@ fun FullscreenVideoPlayer(
     onUpdateDefaultSpeed: (Float) -> Unit,
     onOpenEditor: (VideoLibraryItem) -> Unit,
     onDismiss: () -> Unit,
-    onMediaStep: ((Int) -> Unit)? = null,
+    onPagerLockChange: ((Boolean) -> Unit)? = null,
     topBarExtraActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val appResources = LocalAppResources.current
 
     var errorMessage by remember(item.uriString) { mutableStateOf<String?>(null) }
+    val embedded = onPagerLockChange != null
+    var firstFrame by remember(item.uriString) { mutableStateOf(false) }
+    val videoAlpha by animateFloatAsState(
+        targetValue = videoSurfaceAlpha(embedded, firstFrame, errorMessage != null),
+        animationSpec = tween(if (rememberReducedMotion()) 0 else 160),
+        label = "videoFirstFrame",
+    )
     var isPlaying by remember(item.uriString) { mutableStateOf(false) }
     var isLocked by remember(item.uriString) { mutableStateOf(false) }
     var showControls by remember(item.uriString) { mutableStateOf(true) }
@@ -163,6 +170,10 @@ fun FullscreenVideoPlayer(
 
     DisposableEffect(exoPlayer, item.uriString) {
         val listener = object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                firstFrame = true
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) {
                     val total = runCatching { exoPlayer.duration }.getOrDefault(C.TIME_UNSET)
@@ -262,7 +273,7 @@ fun FullscreenVideoPlayer(
             showControls = false
         }
     }
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
+    Box(modifier = Modifier.fillMaxSize().background(if (embedded) Color.Transparent else Color.Black).pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
@@ -271,9 +282,12 @@ fun FullscreenVideoPlayer(
         }
     }) {
         AndroidView(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = videoAlpha },
             factory = { ctx ->
-                PlayerView(ctx).apply {
+                val view = if (embedded) {
+                    LayoutInflater.from(ctx).inflate(R.layout.gallery_video_surface, null) as PlayerView
+                } else PlayerView(ctx)
+                view.apply {
                     useController = false
                     keepScreenOn = true
                     setShutterBackgroundColor(android.graphics.Color.BLACK)
@@ -309,8 +323,6 @@ fun FullscreenVideoPlayer(
             }
         }
 
-        val navigate by rememberUpdatedState(onMediaStep)
-        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         LaunchedEffect(item.uriString, hudText) {
             if (hudText != null) {
                 delay(900L)
@@ -331,21 +343,6 @@ fun FullscreenVideoPlayer(
                             hudText = appResources.getString(R.string.kv_gesture_seek_hud, (deltaMs / 1000L).toInt())
                         },
                     )
-                }
-                .pointerInput(item.uriString, isLocked, rtl, onMediaStep != null) {
-                    if (isLocked || navigate == null) return@pointerInput
-                    val threshold = 48.dp.toPx()
-                    var distance = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { distance = 0f },
-                        onDragCancel = { distance = 0f },
-                        onDragEnd = {
-                            mediaSwipeStep(distance, threshold, rtl)?.let { navigate?.invoke(it) }
-                        },
-                    ) { change, delta ->
-                        change.consume()
-                        distance += delta
-                    }
                 },
         )
 
@@ -384,7 +381,10 @@ fun FullscreenVideoPlayer(
                 if (!isLocked && topBarExtraActions != null) {
                     topBarExtraActions()
                 }
-                IconButton(onClick = { isLocked = !isLocked }) {
+                IconButton(onClick = {
+                    isLocked = !isLocked
+                    onPagerLockChange?.invoke(isLocked)
+                }) {
                     Icon(
                         imageVector = if (isLocked) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
                         contentDescription = appString(if (isLocked) R.string.kv_btn_unlock_screen else R.string.kv_btn_lock_screen),
@@ -702,7 +702,5 @@ private fun PlaybackProgress(
     }
 }
 
-internal fun mediaSwipeStep(distance: Float, threshold: Float, rtl: Boolean): Int? {
-    if (abs(distance) < threshold) return null
-    return if ((distance < 0f) != rtl) 1 else -1
-}
+internal fun videoSurfaceAlpha(embedded: Boolean, firstFrame: Boolean, failed: Boolean): Float =
+    if (embedded && (!firstFrame || failed)) 0f else 1f

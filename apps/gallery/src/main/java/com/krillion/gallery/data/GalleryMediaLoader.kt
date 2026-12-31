@@ -95,16 +95,23 @@ object GalleryMediaLoader {
         items
     }.getOrDefault(emptyList())
 
+    private fun previewKey(item: GalleryMediaItem) =
+        "gallery-preview:${item.uriString}:${item.dateModifiedSec}:${item.sizeBytes}"
+
+    fun cachedPreview(item: GalleryMediaItem): Bitmap? = KrillionImageCache.get(previewKey(item))
+
     suspend fun loadThumbnail(context: Context, item: GalleryMediaItem, reqSizePx: Int = 360): Bitmap? =
         withContext(Dispatchers.IO) {
             runCatching {
                 val uri = Uri.parse(item.uriString)
                 if (item.isVideo) {
-                    MediaMetadataRetriever().useCompat(context, uri)
+                    MediaMetadataRetriever().useCompat(context, uri, reqSizePx)
                 } else {
                     decodeSampledBitmap(context, uri, reqSizePx)
                 }
-            }.getOrNull()
+            }.getOrNull()?.also { bitmap ->
+                if (reqSizePx <= 360) KrillionImageCache.put(previewKey(item), bitmap)
+            }
         }
 
     suspend fun loadFullBitmap(context: Context, uri: Uri, maxDim: Int = 2048): Bitmap? =
@@ -112,10 +119,14 @@ object GalleryMediaLoader {
             runCatching { decodeSampledBitmap(context, uri, maxDim) }.getOrNull()
         }
 
-    private fun MediaMetadataRetriever.useCompat(context: Context, uri: Uri): Bitmap? = try {
+    private fun MediaMetadataRetriever.useCompat(context: Context, uri: Uri, size: Int): Bitmap? = try {
         setDataSource(context, uri)
-        getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-            ?: frameAtTime
+        val frame = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
+            getScaledFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, size, size)
+        } else {
+            getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+        }
+        frame ?: frameAtTime
     } finally {
         release()
     }

@@ -1,5 +1,12 @@
 package com.krillion.gallery
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.outlined.MoreVert
+import com.krillion.video.model.VideoDatabase
+import com.krillion.core.designsystem.components.rememberReducedMotion
 import android.Manifest
 import android.content.ContentValues
 import android.content.Intent
@@ -131,8 +138,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import com.krillion.core.common.KrillionViewPrefsRepository
 import com.krillion.core.common.KrillionFormatters
@@ -521,94 +526,50 @@ fun GalleryApp(
                 showMessage(appResources.getString(R.string.msg_action_failed))
             }
         }
-        val initialViewerItem = activeList.getOrNull(initialIdx) ?: fallbackItem
-        if (initialViewerItem.isVideo) {
-            val videoItem = initialViewerItem.toVideoLibraryItem()
-            val isFav = database.annotations[initialViewerItem.uriString]?.tags?.contains("fav") == true
-            FullscreenVideoPlayer(
-                item = videoItem,
-                initialResumeMs = videoDb.resumePositionsMs[videoItem.uriString] ?: 0L,
-                initialSpeed = videoDb.defaultSpeed,
-                onSaveResume = { posMs -> videoRepository.saveResumePosition(videoItem.uriString, posMs) },
-                onUpdateDefaultSpeed = videoRepository::setDefaultSpeed,
-                onOpenEditor = { target ->
-                    onClearExternalViewItem()
-                    onViewUri(null)
-                    editingVideoItem = target
-                },
-                onDismiss = {
-                    lastClosedUri = initialViewerItem.uriString
+        androidx.compose.runtime.key(uriStr) {
+            GalleryMediaViewer(
+                items = activeList,
+                initialIndex = initialIdx,
+                annotations = database.annotations,
+                onDismissToUri = { settledUri ->
+                    lastClosedUri = settledUri
                     onClearExternalViewItem()
                     onViewUri(null)
                 },
-                onMediaStep = { step ->
-                    activeList.getOrNull(initialIdx + step)?.let { onViewUri(it.uriString) }
+                onToggleFavorite = { targetUri -> onToggleFavorite(targetUri) },
+                onUpdateAnnotation = { targetUri, rating, tags ->
+                    onSetRating(targetUri, rating)
+                    onSetTags(targetUri, tags)
                 },
-                topBarExtraActions = {
-                    KrillionLiquidToggleIcon(
-                        checked = isFav,
-                        onCheckedChange = { onToggleFavorite(initialViewerItem.uriString) },
-                        checkedIcon = Icons.Outlined.Star,
-                        uncheckedIcon = Icons.Outlined.StarBorder,
-                        contentDescription = initialViewerItem.displayName,
-                        checkedTint = Color(0xFFFFA726),
-                        uncheckedTint = Color.White,
-                    )
-                    IconButton(onClick = { deleteMediaItem(initialViewerItem) }) {
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = appString(R.string.btn_delete_media),
-                            tint = Color.White,
-                        )
+                onEditPhoto = { targetItem ->
+                    onViewUri(null)
+                    editingPhotoItem = targetItem
+                },
+                videoRepository = videoRepository,
+                videoDb = videoDb,
+                onEditVideo = { targetItem ->
+                    onClearExternalViewItem()
+                    onViewUri(null)
+                    editingVideoItem = targetItem.toVideoLibraryItem()
+                },
+                onShareClean = { targetItem ->
+                    scope.launch {
+                        val file = GalleryMediaLoader.prepareCleanShareFile(context, Uri.parse(targetItem.uriString), targetItem.displayName)
+                        if (file == null) {
+                            showMessage(appResources.getString(R.string.msg_action_failed))
+                        } else {
+                            val contentUri = FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.fileprovider", file)
+                            val share = Intent(Intent.ACTION_SEND).apply {
+                                type = "image/jpeg"
+                                putExtra(Intent.EXTRA_STREAM, contentUri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(share, appResources.getString(DesignR.string.krillion_cd_share)))
+                        }
                     }
                 },
+                onDeleteMedia = ::deleteMediaItem,
             )
-        } else {
-            androidx.compose.runtime.key(uriStr) {
-                FullscreenMediaDialog(
-                    items = activeList,
-                    initialIndex = initialIdx,
-                    annotations = database.annotations,
-                    onDismissToUri = { settledUri ->
-                        lastClosedUri = settledUri
-                        onClearExternalViewItem()
-                        onViewUri(null)
-                    },
-                    onToggleFavorite = { targetUri -> onToggleFavorite(targetUri) },
-                    onUpdateAnnotation = { targetUri, rating, tags ->
-                        onSetRating(targetUri, rating)
-                        onSetTags(targetUri, tags)
-                    },
-                    onEditPhoto = { targetItem ->
-                        onViewUri(null)
-                        editingPhotoItem = targetItem
-                    },
-                    onPlayVideo = { targetItem ->
-                        onViewUri(targetItem.uriString)
-                    },
-                    onEditVideo = { targetItem ->
-                        onViewUri(null)
-                        editingVideoItem = targetItem.toVideoLibraryItem()
-                    },
-                    onShareClean = { targetItem ->
-                        scope.launch {
-                            val file = GalleryMediaLoader.prepareCleanShareFile(context, Uri.parse(targetItem.uriString), targetItem.displayName)
-                            if (file == null) {
-                                showMessage(appResources.getString(R.string.msg_action_failed))
-                            } else {
-                                val contentUri = FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.fileprovider", file)
-                                val share = Intent(Intent.ACTION_SEND).apply {
-                                    type = "image/jpeg"
-                                    putExtra(Intent.EXTRA_STREAM, contentUri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(Intent.createChooser(share, appResources.getString(DesignR.string.krillion_cd_share)))
-                            }
-                        }
-                    },
-                    onDeleteMedia = ::deleteMediaItem,
-                )
-            }
         }
     }
 
@@ -1340,7 +1301,7 @@ private fun SmartGroupsScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FullscreenMediaDialog(
+private fun GalleryMediaViewer(
     items: List<GalleryMediaItem>,
     initialIndex: Int,
     annotations: Map<String, MediaAnnotation>,
@@ -1348,14 +1309,20 @@ private fun FullscreenMediaDialog(
     onToggleFavorite: (String) -> Unit,
     onUpdateAnnotation: (String, Int, List<String>) -> Unit,
     onEditPhoto: (GalleryMediaItem) -> Unit,
-    onPlayVideo: (GalleryMediaItem) -> Unit,
+    videoRepository: VideoRepository,
+    videoDb: VideoDatabase,
     onEditVideo: (GalleryMediaItem) -> Unit,
     onShareClean: (GalleryMediaItem) -> Unit,
     onDeleteMedia: (GalleryMediaItem) -> Unit,
 ) {
     val context = LocalContext.current
     val pagerState = rememberPagerState(initialPage = initialIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), pageCount = { items.size })
-    val item = items.getOrElse(pagerState.currentPage) { items.first() }
+    val item = items.getOrNull(pagerState.settledPage) ?: return
+    var playerLocked by remember(item.uriString) { mutableStateOf(false) }
+    val reducedMotion = rememberReducedMotion()
+    val entrance = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    LaunchedEffect(Unit) { entrance.animateTo(1f, tween(180)) }
+    BackHandler { onDismissToUri(item.uriString) }
     val annotation = annotations[item.uriString] ?: MediaAnnotation()
 
     var exif by remember(item.uriString) { mutableStateOf<ExifMetadataSnapshot?>(null) }
@@ -1365,21 +1332,22 @@ private fun FullscreenMediaDialog(
     var rotation by remember(item.uriString) { mutableFloatStateOf(0f) }
     var dismissDragY by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(item.uriString) {
-        val uri = Uri.parse(item.uriString)
-        exif = GalleryMediaLoader.readExif(context, uri)
+    LaunchedEffect(item.uriString, showExif) {
+        if (showExif && exif == null) exif = GalleryMediaLoader.readExif(context, Uri.parse(item.uriString))
     }
 
-    Dialog(onDismissRequest = { onDismissToUri(item.uriString) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = entrance.value }) {
         Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
             HorizontalPager(
                 state = pagerState,
-                userScrollEnabled = activeScale <= 1.02f,
+                key = { items[it].uriString },
+                beyondViewportPageCount = 1,
+                userScrollEnabled = !playerLocked && activeScale <= 1.02f,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { translationY = dismissDragY }
-                    .pointerInput(activeScale, item.uriString) {
-                        if (activeScale <= 1.02f) {
+                    .pointerInput(activeScale, item.uriString, playerLocked) {
+                        if (!playerLocked && activeScale <= 1.02f) {
                             detectVerticalDragGestures(
                                 onDragEnd = {
                                     if (kotlin.math.abs(dismissDragY) > 180f) {
@@ -1396,7 +1364,9 @@ private fun FullscreenMediaDialog(
                     },
             ) { page ->
                 val pageItem = items[page]
-                var pageBmp by remember(pageItem.uriString) { mutableStateOf<Bitmap?>(null) }
+                var pageBmp by remember(pageItem.uriString) {
+                    mutableStateOf(GalleryMediaLoader.cachedPreview(pageItem))
+                }
                 var scale by remember(pageItem.uriString) { mutableFloatStateOf(1f) }
                 var offsetX by remember(pageItem.uriString) { mutableFloatStateOf(0f) }
                 var offsetY by remember(pageItem.uriString) { mutableFloatStateOf(0f) }
@@ -1404,7 +1374,10 @@ private fun FullscreenMediaDialog(
 
                 LaunchedEffect(pageItem.uriString) {
                     val uri = Uri.parse(pageItem.uriString)
-                    pageBmp = if (pageItem.isVideo) GalleryMediaLoader.loadThumbnail(context, pageItem, 1080) else GalleryMediaLoader.loadFullBitmap(context, uri)
+                    val bitmap = if (pageItem.isVideo) {
+                        GalleryMediaLoader.loadThumbnail(context, pageItem, 1080)
+                    } else GalleryMediaLoader.loadFullBitmap(context, uri)
+                    if (bitmap != null) pageBmp = bitmap
                 }
 
                 LaunchedEffect(scale, pagerState.currentPage) {
@@ -1476,108 +1449,116 @@ private fun FullscreenMediaDialog(
                                 },
                         )
                     }
-                    if (pageItem.isVideo) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.Black.copy(alpha = 0.68f),
-                                modifier = Modifier
-                                    .size(72.dp)
-                                    .clickable { onPlayVideo(pageItem) },
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.PlayCircle,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.padding(10.dp).fillMaxSize(),
+                    // A página anterior continua reproduzindo até o fim do gesto, inclusive se for cancelado.
+                    if (pageItem.isVideo && page == pagerState.settledPage) {
+                        val video = pageItem.toVideoLibraryItem()
+                        val uri = pageItem.uriString
+                        FullscreenVideoPlayer(
+                            item = video,
+                            initialResumeMs = videoDb.resumePositionsMs[uri] ?: 0L,
+                            initialSpeed = videoDb.defaultSpeed,
+                            onSaveResume = { videoRepository.saveResumePosition(uri, it) },
+                            onUpdateDefaultSpeed = videoRepository::setDefaultSpeed,
+                            onOpenEditor = { onEditVideo(pageItem) },
+                            onDismiss = { onDismissToUri(uri) },
+                            onPagerLockChange = { playerLocked = it },
+                            topBarExtraActions = {
+                                KrillionLiquidToggleIcon(
+                                    checked = "fav" in annotation.tags,
+                                    onCheckedChange = { onToggleFavorite(uri) },
+                                    checkedIcon = Icons.Outlined.Star,
+                                    uncheckedIcon = Icons.Outlined.StarBorder,
+                                    contentDescription = pageItem.displayName,
+                                    checkedTint = Color(0xFFFFA726),
+                                    uncheckedTint = Color.White,
                                 )
-                            }
-                            if (pageItem.durationMs > 0L) {
-                                Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = Color.Black.copy(alpha = 0.72f),
-                                ) {
-                                    Text(
-                                        text = KrillionFormatters.formatDurationMs(pageItem.durationMs, includeHours = true),
-                                        color = Color.White,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    )
+                                Box {
+                                    var expanded by remember { mutableStateOf(false) }
+                                    IconButton(onClick = { expanded = true }) {
+                                        Icon(Icons.Outlined.MoreVert, appString(DesignR.string.krillion_cd_more), tint = Color.White)
+                                    }
+                                    DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                                        DropdownMenuItem(
+                                            text = { Text(appString(R.string.btn_edit_tags)) },
+                                            onClick = { expanded = false; showTagEditor = true },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(appString(R.string.btn_exif)) },
+                                            onClick = { expanded = false; showExif = true },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(appString(R.string.btn_delete_media)) },
+                                            onClick = { expanded = false; onDeleteMedia(pageItem) },
+                                        )
+                                    }
                                 }
-                            }
-                        }
+                            },
+                        )
                     }
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (!item.isVideo) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.Black.copy(alpha = 0.72f),
+                        modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
+                    ) {
+                        Text(
+                            text = "${pagerState.currentPage + 1}/${items.size} • ${item.displayName}",
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.72f)) {
+                        TextButton(onClick = { onDismissToUri(item.uriString) }) { Text(appString(DesignR.string.krillion_btn_close), color = Color.White) }
+                    }
+                }
+
+                // Barra escura translúcida com ícones explicitamente brancos (visíveis em tema escuro e claro)
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color.Black.copy(alpha = 0.72f),
-                    modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(12.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(0xD9161618),
                 ) {
-                    Text(
-                        text = "${pagerState.currentPage + 1}/${items.size} • ${item.displayName}",
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.72f)) {
-                    TextButton(onClick = { onDismissToUri(item.uriString) }) { Text(appString(DesignR.string.krillion_btn_close), color = Color.White) }
-                }
-            }
-
-            // Barra escura translúcida com ícones explicitamente brancos (visíveis em tema escuro e claro)
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(12.dp),
-                shape = RoundedCornerShape(18.dp),
-                color = Color(0xD9161618),
-            ) {
-                FlowRow(
-                    modifier = Modifier.padding(8.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    val isFav = annotation.tags.contains("fav")
-                    KrillionLiquidToggleIcon(
-                        checked = isFav,
-                        onCheckedChange = { onToggleFavorite(item.uriString) },
-                        checkedIcon = Icons.Outlined.Star,
-                        uncheckedIcon = Icons.Outlined.StarBorder,
-                        contentDescription = item.displayName,
-                        checkedTint = Color(0xFFFFA726),
-                        uncheckedTint = Color.White,
-                    )
-                    IconButton(onClick = { rotation = (rotation + 90f) % 360f }) {
-                        Icon(Icons.AutoMirrored.Outlined.RotateRight, contentDescription = appString(R.string.btn_rotate), tint = Color.White)
-                    }
-                    IconButton(onClick = { showTagEditor = true }) {
-                        Icon(Icons.AutoMirrored.Outlined.Label, contentDescription = appString(R.string.btn_edit_tags), tint = Color.White)
-                    }
-                    IconButton(onClick = { showExif = true }) {
-                        Icon(Icons.Outlined.Info, contentDescription = appString(R.string.btn_exif), tint = Color.White)
-                    }
-                    if (item.isVideo) {
-                        IconButton(onClick = { onEditVideo(item) }) {
-                            Icon(Icons.Outlined.Edit, contentDescription = appString(R.string.btn_edit_photo), tint = Color.White)
+                    FlowRow(
+                        modifier = Modifier.padding(8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        val isFav = annotation.tags.contains("fav")
+                        KrillionLiquidToggleIcon(
+                            checked = isFav,
+                            onCheckedChange = { onToggleFavorite(item.uriString) },
+                            checkedIcon = Icons.Outlined.Star,
+                            uncheckedIcon = Icons.Outlined.StarBorder,
+                            contentDescription = item.displayName,
+                            checkedTint = Color(0xFFFFA726),
+                            uncheckedTint = Color.White,
+                        )
+                        IconButton(onClick = { rotation = (rotation + 90f) % 360f }) {
+                            Icon(Icons.AutoMirrored.Outlined.RotateRight, contentDescription = appString(R.string.btn_rotate), tint = Color.White)
                         }
-                    } else {
+                        IconButton(onClick = { showTagEditor = true }) {
+                            Icon(Icons.AutoMirrored.Outlined.Label, contentDescription = appString(R.string.btn_edit_tags), tint = Color.White)
+                        }
+                        IconButton(onClick = { showExif = true }) {
+                            Icon(Icons.Outlined.Info, contentDescription = appString(R.string.btn_exif), tint = Color.White)
+                        }
                         IconButton(onClick = { onEditPhoto(item) }) {
                             Icon(Icons.Outlined.Edit, contentDescription = appString(R.string.btn_edit_photo), tint = Color.White)
                         }
@@ -1586,9 +1567,9 @@ private fun FullscreenMediaDialog(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(appString(R.string.btn_share_clean), color = Color.White)
                         }
-                    }
-                    IconButton(onClick = { onDeleteMedia(item) }) {
-                        Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.btn_delete_media), tint = Color.White)
+                        IconButton(onClick = { onDeleteMedia(item) }) {
+                            Icon(Icons.Outlined.DeleteOutline, contentDescription = appString(R.string.btn_delete_media), tint = Color.White)
+                        }
                     }
                 }
             }
