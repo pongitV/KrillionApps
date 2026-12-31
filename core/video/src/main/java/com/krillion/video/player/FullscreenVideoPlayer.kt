@@ -90,6 +90,9 @@ import com.krillion.video.model.PipAspectHelper
 import com.krillion.video.model.VideoLibraryItem
 import kotlinx.coroutines.delay
 import java.util.Locale
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -115,6 +118,7 @@ fun FullscreenVideoPlayer(
     onUpdateDefaultSpeed: (Float) -> Unit,
     onOpenEditor: (VideoLibraryItem) -> Unit,
     onDismiss: () -> Unit,
+    onMediaStep: ((Int) -> Unit)? = null,
     topBarExtraActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -305,10 +309,10 @@ fun FullscreenVideoPlayer(
             }
         }
 
-        // Camada de gestos: toque (controles), toque duplo (-10s/+10s) e arrasto horizontal (seek)
-        var dragSeekAccumulatorMs by remember(item.uriString) { mutableLongStateOf(0L) }
-        LaunchedEffect(hudText, dragSeekAccumulatorMs) {
-            if (hudText != null && dragSeekAccumulatorMs == 0L) {
+        val navigate by rememberUpdatedState(onMediaStep)
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        LaunchedEffect(item.uriString, hudText) {
+            if (hudText != null) {
                 delay(900L)
                 hudText = null
             }
@@ -316,7 +320,7 @@ fun FullscreenVideoPlayer(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(isLocked) {
+                .pointerInput(item.uriString, isLocked) {
                     detectTapGestures(
                         onTap = { showControls = !showControls },
                         onDoubleTap = { offset ->
@@ -328,27 +332,19 @@ fun FullscreenVideoPlayer(
                         },
                     )
                 }
-                .pointerInput(isLocked, durMs) {
+                .pointerInput(item.uriString, isLocked, rtl, onMediaStep != null) {
+                    if (isLocked || navigate == null) return@pointerInput
+                    val threshold = 48.dp.toPx()
+                    var distance = 0f
                     detectHorizontalDragGestures(
-                        onDragStart = { dragSeekAccumulatorMs = 0L },
+                        onDragStart = { distance = 0f },
+                        onDragCancel = { distance = 0f },
                         onDragEnd = {
-                            if (!isLocked && abs(dragSeekAccumulatorMs) >= 1000L) {
-                                val current = runCatching { exoPlayer.currentPosition.coerceAtLeast(0L) }.getOrDefault(posMs)
-                                safeSeekTo(current + dragSeekAccumulatorMs)
-                            }
-                            dragSeekAccumulatorMs = 0L
-                            hudText = null
+                            mediaSwipeStep(distance, threshold, rtl)?.let { navigate?.invoke(it) }
                         },
-                        onDragCancel = {
-                            dragSeekAccumulatorMs = 0L
-                            hudText = null
-                        },
-                    ) { change, dragAmount ->
-                        if (isLocked) return@detectHorizontalDragGestures
+                    ) { change, delta ->
                         change.consume()
-                        val w = size.width.toFloat().coerceAtLeast(1f)
-                        dragSeekAccumulatorMs += ((dragAmount / w) * 60_000f).toLong()
-                        hudText = appResources.getString(R.string.kv_gesture_seek_hud, (dragSeekAccumulatorMs / 1000L).toInt())
+                        distance += delta
                     }
                 },
         )
@@ -704,4 +700,9 @@ private fun PlaybackProgress(
             maxLines = 1,
         )
     }
+}
+
+internal fun mediaSwipeStep(distance: Float, threshold: Float, rtl: Boolean): Int? {
+    if (abs(distance) < threshold) return null
+    return if ((distance < 0f) != rtl) 1 else -1
 }

@@ -541,6 +541,9 @@ fun GalleryApp(
                     onClearExternalViewItem()
                     onViewUri(null)
                 },
+                onMediaStep = { step ->
+                    activeList.getOrNull(initialIdx + step)?.let { onViewUri(it.uriString) }
+                },
                 topBarExtraActions = {
                     KrillionLiquidToggleIcon(
                         checked = isFav,
