@@ -1,5 +1,135 @@
 [
   {
+    "tag_name": "v0.3.6",
+    "name": "KrillionApps v0.3.6",
+    "published_at": "12/31/2026 21:11:54",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6",
+    "prerelease": false,
+    "body": "Atualização dos 24 aplicativos Krillion.\n\n- Navegação entre abas, busca nas configurações e ajuste de espaçamento pelo Manager.\n- Melhorias nos controles de reprodução, na acessibilidade e nos widgets.\n- Gravação de arquivos mais segura, proteção de notas e melhorias nos rascunhos.\n- Reprodução e edição de vídeos integradas ao Gallery.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.5-MANAGER-1...v0.3.6",
+    "assets": [
+      {
+        "name": "appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/appmanager-release.apk",
+        "size": 2027599
+      },
+      {
+        "name": "calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/calculator-release.apk",
+        "size": 2031527
+      },
+      {
+        "name": "calendar-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/calendar-release.apk",
+        "size": 2230531
+      },
+      {
+        "name": "camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/camera-release.apk",
+        "size": 1862839
+      },
+      {
+        "name": "cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/cleaner-release.apk",
+        "size": 2022267
+      },
+      {
+        "name": "clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/clock-release.apk",
+        "size": 2052215
+      },
+      {
+        "name": "email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/email-release.apk",
+        "size": 2086119
+      },
+      {
+        "name": "files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/files-release.apk",
+        "size": 2119279
+      },
+      {
+        "name": "freezer-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/freezer-release.apk",
+        "size": 1929459
+      },
+      {
+        "name": "gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/gallery-release.apk",
+        "size": 14612710
+      },
+      {
+        "name": "keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/keyboard-release.apk",
+        "size": 1897564
+      },
+      {
+        "name": "launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/launcher-release.apk",
+        "size": 2270343
+      },
+      {
+        "name": "manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/manager-release.apk",
+        "size": 2280643
+      },
+      {
+        "name": "maps-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/maps-release.apk",
+        "size": 52107626
+      },
+      {
+        "name": "messages-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/messages-release.apk",
+        "size": 2051667
+      },
+      {
+        "name": "music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/music-release.apk",
+        "size": 2845109
+      },
+      {
+        "name": "notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/notes-release.apk",
+        "size": 2188903
+      },
+      {
+        "name": "phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/phone-release.apk",
+        "size": 2025207
+      },
+      {
+        "name": "reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/reader-release.apk",
+        "size": 6831516
+      },
+      {
+        "name": "recorder-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/recorder-release.apk",
+        "size": 1908651
+      },
+      {
+        "name": "sysinfo-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/sysinfo-release.apk",
+        "size": 1951639
+      },
+      {
+        "name": "tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/tasks-release.apk",
+        "size": 2206283
+      },
+      {
+        "name": "vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/vpn-release.apk",
+        "size": 15821630
+      },
+      {
+        "name": "weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6/weather-release.apk",
+        "size": 2059391
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.5-MANAGER-1",
     "name": "Krillion Manager 0.3.5-MANAGER-1",
     "published_at": "12/31/2026 16:06:28",
