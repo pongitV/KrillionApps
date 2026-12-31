@@ -138,7 +138,7 @@
     <string name="msg_ext_removed">Extensão removida</string>
     <string name="msg_repo_synced">%1$s sincronizado (%2$d extensões)</string>
 
-    <string name="hint_swipe_up_open">Deslize p/ cima para abrir</string>
+    <string name="hint_swipe_up_open">Segure e deslize para cima</string>
     <string name="btn_download_missing_exts">Baixar extensões faltantes</string>
     <string name="btn_install_all_count">Baixar e instalar (%1$d)</string>
     <string name="btn_grant_shizuku">Autorizar Shizuku</string>
@@ -163,4 +163,12 @@
     <string name="widget_reader_books">Obras</string>
     <string name="widget_reader_favorites">Favoritos</string>
     <string name="widget_reader_act_open">Ler</string>
+    <string name="reader_page_count">%1$d páginas</string>
+    <string name="reader_one_page">1 página</string>
+    <string name="reader_page_only">Página %1$d</string>
+    <string name="reader_resume_at">Continuar · %1$s</string>
+    <string name="reader_stopped">Onde parei · %1$s</string>
+    <string name="reader_signature_conflict">Certificado divergente para %1$s. Esperado %2$s…, recebido %3$s…. Confira a origem.</string>
+    <string name="reader_package_conflict">O APK não corresponde a %1$s.</string>
+    <string name="reader_extension_failures">Extensões não instaladas</string>
 </resources>

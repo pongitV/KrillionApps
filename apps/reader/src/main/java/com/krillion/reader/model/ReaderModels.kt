@@ -214,3 +214,16 @@ data class ReaderSearchHit(
     val chapterTitle: String,
     val snippet: String,
 )
+
+internal fun ReaderChapter.savedPageNumber(started: Boolean): Int? {
+    if (!started && lastPageRead == 0) return null
+    val lastIndex = if (totalPages > 0) totalPages - 1 else Int.MAX_VALUE - 1
+    return lastPageRead.coerceIn(0, lastIndex) + 1
+}
+
+internal fun List<ReaderChapter>.resumeChapter(lastUrl: String?): ReaderChapter? {
+    val recent = firstOrNull { it.url == lastUrl }
+    return recent?.takeIf { !it.read || (it.totalPages > 0 && it.lastPageRead in 1 until it.totalPages - 1) }
+        ?: filterNot { it.read }.minByOrNull { it.chapterNumber.takeIf { n -> n >= 0f } ?: -it.sourceOrder.toFloat() }
+        ?: recent ?: firstOrNull()
+}

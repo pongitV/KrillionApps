@@ -1,5 +1,17 @@
 package com.krillion.reader.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
+import com.krillion.reader.model.ReaderHistoryEntry
+import com.krillion.reader.model.savedPageNumber
+import com.krillion.reader.model.resumeChapter
+import eu.kanade.tachiyomi.source.model.SChapter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.CancellationException
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -75,6 +87,8 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 @Composable
 fun WorkDetailScreen(
     work: ReaderWork,
+    history: List<ReaderHistoryEntry>,
+    onPageCount: (String, Int) -> Unit,
     shelves: List<ReaderShelf>,
     source: HttpSource?,
     isRefreshing: Boolean,
@@ -101,12 +115,14 @@ fun WorkDetailScreen(
         val base = work.chapters.sortedByDescending { it.chapterNumber.takeIf { n -> n >= 0f } ?: -it.sourceOrder.toFloat() }
         if (reverseOrder) base.reversed() else base
     }
-    val nextUnread = remember(work.chapters) {
-        work.chapters
-            .filter { !it.read }
-            .minByOrNull { it.chapterNumber.takeIf { n -> n >= 0f } ?: it.sourceOrder.toFloat() }
-            ?: work.chapters.firstOrNull()
+    val recent = remember(history, work.id) {
+        history.filter { it.workId == work.id }.sortedByDescending { it.lastReadMillis }
     }
+    val visited = remember(recent) { recent.mapTo(mutableSetOf()) { it.chapterUrl } }
+    val lastUrl = recent.firstOrNull()?.chapterUrl
+    val nextUnread = remember(work.chapters, lastUrl) { work.chapters.resumeChapter(lastUrl) }
+    val pageCounts = remember(work.id) { mutableStateMapOf<String, Int>() }
+    val pageRequests = remember(work.id) { Semaphore(1) }
 
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -220,12 +236,14 @@ fun WorkDetailScreen(
                                     onOpenLocalDocument()
                                 }
                             },
-                            enabled = work.type != LibraryItemType.EXTENSION_MANGA || (nextUnread != null && source != null),
+                            enabled = work.type != LibraryItemType.EXTENSION_MANGA || (nextUnread != null && (source != null || nextUnread.downloaded)),
                             modifier = Modifier.weight(1f),
                         ) {
                             Icon(Icons.Outlined.PlayArrow, contentDescription = null)
                             Spacer(Modifier.width(4.dp))
-                            Text(appString(R.string.btn_read_now))
+                            val resume = nextUnread?.takeIf { it.url == lastUrl }
+                            Text(if (resume == null) appString(R.string.btn_read_now) else
+                                appString(R.string.reader_resume_at, chapterProgressText(resume, true)))
                         }
                         IconButton(onClick = onToggleLibrary) {
                             Icon(
@@ -296,6 +314,23 @@ fun WorkDetailScreen(
 
                     itemsIndexed(orderedChapters, key = { idx, ch -> "${ch.url}#$idx" }) { _, ch ->
                         val isDownloading = downloadingChapterUrl == ch.url
+                        // Somente linhas compostas, sem baixar imagens ou percorrer toda a obra.
+                        LaunchedEffect(work.id, ch.url, ch.totalPages, source) {
+                            if (ch.totalPages > 0 || source == null || pageCounts.containsKey(ch.url)) return@LaunchedEffect
+                            delay(700)
+                            pageRequests.withPermit {
+                                val count = try {
+                                    withContext(Dispatchers.IO) {
+                                        val chapter = SChapter.create().apply { url = ch.url; name = ch.name }
+                                        source.getPageList(chapter).size
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) { 0 }
+                                pageCounts[ch.url] = count
+                                if (count > 0) onPageCount(ch.url, count)
+                            }
+                        }
                         KrillionBundledCard(
                             onClick = if (source != null || ch.downloaded) {
                                 { onReadChapter(ch) }
@@ -317,13 +352,12 @@ fun WorkDetailScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                    val sub = buildString {
-                                        if (ch.scanlator.isNotBlank()) append(ch.scanlator)
-                                        if (ch.lastPageRead > 0 && !ch.read) {
-                                            if (isNotEmpty()) append(" • ")
-                                            append("p.${ch.lastPageRead + 1}")
-                                        }
-                                    }
+                                    val progress = chapterProgressText(
+                                        if (ch.totalPages > 0) ch else ch.copy(totalPages = pageCounts[ch.url] ?: 0),
+                                        ch.url in visited,
+                                    )
+                                    val label = if (ch.url == lastUrl) appString(R.string.reader_stopped, progress) else progress
+                                    val sub = listOf(label, ch.scanlator).filter { it.isNotBlank() }.joinToString(" • ")
                                     if (sub.isNotBlank()) {
                                         Text(
                                             text = sub,
@@ -399,5 +433,17 @@ fun WorkDetailScreen(
                 TextButton(onClick = { showShelvesDialog = false }) { Text(appString(R.string.btn_close)) }
             },
         )
+    }
+}
+
+@Composable
+internal fun chapterProgressText(chapter: ReaderChapter, started: Boolean): String {
+    val page = chapter.savedPageNumber(started)
+    return when {
+        page != null && chapter.totalPages > 0 -> appString(R.string.label_page_of, page, chapter.totalPages)
+        page != null -> appString(R.string.reader_page_only, page)
+        chapter.totalPages == 1 -> appString(R.string.reader_one_page)
+        chapter.totalPages > 1 -> appString(R.string.reader_page_count, chapter.totalPages)
+        else -> ""
     }
 }

@@ -1,5 +1,6 @@
 package com.krillion.reader.extensions
 
+import com.krillion.reader.R
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
@@ -21,7 +22,6 @@ import okhttp3.Request
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
-import java.security.MessageDigest
 
 enum class ExtensionInstallMethod {
     SHIZUKU_SILENT,
@@ -90,8 +90,7 @@ class TachiyomiExtensionLoader(private val context: Context) {
     suspend fun reloadExtensions(repoFingerprints: Set<String>? = null): List<InstalledExtension> = withContext(Dispatchers.IO) {
         if (repoFingerprints != null) {
             extraTrustedFingerprints = repoFingerprints
-                .map { it.trim().lowercase() }
-                .filter { it.length == 64 }
+                .mapNotNull(ExtensionSigner::normalize)
                 .toSet()
         }
         runCatching {
@@ -178,9 +177,10 @@ class TachiyomiExtensionLoader(private val context: Context) {
         if (!apkFile.exists()) return null
         val actualSig = firstSignatureSha256(pkgInfo)
         val trusted = loadTrustedSignatures()[pkgInfo.packageName]
-        val trustedByPkg = trusted != null && actualSig.equals(trusted, ignoreCase = true)
-        val trustedByRepo = actualSig.lowercase() in extraTrustedFingerprints
-        if (actualSig.length != 64 || (!trustedByPkg && !trustedByRepo)) {
+        val lineage = verifiedLineage(pkgInfo, actualSig)
+        val trustedSigner = if (trusted != null) ExtensionSigner.matches(lineage, "", trusted)
+            else lineage.any { it in extraTrustedFingerprints }
+        if (!trustedSigner) {
             error("Extension signature not trusted")
         }
         if (isPrivate) {
@@ -242,7 +242,7 @@ class TachiyomiExtensionLoader(private val context: Context) {
             val req = Request.Builder().url(info.apkUrl).build()
             val extApkDir = File(appContext.cacheDir, "ext_apks").apply { mkdirs() }
             val safeName = info.pkgName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-            val tmp = File(extApkDir, "$safeName.apk")
+            val tmp = File.createTempFile("ext-$safeName-", ".apk", extApkDir)
             try {
                 client.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) error("HTTP ${resp.code}")
@@ -257,14 +257,19 @@ class TachiyomiExtensionLoader(private val context: Context) {
                 } ?: error("Invalid extension APK")
                 if (!isExtensionPackage(pkgInfo)) error("APK is not a valid extension")
 
+                require(pkgInfo.packageName == info.pkgName) {
+                    appContext.getString(R.string.reader_package_conflict, info.pkgName)
+                }
                 val actualSig = firstSignatureSha256(pkgInfo)
                 if (actualSig.length != 64) {
                     error("Extension APK signature could not be verified")
                 }
-                if (info.repoFingerprint.isNotBlank() &&
-                    !actualSig.equals(info.repoFingerprint, ignoreCase = true)
-                ) {
-                    error("Extension signature mismatch")
+                val previous = loadTrustedSignatures()[info.pkgName]
+                val lineage = verifiedLineage(pkgInfo, actualSig)
+                if (!ExtensionSigner.matches(lineage, info.repoFingerprint, previous)) {
+                    val pinned = previous?.takeIf { ExtensionSigner.normalize(it) !in lineage } ?: info.repoFingerprint
+                    val expected = ExtensionSigner.normalize(pinned)?.take(12) ?: "?"
+                    error(appContext.getString(R.string.reader_signature_conflict, info.pkgName, expected, actualSig.take(12)))
                 }
                 trustSignature(pkgInfo.packageName, actualSig)
 
@@ -339,15 +344,27 @@ class TachiyomiExtensionLoader(private val context: Context) {
         return hasFeature || hasMeta
     }
 
+    private fun digest(signature: android.content.pm.Signature): String =
+        ExtensionSigner.fingerprint(signature.toByteArray())
+
     @Suppress("DEPRECATION")
     private fun firstSignatureSha256(pkgInfo: PackageInfo): String {
-        val sigBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            pkgInfo.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
-                ?: pkgInfo.signingInfo?.signingCertificateHistory?.firstOrNull()?.toByteArray()
-        } else {
-            pkgInfo.signatures?.firstOrNull()?.toByteArray()
-        } ?: return ""
-        return MessageDigest.getInstance("SHA-256").digest(sigBytes).joinToString("") { "%02x".format(it) }
+        val signers = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            pkgInfo.signingInfo?.apkContentsSigners
+        } else pkgInfo.signatures
+        return signers?.singleOrNull()?.let(::digest).orEmpty()
+    }
+
+    private fun verifiedLineage(info: PackageInfo, current: String): Set<String> {
+        if (current.isEmpty()) return emptySet()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signing = info.signingInfo
+            if (signing != null && !signing.hasMultipleSigners() && signing.hasPastSigningCertificates()) {
+                val history = signing.signingCertificateHistory?.map(::digest)
+                if (history?.lastOrNull() == current) return history.toSet()
+            }
+        }
+        return setOf(current)
     }
 
     companion object {

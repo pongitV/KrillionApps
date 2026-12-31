@@ -178,6 +178,7 @@ fun ReaderApp(
     var libraryFilter by remember { mutableStateOf(LibraryFilter.ALL) }
     var librarySearchQuery by remember { mutableStateOf("") }
     var librarySearchExpanded by remember { mutableStateOf(false) }
+    var extensionFailures by remember { mutableStateOf(emptyList<String>()) }
     var installingPkg by remember { mutableStateOf<String?>(null) }
     var syncingRepoUrl by remember { mutableStateOf<String?>(null) }
     var isRefreshingWork by remember { mutableStateOf(false) }
@@ -369,11 +370,30 @@ fun ReaderApp(
         return
     }
 
+    if (extensionFailures.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { extensionFailures = emptyList() },
+            title = { Text(appString(R.string.reader_extension_failures)) },
+            text = {
+                LazyColumn {
+                    itemsIndexed(extensionFailures) { _, failure ->
+                        Text(failure, modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { extensionFailures = emptyList() }) { Text(appString(android.R.string.ok)) }
+            },
+        )
+    }
+
     val detailWork = openWorkId?.let { id -> database.works.firstOrNull { it.id == id } } ?: tempRemoteWork
     if (detailWork != null) {
         val src = sourceProvider(detailWork.sourceId)
         WorkDetailScreen(
             work = detailWork,
+            history = database.history,
+            onPageCount = { url, count -> repository.rememberPageCount(detailWork.id, url, count) },
             shelves = database.shelves,
             source = src,
             isRefreshing = isRefreshingWork,
@@ -428,6 +448,7 @@ fun ReaderApp(
                                     read = prev?.read ?: false,
                                     bookmarked = prev?.bookmarked ?: false,
                                     lastPageRead = prev?.lastPageRead ?: 0,
+                                    totalPages = prev?.totalPages ?: 0,
                                     downloaded = prev?.downloaded ?: false,
                                     sourceOrder = idx,
                                 )
@@ -487,7 +508,7 @@ fun ReaderApp(
                         chapterName = ch.name,
                     )
                     res.onSuccess { count ->
-                        repository.markChapterDownloaded(detailWork.id, ch.url, true)
+                        repository.markChapterDownloaded(detailWork.id, ch.url, true, count)
                         showMessage(appResources.getString(R.string.msg_chapter_downloaded, count))
                     }.onFailure { err ->
                         showMessage(err.message ?: appResources.getString(R.string.msg_load_error))
@@ -1204,7 +1225,9 @@ fun ReaderApp(
                                                 )
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(work.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    Text(h.chapterName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                                                    val chapter = work.chapters.firstOrNull { it.url == h.chapterUrl }
+                                                    val position = chapter?.let { chapterProgressText(it, started = true) }
+                                                    Text(listOfNotNull(h.chapterName, position).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
                                                     Text(
                                                         text = df.format(Date(h.lastReadMillis)),
                                                         style = MaterialTheme.typography.labelSmall,
@@ -1440,19 +1463,23 @@ fun ReaderApp(
                                 batchExtTotal = toInstall.size
                                 batchExtDone = 0
                                 var okCount = 0
-                                var failCount = 0
+                                val failures = mutableListOf<String>()
                                 toInstall.forEachIndexed { idx, ext ->
                                     batchExtCurrentName = ext.name
                                     batchExtDone = idx
                                     val r = repository.extensionLoader.installExtensionSmart(ext, preferShizuku = true)
-                                    if (r.isSuccess) okCount++ else failCount++
+                                    if (r.isSuccess) okCount++ else {
+                                        val reason = r.exceptionOrNull()?.message ?: appResources.getString(R.string.msg_load_error)
+                                        failures += "${ext.name} · $reason"
+                                    }
                                 }
                                 batchExtDone = toInstall.size
                                 batchInstallingExts = false
                                 matchedMissingExts = emptyList()
                                 komikkuSummary = null
                                 showMissingExtDialog = false
-                                showMessage(appResources.getString(R.string.msg_batch_ext_done, okCount, failCount))
+                                showMessage(appResources.getString(R.string.msg_batch_ext_done, okCount, failures.size))
+                                extensionFailures = failures
                             }
                         },
                     ) {

@@ -138,7 +138,7 @@
     <string name="msg_ext_removed">Extension removed</string>
     <string name="msg_repo_synced">Synced %1$s (%2$d extensions)</string>
 
-    <string name="hint_swipe_up_open">Swipe up to open</string>
+    <string name="hint_swipe_up_open">Hold, then swipe up to open</string>
     <string name="btn_download_missing_exts">Download missing extensions</string>
     <string name="btn_install_all_count">Download &amp; install (%1$d)</string>
     <string name="btn_grant_shizuku">Authorize Shizuku</string>
@@ -163,4 +163,12 @@
     <string name="widget_reader_books">Titles</string>
     <string name="widget_reader_favorites">Favorites</string>
     <string name="widget_reader_act_open">Read</string>
+    <string name="reader_page_count">%1$d pages</string>
+    <string name="reader_one_page">1 page</string>
+    <string name="reader_page_only">Page %1$d</string>
+    <string name="reader_resume_at">Continue · %1$s</string>
+    <string name="reader_stopped">Last read · %1$s</string>
+    <string name="reader_signature_conflict">Certificate mismatch for %1$s. Expected %2$s…, received %3$s…. Check the repository.</string>
+    <string name="reader_package_conflict">The APK does not match %1$s.</string>
+    <string name="reader_extension_failures">Extensions not installed</string>
 </resources>

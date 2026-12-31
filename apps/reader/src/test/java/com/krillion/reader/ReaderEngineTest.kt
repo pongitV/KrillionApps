@@ -481,7 +481,7 @@ class ReaderEngineTest {
 
     @Test
     fun optionalRealTachibkRoundTripWhenProvided() {
-        val path = System.getProperty("realTachibkPath") ?: return
+        val path = System.getProperty("realTachibkPath") ?: System.getenv("READER_TEST_BACKUP") ?: return
         val file = File(path)
         if (!file.exists()) return
         val rawBytes = file.readBytes()

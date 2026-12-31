@@ -1,5 +1,7 @@
 package com.krillion.reader.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
@@ -143,10 +145,10 @@ fun MangaChapterViewerScreen(
         isLoading = false
     }
 
-    val startPage = remember(pages.size, chapter?.lastPageRead, work.currentUnit) {
-        val raw = chapter?.lastPageRead ?: work.currentUnit
-        if (pages.isEmpty()) 0 else raw.coerceIn(0, pages.lastIndex)
+    var readingPage by rememberSaveable(work.id, chapter?.url) {
+        mutableIntStateOf(chapter?.lastPageRead ?: work.currentUnit)
     }
+    val startPage = if (pages.isEmpty()) 0 else readingPage.coerceIn(0, pages.lastIndex)
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         when {
@@ -159,8 +161,13 @@ fun MangaChapterViewerScreen(
             pages.isNotEmpty() && mode == MangaReadingMode.WEBTOON -> {
                 val listState = rememberLazyListState(initialFirstVisibleItemIndex = startPage)
                 LaunchedEffect(listState, pages.size) {
-                    snapshotFlow { listState.firstVisibleItemIndex }.collect { idx ->
-                        val done = idx >= pages.lastIndex - 1
+                    snapshotFlow {
+                        val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
+                        if (last == pages.lastIndex && !listState.canScrollForward) pages.lastIndex
+                        else listState.firstVisibleItemIndex
+                    }.collect { idx ->
+                        readingPage = idx
+                        val done = idx >= pages.lastIndex
                         onProgressChanged(idx, pages.size, done)
                     }
                 }
@@ -192,8 +199,9 @@ fun MangaChapterViewerScreen(
             pages.isNotEmpty() -> {
                 val isRtl = mode == MangaReadingMode.RTL
                 val pagerState = rememberPagerState(initialPage = startPage, pageCount = { pages.size })
-                LaunchedEffect(pagerState.currentPage) {
-                    val idx = pagerState.currentPage
+                LaunchedEffect(pagerState.settledPage) {
+                    val idx = pagerState.settledPage
+                    readingPage = idx
                     val done = idx >= pages.lastIndex
                     onProgressChanged(idx, pages.size, done)
                 }
@@ -267,7 +275,8 @@ fun MangaChapterViewerScreen(
                         )
                         if (chapter != null) {
                             Text(
-                                text = chapter.name,
+                                text = if (pages.isEmpty()) chapter.name else
+                                    appString(R.string.label_page_of, startPage + 1, pages.size) + " · " + chapter.name,
                                 color = Color.White.copy(alpha = 0.72f),
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,

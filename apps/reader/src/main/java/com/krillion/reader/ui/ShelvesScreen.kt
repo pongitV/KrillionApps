@@ -376,7 +376,6 @@ private fun PhysicalBookshelfItem(
     val coverWidthPx = with(density) { baseCoverWidth.toPx() }
     val restingStepPx = with(density) { 46.dp.toPx() }
     val focusedStepPx = with(density) { 68.dp.toPx() }
-    val touchSlop = with(density) { 10.dp.toPx() }
     val openThresholdPx = with(density) { 72.dp.toPx() }
     val dismissThresholdPx = with(density) { 64.dp.toPx() }
 
@@ -538,58 +537,52 @@ private fun PhysicalBookshelfItem(
                         .graphicsLayer { clip = false }
                         .pointerInput(shelf.id) {
                             awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val down = awaitFirstDown()
+                                val touchSlop = viewConfiguration.touchSlop
                                 val worksAtStart = latestWorks
                                 if (worksAtStart.isEmpty()) return@awaitEachGesture
 
-                                // Se outra prateleira esta em foco, qualquer toque fecha o foco dela
-                                if (latestAnyFocused && !latestIsFocused) {
-                                    var moved = false
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                        if (!change.pressed) break
-                                        val delta = change.positionChange()
-                                        if (abs(delta.x) > touchSlop || abs(delta.y) > touchSlop) {
-                                            moved = true
-                                        }
-                                    }
-                                    if (!moved) latestOnDismissFocus()
-                                    return@awaitEachGesture
-                                }
-
-                                var totalDx = 0f
-                                var totalDy = 0f
-                                var mode = 0 // 0=undecided, 1=horizontal scrub, 2=vertical lift/dismiss
-                                var startedFocused = latestIsFocused
+                                val dismissOther = latestAnyFocused && !latestIsFocused
+                                val startedFocused = latestIsFocused
                                 val downX = down.position.x
+                                var mode = 0
                                 var pointerUp = false
                                 val velocityTracker = VelocityTracker()
                                 velocityTracker.addPosition(down.uptimeMillis, down.position)
 
                                 while (!pointerUp) {
                                     val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    val change = event.changes.singleOrNull { it.id == down.id } ?: break
+                                    val travel = change.position - down.position
+                                    if (change.isConsumed) break
                                     if (!change.pressed) {
                                         pointerUp = true
+                                        if (mode == 0) {
+                                            if (travel.getDistance() > touchSlop) return@awaitEachGesture
+                                            if (dismissOther) {
+                                                latestOnDismissFocus()
+                                                return@awaitEachGesture
+                                            }
+                                        }
                                         break
                                     }
                                     val currentWorks = latestWorks
                                     if (currentWorks.isEmpty()) break
                                     val delta = change.positionChange()
-                                    totalDx += delta.x
-                                    totalDy += delta.y
-
                                     if (mode == 0) {
-                                        if (abs(totalDx) > touchSlop && abs(totalDx) >= abs(totalDy)) {
-                                            mode = 1
-                                            if (!latestIsFocused) {
-                                                latestOnFocus()
-                                                startedFocused = true
-                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        if (travel.getDistance() <= touchSlop) continue
+                                        if (dismissOther) return@awaitEachGesture
+                                        val held = change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis
+                                        when (shelfDrag(travel.x, travel.y, startedFocused, held)) {
+                                            ShelfDrag.SCROLL -> return@awaitEachGesture
+                                            ShelfDrag.LIFT -> mode = 2
+                                            ShelfDrag.BROWSE -> {
+                                                mode = 1
+                                                if (!startedFocused) {
+                                                    latestOnFocus()
+                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                }
                                             }
-                                        } else if (latestIsFocused && abs(totalDy) > touchSlop && abs(totalDy) > abs(totalDx)) {
-                                            mode = 2
                                         }
                                     }
 
@@ -617,6 +610,10 @@ private fun PhysicalBookshelfItem(
                                 val currentWorks = latestWorks
                                 if (currentWorks.isEmpty()) return@awaitEachGesture
 
+                                if (!pointerUp) {
+                                    scope.launch { swipeUpOffsetPx.snapTo(0f) }
+                                    return@awaitEachGesture
+                                }
                                 when (mode) {
                                     1 -> {
                                         val vxPxPerSec = velocityTracker.calculateVelocity().x
@@ -1102,4 +1099,12 @@ private fun ShelfNameDialog(
         onConfirm = onConfirm,
         onDismiss = onDismiss,
     )
+}
+
+internal enum class ShelfDrag { SCROLL, BROWSE, LIFT }
+
+internal fun shelfDrag(dx: Float, dy: Float, focused: Boolean, held: Boolean): ShelfDrag = when {
+    abs(dx) > abs(dy) * 1.5f -> ShelfDrag.BROWSE
+    focused && held && abs(dy) > abs(dx) * 1.5f -> ShelfDrag.LIFT
+    else -> ShelfDrag.SCROLL
 }

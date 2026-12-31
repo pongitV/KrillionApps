@@ -1,5 +1,6 @@
 package com.krillion.reader.data
 
+import com.krillion.reader.extensions.ExtensionSigner
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -375,6 +376,7 @@ object KomikkuBackupMapper {
                 read = ex.read || inc.read,
                 bookmarked = ex.bookmarked || inc.bookmarked,
                 lastPageRead = maxOf(ex.lastPageRead, inc.lastPageRead),
+                totalPages = maxOf(ex.totalPages, inc.totalPages),
                 dateFetch = maxOf(ex.dateFetch, inc.dateFetch),
                 downloaded = ex.downloaded || inc.downloaded,
                 lastModifiedAt = maxOf(ex.lastModifiedAt, inc.lastModifiedAt),
@@ -402,8 +404,7 @@ class ReaderRepository private constructor(context: Context) {
 
     private fun repoFingerprints(db: ReaderDatabase = _database.value): Set<String> =
         db.extensionRepos
-            .map { it.signingKeyFingerprint.trim().lowercase() }
-            .filter { it.length == 64 }
+            .mapNotNull { ExtensionSigner.normalize(it.signingKeyFingerprint) }
             .toSet()
 
     private fun loadDatabase(): ReaderDatabase {
@@ -681,7 +682,7 @@ class ReaderRepository private constructor(context: Context) {
                     chapterLabel = ch.name.ifBlank { chapterLabel }
                     ch.copy(
                         lastPageRead = lastPageRead.coerceAtLeast(0),
-                        totalPages = totalPages.coerceAtLeast(ch.totalPages),
+                        totalPages = totalPages.takeIf { it > 0 } ?: ch.totalPages,
                         read = ch.read || markRead,
                     )
                 } else ch
@@ -723,13 +724,22 @@ class ReaderRepository private constructor(context: Context) {
         )
     }
 
-    fun markChapterDownloaded(workId: String, chapterUrl: String, downloaded: Boolean) {
+    fun rememberPageCount(workId: String, chapterUrl: String, pages: Int) {
+        if (pages <= 0) return
+        val db = _database.value
+        val work = db.works.firstOrNull { it.id == workId } ?: return
+        if (work.chapters.none { it.url == chapterUrl && it.totalPages == 0 }) return
+        val chapters = work.chapters.map { if (it.url == chapterUrl) it.copy(totalPages = pages) else it }
+        save(db.copy(works = db.works.map { if (it.id == workId) it.copy(chapters = chapters) else it }))
+    }
+
+    fun markChapterDownloaded(workId: String, chapterUrl: String, downloaded: Boolean, pages: Int = 0) {
         val current = _database.value
         save(
             current.copy(
                 works = current.works.map { w ->
                     if (w.id != workId) w
-                    else w.copy(chapters = w.chapters.map { if (it.url == chapterUrl) it.copy(downloaded = downloaded) else it })
+                    else w.copy(chapters = w.chapters.map { if (it.url == chapterUrl) it.copy(downloaded = downloaded, totalPages = pages.takeIf { n -> n > 0 } ?: it.totalPages) else it })
                 },
             ),
         )
