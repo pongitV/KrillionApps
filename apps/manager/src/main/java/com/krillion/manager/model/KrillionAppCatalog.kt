@@ -1,5 +1,7 @@
 package com.krillion.manager.model
 
+import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -138,6 +140,13 @@ object KrillionAppCatalog {
             packageName = "com.krillion.appmanager",
             descriptionRes = R.string.app_appmanager_desc,
             icon = Icons.Outlined.Apps,
+        ),
+        KrillionAppSpec(
+            id = "systemtools",
+            nameRes = R.string.app_systemtools_name,
+            packageName = "com.krillion.systemtools",
+            descriptionRes = R.string.app_systemtools_desc,
+            icon = Icons.Outlined.Terminal,
         ),
         KrillionAppSpec(
             id = "sysinfo",

@@ -199,7 +199,8 @@ class ReleaseUpdateMatcherTest {
     @Test
     fun catalogMatchesEveryDebugApkWithoutCollisions() {
         val apps = KrillionAppCatalog.allApps
-        assertEquals(24, apps.size)
+        assertEquals(25, apps.size)
+        assertTrue(apps.any { it.id == "systemtools" })
         assertFalse(apps.any { it.id == "video" || it.packageName == "com.krillion.video" })
         assertTrue(apps.any { it.id == "cleaner" && it.packageName == "com.krillion.cleaner" })
         assertTrue(apps.any { it.id == "vpn" && it.packageName == "com.krillion.vpn" })

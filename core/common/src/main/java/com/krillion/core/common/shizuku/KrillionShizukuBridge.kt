@@ -176,6 +176,7 @@ object KrillionShizukuBridge {
         context: Context,
         command: String,
         timeoutMs: Long = 15_000L,
+        input: String = "",
     ): Result<String> = withContext(Dispatchers.IO) {
         val appCtx = context.applicationContext
         if (!isReady()) {
@@ -190,7 +191,7 @@ object KrillionShizukuBridge {
                     .daemon(false)
                     .processNameSuffix("krillion_shizuku")
                     .debuggable(false)
-                    .version(2)
+                    .version(3)
 
                 val connected = CompletableDeferred<IKrillionShizukuService>()
                 val connection = object : ServiceConnection {
@@ -214,7 +215,7 @@ object KrillionShizukuBridge {
                 try {
                     val raw = withTimeout(timeoutMs) {
                         val service = connected.await()
-                        service.execShell(command)
+                        service.execute(command, input, timeoutMs)
                     }
                     parseExecShellResult(raw).getOrThrow()
                 } finally {
@@ -248,7 +249,7 @@ object KrillionShizukuBridge {
                     .daemon(false)
                     .processNameSuffix("krillion_shizuku")
                     .debuggable(false)
-                    .version(2)
+                    .version(3)
 
                 val connected = CompletableDeferred<IKrillionShizukuService>()
                 val connection = object : ServiceConnection {

@@ -19,6 +19,7 @@ phone
 reader
 recorder
 sysinfo
+systemtools
 tasks
 vpn
 weather

@@ -154,8 +154,8 @@
 
     <string name="app_weather_name">Weather</string>
     <string name="app_weather_desc">FOSS weather forecast via Open-Meteo with no API key or tracking.</string>
-    <string name="app_vpn_name">VPN</string>
-    <string name="app_vpn_desc">WireGuard &amp; AmneziaWG client with DNS Shield, per-app Firewall, Split Tunneling, and Kill Switch.</string>
+    <string name="app_vpn_name">Connections</string>
+    <string name="app_vpn_desc">Native WireGuard, firewall and live traffic with Shizuku.</string>
     <string name="app_cleaner_name">Cleaner</string>
     <string name="app_cleaner_desc">Storage cleaner inspired by SD Maid SE: junk, corpses, duplicates, and storage analyzer.</string>
 
@@ -334,4 +334,6 @@
     <string name="appearance_spacing_compact">Compact</string>
     <string name="appearance_spacing_standard">Standard</string>
     <string name="appearance_spacing_comfortable">Comfortable</string>
+    <string name="app_systemtools_name">SystemTools</string>
+    <string name="app_systemtools_desc">Local ADB shell, diagnostics and Android tools via Shizuku.</string>
 </resources>

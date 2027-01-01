@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">SystemTools</string>
+    <string name="shell">ADB terminal</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="tools">Tools</string>
+    <string name="benefit">Run local shell commands and diagnostics.</string>
+    <string name="pref_privacy_sub">History is kept in memory only.</string>
+    <string name="shell_help">Local Shizuku shell • Each command runs separately for up to 30 s.</string>
+    <string name="root_warning">Root shell • Commands have full access to the device.</string>
+    <string name="run_command">Run</string>
+    <string name="clear">Clear</string>
+    <string name="done">Completed</string>
+    <string name="unavailable">Unavailable on this device</string>
+    <string name="battery">Battery</string>
+    <string name="memory">Memory</string>
+    <string name="storage">Storage</string>
+    <string name="display">Resolution and density</string>
+    <string name="processes">Processes</string>
+    <string name="packages">Apps and UIDs</string>
+    <string name="developer">Developer options</string>
+    <string name="apps">Manage apps</string>
+    <string name="access">Usage access</string>
+    <string name="optimize">Battery optimization</string>
+    <string name="network">Networks</string>
+    <string name="accessibility">Accessibility</string>
+</resources>

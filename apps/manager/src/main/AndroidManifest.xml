@@ -23,6 +23,7 @@
         <package android:name="com.krillion.freezer" />
         <package android:name="com.krillion.appmanager" />
         <package android:name="com.krillion.sysinfo" />
+        <package android:name="com.krillion.systemtools" />
         <package android:name="com.krillion.tasks" />
         <package android:name="com.krillion.weather" />
         <package android:name="com.krillion.launcher" />

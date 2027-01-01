@@ -22,18 +22,34 @@ class KrillionShizukuUserService : IKrillionShizukuService.Stub {
 
     override fun getUid(): Int = Process.myUid()
 
-    override fun execShell(command: String): String {
-        return runCatching {
-            val proc = ProcessBuilder("sh", "-c", command)
-                .redirectErrorStream(true)
-                .start()
-            val output = proc.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val code = proc.waitFor()
-            "EXIT:$code\n$output"
-        }.getOrElse { err ->
-            "EXIT:1\n${err.message ?: "Command execution failed"}"
+    override fun execShell(command: String) = execute(command, "", 15_000L)
+
+    override fun execute(command: String, input: String, timeoutMs: Long): String = runCatching {
+        val proc = ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start()
+        val output = StringBuffer()
+        val reader = kotlin.concurrent.thread(isDaemon = true) {
+            runCatching {
+                proc.inputStream.bufferedReader().use { stream ->
+                    val buffer = CharArray(4096)
+                    while (true) {
+                        val count = stream.read(buffer)
+                        if (count < 0) break
+                        output.append(buffer, 0, minOf(count, 65536 - output.length))
+                    }
+                }
+            }
         }
-    }
+        kotlin.concurrent.thread(isDaemon = true) {
+            runCatching { proc.outputStream.bufferedWriter().use { it.write(input) } }
+        }
+        val done = proc.waitFor(timeoutMs.coerceIn(1000L, 120000L), java.util.concurrent.TimeUnit.MILLISECONDS)
+        if (!done) proc.destroyForcibly()
+        reader.join(500)
+        if (reader.isAlive) runCatching { proc.inputStream.close() }
+        val status = if (done) proc.exitValue() else 124
+        val suffix = if (output.length >= 65536) "\n[…]" else ""
+        "EXIT:$status\n$output$suffix"
+    }.getOrElse { "EXIT:1\n${it.message}" }
 
     override fun installApkFd(
         pfd: ParcelFileDescriptor?,

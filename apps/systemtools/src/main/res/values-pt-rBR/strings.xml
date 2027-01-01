@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">SystemTools</string>
+    <string name="shell">Terminal ADB</string>
+    <string name="diagnostics">Diagnósticos</string>
+    <string name="tools">Ferramentas</string>
+    <string name="benefit">Executar comandos e diagnósticos locais.</string>
+    <string name="pref_privacy_sub">Histórico mantido apenas na memória.</string>
+    <string name="shell_help">Shell local via Shizuku • Cada comando roda separadamente por até 30 s.</string>
+    <string name="root_warning">Shell root • Os comandos têm acesso total ao aparelho.</string>
+    <string name="run_command">Executar</string>
+    <string name="clear">Limpar</string>
+    <string name="done">Concluído</string>
+    <string name="unavailable">Indisponível neste aparelho</string>
+    <string name="battery">Bateria</string>
+    <string name="memory">Memória</string>
+    <string name="storage">Armazenamento</string>
+    <string name="display">Resolução e densidade</string>
+    <string name="processes">Processos</string>
+    <string name="packages">Apps e UIDs</string>
+    <string name="developer">Opções do desenvolvedor</string>
+    <string name="apps">Gerenciar apps</string>
+    <string name="access">Acesso ao uso</string>
+    <string name="optimize">Otimização da bateria</string>
+    <string name="network">Redes</string>
+    <string name="accessibility">Acessibilidade</string>
+</resources>

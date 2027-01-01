@@ -1,5 +1,7 @@
 package com.krillion.manager.ui
 
+import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -426,6 +428,16 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
         ),
     ),
     SuitePreviewAppSpec(
+        id = "systemtools",
+        packageName = "com.krillion.systemtools",
+        label = "SystemTools",
+        tabs = listOf(
+            KrillionNavItem("Terminal", Icons.Outlined.Terminal, Icons.Rounded.Terminal),
+            KrillionNavItem("Diagnostics", Icons.Outlined.BatteryChargingFull, Icons.Rounded.BatteryChargingFull),
+            KrillionNavItem("Tools", Icons.Outlined.Memory, Icons.Rounded.Memory),
+        ),
+    ),
+    SuitePreviewAppSpec(
         id = "sysinfo",
         packageName = "com.krillion.sysinfo",
         label = "System Info",
@@ -462,12 +474,11 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
     SuitePreviewAppSpec(
         id = "vpn",
         packageName = "com.krillion.vpn",
-        label = "VPN",
+        label = "Connections",
         tabs = listOf(
-            KrillionNavItem("Connect", Icons.Outlined.Public, Icons.Rounded.Public),
-            KrillionNavItem("Profiles", Icons.Outlined.VpnKey, Icons.Rounded.VpnKey),
-            KrillionNavItem("Shield", Icons.Outlined.Shield, Icons.Rounded.Shield),
-            KrillionNavItem("Security", Icons.Outlined.Lock, Icons.Rounded.Lock),
+            KrillionNavItem("VPN", Icons.Outlined.Public, Icons.Rounded.Public),
+            KrillionNavItem("Firewall", Icons.Outlined.Shield, Icons.Rounded.Shield),
+            KrillionNavItem("Traffic", Icons.Outlined.Dashboard, Icons.Rounded.Dashboard),
         ),
     ),
 )
@@ -774,6 +785,7 @@ private fun sampleItemsForApp(id: String): List<SamplePreviewRow> = when (id) {
         SamplePreviewRow("Design Sync", "10:00 - 11:00 • Work", "Today", Icons.Outlined.Event),
         SamplePreviewRow("Gym Session", "18:30 - 19:30 • Health", "Repeat", Icons.Outlined.CalendarMonth),
     )
+    "systemtools" -> listOf(SamplePreviewRow("ADB shell", "uid=2000(shell)", "Shizuku", Icons.Outlined.Terminal))
     "sysinfo" -> listOf(
         SamplePreviewRow("Android 16 (API 36)", "Security patch 2025-07-05", "64-bit", Icons.Outlined.Memory),
         SamplePreviewRow("Battery Health", "Good • 32 C • 88%", "Charging", Icons.Outlined.BatteryChargingFull),
@@ -785,7 +797,7 @@ private fun sampleItemsForApp(id: String): List<SamplePreviewRow> = when (id) {
     )
     "vpn" -> listOf(
         SamplePreviewRow("WireGuard Tunnel", "CH-Secure • 185.159.157.10", "Protected", Icons.Outlined.Shield),
-        SamplePreviewRow("DNS Shield", "Malware, ads & trackers blocked", "Active", Icons.Outlined.Block),
+        SamplePreviewRow("Traffic", "wlan0 • 2.4 MB/s", "Active", Icons.Outlined.Block),
     )
     else -> listOf(
         SamplePreviewRow("Sample Card", "Live theme and layout preview", "Active", Icons.Outlined.Palette),
