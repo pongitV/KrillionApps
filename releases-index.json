@@ -75,6 +75,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-READER-8",
+    "name": "Krillion Reader 0.3.6-READER-8",
+    "published_at": "01/01/2027 23:39:33",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-8",
+    "prerelease": false,
+    "body": "- Toque no centro da página para abrir os controles, marcar o capítulo ou navegar entre capítulos. Segure uma página para salvar, compartilhar ou definir como capa.\n- O modo de leitura e a rotação podem ser definidos por mangá. Há opções de páginas duplas, leitura vertical, tiras com ou sem espaços e ajustes de zoom, recorte e zonas de toque.\n- A engrenagem reúne os ajustes de leitura, tela cheia, barra de progresso, brilho e filtros de cor.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-7...v0.3.6-READER-8",
+    "assets": [
+      {
+        "name": "reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-READER-8/reader-release.apk",
+        "size": 8071300
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-READER-7",
     "name": "Krillion Reader 0.3.6-READER-7",
     "published_at": "01/01/2027 16:51:09",
