@@ -145,7 +145,7 @@
     <!-- Settings, Notifications, Tile & Widget -->
     <string name="section_vpn_prefs">VPN Defaults</string>
     <string name="pref_privacy_sub">Local profiles and connection log • DNS tests run only on request</string>
-    <string name="shizuku_vpn_benefit">Network counters and firewall controls. Native WireGuard requires root.</string>
+    <string name="shizuku_vpn_benefit">Manage app network access. Native WireGuard still requires root.</string>
     <string name="notif_channel_name">Krillion VPN Status</string>
     <string name="notif_title_wg">Krillion VPN active: %1$s</string>
     <string name="notif_title_shield">Krillion DNS Shield active</string>
@@ -170,8 +170,8 @@
     <string name="stop_first">Disconnect before switching profiles.</string>
     <string name="standard_only">Only standard WireGuard profiles are supported.</string>
     <string name="dns_override">Override profile DNS</string>
-    <string name="firewall_root">Switch on to block a network for the UID until reboot. Single switches cover standard physical interfaces only. Both also block tunnels.</string>
-    <string name="firewall_adb">General and per-network blocking requires Shizuku with root. ADB can restrict background data on metered networks.</string>
+    <string name="firewall_root">Network blocks reset on reboot. Background restrictions apply to metered networks.</string>
+    <string name="firewall_adb">This Android build does not expose per-app network blocking. Background restrictions apply to metered networks.</string>
     <string name="rule_error">Could not confirm the change.</string>
     <string name="search_apps">App or package</string>
     <string name="reload_rules">Reload rules</string>
@@ -211,8 +211,8 @@
     <string name="system_apps">System apps</string>
     <string name="restricted_apps">Restricted</string>
     <string name="firewall_options">Options</string>
-    <string name="block_all">Block all networks</string>
-    <string name="block_background">Block background data</string>
+    <string name="block_all">Block network</string>
+    <string name="block_background">Block background</string>
     <string name="metered_only">Android • metered networks</string>
     <string name="app_rules">Rules and alerts</string>
     <string name="live_monitor">Firewall monitor</string>
@@ -236,4 +236,6 @@
     <string name="pcap_save">Record PCAP headers</string>
     <string name="pcap_ok">PCAP saved</string>
     <string name="pcap_error">No compatible packets or tcpdump unavailable.</string>
+    <string name="native_firewall_help">Network blocks apply to all connections until reboot. Background restrictions apply to metered networks and persist. Tap an app for more options.</string>
+    <string name="checking_firewall">Checking Android firewall support…</string>
 </resources>

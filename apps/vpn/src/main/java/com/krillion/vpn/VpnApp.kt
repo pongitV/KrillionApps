@@ -1,5 +1,8 @@
 package com.krillion.vpn
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
 import com.krillion.vpn.service.FirewallMonitor
 import com.krillion.vpn.service.Conditions
 import kotlinx.coroutines.flow.update
@@ -518,11 +521,9 @@ private fun ConnectTab(
                         )
                     }
                     TextButton(onClick = onOpenProfiles) { Text(appString(R.string.tab_profiles)) }
-                    Text(appString(R.string.root_required), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
-        item { KrillionShizukuSettingsCard(benefitDescription = appString(R.string.shizuku_vpn_benefit)) }
 
         item {
             KrillionSectionHeader(title = appString(R.string.section_live_metrics))
@@ -709,6 +710,9 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
     val db by vm.database.collectAsStateWithLifecycle()
     val sec = db.security
     val rules by vm.controller.blocked.collectAsStateWithLifecycle()
+    val packages by vm.controller.packageFirewall.state.collectAsStateWithLifecycle()
+    val nativeRules = packages?.denied.orEmpty()
+    val supportsNative = packages?.supported == true
     val bg by vm.controller.background.collectAsStateWithLifecycle()
     val addresses by vm.controller.addresses.collectAsStateWithLifecycle()
     val monitoring by FirewallMonitor.active.collectAsStateWithLifecycle()
@@ -745,11 +749,11 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
         val filtered = apps.run {
             filter { app ->
                 (system || !app.system || query.isNotBlank()) &&
-                    (!restricted || rules?.containsKey(app.uid) == true || bg?.contains(app.uid) == true ||
+                    (!restricted || app.uid in nativeRules || rules?.containsKey(app.uid) == true || bg?.contains(app.uid) == true ||
                         app.uid in addresses || app.uid in denied) &&
                     (app.label.contains(query, true) || app.packageName.contains(query, true) || app.uid.toString().contains(query))
             }
-                .sortedByDescending { rules?.containsKey(it.uid) == true }
+                .sortedByDescending { it.uid in nativeRules || rules?.containsKey(it.uid) == true || bg?.contains(it.uid) == true }
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -791,9 +795,16 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
                 )
                 Text(appString(R.string.next_connect), style = MaterialTheme.typography.bodySmall)
             }
-            Text(appString(if (root) R.string.firewall_root else R.string.firewall_adb))
+            if (bridge.isReady) {
+                Text(appString(when {
+                    supportsNative -> R.string.native_firewall_help
+                    root -> R.string.firewall_root
+                    packages == null -> R.string.checking_firewall
+                    else -> R.string.firewall_adb
+                }), style = MaterialTheme.typography.bodySmall)
+            }
             if (!bridge.isReady) KrillionShizukuSettingsCard(benefitDescription = appString(R.string.shizuku_vpn_benefit))
-            if (bridge.isReady && (more || (root && rules == null) || bg == null)) TextButton(onClick = {
+            if (bridge.isReady && (more || packages == null || (root && rules == null) || bg == null)) TextButton(onClick = {
                 scope.launch { vm.controller.readRules(root) }
             }) { Text(appString(R.string.reload_rules)) }
         }
@@ -807,6 +818,7 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
                 }
             }
             val enabled = bridge.isReady && root && rules != null && !pending
+            val nativeBlock = app.uid in nativeRules
             val expanded = selected == app.packageName
             val condition = conditions[app.uid] ?: Conditions(app.packageName)
             fun save(policy: Conditions) {
@@ -821,26 +833,61 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
             }
             KrillionBundledCard(contentPadding = PaddingValues(14.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = appString(R.string.app_rules)) {
+                            selected = if (expanded) null else app.packageName
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         KrillionAppIcon(packageName = app.packageName, contentDescription = app.label, size = 40.dp)
                         Column(Modifier.weight(1f)) {
                             Text(app.label, style = MaterialTheme.typography.titleSmall)
                             Text("${app.packageName} • ${app.uid}", style = MaterialTheme.typography.bodySmall)
                         }
+                        Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                            contentDescription = appString(if (expanded) R.string.btn_close else R.string.app_rules))
                     }
-                    KrillionSwitchRow(title = appString(R.string.block_all), checked = root && mask == BOTH,
-                        enabled = enabled, onCheckedChange = { change(if (it) BOTH else 0) })
-                    KrillionSwitchRow(title = appString(R.string.block_background),
-                        subtitle = appString(R.string.metered_only), checked = bg?.contains(app.uid) == true,
-                        enabled = bridge.isReady && bg != null && !pending,
-                        onCheckedChange = { checked ->
-                            pending = true
-                            scope.launch {
-                                try { failed = !vm.controller.setBackground(app.uid, checked) }
-                                finally { pending = false }
-                            }
-                        })
-                    if (root) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val general = appString(R.string.block_all)
+                        val background = appString(R.string.block_background)
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(general, style = MaterialTheme.typography.labelLarge)
+                            KrillionSwitch(
+                                checked = nativeBlock || mask == BOTH,
+                                enabled = bridge.isReady && !pending && (supportsNative || enabled),
+                                modifier = Modifier.semantics { contentDescription = "${app.label} • $general" },
+                                onCheckedChange = { block ->
+                                    if (!supportsNative || (mask != 0 && !nativeBlock)) {
+                                        change(if (block) BOTH else 0)
+                                    } else {
+                                        pending = true
+                                        scope.launch {
+                                            try {
+                                                failed = !vm.controller.packageFirewall.change(app, block)
+                                            } finally { pending = false }
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(background, style = MaterialTheme.typography.labelLarge)
+                            KrillionSwitch(
+                                checked = bg?.contains(app.uid) == true,
+                                enabled = bridge.isReady && bg != null && !pending,
+                                modifier = Modifier.semantics { contentDescription = "${app.label} • $background" },
+                                onCheckedChange = { checked ->
+                                    pending = true
+                                    scope.launch {
+                                        try { failed = !vm.controller.setBackground(app.uid, checked) }
+                                        finally { pending = false }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    if (expanded && root) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             for (kind in listOf(WIFI, MOBILE)) {
                                 val label = appString(if (kind == WIFI) R.string.wifi else R.string.mobile)
@@ -848,7 +895,7 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
                                     Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
                                     val description = appString(R.string.restrict_network, app.label, label)
                                     KrillionSwitch(checked = (mask and kind) != 0,
-                                        onCheckedChange = { change(mask xor kind) }, enabled = enabled,
+                                        onCheckedChange = { change(mask xor kind) }, enabled = enabled && !nativeBlock,
                                         modifier = Modifier.semantics { contentDescription = description })
                                 }
                             }
@@ -865,9 +912,6 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
                         }
                     }
                     if (app.uid in denied) Text(appString(R.string.condition_active), color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = { selected = if (expanded) null else app.packageName }) {
-                        Text(appString(if (expanded) R.string.btn_close else R.string.app_rules))
-                    }
                     if (expanded) {
                         if (!monitoring) Text(appString(R.string.need_monitor), style = MaterialTheme.typography.bodySmall)
                         KrillionSwitchRow(title = appString(R.string.notify_access), checked = condition.alert,

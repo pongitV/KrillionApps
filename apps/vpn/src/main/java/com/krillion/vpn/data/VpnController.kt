@@ -55,6 +55,7 @@ class VpnController private constructor(private val appContext: Context) {
     private val stats = MutableStateFlow(VpnRuntimeStats())
     val runtimeStats = stats.asStateFlow()
     val snapshot = MutableStateFlow(NetworkSnapshot())
+    internal val packageFirewall = PackageFirewall(appContext)
     val background = MutableStateFlow<Set<Int>?>(null)
     val addresses = MutableStateFlow<Map<Int, Set<String>>>(emptyMap())
     val blocked = MutableStateFlow<Map<Int, Int>?>(null)
@@ -144,6 +145,7 @@ class VpnController private constructor(private val appContext: Context) {
     }
 
     suspend fun readRules(root: Boolean) {
+        packageFirewall.refresh()
         val query = "cmd netpolicy list restrict-background-blacklist"
         val policy = Bridge.runShizukuCommand(appContext, query).getOrNull()
         background.value = policy?.takeIf { it.contains("UID", true) }?.let {

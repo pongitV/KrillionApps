@@ -145,7 +145,7 @@
     <!-- Configurações, Notificações, Tile e Widget -->
     <string name="section_vpn_prefs">Padrões da VPN</string>
     <string name="pref_privacy_sub">Perfis e registro de conexões locais • Testes DNS só sob solicitação</string>
-    <string name="shizuku_vpn_benefit">Contadores e controle de firewall. WireGuard nativo exige root.</string>
+    <string name="shizuku_vpn_benefit">Gerencie o acesso dos apps à rede. WireGuard nativo ainda exige root.</string>
     <string name="notif_channel_name">Status do Krillion VPN</string>
     <string name="notif_title_wg">Krillion VPN ativo: %1$s</string>
     <string name="notif_title_shield">Escudo DNS Krillion ativo</string>
@@ -170,8 +170,8 @@
     <string name="stop_first">Desconecte antes de trocar de perfil.</string>
     <string name="standard_only">Apenas perfis WireGuard padrão são compatíveis.</string>
     <string name="dns_override">Substituir DNS do perfil</string>
-    <string name="firewall_root">Ative para bloquear a rede por UID até reiniciar. Um switch cobre apenas interfaces físicas padrão. Os dois juntos bloqueiam também túneis.</string>
-    <string name="firewall_adb">O bloqueio geral ou por rede exige Shizuku com root. Via ADB, restrinja dados de fundo em redes limitadas.</string>
+    <string name="firewall_root">O bloqueio de rede é removido ao reiniciar. Em segundo plano, a restrição vale para redes limitadas.</string>
+    <string name="firewall_adb">Este Android não oferece bloqueio geral por app. O bloqueio em segundo plano vale para redes limitadas.</string>
     <string name="rule_error">Não foi possível confirmar a alteração.</string>
     <string name="search_apps">App ou pacote</string>
     <string name="reload_rules">Recarregar regras</string>
@@ -211,8 +211,8 @@
     <string name="system_apps">Apps do sistema</string>
     <string name="restricted_apps">Restritos</string>
     <string name="firewall_options">Opções</string>
-    <string name="block_all">Bloquear rede em geral</string>
-    <string name="block_background">Bloquear em segundo plano</string>
+    <string name="block_all">Bloquear rede</string>
+    <string name="block_background">Bloquear em 2º plano</string>
     <string name="metered_only">Android • redes limitadas</string>
     <string name="app_rules">Regras e alertas</string>
     <string name="live_monitor">Monitor do firewall</string>
@@ -236,4 +236,6 @@
     <string name="pcap_save">Gravar cabeçalhos PCAP</string>
     <string name="pcap_ok">PCAP salvo</string>
     <string name="pcap_error">Sem pacotes compatíveis ou tcpdump indisponível.</string>
+    <string name="native_firewall_help">O bloqueio de rede vale para todas as conexões até reiniciar. Em segundo plano, a restrição vale para redes limitadas e persiste. Toque no app para mais opções.</string>
+    <string name="checking_firewall">Verificando suporte do firewall…</string>
 </resources>
