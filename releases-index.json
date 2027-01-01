@@ -75,6 +75,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-READER-7",
+    "name": "Krillion Reader 0.3.6-READER-7",
+    "published_at": "01/01/2027 16:51:09",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-7",
+    "prerelease": false,
+    "body": "- Corrigida a incompatibilidade da biblioteca de corrotinas que fechava o Reader ao carregar a lista de páginas de um capítulo.\n- A tela do mangá consulta o total de páginas de cada capítulo na fonte sem baixar as imagens. O capítulo em andamento tem prioridade. Atualize o mangá para consultar novamente os totais dos capítulos online.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-6...v0.3.6-READER-7",
+    "assets": [
+      {
+        "name": "reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-READER-7/reader-release.apk",
+        "size": 7892912
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-READER-6",
     "name": "Krillion Reader 0.3.6-READER-6",
     "published_at": "01/01/2027 16:41:44",
