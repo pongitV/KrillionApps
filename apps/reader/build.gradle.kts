@@ -6,14 +6,17 @@ plugins {
 android {
     namespace = "com.krillion.reader"
 
+    testOptions.unitTests.isIncludeAndroidResources = true
+
     defaultConfig {
         applicationId = "com.krillion.reader"
-        versionCode = 19
-        versionName = "0.3.6-READER-5"
+        versionCode = 20
+        versionName = "0.3.6-READER-6"
     }
 }
 
 dependencies {
+    testImplementation("org.robolectric:robolectric:4.16.1")
     implementation(libs.okhttp.core)
     implementation(libs.okhttp.brotli)
     implementation(libs.okhttp.zstd)

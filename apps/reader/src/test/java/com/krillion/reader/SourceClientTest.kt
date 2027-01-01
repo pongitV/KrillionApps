@@ -3,6 +3,12 @@ package com.krillion.reader
 import eu.kanade.tachiyomi.network.withSourceInterceptors
 import eu.kanade.tachiyomi.network.interceptor.verification
 import eu.kanade.tachiyomi.network.awaitSuccess
+import eu.kanade.tachiyomi.network.newCachelessCallWithProgress
+import eu.kanade.tachiyomi.source.model.Page
+import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import okhttp3.Dispatcher
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -72,5 +78,27 @@ class SourceClientTest {
             }
             assertSame(failure, generateSequence<Throwable>(received) { it.cause }.last())
         }
+    }
+
+    @Test fun imageFailureCannotEscapeAnExtensionsCustomClient() {
+        val uncaught = AtomicReference<Throwable>()
+        val workers = java.util.concurrent.CopyOnWriteArrayList<Thread>()
+        val executor = Executors.newSingleThreadExecutor { job ->
+            Thread {
+                // Record what would reach Android's uncaught exception handler.
+                try { job.run() } catch (error: Throwable) { uncaught.set(error) }
+            }.also { workers.add(it) }
+        }
+        val custom = OkHttpClient.Builder().dispatcher(Dispatcher(executor))
+            .addInterceptor { throw AssertionError("image interceptor") }.build()
+        try {
+            val call = custom.newCachelessCallWithProgress(request, Page(0))
+            assertThrows(IOException::class.java) { runBlocking { call.awaitSuccess().close() } }
+        } finally {
+            executor.shutdown()
+            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS))
+            workers.forEach { it.join(5000) }
+        }
+        assertNull(uncaught.get())
     }
 }

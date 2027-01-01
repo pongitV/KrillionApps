@@ -149,6 +149,7 @@
     <string name="msg_batch_ext_done">Installed %1$d extension(s) (%2$d failed)</string>
     <string name="msg_ext_installed_shizuku">Installed via Shizuku: %1$s</string>
 
+    <string name="reader_crash_notice">Reader closed unexpectedly. You can copy the diagnostic report for review. Nothing is sent automatically.</string>
     <string name="section_diagnostics">Crash Diagnostics</string>
     <string name="btn_copy_log">Copy log</string>
     <string name="btn_clear_log">Clear</string>

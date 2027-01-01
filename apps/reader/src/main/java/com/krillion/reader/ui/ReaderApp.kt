@@ -154,6 +154,33 @@ fun ReaderApp(
     val installedExtensions by repository.extensionLoader.installed.collectAsStateWithLifecycle()
     val shizukuState by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
 
+    var pendingCrash by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        pendingCrash = withContext(Dispatchers.IO) { ReaderCrashLog.pending(context) }
+    }
+    pendingCrash?.let { report ->
+        AlertDialog(
+            onDismissRequest = { pendingCrash = null },
+            title = { Text(appString(R.string.section_diagnostics)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(appString(R.string.reader_crash_notice))
+                    Text(report.take(600), style = MaterialTheme.typography.labelSmall,
+                        maxLines = 8, overflow = TextOverflow.Ellipsis)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    copyReaderLog(context, report)
+                    pendingCrash = null
+                }) { Text(appString(R.string.btn_copy_log)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCrash = null }) { Text(appString(R.string.btn_close)) }
+            },
+        )
+    }
+
     var openShelfId by remember { mutableStateOf<String?>(null) }
     var openWorkId by remember { mutableStateOf<String?>(null) }
     var tempRemoteWork by remember { mutableStateOf<ReaderWork?>(null) }
@@ -981,8 +1008,7 @@ fun ReaderApp(
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(
                                             onClick = {
-                                                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                                                cm?.setPrimaryClip(android.content.ClipData.newPlainText("Krillion Reader Crash Log", logText))
+                                                copyReaderLog(context, logText)
                                                 showMessage(appResources.getString(R.string.msg_log_copied))
                                             },
                                         ) {
@@ -1492,4 +1518,10 @@ fun ReaderApp(
             },
         )
     }
+}
+
+private fun copyReaderLog(context: android.content.Context, report: String) {
+    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
+    val sanitized = report.replace(Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE), "[URL]")
+    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Krillion Reader", sanitized))
 }

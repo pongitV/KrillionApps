@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.krillion.core.designsystem.components.KrillionLoadingSpinner
 import com.krillion.core.designsystem.locale.appString
 import com.krillion.reader.R
+import com.krillion.reader.ReaderCrashLog
 import com.krillion.reader.data.ChapterDownloadManager
 import com.krillion.reader.data.PdfAndCbzLoader
 import com.krillion.reader.model.MangaReadingMode
@@ -110,7 +111,11 @@ fun MangaChapterViewerScreen(
     var attempt by remember { mutableIntStateOf(0) }
     var pages by remember(work.id, chapter?.url, localCbzFile) { mutableStateOf<List<ChapterPageItem>>(emptyList()) }
 
+    DisposableEffect(work.id, chapter?.url) {
+        onDispose { ReaderCrashLog.chapterStage = null }
+    }
     LaunchedEffect(work.id, chapter?.url, localCbzFile, source, attempt) {
+        ReaderCrashLog.chapterStage = "loading page list"
         isLoading = true
         loadError = null
         runCatching {
@@ -136,10 +141,12 @@ fun MangaChapterViewerScreen(
                 }
             }
         }.onSuccess { list ->
+            ReaderCrashLog.chapterStage = "opening viewer ($mode)"
             pages = list
             if (list.isEmpty()) loadError = IllegalStateException("No pages found")
         }.onFailure { err ->
             if (err is CancellationException) throw err
+            ReaderCrashLog.chapterStage = "page list failed (${err.javaClass.simpleName})"
             loadError = err
         }
         isLoading = false
@@ -375,6 +382,7 @@ private fun ChapterPageImage(
     val bmp = bitmap
     if (bmp != null) {
         DisposableEffect(item, bmp) {
+            ReaderCrashLog.chapterStage = "displaying image ${bmp.width}x${bmp.height}"
             onReady(true)
             onDispose { onReady(false) }
         }

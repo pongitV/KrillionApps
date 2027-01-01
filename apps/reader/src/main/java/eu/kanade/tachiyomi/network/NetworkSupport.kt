@@ -192,6 +192,15 @@ fun OkHttpClient.newCachelessCallWithProgress(
     existingSize: Long = 0L,
 ): Call {
     val progressClient = newBuilder()
+        .apply {
+            // Sources can replace the default client or prepend their own interceptors.
+            // Keep the error boundary outermost on the copy used for this image only.
+            val chain = interceptors()
+            if (chain.firstOrNull() !is UncaughtExceptionInterceptor) {
+                chain.removeAll { it is UncaughtExceptionInterceptor }
+                chain.add(0, UncaughtExceptionInterceptor())
+            }
+        }
         .cache(null)
         .addNetworkInterceptor { chain ->
             val req = chain.request().newBuilder().apply {
