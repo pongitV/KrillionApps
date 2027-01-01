@@ -1,5 +1,20 @@
 [
   {
+    "tag_name": "v0.3.6-VPN-4",
+    "name": "Krillion Connections 0.3.6-VPN-4",
+    "published_at": "01/01/2027 02:28:10",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-VPN-4",
+    "prerelease": false,
+    "body": "- O Firewall agora permite bloquear a rede de um app pelo Shizuku sem root em aparelhos compatíveis. O Android remove esse bloqueio ao reiniciar.\n- Dois controles por app separam o bloqueio geral da restrição de dados em segundo plano em redes limitadas. Toque no app para abrir as opções avançadas.\n- O cartão do Shizuku saiu da aba VPN. A configuração continua disponível nos ajustes.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-CLEANER-1...v0.3.6-VPN-4",
+    "assets": [
+      {
+        "name": "vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-VPN-4/vpn-release.apk",
+        "size": 7734190
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-VPN-3",
     "name": "Krillion Connections 0.3.6-VPN-3",
     "published_at": "01/01/2027 02:09:38",
