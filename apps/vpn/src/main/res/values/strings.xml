@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">VPN</string>
+    <string name="app_name">Connections</string>
 
     <!-- Navigation Tabs -->
-    <string name="tab_connect">Connect</string>
+    <string name="tab_connect">VPN</string>
     <string name="tab_profiles">Profiles</string>
     <string name="tab_shield">Shield</string>
     <string name="tab_security">Security</string>
@@ -145,7 +145,7 @@
     <!-- Settings, Notifications, Tile & Widget -->
     <string name="section_vpn_prefs">VPN Defaults</string>
     <string name="pref_privacy_sub">Local Keystore vault • Zero telemetry • Connects only to your chosen server</string>
-    <string name="shizuku_vpn_benefit">Future elevated network diagnostics and automated VPN checks via Shizuku.</string>
+    <string name="shizuku_vpn_benefit">Network counters and firewall controls. Native WireGuard requires root.</string>
     <string name="notif_channel_name">Krillion VPN Status</string>
     <string name="notif_title_wg">Krillion VPN active: %1$s</string>
     <string name="notif_title_shield">Krillion DNS Shield active</string>
@@ -153,8 +153,8 @@
     <string name="notif_body_stats">↓ %1$s/s • ↑ %2$s/s</string>
     <string name="notif_body_shield">%1$d domain(s) blocked locally</string>
     <string name="notif_body_firewall">%1$d app(s) blocked from internet</string>
-    <string name="tile_vpn_label">Krillion VPN</string>
-    <string name="widget_vpn_label">VPN Protection</string>
+    <string name="tile_vpn_label">Krillion Connections</string>
+    <string name="widget_vpn_label">Connections</string>
     <string name="widget_vpn_desc">Quick status, blocked DNS count, and connect toggle</string>
     <string name="widget_vpn_badge">VPN</string>
     <string name="widget_vpn_mode">Mode</string>
@@ -163,4 +163,28 @@
     <string name="widget_vpn_act_toggle">Toggle</string>
     <string name="cd_vpn_shield_status">VPN shield status</string>
     <string name="cd_vpn_throughput_graph">VPN throughput graph</string>
+    <string name="tab_firewall">Firewall</string>
+    <string name="tab_traffic">Traffic</string>
+    <string name="native_failure">WireGuard operation failed. Check the kernel and profile.</string>
+    <string name="root_required">Requires Shizuku with root and a WireGuard kernel. The tunnel may remain active after closing the app.</string>
+    <string name="stop_first">Disconnect before switching profiles.</string>
+    <string name="standard_only">Only standard WireGuard profiles are supported.</string>
+    <string name="dns_override">Override profile DNS</string>
+    <string name="firewall_root">Block IPv4 and IPv6 by UID until reboot. Apps sharing a UID are affected together.</string>
+    <string name="firewall_adb">ADB • Restrict background data on metered networks only, by UID. Persists after reboot.</string>
+    <string name="rule_error">Could not confirm the change.</string>
+    <string name="search_apps">App or package</string>
+    <string name="reload_rules">Reload rules</string>
+    <string name="block_uid">Restrict</string>
+    <string name="unblock_uid">Allow</string>
+    <string name="live_help">Interface totals and current rates. Physical interfaces include tunnel traffic. Android means device totals only.</string>
+    <string name="freeze">Freeze</string>
+    <string name="resume_live">Resume</string>
+    <string name="data_settings">Data usage</string>
+    <string name="socket_filter">Filter TCP/UDP • first 80</string>
+    <string name="no_sockets">No visible sockets. Check Shizuku and ss availability.</string>
+    <string name="choose_apps">Select at least one app in Firewall.</string>
+    <string name="next_connect">Tunnel selections apply on the next connection.</string>
+    <string name="include_vpn">Use VPN</string>
+    <string name="exclude_vpn">Bypass VPN</string>
 </resources>

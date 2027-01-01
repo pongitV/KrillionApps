@@ -14,7 +14,7 @@ class VpnToggleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != VpnWidgetProvider.ACTION_TOGGLE_VPN) return
         val controller = VpnController.getInstance(context)
-        if (controller.prepareVpnIntent(context) == null) {
+        if (com.krillion.core.common.shizuku.KrillionShizukuBridge.isReady()) {
             controller.toggleQuickConnect()
         } else {
             context.startActivity(

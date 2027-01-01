@@ -1,362 +1,167 @@
 package com.krillion.vpn.data
 
 import android.content.Context
-import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
-import android.net.VpnService
-import android.os.Build
+import android.net.TrafficStats
+import android.os.SystemClock
+import com.krillion.core.common.shizuku.KrillionShizukuBridge as Bridge
 import com.krillion.vpn.R
-import com.krillion.vpn.model.DnsLogEntry
-import com.krillion.vpn.model.VpnConnectionMode
-import com.krillion.vpn.model.VpnConnectionState
-import com.krillion.vpn.model.VpnProfile
-import com.krillion.vpn.model.VpnRuntimeStats
-import com.krillion.vpn.model.WireGuardConfigEngine
-import com.krillion.vpn.service.KrillionShieldVpnService
+import com.krillion.vpn.model.*
 import com.krillion.vpn.service.KrillionVpnTileService
 import com.krillion.vpn.widget.VpnWidgetProvider
-import com.wireguard.android.backend.GoBackend
-import com.wireguard.android.backend.Tunnel
-import com.wireguard.config.Config
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.ByteArrayInputStream
-import java.nio.charset.StandardCharsets
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-/**
- * Process-wide VPN coordinator managing mutual exclusion between WireGuard ([GoBackend])
- * and local [KrillionShieldVpnService] (DNS Shield / App Firewall), live telemetry,
- * Quick Settings Tile updates, Home Widget updates, and untrusted Wi-Fi auto-connect.
- */
-class VpnController private constructor(context: Context) {
-    private val appContext = context.applicationContext
+data class LinkUsage(val rx: Long, val tx: Long, val down: Long = 0, val up: Long = 0)
+data class NetworkSnapshot(
+    val time: Long = 0,
+    val links: Map<String, LinkUsage> = emptyMap(),
+    val sockets: List<String> = emptyList(),
+)
+
+internal fun parseLinks(raw: String, before: NetworkSnapshot, now: Long): Map<String, LinkUsage> =
+    raw.lineSequence().mapNotNull { line ->
+        val name = line.substringBefore(':').trim()
+        if (name == "lo" || ':' !in line) return@mapNotNull null
+        val values = line.substringAfter(':').trim().split(Regex("\\s+"))
+        val rx = values.firstOrNull()?.toLongOrNull() ?: return@mapNotNull null
+        val tx = values.getOrNull(8)?.toLongOrNull() ?: return@mapNotNull null
+        val prev = before.links[name]
+        fun rate(bytes: Long, old: Long?) = if (old == null || now <= before.time) 0L
+            else (bytes - old).coerceAtLeast(0) * 1000 / (now - before.time)
+        name to LinkUsage(rx, tx, rate(rx, prev?.rx), rate(tx, prev?.tx))
+    }.toMap()
+
+internal fun validNativeConfig(config: String): Boolean {
+    val keys = setOf("PrivateKey", "Address", "DNS", "MTU", "PublicKey", "PresharedKey",
+        "Endpoint", "AllowedIPs", "PersistentKeepalive", "IncludedApplications", "ExcludedApplications")
+    val seen = mutableSetOf<String>()
+    return config.length <= 65536 && config.lineSequence().all { line ->
+        val key = line.substringBefore(" = ")
+        line.isEmpty() || ((line == "[Interface]" || line == "[Peer]") && seen.add(line)) ||
+            (key in keys && seen.add(key) && line.substringAfter(" = ", "").matches(Regex("[A-Za-z0-9_./+:, =\\[\\]-]+")))
+    } && seen.containsAll(listOf("[Interface]", "[Peer]", "PrivateKey", "PublicKey", "Address", "AllowedIPs", "Endpoint"))
+}
+
+class VpnController private constructor(private val appContext: Context) {
+    init { Bridge.init(appContext) }
+
     private val repository = VpnRepository.getInstance(appContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val goBackend = GoBackend(appContext)
+    private val lock = Mutex()
+    private val stats = MutableStateFlow(VpnRuntimeStats())
+    val runtimeStats = stats.asStateFlow()
+    val snapshot = MutableStateFlow(NetworkSnapshot())
+    val blocked = MutableStateFlow<Set<Int>?>(null)
+    private val prefs = appContext.getSharedPreferences("native_tunnel", Context.MODE_PRIVATE)
 
-    private val _runtimeStats = MutableStateFlow(VpnRuntimeStats())
-    val runtimeStats: StateFlow<VpnRuntimeStats> = _runtimeStats.asStateFlow()
+    fun connect(mode: VpnConnectionMode, profile: VpnProfile?) {
+        if (mode == VpnConnectionMode.WIREGUARD) change(true, profile)
+    }
+    fun disconnect() = change(false, null)
+    fun toggleQuickConnect() = change(null, null)
 
-    private var statsJob: Job? = null
-    private var networkCallbackRegistered = false
-    private var lastRxBytes = 0L
-    private var lastTxBytes = 0L
-    private var lastSampleMillis = 0L
-
-    private val tunnel = object : Tunnel {
-        override fun getName(): String = "krillion0"
-
-        override fun onStateChange(newState: Tunnel.State) {
-            val mapped = when (newState) {
-                Tunnel.State.UP -> VpnConnectionState.CONNECTED
-                Tunnel.State.DOWN -> {
-                    if (_runtimeStats.value.activeMode == VpnConnectionMode.WIREGUARD) {
-                        VpnConnectionState.DISCONNECTED
-                    } else {
-                        _runtimeStats.value.state
+    private fun change(up: Boolean?, selected: VpnProfile?) {
+        scope.launch {
+            lock.withLock {
+                val db = repository.database.value
+                val profile = selected ?: db.selectedProfile
+                val prior = stats.value
+                val failure = appContext.getString(R.string.native_failure)
+                stats.value = prior.copy(state = VpnConnectionState.CONNECTING)
+                runCatching {
+                    check(Bridge.state.value.uid == 0 && Bridge.isReady()) { appContext.getString(R.string.root_required) }
+                    val active = Bridge.runShizukuCommand(appContext,
+                        "if ip link show krillion0 >/dev/null 2>&1; then echo yes; else echo no; fi").getOrThrow() == "yes"
+                    val start = up ?: !active
+                    if (active == start) {
+                        check(!active) { appContext.getString(R.string.stop_first) }
+                        return@runCatching VpnRuntimeStats()
                     }
-                }
-                Tunnel.State.TOGGLE -> VpnConnectionState.CONNECTING
-            }
-            if (_runtimeStats.value.activeMode == VpnConnectionMode.WIREGUARD) {
-                _runtimeStats.update { cur ->
-                    if (mapped == VpnConnectionState.DISCONNECTED) {
-                        cur.copy(
-                            state = mapped,
-                            rxBps = 0L,
-                            txBps = 0L,
-                            connectedSinceMillis = 0L,
-                        )
-                    } else {
-                        cur.copy(state = mapped)
-                    }
+                    val config = if (start) {
+                        requireNotNull(profile) { appContext.getString(R.string.msg_no_profile_selected) }
+                        require(!profile.amnezia.isActive) { appContext.getString(R.string.standard_only) }
+                        require(db.security.splitTunnelMode != SplitTunnelMode.INCLUDE_APPS || db.security.splitTunnelPackages.isNotEmpty()) {
+                            appContext.getString(R.string.choose_apps)
+                        }
+                        val raw = WireGuardConfigEngine.buildEffectiveWgQuick(profile, db.shield, db.security, appContext.packageName)
+                        require(validNativeConfig(raw)) { appContext.getString(R.string.msg_profile_invalid) }
+                        raw
+                    } else "[Interface]\n"
+                    val lib = appContext.applicationInfo.nativeLibraryDir
+                    val action = if (start) "up" else "down"
+                    val script = """
+                        set -e
+                        test "$(id -u)" = 0
+                        umask 077
+                        d=$(mktemp -d /data/local/tmp/krillion.XXXXXXXX)
+                        cd "${'$'}d"
+                        trap 'rm -f krillion0.conf wg; rmdir "${'$'}d"' EXIT
+                        ln -s '$lib/libwg.so' wg
+                        export PATH="${'$'}d:${'$'}PATH"
+                        cat > krillion0.conf
+                        '$lib/libwg-quick.so' $action "${'$'}d/krillion0.conf"
+                    """.trimIndent()
+                    check(Bridge.runShizukuCommand(appContext, script, 30000, config).isSuccess) { failure }
+                    prefs.edit().putString("id", if (start) profile?.id else null).apply()
+                    if (start) VpnRuntimeStats(state = VpnConnectionState.CONNECTED,
+                        activeProfileId = profile?.id, activeProfileName = profile?.name.orEmpty(),
+                        connectedSinceMillis = System.currentTimeMillis()) else VpnRuntimeStats()
+                }.onSuccess { stats.value = it }.onFailure {
+                    stats.value = prior.copy(state = if (prior.state == VpnConnectionState.CONNECTED) prior.state
+                        else VpnConnectionState.ERROR, errorMessage = it.message ?: failure)
                 }
                 notifySystemSurfaces()
             }
         }
     }
 
-    init {
-        registerWifiMonitorIfNeeded()
+    suspend fun sample(details: Boolean) = lock.withLock {
+        val command = "cat /proc/net/dev; echo ---; " + if (details) "ss -tnu 2>/dev/null | head -81" else ":"
+        val raw = if (Bridge.isReady()) Bridge.runShizukuCommand(appContext, command).getOrNull().orEmpty() else ""
+        val now = SystemClock.elapsedRealtime()
+        val old = snapshot.value
+        val links = parseLinks(raw.substringBefore("---"), old, now).ifEmpty {
+            val fallback = "Android: ${TrafficStats.getTotalRxBytes()} 0 0 0 0 0 0 0 ${TrafficStats.getTotalTxBytes()}"
+            parseLinks(fallback, old, now)
+        }
+        snapshot.value = NetworkSnapshot(now, links, raw.substringAfter("---", "").trim().lines().filter { it.isNotBlank() })
+        val link = links["krillion0"]
+        val prev = stats.value
+        if (link != null) {
+            val id = prefs.getString("id", null)
+            stats.value = prev.copy(state = VpnConnectionState.CONNECTED, activeProfileId = id,
+                activeProfileName = repository.database.value.profiles.find { it.id == id }?.name.orEmpty(),
+                rxBytes = link.rx, txBytes = link.tx, rxBps = link.down, txBps = link.up,
+                speedHistoryKbps = (prev.speedHistoryKbps + (link.down + link.up) / 1024f).takeLast(40))
+        } else if ("Android" !in links && prev.state == VpnConnectionState.CONNECTED) stats.value = VpnRuntimeStats()
     }
 
-    fun prepareVpnIntent(context: Context): Intent? = VpnService.prepare(context)
-
-    fun connect(
-        mode: VpnConnectionMode = repository.database.value.activeMode,
-        explicitProfile: VpnProfile? = null,
-    ) {
-        scope.launch {
-            repository.setActiveMode(mode)
-            when (mode) {
-                VpnConnectionMode.WIREGUARD -> startWireGuard(explicitProfile ?: repository.database.value.selectedProfile)
-                VpnConnectionMode.SHIELD_DNS -> startLocalService(VpnConnectionMode.SHIELD_DNS)
-                VpnConnectionMode.APP_FIREWALL -> startLocalService(VpnConnectionMode.APP_FIREWALL)
-            }
-        }
+    suspend fun readRules(root: Boolean) {
+        blocked.value = null
+        val query = if (root) "iptables -S OUTPUT && ip6tables -S OUTPUT" else "cmd netpolicy list restrict-background-blacklist"
+        val rules = Bridge.runShizukuCommand(appContext, query).getOrNull() ?: return
+        val pattern = if (root) Regex("--uid-owner (\\d+).*krillion_net") else Regex("(\\d+)")
+        blocked.value = pattern.findAll(rules).map { it.groupValues[1].toInt() }.toSet()
     }
 
-    fun disconnect() {
-        scope.launch {
-            statsJob?.cancel()
-            statsJob = null
-            runCatching { goBackend.setState(tunnel, Tunnel.State.DOWN, null) }
-            stopLocalService()
-            lastRxBytes = 0L
-            lastTxBytes = 0L
-            lastSampleMillis = 0L
-            _runtimeStats.update { cur ->
-                cur.copy(
-                    state = VpnConnectionState.DISCONNECTED,
-                    connectedSinceMillis = 0L,
-                    rxBps = 0L,
-                    txBps = 0L,
-                    speedHistoryKbps = emptyList(),
-                    errorMessage = null,
-                )
-            }
-            notifySystemSurfaces()
-        }
-    }
-
-    fun toggleQuickConnect() {
-        val current = _runtimeStats.value.state
-        if (current == VpnConnectionState.CONNECTED || current == VpnConnectionState.CONNECTING) {
-            disconnect()
-        } else {
-            connect()
-        }
-    }
-
-    fun clearDnsLog() {
-        _runtimeStats.update { it.copy(recentDnsEvents = emptyList(), blockedDnsCount = 0) }
-        notifySystemSurfaces()
-    }
-
-    internal fun onLocalServiceState(
-        mode: VpnConnectionMode,
-        state: VpnConnectionState,
-        error: String? = null,
-    ) {
-        _runtimeStats.update { cur ->
-            cur.copy(
-                state = state,
-                activeMode = mode,
-                activeProfileId = null,
-                activeProfileName = when (mode) {
-                    VpnConnectionMode.SHIELD_DNS -> appContext.getString(R.string.mode_shield_dns)
-                    VpnConnectionMode.APP_FIREWALL -> appContext.getString(R.string.mode_app_firewall)
-                    VpnConnectionMode.WIREGUARD -> cur.activeProfileName
-                },
-                connectedSinceMillis = if (state == VpnConnectionState.CONNECTED) {
-                    if (cur.connectedSinceMillis > 0L) cur.connectedSinceMillis else System.currentTimeMillis()
-                } else {
-                    0L
-                },
-                rxBps = if (state == VpnConnectionState.DISCONNECTED) 0L else cur.rxBps,
-                txBps = if (state == VpnConnectionState.DISCONNECTED) 0L else cur.txBps,
-                errorMessage = error,
-            )
-        }
-        notifySystemSurfaces()
-    }
-
-    internal fun recordDnsEvent(domain: String, blocked: Boolean, reason: String) {
-        val entry = DnsLogEntry(
-            timestampMillis = System.currentTimeMillis(),
-            domain = domain,
-            blocked = blocked,
-            reason = reason,
-        )
-        _runtimeStats.update { cur ->
-            val nextEvents = (listOf(entry) + cur.recentDnsEvents).take(50)
-            cur.copy(
-                blockedDnsCount = if (blocked) cur.blockedDnsCount + 1 else cur.blockedDnsCount,
-                recentDnsEvents = nextEvents,
-            )
-        }
-        if (blocked && _runtimeStats.value.blockedDnsCount % 5 == 0) {
-            notifySystemSurfaces()
-        }
-    }
-
-    private suspend fun startWireGuard(profile: VpnProfile?) {
-        if (profile == null) {
-            _runtimeStats.update {
-                it.copy(
-                    state = VpnConnectionState.ERROR,
-                    activeMode = VpnConnectionMode.WIREGUARD,
-                    errorMessage = appContext.getString(R.string.msg_no_profile_selected),
-                )
-            }
-            notifySystemSurfaces()
-            return
-        }
-        stopLocalService()
-        statsJob?.cancel()
-        _runtimeStats.update {
-            it.copy(
-                state = VpnConnectionState.CONNECTING,
-                activeMode = VpnConnectionMode.WIREGUARD,
-                activeProfileId = profile.id,
-                activeProfileName = profile.name,
-                errorMessage = null,
-            )
-        }
-        notifySystemSurfaces()
-
-        val db = repository.database.value
-        val wgText = WireGuardConfigEngine.buildEffectiveWgQuick(
-            profile = profile,
-            shield = db.shield,
-            security = db.security,
-            ownPackageName = appContext.packageName,
-            includeAmneziaKeys = false,
-        )
-
-        val result = runCatching {
-            val parsedConfig = Config.parse(ByteArrayInputStream(wgText.toByteArray(StandardCharsets.UTF_8)))
-            withContext(Dispatchers.IO) {
-                goBackend.setState(tunnel, Tunnel.State.UP, parsedConfig)
-            }
-        }
-
-        if (result.isSuccess) {
-            lastRxBytes = 0L
-            lastTxBytes = 0L
-            lastSampleMillis = System.currentTimeMillis()
-            _runtimeStats.update {
-                it.copy(
-                    state = VpnConnectionState.CONNECTED,
-                    activeMode = VpnConnectionMode.WIREGUARD,
-                    activeProfileId = profile.id,
-                    activeProfileName = profile.name,
-                    connectedSinceMillis = System.currentTimeMillis(),
-                    errorMessage = null,
-                )
-            }
-            startStatsPolling()
-        } else {
-            val err = result.exceptionOrNull()?.message ?: appContext.getString(R.string.status_error)
-            _runtimeStats.update {
-                it.copy(
-                    state = VpnConnectionState.ERROR,
-                    activeMode = VpnConnectionMode.WIREGUARD,
-                    errorMessage = err,
-                )
-            }
-        }
-        notifySystemSurfaces()
-    }
-
-    private fun startLocalService(mode: VpnConnectionMode) {
-        statsJob?.cancel()
-        runCatching { goBackend.setState(tunnel, Tunnel.State.DOWN, null) }
-        val intent = Intent(appContext, KrillionShieldVpnService::class.java).apply {
-            action = if (mode == VpnConnectionMode.SHIELD_DNS) {
-                KrillionShieldVpnService.ACTION_START_SHIELD
-            } else {
-                KrillionShieldVpnService.ACTION_START_FIREWALL
-            }
-        }
-        _runtimeStats.update {
-            it.copy(
-                state = VpnConnectionState.CONNECTING,
-                activeMode = mode,
-                activeProfileId = null,
-                errorMessage = null,
-            )
-        }
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                appContext.startForegroundService(intent)
-            } else {
-                appContext.startService(intent)
-            }
-        }.onFailure { err ->
-            _runtimeStats.update {
-                it.copy(state = VpnConnectionState.ERROR, errorMessage = err.message)
-            }
-        }
-        notifySystemSurfaces()
-    }
-
-    private fun stopLocalService() {
-        runCatching {
-            val intent = Intent(appContext, KrillionShieldVpnService::class.java).apply {
-                action = KrillionShieldVpnService.ACTION_STOP
-            }
-            appContext.startService(intent)
-        }
-    }
-
-    private fun startStatsPolling() {
-        statsJob?.cancel()
-        statsJob = scope.launch {
-            while (isActive && _runtimeStats.value.state == VpnConnectionState.CONNECTED) {
-                runCatching {
-                    val stats = goBackend.getStatistics(tunnel)
-                    val rx = stats.totalRx()
-                    val tx = stats.totalTx()
-                    val now = System.currentTimeMillis()
-                    val dtSec = ((now - lastSampleMillis).coerceAtLeast(200L)) / 1000.0
-                    val rxBps = if (lastSampleMillis > 0L && rx >= lastRxBytes) ((rx - lastRxBytes) / dtSec).toLong() else 0L
-                    val txBps = if (lastSampleMillis > 0L && tx >= lastTxBytes) ((tx - lastTxBytes) / dtSec).toLong() else 0L
-                    lastRxBytes = rx
-                    lastTxBytes = tx
-                    lastSampleMillis = now
-                    val totalKbps = ((rxBps + txBps) / 1024f).coerceAtLeast(0f)
-                    _runtimeStats.update { cur ->
-                        cur.copy(
-                            rxBytes = rx,
-                            txBytes = tx,
-                            rxBps = rxBps,
-                            txBps = txBps,
-                            speedHistoryKbps = (cur.speedHistoryKbps + totalKbps).takeLast(30),
-                        )
-                    }
-                }
-                delay(1000L)
-            }
-        }
-    }
-
-    private fun registerWifiMonitorIfNeeded() {
-        if (networkCallbackRegistered) return
-        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
-        val request = NetworkRequest.Builder()
-            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-            .build()
-        runCatching {
-            cm.registerNetworkCallback(
-                request,
-                object : ConnectivityManager.NetworkCallback() {
-                    override fun onAvailable(network: Network) {
-                        val db = repository.database.value
-                        if (!db.security.autoConnectUntrustedWifi) return
-                        if (_runtimeStats.value.state == VpnConnectionState.DISCONNECTED) {
-                            if (VpnService.prepare(appContext) == null) {
-                                connect()
-                            }
-                        }
-                    }
-                },
-            )
-            networkCallbackRegistered = true
-        }
+    suspend fun setRule(uid: Int, root: Boolean, block: Boolean): Boolean {
+        require(uid >= 10000)
+        val action = if (block) "add" else "remove"
+        val rule = "OUTPUT -m owner --uid-owner $uid -m comment --comment krillion_net -j REJECT"
+        val script = if (!root) "cmd netpolicy $action restrict-background-blacklist $uid"
+        else if (block) """
+            iptables -I $rule || exit 1
+            ip6tables -I $rule || { iptables -D $rule; exit 1; }
+        """.trimIndent() else """
+            if iptables -C $rule; then iptables -D $rule || exit 1; fi
+            if ip6tables -C $rule; then ip6tables -D $rule || exit 1; fi
+        """.trimIndent()
+        val result = Bridge.runShizukuCommand(appContext, script)
+        readRules(root)
+        return result.isSuccess && blocked.value?.contains(uid) == block
     }
 
     private fun notifySystemSurfaces() {

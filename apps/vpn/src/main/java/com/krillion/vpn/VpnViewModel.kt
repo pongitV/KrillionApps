@@ -1,8 +1,6 @@
 package com.krillion.vpn
 
 import android.app.Application
-import android.content.Context
-import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.krillion.vpn.data.VpnController
@@ -35,7 +33,6 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun prepareVpnIntent(context: Context): Intent? = controller.prepareVpnIntent(context)
     fun setActiveMode(mode: VpnConnectionMode) = repository.setActiveMode(mode)
     fun selectProfile(id: String) = repository.selectProfile(id)
     fun upsertProfile(profile: VpnProfile) = repository.upsertProfile(profile)
@@ -52,5 +49,4 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleFirewallBlockedApp(pkg: String) = repository.toggleFirewallBlockedApp(pkg)
     fun connect(mode: VpnConnectionMode, profile: VpnProfile? = null) = controller.connect(mode, profile)
     fun disconnect() = controller.disconnect()
-    fun clearDnsLog() = controller.clearDnsLog()
 }

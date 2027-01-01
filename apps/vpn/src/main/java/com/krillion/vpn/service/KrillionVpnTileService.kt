@@ -3,7 +3,6 @@ package com.krillion.vpn.service
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.VpnService
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -21,7 +20,7 @@ class KrillionVpnTileService : TileService() {
     override fun onClick() {
         super.onClick()
         val controller = VpnController.getInstance(this)
-        if (VpnService.prepare(this) != null) {
+        if (!com.krillion.core.common.shizuku.KrillionShizukuBridge.isReady()) {
             val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startActivityAndCollapse(

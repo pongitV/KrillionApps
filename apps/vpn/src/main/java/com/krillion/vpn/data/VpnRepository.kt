@@ -24,6 +24,7 @@ import java.util.Base64
 data class VpnInstalledApp(
     val packageName: String,
     val label: String,
+    val uid: Int,
 )
 
 /**
@@ -182,10 +183,11 @@ class VpnRepository private constructor(context: Context) {
         val ownPkg = appContext.packageName
         runCatching {
             pm.getInstalledApplications(PackageManager.GET_META_DATA)
-                .filter { it.packageName != ownPkg && pm.getLaunchIntentForPackage(it.packageName) != null }
+                .filter { it.packageName != ownPkg && it.uid >= 10000 && pm.checkPermission(android.Manifest.permission.INTERNET, it.packageName) == PackageManager.PERMISSION_GRANTED }
                 .map { info ->
                     VpnInstalledApp(
                         packageName = info.packageName,
+                        uid = info.uid,
                         label = pm.getApplicationLabel(info).toString().ifBlank { info.packageName },
                     )
                 }
