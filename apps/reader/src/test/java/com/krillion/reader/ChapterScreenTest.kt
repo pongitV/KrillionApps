@@ -115,7 +115,16 @@ class ChapterScreenTest {
                 }
             }
         }
-        main.idleFor(Duration.ofMillis(800))
+        // The info screen must resolve the total from the source before opening the reader.
+        fun saved() = repository.database.value.works.first { it.id == work.id }.chapters.single()
+        for (frame in 1..300) {
+            main.idleFor(Duration.ofMillis(20))
+            if (saved().totalPages != 0) break
+            Thread.sleep(5)
+        }
+        assertEquals(60, saved().totalPages)
+        assertEquals(11, saved().lastPageRead)
+        assertNull(progress)
         select(chapter)
         for (frame in 1..300) {
             main.idleFor(Duration.ofMillis(20))

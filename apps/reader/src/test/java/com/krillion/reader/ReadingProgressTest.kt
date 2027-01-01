@@ -70,6 +70,7 @@ class ReadingProgressTest {
             }
         }
         val chapter = ReaderChapter("ch", "chapter", "group", 2.5f)
+        assertEquals(2, ChapterPages.count(source, chapter))
         val pages = ChapterPages.list(source, chapter)
         pages.first().imageUrl = "changed"
         val reopened = ChapterPages.list(source, chapter)

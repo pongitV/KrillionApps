@@ -729,8 +729,8 @@ class ReaderRepository private constructor(context: Context) {
         if (pages <= 0) return
         val db = _database.value
         val work = db.works.firstOrNull { it.id == workId } ?: return
-        if (work.chapters.none { it.url == chapterUrl && it.totalPages == 0 }) return
-        val chapters = work.chapters.map { if (it.url == chapterUrl) it.copy(totalPages = pages) else it }
+        if (work.chapters.none { it.url == chapterUrl && it.totalPages != pages && !it.downloaded }) return
+        val chapters = work.chapters.map { if (it.url == chapterUrl && !it.downloaded) it.copy(totalPages = pages) else it }
         save(db.copy(works = db.works.map { if (it.id == workId) it.copy(chapters = chapters) else it }))
     }
 

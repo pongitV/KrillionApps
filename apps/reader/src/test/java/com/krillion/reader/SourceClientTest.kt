@@ -10,6 +10,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import okhttp3.Dispatcher
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
@@ -22,6 +23,16 @@ import java.io.IOException
 class SourceClientTest {
     private val client = OkHttpClient.Builder().withSourceInterceptors { "Reader" }.build()
     private val request = Request.Builder().url("https://example.invalid").build()
+
+    @Test fun extensionCanResumePageListWithItsCompiledCallbackSignature() = runBlocking {
+        // Resolve the same descriptor the extension's onResponse uses, independent of Kotlin overload resolution.
+        val result = suspendCancellableCoroutine<List<Page>> { continuation ->
+            val method = continuation.javaClass.getMethod("resume", Any::class.java, Function3::class.java)
+            val onCancel: (Throwable, List<Page>, kotlin.coroutines.CoroutineContext) -> Unit = { _, _, _ -> }
+            method.invoke(continuation, listOf(Page(0), Page(1)), onCancel)
+        }
+        assertEquals(listOf(0, 1), result.map { it.index })
+    }
 
     @Test fun derivedClientHasRequiredInterceptorsAndPreservesUserAgent() {
         val derived = client.newBuilder().addInterceptor { chain ->

@@ -32,9 +32,9 @@ internal object ChapterPages {
     private val locks = Array(32) { Mutex() }
     private val loads = Semaphore(2)
 
-    suspend fun list(source: HttpSource, chapter: ReaderChapter, refresh: Boolean = false): List<Page> {
+    private suspend fun manifest(source: HttpSource, chapter: ReaderChapter, refresh: Boolean): Manifest {
         val key = source to chapter.url
-        val manifest = locks[key.hashCode() and locks.lastIndex].withLock {
+        return locks[key.hashCode() and locks.lastIndex].withLock {
             val cached = synchronized(manifests) { manifests[key] }
             if (!refresh && cached != null && System.nanoTime() - cached.created < 60_000_000_000L) {
                 return@withLock cached
@@ -46,8 +46,14 @@ internal object ChapterPages {
                 Manifest(System.nanoTime(), pages).also { manifests[key] = it }
             }
         }
-        return manifest.pages.mapIndexed { index, (url, imageUrl) -> Page(index, url, imageUrl) }
     }
+
+    // Counts come from the chapter itself. No image requests or reader page state are needed.
+    suspend fun count(source: HttpSource, chapter: ReaderChapter, refresh: Boolean = false): Int =
+        manifest(source, chapter, refresh).pages.size
+
+    suspend fun list(source: HttpSource, chapter: ReaderChapter, refresh: Boolean = false): List<Page> =
+        manifest(source, chapter, refresh).pages.mapIndexed { index, (url, imageUrl) -> Page(index, url, imageUrl) }
 
     suspend fun writeImage(source: HttpSource, page: Page, file: File) {
         if (page.imageUrl.isNullOrBlank()) page.imageUrl = source.getImageUrl(page)

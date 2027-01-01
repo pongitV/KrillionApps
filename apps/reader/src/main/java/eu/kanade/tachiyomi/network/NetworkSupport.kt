@@ -166,8 +166,8 @@ private suspend fun Call.awaitInternal(callStack: Array<StackTraceElement>): Res
             }
             @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
             override fun onResponse(call: Call, response: Response) {
-                continuation.resume(response) { _ ->
-                    response.close()
+                continuation.resume(response) { _, unused, _ ->
+                    unused.close()
                 }
             }
         })

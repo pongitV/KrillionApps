@@ -123,10 +123,39 @@ fun WorkDetailScreen(
     val visited = remember(recent) { recent.mapTo(mutableSetOf()) { it.chapterUrl } }
     val lastUrl = recent.firstOrNull()?.chapterUrl
     val nextUnread = remember(work.chapters, lastUrl) { work.chapters.resumeChapter(lastUrl) }
-    val pageCounts = remember(work.id, source) { mutableStateMapOf<String, Int>() }
-    fun withCount(ch: ReaderChapter) = if (ch.totalPages > 0) ch else ch.copy(totalPages = pageCounts[ch.url] ?: 0)
-    var pauseCounts by remember(work.id, source) { mutableStateOf(false) }
+    val pageCounts = remember(work.id, source, isRefreshing) { mutableStateMapOf<String, Int>() }
+    var pauseCounts by remember(work.id, source, isRefreshing) { mutableStateOf(false) }
+    var refreshCounts by remember(work.id, source) { mutableStateOf(false) }
     val pageRequests = remember(work.id) { Semaphore(1) }
+
+    fun withCount(ch: ReaderChapter): ReaderChapter {
+        val count = pageCounts[ch.url]?.takeIf { it > 0 } ?: return ch
+        return if (ch.totalPages == count) ch else ch.copy(totalPages = count)
+    }
+
+    suspend fun loadCount(ch: ReaderChapter) {
+        if (source == null || isRefreshing || pauseCounts || ch.url in pageCounts) return
+        if (ch.totalPages > 0 && (ch.downloaded || !refreshCounts)) return
+        pageRequests.withPermit {
+            if (pauseCounts || ch.url in pageCounts) return@withPermit
+            val count = try {
+                withContext(Dispatchers.IO) { ChapterPages.count(source, ch, refreshCounts) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                if (error is VirtualMachineError || error is ThreadDeath) throw error
+                if (error is Error || error.verification() != null) pauseCounts = true
+                0
+            }
+            pageCounts[ch.url] = count
+            if (count > 0 && count != ch.totalPages) onPageCount(ch.url, count)
+        }
+    }
+
+    // The resume chapter may be far below the visible rows.
+    LaunchedEffect(work.id, source, nextUnread?.url, isRefreshing) {
+        if (isRefreshing) refreshCounts = true else nextUnread?.let { loadCount(it) }
+    }
 
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -318,26 +347,9 @@ fun WorkDetailScreen(
 
                     itemsIndexed(orderedChapters, key = { idx, ch -> "${ch.url}#$idx" }) { _, ch ->
                         val isDownloading = downloadingChapterUrl == ch.url
-                        // Somente linhas compostas, sem baixar imagens ou percorrer toda a obra.
-                        LaunchedEffect(work.id, ch.url, ch.totalPages, source) {
-                            if (ch.totalPages > 0 || source == null || pageCounts.containsKey(ch.url)) return@LaunchedEffect
-                            delay(700)
-                            pageRequests.withPermit {
-                                if (pauseCounts) return@withPermit
-                                val count = try {
-                                    withContext(Dispatchers.IO) {
-                                        ChapterPages.list(source, ch).size
-                                    }
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (error: Throwable) {
-                                    if (error is VirtualMachineError || error is ThreadDeath) throw error
-                                    if (error is Error || error.verification() != null) pauseCounts = true
-                                    0
-                                }
-                                pageCounts[ch.url] = count
-                                if (count > 0) onPageCount(ch.url, count)
-                            }
+                        LaunchedEffect(work.id, source, ch.url, isRefreshing) {
+                            delay(300)
+                            loadCount(ch)
                         }
                         KrillionBundledCard(
                             onClick = if (source != null || ch.downloaded) {

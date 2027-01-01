@@ -10,13 +10,15 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.reader"
-        versionCode = 20
-        versionName = "0.3.6-READER-6"
+        versionCode = 21
+        versionName = "0.3.6-READER-7"
     }
 }
 
 dependencies {
     testImplementation("org.robolectric:robolectric:4.16.1")
+    // Extension APKs link directly to resume(Object, Function3) and runBlockingK.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation(libs.okhttp.core)
     implementation(libs.okhttp.brotli)
     implementation(libs.okhttp.zstd)
