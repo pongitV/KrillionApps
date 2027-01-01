@@ -9,6 +9,13 @@ import com.krillion.reader.model.MangaReadingMode
 import com.krillion.reader.model.ReaderChapter
 import com.krillion.reader.model.ReaderWork
 import com.krillion.reader.ui.MangaChapterViewerScreen
+import com.krillion.reader.ui.ViewerOptions
+import com.krillion.reader.ui.ViewOption
+import com.krillion.reader.ui.ReaderSettingsContent
+import com.krillion.reader.ui.ReaderBars
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -59,6 +66,54 @@ class ChapterScreenTest {
         open(MangaReadingMode.LTR)
         open(MangaReadingMode.WEBTOON)
         open(MangaReadingMode.SINGLE_VERTICAL)
+        open(MangaReadingMode.GAPPED)
+    }
+
+    @Test fun rotationIsPerSeriesAndFiltersAreShared() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val opts = ViewerOptions(context, "one")
+        opts[ViewOption.ROTATION] = 4
+        opts[ViewOption.BLUE] = 112
+        assertEquals(4, ViewerOptions(context, "one")[ViewOption.ROTATION])
+        val other = ViewerOptions(context, "two")
+        assertEquals(0, other[ViewOption.ROTATION])
+        assertEquals(112, other[ViewOption.BLUE])
+    }
+
+    @Test fun settingsAndBothSeekbarsCanBeDisplayed() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val activity = controller.get()
+        val opts = ViewerOptions(activity, "menu")
+        val tab = mutableStateOf(-1)
+        val displayed = mutableSetOf<Int>()
+        val side = mutableStateOf(false)
+        val chapter = ReaderChapter("ch", "Chapter")
+        val work = ReaderWork(title = "Series", chapters = listOf(chapter))
+        activity.setContent {
+            CompositionLocalProvider(LocalAppResources provides activity.resources) {
+                Box(Modifier.fillMaxSize()) {
+                    ReaderBars(work, chapter, 11, 60, null, null, true, side.value, ViewOption.CROP, false,
+                        opts, {}, {}, {}, {}, {})
+                    if (tab.value >= 0) androidx.compose.runtime.key(tab.value) {
+                        ReaderSettingsContent(opts, null, {}, tab.value)
+                        androidx.compose.runtime.SideEffect { displayed.add(tab.value) }
+                    }
+                }
+            }
+        }
+        val main = shadowOf(Looper.getMainLooper())
+        main.idleFor(Duration.ofMillis(120))
+        side.value = true
+        main.idleFor(Duration.ofMillis(120))
+        for (i in 0..2) {
+            tab.value = i
+            main.idleFor(Duration.ofMillis(150))
+        }
+        assertEquals(setOf(0, 1, 2), displayed)
+        tab.value = -1
+        main.idleFor(Duration.ofMillis(150))
+        controller.pause().stop().destroy()
+        main.idleFor(Duration.ofMillis(100))
     }
 
     private fun open(mode: MangaReadingMode) {

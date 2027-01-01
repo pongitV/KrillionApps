@@ -746,7 +746,7 @@ class ReaderRepository private constructor(context: Context) {
         )
     }
 
-    fun setWorkReadingMode(workId: String, mode: MangaReadingMode) {
+    fun setWorkReadingMode(workId: String, mode: MangaReadingMode?) {
         val current = _database.value
         save(
             current.copy(
@@ -762,6 +762,37 @@ class ReaderRepository private constructor(context: Context) {
                 works = current.works.map { if (it.id == workId) it.copy(isFavorite = !it.isFavorite) else it },
             ),
         )
+    }
+
+    suspend fun setPageAsCover(workId: String, bitmap: android.graphics.Bitmap): Boolean {
+        val file = withContext(Dispatchers.IO) {
+            runCatching {
+                val dir = File(appContext.filesDir, "covers").apply { mkdirs() }
+                val target = File(dir, "custom_${UUID.randomUUID()}.jpg")
+                val scale = minOf(1f, 900f / maxOf(bitmap.width, bitmap.height))
+                val cover = android.graphics.Bitmap.createScaledBitmap(bitmap,
+                    (bitmap.width * scale).toInt().coerceAtLeast(1),
+                    (bitmap.height * scale).toInt().coerceAtLeast(1), true)
+                AtomicFileStore.writeAtomic(target) { check(cover.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it)) }
+                target
+            }.getOrNull()
+        } ?: return false
+        val current = _database.value
+        if (current.works.none { it.id == workId }) return false
+        save(current.copy(works = current.works.map { if (it.id == workId) it.copy(localCoverFile = file.name) else it }))
+        return true
+    }
+
+    fun togglePageBookmark(workId: String, index: Int) {
+        val current = _database.value
+        save(current.copy(works = current.works.map { work ->
+            if (work.id != workId) work else {
+                val marks = work.bookmarks
+                val next = if (marks.any { it.positionIndex == index }) marks.filterNot { it.positionIndex == index }
+                    else (marks + ReaderBookmark(positionIndex = index, label = (index + 1).toString())).sortedBy { it.positionIndex }
+                work.copy(bookmarks = next)
+            }
+        }))
     }
 
     fun addBookmark(workId: String, positionIndex: Int, label: String) {

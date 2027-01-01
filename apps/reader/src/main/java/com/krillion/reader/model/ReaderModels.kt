@@ -55,6 +55,7 @@ enum class MangaReadingMode {
     LTR,
     WEBTOON,
     SINGLE_VERTICAL,
+    GAPPED,
 }
 
 enum class ReaderThemeMode(val bgHex: Long, val fgHex: Long, val mutedHex: Long) {

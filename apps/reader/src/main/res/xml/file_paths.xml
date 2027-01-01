@@ -3,4 +3,5 @@
     <cache-path
         name="ext_apks"
         path="ext_apks/" />
+    <cache-path name="shared_pages" path="shared_pages/" />
 </paths>

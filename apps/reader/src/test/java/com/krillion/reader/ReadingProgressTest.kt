@@ -1,6 +1,11 @@
 package com.krillion.reader
 
 import com.krillion.reader.ui.ShelfDrag
+import com.krillion.reader.ui.spreads
+import com.krillion.reader.ui.stripInset
+import com.krillion.reader.ui.tapDirection
+import com.krillion.reader.ui.boundaryTurn
+import com.krillion.reader.ui.orderedReaderChapters
 import com.krillion.reader.ui.shelfDrag
 import com.krillion.reader.extensions.ExtensionSigner
 import com.krillion.reader.model.ReaderChapter
@@ -24,7 +29,40 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReadingProgressTest {
+    @Test fun stripRatiosLimitWidthBeforePadding() {
+        assertEquals(0f, stripInset(400, 900, 2, 0), .01f)
+        assertEquals(200f, stripInset(1000, 800, 2, 0), .01f)
+        assertEquals(320f, stripInset(1000, 800, 4, 10), .01f)
+        assertEquals(40f, stripInset(400, 900, 0, 10), .01f)
+    }
+
     @get:Rule val temp = TemporaryFolder()
+
+    @Test fun spreadsPreserveAllPagesAndCoverOffset() {
+        for (count in 0..60) for (pair in listOf(false, true)) for (shift in listOf(false, true)) {
+            val groups = spreads(count, pair, shift)
+            assertEquals((0 until count).toList(), groups.flatMap { it.toList() })
+            assertTrue(groups.all { it.count() in 1..2 })
+        }
+        assertEquals(listOf(0..0, 1..2, 3..4), spreads(5, true, true))
+    }
+
+    @Test fun tapZonesFollowReadingDirectionAndInversion() {
+        assertEquals(1, tapDirection(.1f, .5f, true, false, 0, 0, false))
+        assertEquals(-1, tapDirection(.1f, .5f, true, false, 0, 1, false))
+        assertEquals(0, tapDirection(.5f, .5f, false, true, 0, 0, false))
+        assertEquals(1, tapDirection(.5f, .9f, false, true, 0, 0, false))
+        assertEquals(-1, tapDirection(.5f, .1f, false, false, 1, 0, true))
+        assertEquals(0, tapDirection(.1f, .1f, false, true, 4, 0, false))
+    }
+
+    @Test fun crossingChapterBoundaryRequiresDeliberateOverscroll() {
+        assertEquals(0, boundaryTurn(20f, 64f))
+        assertEquals(1, boundaryTurn(65f, 64f))
+        assertEquals(-1, boundaryTurn(-72f, 64f))
+        val chapters = List(4) { ReaderChapter("$it", "$it", sourceOrder = it) }
+        assertEquals(chapters.reversed(), orderedReaderChapters(chapters))
+    }
 
     @Test fun displaysPageFractionsForEveryChapterState() {
         val c = ReaderChapter("chapter", "Chapter", totalPages = 60)

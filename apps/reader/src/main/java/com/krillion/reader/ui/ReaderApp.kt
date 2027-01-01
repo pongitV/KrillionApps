@@ -359,28 +359,38 @@ fun ReaderApp(
         return
     }
 
-    openMangaSession?.let { (work, chapter) ->
+    openMangaSession?.let { (original, selected) ->
+        val work = database.works.firstOrNull { it.id == original.id } ?: original
+        val chapter = work.chapters.firstOrNull { it.url == selected?.url } ?: selected
         val src = sourceProvider(work.sourceId)
         val localCbz = if (work.format == DocumentFormat.CBZ && work.localFileName.isNotBlank()) {
             repository.fileFor(work)
         } else null
-        MangaChapterViewerScreen(
-            work = work,
-            chapter = chapter,
-            localCbzFile = localCbz,
-            source = src,
-            initialMode = work.preferredReadingMode ?: database.settings.defaultMangaReadingMode,
-            onModeChange = { mode -> repository.setWorkReadingMode(work.id, mode) },
-            onProgressChanged = { pageIdx, total, markRead ->
-                if (chapter != null) {
-                    repository.updateChapterProgress(work.id, chapter.url, pageIdx, total, markRead)
-                } else {
-                    repository.updateProgress(work.id, pageIdx, total)
-                }
-                ReaderWidgetProvider.requestUpdate(context)
-            },
-            onBack = { openMangaSession = null },
-        )
+        androidx.compose.runtime.key(work.id, chapter?.url) {
+            MangaChapterViewerScreen(
+                work = work,
+                chapter = chapter,
+                localCbzFile = localCbz,
+                source = src,
+                initialMode = database.settings.defaultMangaReadingMode,
+                volumeKeys = database.settings.volumeKeyNavigation,
+                onSelectChapter = { openMangaSession = work to it },
+                onBookmark = { page ->
+                    if (chapter != null) repository.toggleChapterBookmark(work.id, chapter.url)
+                    else repository.togglePageBookmark(work.id, page)
+                },
+                onModeChange = { mode -> repository.setWorkReadingMode(work.id, mode) },
+                onProgressChanged = { pageIdx, total, markRead ->
+                    if (chapter != null) {
+                        repository.updateChapterProgress(work.id, chapter.url, pageIdx, total, markRead)
+                    } else {
+                        repository.updateProgress(work.id, pageIdx, total)
+                    }
+                    ReaderWidgetProvider.requestUpdate(context)
+                },
+                onBack = { openMangaSession = null },
+            )
+        }
         return
     }
 
@@ -850,21 +860,14 @@ fun ReaderApp(
                             }
                             KrillionSettingsGroup(title = appString(R.string.section_settings_manga)) {
                                 Text(appString(R.string.label_reading_mode), style = MaterialTheme.typography.labelLarge)
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    MangaReadingMode.entries.take(3).forEach { mode ->
+                                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    MangaReadingMode.entries.forEach { mode ->
                                         FilterChip(
                                             selected = database.settings.defaultMangaReadingMode == mode,
                                             onClick = { repository.updateSettings { it.copy(defaultMangaReadingMode = mode) } },
                                             label = {
                                                 Text(
-                                                    appString(
-                                                        when (mode) {
-                                                            MangaReadingMode.RTL -> R.string.mode_rtl
-                                                            MangaReadingMode.LTR -> R.string.mode_ltr
-                                                            MangaReadingMode.WEBTOON -> R.string.mode_webtoon
-                                                            MangaReadingMode.SINGLE_VERTICAL -> R.string.mode_vertical
-                                                        },
-                                                    ),
+                                                    appString(mode.label()),
                                                 )
                                             },
                                         )
