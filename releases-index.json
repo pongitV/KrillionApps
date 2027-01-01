@@ -30,6 +30,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-READER-2",
+    "name": "Krillion Reader 0.3.6-READER-2",
+    "published_at": "01/01/2027 01:46:08",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-2",
+    "prerelease": false,
+    "body": "- O Reader preserva as bibliotecas usadas pelas extensões no APK de distribuição e volta a procurar as extensões privadas já instaladas.\n- Obras restauradas podem recuperar a fonte pelo pacote, nome e idioma quando o identificador muda.\n- A tela da obra diferencia fontes ausentes do catálogo e falhas de carregamento. A verificação de assinatura continua ativa.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-MANAGER-1...v0.3.6-READER-2",
+    "assets": [
+      {
+        "name": "reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-READER-2/reader-release.apk",
+        "size": 7860816
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-MANAGER-1",
     "name": "Krillion Manager 0.3.6-MANAGER-1",
     "published_at": "01/01/2027 01:42:21",
