@@ -318,21 +318,35 @@ object CleanerScanner {
         return total
     }
 
-    suspend fun deletePaths(paths: Set<String>): Pair<Int, Long> = withContext(Dispatchers.IO) {
-        var removedCount = 0
+    data class Deletion(
+        val deleted: Set<String>,
+        val missing: Set<String>,
+        val freedBytes: Long,
+    )
+
+    suspend fun deletePaths(paths: Set<String>, filesOnly: Boolean = false): Deletion = withContext(Dispatchers.IO) {
+        val deleted = mutableSetOf<String>()
+        val missing = mutableSetOf<String>()
         var freedBytes = 0L
-        paths.forEach { rawPath ->
-            val f = File(rawPath)
-            if (!f.exists()) return@forEach
-            val bytes = if (f.isDirectory) computeDirSize(f, maxFiles = 2000) else f.length()
-            val deleted = runCatching {
-                if (f.isDirectory) f.deleteRecursively() else f.delete()
-            }.getOrDefault(false)
-            if (deleted) {
-                removedCount++
-                freedBytes += bytes
+        for (path in paths) {
+            val file = File(path)
+            try {
+                if (!file.exists()) {
+                    if (file.parentFile?.canRead() == true) missing.add(path)
+                    continue
+                }
+                val directory = file.isDirectory
+                if (filesOnly && !file.isFile) continue
+                val bytes = if (directory) computeDirSize(file, maxFiles = 2000) else file.length()
+                val success = if (directory) file.deleteRecursively() else file.delete()
+                if (success) {
+                    deleted.add(path)
+                    freedBytes += bytes
+                }
+            } catch (_: SecurityException) {
+                // Keep inaccessible items visible and continue with the rest of the selection.
             }
         }
-        removedCount to freedBytes
+        Deletion(deleted, missing, freedBytes)
     }
 }

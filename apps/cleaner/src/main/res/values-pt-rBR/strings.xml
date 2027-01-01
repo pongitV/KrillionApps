@@ -126,4 +126,9 @@
     <string name="dup_all_reviewed_sub">Mude para Revisados ou Todos para rever, ou resete o progresso.</string>
     <string name="show_more_copies">Ver mais (%1$d restantes)</string>
     <string name="keep_newest">A cópia mais recente será mantida em %1$d grupos.</string>
+    <string name="rail_hold_delete">Segure para excluir</string>
+    <string name="delete_failed_count">Não foi possível excluir %1$d item(ns).</string>
+    <string name="map_zoom_in">Ampliar</string>
+    <string name="map_zoom_out">Reduzir</string>
+    <string name="map_reset">Restaurar zoom e posição</string>
 </resources>

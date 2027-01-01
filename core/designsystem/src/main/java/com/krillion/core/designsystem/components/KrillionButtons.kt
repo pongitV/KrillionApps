@@ -105,6 +105,7 @@ fun KrillionHoldToConfirmButton(
     holdingLabel: String? = null,
     insideConfirmationDialog: Boolean = false,
     shape: Shape = RoundedCornerShape(12.dp),
+    compact: Boolean = false,
 ) {
     val reducedMotion = rememberReducedMotion()
     val haptic = LocalHapticFeedback.current
@@ -220,11 +221,23 @@ fun KrillionHoldToConfirmButton(
                 }
                 drawContent()
             }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = if (compact) 2.dp else 16.dp, vertical = if (compact) 7.dp else 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides activeInk) {
-            Row(
+            if (compact) {
+                androidx.compose.foundation.layout.Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (icon != null) Icon(icon, null, Modifier.size(20.dp))
+                    Text(
+                        text = if (isHolding && !holdingLabel.isNullOrBlank()) holdingLabel else label,
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                }
+            } else Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {

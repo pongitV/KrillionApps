@@ -1,5 +1,6 @@
 package com.krillion.cleaner
 
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -201,6 +202,7 @@ fun CleanerApp(
     var scanResult by remember { mutableStateOf(CleanerScanResult()) }
     var dupProgress by remember { mutableStateOf(CleanerScanCacheRepository.loadDuplicatesProgress(context)) }
     var transientSelectedPaths by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var deleting by remember { mutableStateOf(false) }
     var pendingConfirmDelete by remember { mutableStateOf<Set<String>?>(null) }
     var junkSheetTitle by remember { mutableStateOf<String?>(null) }
     var junkSheetItems by remember { mutableStateOf<List<JunkCandidate>>(emptyList()) }
@@ -382,7 +384,7 @@ fun CleanerApp(
     }
 
     fun runScan() {
-        if (isScanning) return
+        if (isScanning || deleting) return
         isScanning = true
         val minMb = minLargeMbText.toIntOrNull()?.coerceAtLeast(1) ?: 5
         val minDays = minAgeDaysText.toIntOrNull()?.coerceAtLeast(0) ?: 0
@@ -398,18 +400,35 @@ fun CleanerApp(
         }
     }
 
-    fun executeDelete(paths: Set<String>) {
+    fun executeDelete(paths: Set<String>, filesOnly: Boolean = false) {
+        if (deleting || isScanning || paths.isEmpty()) return
+        val targets = paths.toSet()
+        deleting = true
+        pendingConfirmDelete = null
         scope.launch {
-            val (count, freed) = CleanerScanner.deletePaths(paths)
-            snackbarHostState.showSnackbar(
-                appResources.getString(R.string.msg_cleaned_fmt, CleanerRulesEngine.formatBytes(freed), count),
-            )
-            pendingConfirmDelete = null
-            transientSelectedPaths = transientSelectedPaths - paths
-            val pruned = CleanerRulesEngine.pruneScanResult(scanResult, paths, freedBytes = freed)
-            scanResult = pruned
-            CleanerScanCacheRepository.saveScanResult(context, pruned)
-            reconcileDupProgress(pruned)
+            try {
+                val result = CleanerScanner.deletePaths(targets, filesOnly)
+                val removed = result.deleted + result.missing
+                val failed = targets.size - removed.size
+                val before = scanResult
+                val pruned = withContext(Dispatchers.Default) {
+                    CleanerRulesEngine.pruneScanResult(before, removed, freedBytes = result.freedBytes)
+                }
+                scanResult = pruned
+                transientSelectedPaths = transientSelectedPaths - removed
+                reconcileDupProgress(pruned)
+                if (removed.isNotEmpty()) mediaRefreshNonce++
+                val message = appResources.getString(
+                    R.string.msg_cleaned_fmt, CleanerRulesEngine.formatBytes(result.freedBytes), result.deleted.size,
+                ) + if (failed > 0) "\n" + appResources.getString(R.string.delete_failed_count, failed) else ""
+                scope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(message)
+                }
+                CleanerScanCacheRepository.saveScanResult(context, pruned)
+            } finally {
+                deleting = false
+            }
         }
     }
 
@@ -543,7 +562,7 @@ fun CleanerApp(
                 }
 
                 KrillionSkeletonHandoff(
-                    isLoading = isScanning,
+                    isLoading = isScanning || deleting,
                     modifier = Modifier.fillMaxSize(),
                     skeleton = {
                         Column(
@@ -1335,10 +1354,11 @@ fun CleanerApp(
                         )
                     }
                     CleanerFloatingSelectionRail(
-                        selectedCount = activeSelectedPaths.size,
+                        selectedPaths = activeSelectedPaths,
+                        canDelete = !deleting && !isScanning,
                         actions = railActions,
                         onClearSelection = { updateActiveSelection(emptySet()) },
-                        onDeleteSelected = { pendingConfirmDelete = activeSelectedPaths },
+                        onDeleteSelected = { executeDelete(activeSelectedPaths, filesOnly = selectedTab == CleanerTab.DUPLICATES) },
                     )
                 }
                 if (isSelectionTab && activeSelectedPaths.isEmpty()) {
@@ -1377,15 +1397,7 @@ fun CleanerApp(
         )
     }
 
-    pendingConfirmDelete?.let { requested ->
-        val protectedPaths = remember(requested, scanResult.duplicateGroups) {
-            scanResult.duplicateGroups.mapNotNull { group ->
-                if (group.files.isNotEmpty() && group.files.all { it.path in requested }) {
-                    group.files.maxByOrNull { it.lastModifiedMs }?.path
-                } else null
-            }.toSet()
-        }
-        val targets = requested - protectedPaths
+    pendingConfirmDelete?.let { targets ->
         val knownSizes = buildMap<String, Long> {
             scanResult.allJunk.forEach { put(it.path, it.sizeBytes) }
             scanResult.duplicateGroups.flatMap { it.files }.forEach { put(it.path, it.sizeBytes) }
@@ -1400,7 +1412,7 @@ fun CleanerApp(
                 R.string.confirm_clean_msg,
                 targets.size,
                 CleanerRulesEngine.formatBytes(total),
-            ) + if (protectedPaths.isEmpty()) "" else "\n" + appString(R.string.keep_newest, protectedPaths.size),
+            ),
             confirmLabel = appString(R.string.swiper_delete),
             onConfirm = { executeDelete(targets) },
             onDismiss = { pendingConfirmDelete = null },

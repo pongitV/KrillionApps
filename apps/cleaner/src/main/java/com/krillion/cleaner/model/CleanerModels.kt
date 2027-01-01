@@ -177,11 +177,12 @@ object CleanerRulesEngine {
     }
 
     private fun isPathRemoved(path: String, removedPaths: Set<String>): Boolean {
-        if (path in removedPaths) return true
-        return removedPaths.any { removed ->
-            val clean = removed.trimEnd('/')
-            clean.isNotEmpty() && path.startsWith("$clean/")
+        var end = path.length
+        while (end > 0) {
+            if (path.substring(0, end) in removedPaths) return true
+            end = path.lastIndexOf('/', end - 1)
         }
+        return false
     }
 
     private fun pruneStorageTree(node: StorageTreeNode?, removedPaths: Set<String>): StorageTreeNode? {
@@ -203,17 +204,18 @@ object CleanerRulesEngine {
         freedBytes: Long = 0L,
     ): CleanerScanResult {
         if (removedPaths.isEmpty()) return result
+        val removed = removedPaths.mapTo(HashSet()) { it.trimEnd('/') }
         val prunedDupGroups = result.duplicateGroups.mapNotNull { grp ->
-            val remaining = grp.files.filterNot { isPathRemoved(it.path, removedPaths) }
+            val remaining = grp.files.filterNot { isPathRemoved(it.path, removed) }
             if (remaining.size >= 2) grp.copy(files = remaining) else null
         }
         return result.copy(
-            corpses = result.corpses.filterNot { isPathRemoved(it.path, removedPaths) },
-            systemJunk = result.systemJunk.filterNot { isPathRemoved(it.path, removedPaths) },
-            appCaches = result.appCaches.filterNot { isPathRemoved(it.path, removedPaths) },
+            corpses = result.corpses.filterNot { isPathRemoved(it.path, removed) },
+            systemJunk = result.systemJunk.filterNot { isPathRemoved(it.path, removed) },
+            appCaches = result.appCaches.filterNot { isPathRemoved(it.path, removed) },
             duplicateGroups = prunedDupGroups,
-            largestFiles = result.largestFiles.filterNot { isPathRemoved(it.path, removedPaths) },
-            storageTreeRoot = pruneStorageTree(result.storageTreeRoot, removedPaths),
+            largestFiles = result.largestFiles.filterNot { isPathRemoved(it.path, removed) },
+            storageTreeRoot = pruneStorageTree(result.storageTreeRoot, removed),
             usedBytes = (result.usedBytes - freedBytes.coerceAtLeast(0L)).coerceAtLeast(0L),
         )
     }

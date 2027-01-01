@@ -126,4 +126,9 @@
     <string name="dup_all_reviewed_sub">Switch to Reviewed or All to revisit, or reset progress.</string>
     <string name="show_more_copies">Show more (%1$d remaining)</string>
     <string name="keep_newest">Keeping the newest copy in %1$d groups.</string>
+    <string name="rail_hold_delete">Hold to delete</string>
+    <string name="delete_failed_count">Could not delete %1$d item(s).</string>
+    <string name="map_zoom_in">Zoom in</string>
+    <string name="map_zoom_out">Zoom out</string>
+    <string name="map_reset">Reset zoom and position</string>
 </resources>

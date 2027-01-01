@@ -1,5 +1,24 @@
 package com.krillion.cleaner.ui
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.krillion.cleaner.R
+import com.krillion.core.designsystem.locale.appString
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -48,6 +67,17 @@ import com.krillion.cleaner.data.cleanerCategoryColor
 import com.krillion.cleaner.model.CleanerRulesEngine
 import com.krillion.cleaner.model.StorageTreeNode
 import kotlin.math.roundToInt
+
+internal data class MapViewport(val zoom: Float = 1f, val position: Offset = Offset.Zero) {
+    fun transform(bounds: Offset, focal: Offset, pan: Offset, factor: Float): MapViewport {
+        val next = (zoom * factor).coerceIn(1f, 8f)
+        val offset = focal + (position - focal) * (next / zoom) + pan
+        return MapViewport(next, Offset(
+            offset.x.coerceIn(bounds.x * (1f - next), 0f),
+            offset.y.coerceIn(bounds.y * (1f - next), 0f),
+        ))
+    }
+}
 
 private data class TreemapRect(
     val node: StorageTreeNode,
@@ -107,7 +137,7 @@ fun WizTreeStorageMap(
     onInspectNode: (StorageTreeNode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var stack by remember(root.path, root.sizeBytes) { mutableStateOf(listOf(root)) }
+    var stack by remember(root) { mutableStateOf(listOf(root)) }
     val current = stack.lastOrNull() ?: root
     val visibleChildren = remember(current) { current.children.filter { it.sizeBytes > 0L }.take(28) }
     val density = LocalDensity.current
@@ -145,6 +175,29 @@ fun WizTreeStorageMap(
             }
         }
 
+        var viewport by remember(current.path) { mutableStateOf(MapViewport()) }
+        var bounds by remember { mutableStateOf(Offset.Zero) }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            fun step(factor: Float) {
+                viewport = viewport.transform(bounds, bounds / 2f, Offset.Zero, factor)
+            }
+            IconButton(enabled = viewport.zoom > 1f, onClick = { step(1f / 1.5f) }) {
+                Icon(Icons.Outlined.Remove, appString(R.string.map_zoom_out))
+            }
+            val resetLabel = appString(R.string.map_reset)
+            TextButton(
+                onClick = { viewport = MapViewport() },
+                modifier = Modifier.semantics { contentDescription = resetLabel },
+            ) { Text("${(viewport.zoom * 100).roundToInt()}%") }
+            IconButton(enabled = viewport.zoom < 8f, onClick = { step(1.5f) }) {
+                Icon(Icons.Outlined.Add, appString(R.string.map_zoom_in))
+            }
+        }
+
         // Proportional treemap visualization
         Surface(
             shape = RoundedCornerShape(18.dp),
@@ -161,58 +214,95 @@ fun WizTreeStorageMap(
                 val rects = remember(visibleChildren, widthPx, heightPx) {
                     layoutTreemap(visibleChildren, 0f, 0f, widthPx, heightPx)
                 }
-                rects.forEach { rect ->
-                    val wDp = with(density) { rect.w.toDp() }
-                    val hDp = with(density) { rect.h.toDp() }
-                    val fillColor = if (rect.node.isDirectory) {
-                        val dominant = rect.node.children.firstOrNull()?.category ?: rect.node.category
-                        categoryColor(dominant)
-                    } else {
-                        categoryColor(rect.node.category)
-                    }
-                    val tileSelected = rect.node.path in selectedPaths
-                    Box(
-                        modifier = Modifier
-                            .offset { IntOffset(rect.x.roundToInt(), rect.y.roundToInt()) }
-                            .size(wDp, hDp)
-                            .padding(1.5.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(fillColor.copy(alpha = if (tileSelected) 1f else 0.88f))
-                            .border(
-                                width = if (tileSelected) 2.dp else 1.dp,
-                                color = if (tileSelected) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.35f),
-                                shape = RoundedCornerShape(6.dp),
-                            )
-                            .combinedClickable(
-                                onClick = {
-                                    when {
-                                        selectedPaths.isNotEmpty() -> onToggleSelect(rect.node.path)
-                                        rect.node.isDirectory && rect.node.children.isNotEmpty() -> stack = stack + rect.node
-                                        else -> onInspectNode(rect.node)
+                Box(
+                    Modifier.fillMaxSize().clipToBounds()
+                        .pointerInput(current.path, widthPx, heightPx) {
+                            bounds = Offset(widthPx, heightPx)
+                            viewport = viewport.transform(bounds, Offset.Zero, Offset.Zero, 1f)
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                var drag = Offset.Zero
+                                var transforming = false
+                                do {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    if (event.changes.any { it.isConsumed }) break
+                                    val pan = event.calculatePan()
+                                    drag += pan
+                                    if (event.changes.count { it.pressed } > 1 ||
+                                        (viewport.zoom > 1f && drag.getDistance() > viewConfiguration.touchSlop)
+                                    ) transforming = true
+                                    if (transforming) {
+                                        val focal = event.calculateCentroid(useCurrent = false)
+                                        if (focal != Offset.Unspecified) {
+                                            viewport = viewport.transform(bounds, focal, pan, event.calculateZoom())
+                                        }
+                                        event.changes.forEach { it.consume() }
                                     }
-                                },
-                                onLongClick = { onToggleSelect(rect.node.path) },
-                            )
-                            .padding(5.dp),
-                    ) {
-                        if (wDp > 56.dp && hDp > 34.dp) {
-                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(
-                                    text = rect.node.name,
-                                    color = Color.White,
-                                    fontSize = 10.sp,
-                                    lineHeight = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = if (hDp > 62.dp) 2 else 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = CleanerRulesEngine.formatBytes(rect.node.sizeBytes),
-                                    color = Color.White.copy(alpha = 0.88f),
-                                    fontSize = 9.sp,
-                                    lineHeight = 10.sp,
-                                    maxLines = 1,
-                                )
+                                } while (event.changes.any { it.pressed })
+                            }
+                        },
+                ) {
+                    Box(Modifier.fillMaxSize().graphicsLayer {
+                        transformOrigin = TransformOrigin(0f, 0f)
+                        scaleX = viewport.zoom
+                        scaleY = viewport.zoom
+                        translationX = viewport.position.x
+                        translationY = viewport.position.y
+                    }) {
+                        rects.forEach { rect ->
+                            val wDp = with(density) { rect.w.toDp() }
+                            val hDp = with(density) { rect.h.toDp() }
+                            val fillColor = if (rect.node.isDirectory) {
+                                val dominant = rect.node.children.firstOrNull()?.category ?: rect.node.category
+                                categoryColor(dominant)
+                            } else {
+                                categoryColor(rect.node.category)
+                            }
+                            val tileSelected = rect.node.path in selectedPaths
+                            Box(
+                                modifier = Modifier
+                                    .offset { IntOffset(rect.x.roundToInt(), rect.y.roundToInt()) }
+                                    .size(wDp, hDp)
+                                    .padding(1.5.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(fillColor.copy(alpha = if (tileSelected) 1f else 0.88f))
+                                    .border(
+                                        width = if (tileSelected) 2.dp else 1.dp,
+                                        color = if (tileSelected) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.35f),
+                                        shape = RoundedCornerShape(6.dp),
+                                    )
+                                    .combinedClickable(
+                                        onClick = {
+                                            when {
+                                                selectedPaths.isNotEmpty() -> onToggleSelect(rect.node.path)
+                                                rect.node.isDirectory && rect.node.children.isNotEmpty() -> stack = stack + rect.node
+                                                else -> onInspectNode(rect.node)
+                                            }
+                                        },
+                                        onLongClick = { onToggleSelect(rect.node.path) },
+                                    )
+                                    .padding(5.dp),
+                            ) {
+                                if (wDp > 56.dp && hDp > 34.dp) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text(
+                                            text = rect.node.name,
+                                            color = Color.White,
+                                            fontSize = 10.sp,
+                                            lineHeight = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = if (hDp > 62.dp) 2 else 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = CleanerRulesEngine.formatBytes(rect.node.sizeBytes),
+                                            color = Color.White.copy(alpha = 0.88f),
+                                            fontSize = 9.sp,
+                                            lineHeight = 10.sp,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

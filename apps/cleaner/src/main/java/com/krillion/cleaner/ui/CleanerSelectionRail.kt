@@ -1,5 +1,7 @@
 package com.krillion.cleaner.ui
 
+import com.krillion.core.designsystem.components.KrillionHoldToConfirmButton
+import androidx.compose.runtime.key
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -98,11 +100,13 @@ data class CleanerFilePreviewItem(
  */
 @Composable
 fun BoxScope.CleanerFloatingSelectionRail(
-    selectedCount: Int,
+    selectedPaths: Set<String>,
+    canDelete: Boolean,
     actions: List<CleanerRailAction>,
     onClearSelection: () -> Unit,
     onDeleteSelected: () -> Unit,
 ) {
+    val selectedCount = selectedPaths.size
     val visible = selectedCount > 0
     val dockBottom = LocalKrillionDockBottomPadding.current
 
@@ -184,12 +188,18 @@ fun BoxScope.CleanerFloatingSelectionRail(
                     )
                 }
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp))
-                CleanerRailButton(
-                    icon = Icons.Outlined.DeleteOutline,
-                    label = appString(R.string.rail_delete),
-                    tint = MaterialTheme.colorScheme.error,
-                    onClick = onDeleteSelected,
-                )
+                key(selectedPaths) {
+                    KrillionHoldToConfirmButton(
+                        label = appString(R.string.rail_hold_delete),
+                        holdingLabel = appString(R.string.rail_delete),
+                        onConfirmed = onDeleteSelected,
+                        enabled = canDelete && visible,
+                        icon = Icons.Outlined.DeleteOutline,
+                        modifier = Modifier.fillMaxWidth(),
+                        compact = true,
+                        holdDurationMillis = 800,
+                    )
+                }
             }
         }
     }
