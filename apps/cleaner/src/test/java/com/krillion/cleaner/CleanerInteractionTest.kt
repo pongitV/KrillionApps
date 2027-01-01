@@ -53,18 +53,19 @@ class CleanerInteractionTest {
         val size = Offset(300f, 200f)
         val point = Offset(72f, 110f)
         val enlarged = MapViewport().transform(size, point, Offset.Zero, 2f)
-        assertEquals(point, point * enlarged.zoom + enlarged.position)
+        assertEquals(72.0, point.x * enlarged.zoom + enlarged.x, 0.0)
+        assertEquals(110.0, point.y * enlarged.zoom + enlarged.y, 0.0)
         val moved = enlarged.transform(size, point, Offset(-900f, 700f), 1f)
-        assertEquals(Offset(-300f, 0f), moved.position)
-        assertEquals(8f, moved.transform(size, point, Offset.Zero, 100f).zoom, 0f)
+        assertEquals(MapViewport(2.0, -300.0, 0.0), moved)
+        assertEquals(200.0, moved.transform(size, point, Offset.Zero, 100f).zoom, 0.0)
         assertEquals(MapViewport(), moved.transform(size, point, Offset.Zero, 0.2f))
     }
 
     @Test fun smallTileGainsDetailAtEachZoomLevel() {
         val node = StorageTreeNode("/tiny", "tiny", 128, false, "text")
-        val tile = TreemapRect(node, 10f, 10f, 20f, 16f)
+        val tile = TreemapRect(node, 10.0, 10.0, 20.0, 16.0)
         val levels = listOf(1f, 2f, 4f, 8f).map { scale ->
-            val area = requireNotNull(tile.visibleBounds(MapViewport(scale), 320, 240))
+            val area = requireNotNull(tile.visibleBounds(MapViewport(scale.toDouble()), 320, 240))
             assertEquals((scale * 20).toInt(), area.width)
             tileDetail(area.width.toFloat(), area.height.toFloat(), 1f)
         }
@@ -73,12 +74,27 @@ class CleanerInteractionTest {
 
     @Test fun panningClipsTilesAndPreservesSubpixelNodes() {
         val nodes = List(2) { StorageTreeNode("/$it", "$it", 1, false, "text") }
-        val tiles = layoutTreemap(nodes, 0f, 0f, 4f, 2f)
+        val tiles = layoutTreemap(nodes, 0.0, 0.0, 4.0, 2.0)
         assertEquals(2, tiles.size)
-        val view = MapViewport(8f, Offset(-18f, -4f))
+        val view = MapViewport(8.0, -18.0, -4.0)
         assertNull(tiles.first().visibleBounds(view, 12, 10))
         val area = requireNotNull(tiles.last().visibleBounds(view, 12, 10))
         assertEquals(12, area.width)
         assertEquals(10, area.height)
+    }
+
+    @Test fun deepZoomKeepsAdjacentTilesAlignedAndAllowsSinglePixelPan() {
+        val size = Offset(320f, 240f)
+        val nodes = List(2) { StorageTreeNode("/$it", "$it", 1, false, "text") }
+        val tiles = layoutTreemap(nodes, 0.0, 0.0, 320.0, 240.0)
+        var view = MapViewport()
+        repeat(30) { view = view.transform(size, size / 2f, Offset.Zero, 2f) }
+        assertEquals(1_073_741_824.0, view.zoom, 0.0)
+        view = view.transform(size, size / 2f, Offset(1f, 0f), 1f)
+        assertEquals(161, tiles.first().visibleBounds(view, 320, 240)?.right)
+        assertEquals(161, tiles.last().visibleBounds(view, 320, 240)?.left)
+        assertEquals(view, view.transform(size, size / 2f, Offset.Zero, Float.NaN))
+        repeat(30) { view = view.transform(size, size / 2f, Offset.Zero, 0.5f) }
+        assertEquals(MapViewport(), view)
     }
 }

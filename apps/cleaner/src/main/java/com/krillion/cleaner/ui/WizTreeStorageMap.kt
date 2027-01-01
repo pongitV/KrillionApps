@@ -68,28 +68,34 @@ import com.krillion.cleaner.model.CleanerRulesEngine
 import com.krillion.cleaner.model.StorageTreeNode
 import kotlin.math.roundToInt
 
-internal data class MapViewport(val zoom: Float = 1f, val position: Offset = Offset.Zero) {
+internal data class MapViewport(val zoom: Double = 1.0, val x: Double = 0.0, val y: Double = 0.0) {
     fun transform(bounds: Offset, focal: Offset, pan: Offset, factor: Float): MapViewport {
-        val next = (zoom * factor).coerceIn(1f, 8f)
-        val offset = focal + (position - focal) * (next / zoom) + pan
-        return MapViewport(next, Offset(
-            offset.x.coerceIn(bounds.x * (1f - next), 0f),
-            offset.y.coerceIn(bounds.y * (1f - next), 0f),
-        ))
+        if (!factor.isFinite() || factor <= 0f) return this
+        val next = (zoom * factor).coerceAtLeast(1.0)
+        if (next == 1.0) return MapViewport()
+        if (!(next * maxOf(1f, bounds.x, bounds.y)).isFinite()) return this
+        fun shift(origin: Double, anchor: Float, delta: Float, extent: Float): Double {
+            val moved = anchor + (origin - anchor) * (next / zoom) + delta
+            return moved.coerceIn(extent * (1.0 - next), 0.0)
+        }
+        return MapViewport(next, shift(x, focal.x, pan.x, bounds.x), shift(y, focal.y, pan.y, bounds.y))
     }
+
+    fun label(): String = if (zoom < 1_000_000.0) "${(zoom * 100).roundToInt()}%"
+        else "%.2e%%".format(zoom * 100)
 }
 
 internal data class TreemapRect(
     val node: StorageTreeNode,
-    val x: Float,
-    val y: Float,
-    val w: Float,
-    val h: Float,
+    val x: Double,
+    val y: Double,
+    val w: Double,
+    val h: Double,
 ) {
     // Project shared edges before rounding so adjacent tiles stay aligned at fractional zoom.
     fun visibleBounds(view: MapViewport, width: Int, height: Int): IntRect? {
-        fun px(value: Float) = (value * view.zoom + view.position.x).roundToInt().coerceIn(0, width)
-        fun py(value: Float) = (value * view.zoom + view.position.y).roundToInt().coerceIn(0, height)
+        fun px(value: Double) = (value * view.zoom + view.x).roundToInt().coerceIn(0, width)
+        fun py(value: Double) = (value * view.zoom + view.y).roundToInt().coerceIn(0, height)
         val left = px(x)
         val top = py(y)
         val right = px(x + w)
@@ -115,10 +121,10 @@ private fun categoryColor(cat: String): Color = cleanerCategoryColor(cat)
  */
 internal fun layoutTreemap(
     nodes: List<StorageTreeNode>,
-    x: Float,
-    y: Float,
-    w: Float,
-    h: Float,
+    x: Double,
+    y: Double,
+    w: Double,
+    h: Double,
 ): List<TreemapRect> {
     val valid = nodes.filter { it.sizeBytes > 0L }.sortedByDescending { it.sizeBytes }
     if (valid.isEmpty() || w <= 0f || h <= 0f) return emptyList()
@@ -134,7 +140,7 @@ internal fun layoutTreemap(
     }
     val leftGroup = valid.subList(0, splitIdx)
     val rightGroup = valid.subList(splitIdx, valid.size)
-    val ratio = (leftGroup.sumOf { it.sizeBytes }.toDouble() / total).toFloat().coerceIn(0.08f, 0.92f)
+    val ratio = (leftGroup.sumOf { it.sizeBytes }.toDouble() / total).coerceIn(0.08, 0.92)
 
     return if (w >= h) {
         val leftW = w * ratio
@@ -206,15 +212,15 @@ fun WizTreeStorageMap(
             fun step(factor: Float) {
                 viewport = viewport.transform(bounds, bounds / 2f, Offset.Zero, factor)
             }
-            IconButton(enabled = viewport.zoom > 1f, onClick = { step(1f / 1.5f) }) {
+            IconButton(enabled = viewport.zoom > 1.0, onClick = { step(1f / 1.5f) }) {
                 Icon(Icons.Outlined.Remove, appString(R.string.map_zoom_out))
             }
             val resetLabel = appString(R.string.map_reset)
             TextButton(
                 onClick = { viewport = MapViewport() },
                 modifier = Modifier.semantics { contentDescription = resetLabel },
-            ) { Text("${(viewport.zoom * 100).roundToInt()}%") }
-            IconButton(enabled = viewport.zoom < 8f, onClick = { step(1.5f) }) {
+            ) { Text(viewport.label(), maxLines = 1) }
+            IconButton(onClick = { step(1.5f) }) {
                 Icon(Icons.Outlined.Add, appString(R.string.map_zoom_in))
             }
         }
@@ -233,7 +239,7 @@ fun WizTreeStorageMap(
                 val widthPx = with(density) { maxWidth.toPx() }
                 val heightPx = with(density) { maxHeight.toPx() }
                 val rects = remember(visibleChildren, widthPx, heightPx) {
-                    layoutTreemap(visibleChildren, 0f, 0f, widthPx, heightPx)
+                    layoutTreemap(visibleChildren, 0.0, 0.0, widthPx.toDouble(), heightPx.toDouble())
                 }
                 Box(
                     Modifier.fillMaxSize().clipToBounds()
@@ -250,7 +256,7 @@ fun WizTreeStorageMap(
                                     val pan = event.calculatePan()
                                     drag += pan
                                     if (event.changes.count { it.pressed } > 1 ||
-                                        (viewport.zoom > 1f && drag.getDistance() > viewConfiguration.touchSlop)
+                                        (viewport.zoom > 1.0 && drag.getDistance() > viewConfiguration.touchSlop)
                                     ) transforming = true
                                     if (transforming) {
                                         val focal = event.calculateCentroid(useCurrent = false)
