@@ -150,6 +150,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-CLEANER-3",
+    "name": "Krillion Cleaner 0.3.6-CLEANER-3",
+    "published_at": "01/01/2027 16:16:04",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLEANER-3",
+    "prerelease": false,
+    "body": "- O mapa de armazenamento agora permite ampliar além de 800% com o gesto de pinça ou o botão +, sem limite predefinido.\n- O deslocamento ficou mais preciso em grandes ampliações. Toque no percentual para voltar a 100%.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-4...v0.3.6-CLEANER-3",
+    "assets": [
+      {
+        "name": "cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLEANER-3/cleaner-release.apk",
+        "size": 2024375
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-CLEANER-2",
     "name": "Krillion Cleaner 0.3.6-CLEANER-2",
     "published_at": "01/01/2027 15:48:23",
