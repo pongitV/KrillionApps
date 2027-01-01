@@ -40,7 +40,7 @@ abstract class HttpSource : CatalogueSource {
 
     override val id: Long by lazy { generateId(name, lang, versionId) }
 
-    val headers: Headers by lazy { headersBuilder().build() }
+    open val headers: Headers by lazy { headersBuilder().build() }
 
     open val client: OkHttpClient get() = network.client
 
@@ -111,8 +111,10 @@ abstract class HttpSource : CatalogueSource {
     protected open fun imageUrlRequest(page: Page): Request = GET(page.url, headers)
     protected open fun imageUrlParse(response: Response): String = throw UnsupportedOperationException()
 
+    open suspend fun getImage(page: Page): Response = getImage(page, 0L)
+
     @OptIn(InternalCoroutinesApi::class)
-    suspend fun getImage(page: Page, existingSize: Long = 0L): Response {
+    suspend fun getImage(page: Page, existingSize: Long): Response {
         val call = client.newCachelessCallWithProgress(imageRequest(page), page, existingSize)
         currentCoroutineContext()[Job]?.invokeOnCompletion(onCancelling = true) { if (it != null) call.cancel() }
         return call.awaitSuccess()

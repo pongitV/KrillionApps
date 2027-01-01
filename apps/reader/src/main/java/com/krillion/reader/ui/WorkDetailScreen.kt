@@ -3,9 +3,9 @@ package com.krillion.reader.ui
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
 import com.krillion.reader.model.ReaderHistoryEntry
-import com.krillion.reader.model.savedPageNumber
+import com.krillion.reader.model.progressLabel
 import com.krillion.reader.model.resumeChapter
-import eu.kanade.tachiyomi.source.model.SChapter
+import com.krillion.reader.data.ChapterPages
 import kotlinx.coroutines.Dispatchers
 import eu.kanade.tachiyomi.network.interceptor.verification
 import kotlinx.coroutines.delay
@@ -123,7 +123,8 @@ fun WorkDetailScreen(
     val visited = remember(recent) { recent.mapTo(mutableSetOf()) { it.chapterUrl } }
     val lastUrl = recent.firstOrNull()?.chapterUrl
     val nextUnread = remember(work.chapters, lastUrl) { work.chapters.resumeChapter(lastUrl) }
-    val pageCounts = remember(work.id) { mutableStateMapOf<String, Int>() }
+    val pageCounts = remember(work.id, source) { mutableStateMapOf<String, Int>() }
+    fun withCount(ch: ReaderChapter) = if (ch.totalPages > 0) ch else ch.copy(totalPages = pageCounts[ch.url] ?: 0)
     var pauseCounts by remember(work.id, source) { mutableStateOf(false) }
     val pageRequests = remember(work.id) { Semaphore(1) }
 
@@ -244,9 +245,9 @@ fun WorkDetailScreen(
                         ) {
                             Icon(Icons.Outlined.PlayArrow, contentDescription = null)
                             Spacer(Modifier.width(4.dp))
-                            val resume = nextUnread?.takeIf { it.url == lastUrl }
+                            val resume = nextUnread?.takeIf { it.url == lastUrl && !it.read }
                             Text(if (resume == null) appString(R.string.btn_read_now) else
-                                appString(R.string.reader_resume_at, chapterProgressText(resume, true)))
+                                appString(R.string.reader_resume_at, withCount(resume).progressLabel(true)))
                         }
                         IconButton(onClick = onToggleLibrary) {
                             Icon(
@@ -325,16 +326,13 @@ fun WorkDetailScreen(
                                 if (pauseCounts) return@withPermit
                                 val count = try {
                                     withContext(Dispatchers.IO) {
-                                        val chapter = SChapter.create().apply { url = ch.url; name = ch.name }
-                                        source.getPageList(chapter).size
+                                        ChapterPages.list(source, ch).size
                                     }
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
-                                } catch (_: LinkageError) {
-                                    pauseCounts = true
-                                    0
-                                } catch (error: Exception) {
-                                    if (error.verification() != null) pauseCounts = true
+                                } catch (error: Throwable) {
+                                    if (error is VirtualMachineError || error is ThreadDeath) throw error
+                                    if (error is Error || error.verification() != null) pauseCounts = true
                                     0
                                 }
                                 pageCounts[ch.url] = count
@@ -362,19 +360,15 @@ fun WorkDetailScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                    val progress = chapterProgressText(
-                                        if (ch.totalPages > 0) ch else ch.copy(totalPages = pageCounts[ch.url] ?: 0),
-                                        ch.url in visited,
-                                    )
-                                    val label = if (ch.url == lastUrl) appString(R.string.reader_stopped, progress) else progress
+                                    val progress = withCount(ch).progressLabel(ch.url in visited)
+                                    val label = if (ch.url == lastUrl && !ch.read) appString(R.string.reader_stopped, progress) else progress
                                     val sub = listOf(label, ch.scanlator).filter { it.isNotBlank() }.joinToString(" • ")
-                                    if (sub.isNotBlank()) {
-                                        Text(
-                                            text = sub,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
+                                    Text(
+                                        text = sub,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (ch.url == lastUrl && !ch.read) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                                 IconButton(onClick = { onToggleChapterBookmark(ch) }) {
                                     Icon(
@@ -443,17 +437,5 @@ fun WorkDetailScreen(
                 TextButton(onClick = { showShelvesDialog = false }) { Text(appString(R.string.btn_close)) }
             },
         )
-    }
-}
-
-@Composable
-internal fun chapterProgressText(chapter: ReaderChapter, started: Boolean): String {
-    val page = chapter.savedPageNumber(started)
-    return when {
-        page != null && chapter.totalPages > 0 -> appString(R.string.label_page_of, page, chapter.totalPages)
-        page != null -> appString(R.string.reader_page_only, page)
-        chapter.totalPages == 1 -> appString(R.string.reader_one_page)
-        chapter.totalPages > 1 -> appString(R.string.reader_page_count, chapter.totalPages)
-        else -> ""
     }
 }

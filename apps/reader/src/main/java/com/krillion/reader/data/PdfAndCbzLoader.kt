@@ -70,11 +70,12 @@ object PdfAndCbzLoader {
     fun sampleOptions(header: java.io.InputStream, width: Int): BitmapFactory.Options {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeStream(header, null, bounds)
-        val w = bounds.outWidth.coerceAtLeast(1)
-        val h = bounds.outHeight.coerceAtLeast(1)
+        val w = bounds.outWidth
+        val h = bounds.outHeight
+        require(w > 0 && h > 0) { "Invalid page dimensions" }
         var sample = 1
-        while (w / sample > width.coerceAtLeast(640) * 2 ||
-            (w / sample).toLong() * (h / sample) > 6_000_000L || h / sample > 8192
+        while (w / sample > width.coerceIn(640, 2048) * 2 ||
+            (w / sample).toLong() * (h / sample) > 4_000_000L || h / sample > 4096
         ) sample *= 2
         return BitmapFactory.Options().apply { inSampleSize = sample }
     }

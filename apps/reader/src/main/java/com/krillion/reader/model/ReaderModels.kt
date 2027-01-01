@@ -221,9 +221,15 @@ internal fun ReaderChapter.savedPageNumber(started: Boolean): Int? {
     return lastPageRead.coerceIn(0, lastIndex) + 1
 }
 
+internal fun ReaderChapter.progressLabel(started: Boolean): String {
+    val total = totalPages.takeIf { it > 0 }?.toString()?.padStart(2, '0') ?: "—"
+    val current = if (read) total else (savedPageNumber(started) ?: 0).toString().padStart(2, '0')
+    return "$current/$total"
+}
+
 internal fun List<ReaderChapter>.resumeChapter(lastUrl: String?): ReaderChapter? {
     val recent = firstOrNull { it.url == lastUrl }
-    return recent?.takeIf { !it.read || (it.totalPages > 0 && it.lastPageRead in 1 until it.totalPages - 1) }
+    return recent?.takeIf { !it.read }
         ?: filterNot { it.read }.minByOrNull { it.chapterNumber.takeIf { n -> n >= 0f } ?: -it.sourceOrder.toFloat() }
         ?: recent ?: firstOrNull()
 }

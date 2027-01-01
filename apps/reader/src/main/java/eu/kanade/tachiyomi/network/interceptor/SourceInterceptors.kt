@@ -7,11 +7,11 @@ import java.io.IOException
 class UncaughtExceptionInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response = try {
         chain.proceed(chain.request())
-    } catch (error: LinkageError) {
-        // An incompatible extension must not terminate the OkHttp dispatcher thread.
-        throw IOException(error.message ?: error.javaClass.simpleName, error)
-    } catch (error: RuntimeException) {
-        // OkHttp forwards IOExceptions to the asynchronous callback.
+    } catch (error: IOException) {
+        throw error
+    } catch (error: Throwable) {
+        // OkHttp rethrows non-IO failures on the dispatcher after invoking the callback.
+        // Extension code may throw Error (e.g. TODO) or a checked exception.
         throw IOException(error.message ?: error.javaClass.simpleName, error)
     }
 }

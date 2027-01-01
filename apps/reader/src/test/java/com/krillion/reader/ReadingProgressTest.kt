@@ -4,12 +4,85 @@ import com.krillion.reader.ui.ShelfDrag
 import com.krillion.reader.ui.shelfDrag
 import com.krillion.reader.extensions.ExtensionSigner
 import com.krillion.reader.model.ReaderChapter
+import com.krillion.reader.model.progressLabel
+import com.krillion.reader.data.ChapterPages
+import com.krillion.reader.data.ChapterDownloadManager
+import eu.kanade.tachiyomi.source.model.SChapter
+import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.source.online.HttpSource
+import kotlinx.coroutines.runBlocking
+import java.io.File
+import org.junit.rules.TemporaryFolder
+import org.junit.Rule
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.Protocol
+import okhttp3.ResponseBody.Companion.toResponseBody
 import com.krillion.reader.model.resumeChapter
 import com.krillion.reader.model.savedPageNumber
 import org.junit.Assert.*
 import org.junit.Test
 
 class ReadingProgressTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    @Test fun displaysPageFractionsForEveryChapterState() {
+        val c = ReaderChapter("chapter", "Chapter", totalPages = 60)
+        assertEquals("00/60", c.progressLabel(false))
+        assertEquals("01/60", c.progressLabel(true))
+        assertEquals("12/60", c.copy(lastPageRead = 11).progressLabel(false))
+        assertEquals("60/60", c.copy(read = true, lastPageRead = 11).progressLabel(true))
+        assertEquals("60/60", c.copy(read = true).progressLabel(false))
+        assertEquals("12/—", c.copy(lastPageRead = 11, totalPages = 0).progressLabel(true))
+        assertEquals("00/—", c.copy(totalPages = 0).progressLabel(false))
+    }
+
+    @Test fun incompleteDownloadsDoNotReplaceRemoteChapters() {
+        val dir = temp.newFolder()
+        val chapter = ReaderChapter("ch", "ch", downloaded = true, totalPages = 2)
+        File(dir, "page_0000.img").writeText("one")
+        File(dir, "page_0001.part").writeText("partial")
+        assertTrue(ChapterDownloadManager.completedFiles(dir, chapter).isEmpty())
+        File(dir, "page_0001.img").writeText("two")
+        assertEquals(2, ChapterDownloadManager.completedFiles(dir, chapter).size)
+        assertTrue(ChapterDownloadManager.completedFiles(dir, chapter.copy(downloaded = false)).isEmpty())
+    }
+
+    @Test fun countAndViewerUseSameManifestWithIndependentPageState() = runBlocking {
+        val source = object : HttpSource() {
+            override val name = "Test"
+            @Suppress("OVERRIDE_DEPRECATION")
+            override val lang = "en"
+            override val baseUrl = "https://example.invalid"
+            override val supportsLatest = false
+            override suspend fun getImageUrl(page: Page) = "https://example.invalid/${page.url}"
+            override suspend fun getImage(page: Page) = Response.Builder()
+                .request(Request.Builder().url(requireNotNull(page.imageUrl)).build())
+                .protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body("image-${page.index}".toResponseBody()).build()
+            var requests = 0
+            @Suppress("DEPRECATION")
+            override suspend fun getPageList(chapter: SChapter): List<Page> {
+                requests++
+                assertEquals("group", chapter.scanlator)
+                assertEquals(2.5f, chapter.chapter_number, 0f)
+                return listOf(Page(7, "a"), Page(7, "b"))
+            }
+        }
+        val chapter = ReaderChapter("ch", "chapter", "group", 2.5f)
+        val pages = ChapterPages.list(source, chapter)
+        pages.first().imageUrl = "changed"
+        val reopened = ChapterPages.list(source, chapter)
+        assertEquals(1, source.requests)
+        assertEquals(listOf(0, 1), reopened.map { it.index })
+        assertNull(reopened.first().imageUrl)
+        val file = temp.newFile()
+        ChapterPages.writeImage(source, reopened.last(), file)
+        assertEquals("image-1", file.readText())
+        ChapterPages.list(source, chapter, refresh = true)
+        assertEquals(2, source.requests)
+    }
+
     @Test fun scrollingNeverOpensFocusedOrRestingShelves() {
         for (focused in listOf(true, false)) {
             for (dy in listOf(-100f, 100f)) {

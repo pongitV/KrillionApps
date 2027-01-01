@@ -3,7 +3,8 @@ package com.krillion.reader.ui
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableIntStateOf
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -67,7 +68,7 @@ import com.krillion.reader.model.MangaReadingMode
 import com.krillion.reader.model.ReaderChapter
 import com.krillion.reader.model.ReaderWork
 import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.source.model.SChapter
+import com.krillion.reader.data.ChapterPages
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.network.interceptor.verification
 import kotlinx.coroutines.CancellationException
@@ -121,17 +122,12 @@ fun MangaChapterViewerScreen(
                         }
                     }
                     chapter != null -> {
-                        val downloaded = ChapterDownloadManager.listDownloadedPages(
-                            context, work.sourceId, work.remoteUrl, chapter.url,
-                        )
+                        val dir = ChapterDownloadManager.chapterDir(context, work.sourceId, work.remoteUrl, chapter.url)
+                        val downloaded = ChapterDownloadManager.completedFiles(dir, chapter)
                         if (downloaded.isNotEmpty()) {
                             downloaded.map { ChapterPageItem.LocalFile(it) }
                         } else if (source != null) {
-                            val sCh = SChapter.create().apply {
-                                url = chapter.url
-                                name = chapter.name
-                            }
-                            source.getPageList(sCh).map { ChapterPageItem.RemotePage(it) }
+                            ChapterPages.list(source, chapter, refresh = attempt > 0).map { ChapterPageItem.RemotePage(it) }
                         } else {
                             error("Source extension not installed")
                         }
@@ -150,8 +146,9 @@ fun MangaChapterViewerScreen(
     }
 
     var readingPage by rememberSaveable(work.id, chapter?.url) {
-        mutableIntStateOf(chapter?.lastPageRead ?: work.currentUnit)
+        mutableIntStateOf(if (chapter?.read == true) 0 else chapter?.lastPageRead ?: work.currentUnit)
     }
+    val ready = remember(pages) { mutableStateMapOf<Int, Boolean>() }
     val startPage = if (pages.isEmpty()) 0 else readingPage.coerceIn(0, pages.lastIndex)
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
@@ -167,9 +164,13 @@ fun MangaChapterViewerScreen(
                 LaunchedEffect(listState, pages.size) {
                     snapshotFlow {
                         val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
-                        if (last == pages.lastIndex && !listState.canScrollForward) pages.lastIndex
-                        else listState.firstVisibleItemIndex
+                        val first = listState.firstVisibleItemIndex
+                        val atEnd = last == pages.lastIndex && !listState.canScrollForward &&
+                            (first..pages.lastIndex).all { ready[it] == true }
+                        val index = if (atEnd) pages.lastIndex else first
+                        index.takeIf { ready[it] == true }
                     }.collect { idx ->
+                        if (idx == null) return@collect
                         readingPage = idx
                         val done = idx >= pages.lastIndex
                         onProgressChanged(idx, pages.size, done)
@@ -183,15 +184,10 @@ fun MangaChapterViewerScreen(
                 ) {
                     itemsIndexed(
                         items = pages,
-                        key = { idx, item ->
-                            when (item) {
-                                is ChapterPageItem.LocalFile -> "f:${item.file.absolutePath}"
-                                is ChapterPageItem.CbzEntry -> "z:${item.zipFile.absolutePath}:${item.entryName}"
-                                is ChapterPageItem.RemotePage -> "r:${item.page.index}:$idx"
-                            }
-                        },
-                    ) { _, item ->
+                        key = { idx, _ -> idx },
+                    ) { idx, item ->
                         ChapterPageImage(
+                            onReady = { if (it) ready[idx] = true else ready.remove(idx) },
                             item = item,
                             source = source,
                             fillWidthOnly = true,
@@ -203,8 +199,10 @@ fun MangaChapterViewerScreen(
             pages.isNotEmpty() -> {
                 val isRtl = mode == MangaReadingMode.RTL
                 val pagerState = rememberPagerState(initialPage = startPage, pageCount = { pages.size })
-                LaunchedEffect(pagerState.settledPage) {
-                    val idx = pagerState.settledPage
+                val settled = pagerState.settledPage
+                LaunchedEffect(settled, ready[settled]) {
+                    if (ready[settled] != true) return@LaunchedEffect
+                    val idx = settled
                     readingPage = idx
                     val done = idx >= pages.lastIndex
                     onProgressChanged(idx, pages.size, done)
@@ -216,6 +214,7 @@ fun MangaChapterViewerScreen(
                 ) { pageIdx ->
                     ChapterPageImage(
                         item = pages[pageIdx],
+                        onReady = { if (it) ready[pageIdx] = true else ready.remove(pageIdx) },
                         source = source,
                         fillWidthOnly = false,
                         enableZoom = true,
@@ -336,6 +335,7 @@ fun MangaChapterViewerScreen(
 @Composable
 private fun ChapterPageImage(
     item: ChapterPageItem,
+    onReady: (Boolean) -> Unit,
     source: HttpSource?,
     fillWidthOnly: Boolean,
     enableZoom: Boolean,
@@ -343,7 +343,8 @@ private fun ChapterPageImage(
     onCenterTap: () -> Unit = {},
     onSideTap: (isNext: Boolean) -> Unit = {},
 ) {
-    val targetWidth = androidx.compose.ui.platform.LocalContext.current.resources.displayMetrics.widthPixels
+    val context = LocalContext.current
+    val targetWidth = context.resources.displayMetrics.widthPixels
     var bitmap by remember(item) { mutableStateOf<Bitmap?>(null) }
     var failure by remember(item) { mutableStateOf<Throwable?>(null) }
     var attempt by remember(item) { mutableIntStateOf(0) }
@@ -353,24 +354,11 @@ private fun ChapterPageImage(
         bitmap = runCatching {
             withContext(Dispatchers.IO) {
                 when (item) {
-                    is ChapterPageItem.LocalFile -> {
-                        val options = item.file.inputStream().use { PdfAndCbzLoader.sampleOptions(it, targetWidth) }
-                        BitmapFactory.decodeFile(item.file.absolutePath, options)
-                    }
+                    is ChapterPageItem.LocalFile -> ChapterPages.decode(item.file, targetWidth)
                     is ChapterPageItem.CbzEntry -> PdfAndCbzLoader.loadCbzImage(item.zipFile, item.entryName)
-                    is ChapterPageItem.RemotePage -> {
-                        val s = source ?: error("Source extension not installed")
-                        val page = item.page
-                        if (page.imageUrl.isNullOrBlank()) {
-                            page.imageUrl = s.getImageUrl(page)
-                        }
-                        s.getImage(page).use { resp ->
-                            val options = resp.peekBody(256L * 1024L).use { header ->
-                                PdfAndCbzLoader.sampleOptions(header.byteStream(), targetWidth)
-                            }
-                            BitmapFactory.decodeStream(resp.body.byteStream(), null, options)
-                        }
-                    }
+                    is ChapterPageItem.RemotePage -> ChapterPages.load(
+                        requireNotNull(source), item.page, context.cacheDir, targetWidth,
+                    )
                 }
             } ?: error("Image decoding failed")
         }.onFailure {
@@ -386,6 +374,10 @@ private fun ChapterPageImage(
 
     val bmp = bitmap
     if (bmp != null) {
+        DisposableEffect(item, bmp) {
+            onReady(true)
+            onDispose { onReady(false) }
+        }
         val mod = if (fillWidthOnly) {
             Modifier.fillMaxWidth()
         } else {

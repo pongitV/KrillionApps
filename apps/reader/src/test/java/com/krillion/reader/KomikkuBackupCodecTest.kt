@@ -80,10 +80,7 @@ class KomikkuBackupCodecTest {
 
     @Test
     fun decodesRealUserKomikkuBackupIfPresent() {
-        val realFile = File(
-            "C:/Users/Dell_G3/.gemini/antigravity/brain/ad23895f-f07f-4f68-be17-ce3f820f63ce/.user_uploaded/media_1798589266888_94840eb8.tachibk",
-        )
-        if (!realFile.exists()) return
+        val realFile = File(System.getenv("READER_TEST_BACKUP") ?: return)
         val decoded = KomikkuBackupCodec.decode(realFile.readBytes())
         assertEquals(219, decoded.mangas.size)
         assertEquals(6, decoded.categories.size)

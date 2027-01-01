@@ -2,6 +2,8 @@ package com.krillion.reader
 
 import eu.kanade.tachiyomi.network.withSourceInterceptors
 import eu.kanade.tachiyomi.network.interceptor.verification
+import eu.kanade.tachiyomi.network.awaitSuccess
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
@@ -60,5 +62,15 @@ class SourceClientTest {
         val derived = client.newBuilder().addInterceptor { throw NoSuchMethodError("extension") }.build()
         val error = assertThrows(IOException::class.java) { derived.newCall(request).execute().close() }
         assertTrue(error.cause is NoSuchMethodError)
+    }
+
+    @Test fun asynchronousExtensionErrorsReachReaderWithoutEscapingDispatcher() {
+        for (failure in listOf(NotImplementedError("extension"), AssertionError("image"), Exception("parser"))) {
+            val derived = client.newBuilder().addInterceptor { throw failure }.build()
+            val received = assertThrows(IOException::class.java) {
+                runBlocking { derived.newCall(request).awaitSuccess().close() }
+            }
+            assertSame(failure, generateSequence<Throwable>(received) { it.cause }.last())
+        }
     }
 }

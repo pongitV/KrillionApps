@@ -1,7 +1,7 @@
 package com.krillion.reader.data
 
 import android.content.Context
-import eu.kanade.tachiyomi.source.model.SChapter
+import com.krillion.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,38 +19,36 @@ object ChapterDownloadManager {
     fun chapterDir(context: Context, sourceId: Long, workUrl: String, chapterUrl: String): File =
         File(context.filesDir, "downloads/$sourceId/${hash(workUrl)}/${hash(chapterUrl)}")
 
-    fun listDownloadedPages(context: Context, sourceId: Long, workUrl: String, chapterUrl: String): List<File> {
-        val dir = chapterDir(context, sourceId, workUrl, chapterUrl)
-        if (!dir.exists()) return emptyList()
-        return dir.listFiles { f -> f.isFile && f.length() > 0L }
-            ?.sortedBy { it.name }
-            .orEmpty()
+    internal fun completedFiles(dir: File, chapter: ReaderChapter): List<File> {
+        if (!chapter.downloaded || chapter.totalPages <= 0 || !dir.isDirectory) return emptyList()
+        val files = dir.listFiles { f -> f.isFile && f.extension == "img" && f.length() > 0L }.orEmpty()
+        if (files.size != chapter.totalPages) return emptyList()
+        val sorted = files.sortedBy { it.nameWithoutExtension.substringAfter("page_").toIntOrNull() }
+        if (sorted.withIndex().any { (i, f) -> f.nameWithoutExtension.substringAfter("page_").toIntOrNull() != i }) {
+            return emptyList()
+        }
+        return sorted
     }
 
     suspend fun downloadChapter(
         context: Context,
         source: HttpSource,
         workUrl: String,
-        chapterUrl: String,
-        chapterName: String,
+        chapter: ReaderChapter,
+        sourceId: Long,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
-            val sChapter = SChapter.create().apply {
-                url = chapterUrl
-                name = chapterName
-            }
-            val pages = source.getPageList(sChapter)
-            if (pages.isEmpty()) error("No pages returned")
-            val dir = chapterDir(context, source.id, workUrl, chapterUrl).apply { mkdirs() }
+            val pages = ChapterPages.list(source, chapter)
+            val dir = chapterDir(context, sourceId, workUrl, chapter.url).apply { mkdirs() }
             pages.forEachIndexed { idx, page ->
-                if (page.imageUrl.isNullOrBlank()) {
-                    page.imageUrl = source.getImageUrl(page)
-                }
-                val resp = source.getImage(page)
-                resp.use {
-                    val outFile = File(dir, "page_%04d.img".format(idx))
-                    outFile.outputStream().use { out -> it.body.byteStream().copyTo(out) }
+                val tmp = File.createTempFile("page-", ".part", dir)
+                try {
+                    ChapterPages.writeImage(source, page, tmp)
+                    tmp.inputStream().use { PdfAndCbzLoader.sampleOptions(it, 1280) }
+                    check(tmp.renameTo(File(dir, "page_${idx.toString().padStart(4, '0')}.img")))
+                } finally {
+                    tmp.delete()
                 }
                 onProgress(idx + 1, pages.size)
             }

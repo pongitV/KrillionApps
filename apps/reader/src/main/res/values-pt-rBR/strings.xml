@@ -164,7 +164,7 @@
     <string name="reader_one_page">1 página</string>
     <string name="reader_page_only">Página %1$d</string>
     <string name="reader_resume_at">Continuar · %1$s</string>
-    <string name="reader_stopped">Onde parei · %1$s</string>
+    <string name="reader_stopped">%1$s · Onde parei</string>
     <string name="reader_signature_conflict">Certificado divergente para %1$s. Esperado %2$s…, recebido %3$s…. Confira a origem.</string>
     <string name="reader_package_conflict">O APK não corresponde a %1$s.</string>
     <string name="reader_extension_failures">Extensões não instaladas</string>

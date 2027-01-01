@@ -114,7 +114,8 @@ import com.krillion.reader.model.ReaderThemeMode
 import com.krillion.reader.model.ReaderWork
 import com.krillion.reader.widget.ReaderWidgetProvider
 import eu.kanade.tachiyomi.source.Source
-import eu.kanade.tachiyomi.source.model.SChapter
+import com.krillion.reader.model.progressLabel
+import com.krillion.reader.data.toSourceChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.Dispatchers
@@ -427,10 +428,7 @@ fun ReaderApp(
                                 title = detailWork.title
                             }
                             val existingSChs = detailWork.chapters.map { ch ->
-                                SChapter.create().apply {
-                                    url = ch.url
-                                    name = ch.name
-                                }
+                                ch.toSourceChapter()
                             }
                             val update = http.getMangaUpdate(sManga, existingSChs, fetchDetails = true, fetchChapters = true)
                             val updatedManga = update.manga()
@@ -503,8 +501,8 @@ fun ReaderApp(
                         context = context,
                         source = http,
                         workUrl = detailWork.remoteUrl,
-                        chapterUrl = ch.url,
-                        chapterName = ch.name,
+                        chapter = ch,
+                        sourceId = detailWork.sourceId,
                     )
                     res.onSuccess { count ->
                         repository.markChapterDownloaded(detailWork.id, ch.url, true, count)
@@ -1211,7 +1209,7 @@ fun ReaderApp(
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(work.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                     val chapter = work.chapters.firstOrNull { it.url == h.chapterUrl }
-                                                    val position = chapter?.let { chapterProgressText(it, started = true) }
+                                                    val position = chapter?.progressLabel(started = true)
                                                     Text(listOfNotNull(h.chapterName, position).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
                                                     Text(
                                                         text = df.format(Date(h.lastReadMillis)),
