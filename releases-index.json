@@ -75,6 +75,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-READER-5",
+    "name": "Krillion Reader 0.3.6-READER-5",
+    "published_at": "01/01/2027 16:31:02",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-5",
+    "prerelease": false,
+    "body": "- A lista de capítulos mostra o progresso em páginas (00/60, 12/60 ou 60/60) e destaca onde você parou. Quando a fonte ainda não informou o total, aparece um traço.\n- O Reader salva o progresso após exibir a imagem e evita abrir downloads incompletos como capítulos inteiros.\n- Melhorias no tratamento de falhas das extensões e no uso de memória ao abrir páginas grandes.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-CLEANER-3...v0.3.6-READER-5",
+    "assets": [
+      {
+        "name": "reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-READER-5/reader-release.apk",
+        "size": 7859492
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-READER-4",
     "name": "Krillion Reader 0.3.6-READER-4",
     "published_at": "01/01/2027 15:59:46",
