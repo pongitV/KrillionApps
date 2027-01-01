@@ -69,6 +69,8 @@ import com.krillion.reader.model.ReaderWork
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.network.interceptor.verification
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -103,10 +105,11 @@ fun MangaChapterViewerScreen(
     var hudVisible by remember { mutableStateOf(false) }
     var showModeDialog by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(true) }
-    var loadError by remember { mutableStateOf<String?>(null) }
+    var loadError by remember { mutableStateOf<Throwable?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
     var pages by remember(work.id, chapter?.url, localCbzFile) { mutableStateOf<List<ChapterPageItem>>(emptyList()) }
 
-    LaunchedEffect(work.id, chapter?.url, localCbzFile, source) {
+    LaunchedEffect(work.id, chapter?.url, localCbzFile, source, attempt) {
         isLoading = true
         loadError = null
         runCatching {
@@ -138,9 +141,10 @@ fun MangaChapterViewerScreen(
             }
         }.onSuccess { list ->
             pages = list
-            if (list.isEmpty()) loadError = "No pages found"
+            if (list.isEmpty()) loadError = IllegalStateException("No pages found")
         }.onFailure { err ->
-            loadError = err.message ?: "Load failed"
+            if (err is CancellationException) throw err
+            loadError = err
         }
         isLoading = false
     }
@@ -153,10 +157,10 @@ fun MangaChapterViewerScreen(
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         when {
             isLoading -> KrillionLoadingSpinner(modifier = Modifier.align(Alignment.Center))
-            loadError != null -> Text(
-                text = loadError!!,
-                color = Color.White,
-                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            loadError != null -> PageFailure(
+                error = requireNotNull(loadError),
+                modifier = Modifier.align(Alignment.Center),
+                retry = { attempt++ },
             )
             pages.isNotEmpty() && mode == MangaReadingMode.WEBTOON -> {
                 val listState = rememberLazyListState(initialFirstVisibleItemIndex = startPage)
@@ -341,12 +345,13 @@ private fun ChapterPageImage(
 ) {
     val targetWidth = androidx.compose.ui.platform.LocalContext.current.resources.displayMetrics.widthPixels
     var bitmap by remember(item) { mutableStateOf<Bitmap?>(null) }
-    var failed by remember(item) { mutableStateOf(false) }
+    var failure by remember(item) { mutableStateOf<Throwable?>(null) }
+    var attempt by remember(item) { mutableIntStateOf(0) }
 
-    LaunchedEffect(item, source, targetWidth) {
-        failed = false
-        bitmap = withContext(Dispatchers.IO) {
-            runCatching {
+    LaunchedEffect(item, source, targetWidth, attempt) {
+        failure = null
+        bitmap = runCatching {
+            withContext(Dispatchers.IO) {
                 when (item) {
                     is ChapterPageItem.LocalFile -> {
                         val options = item.file.inputStream().use { PdfAndCbzLoader.sampleOptions(it, targetWidth) }
@@ -354,7 +359,7 @@ private fun ChapterPageImage(
                     }
                     is ChapterPageItem.CbzEntry -> PdfAndCbzLoader.loadCbzImage(item.zipFile, item.entryName)
                     is ChapterPageItem.RemotePage -> {
-                        val s = source ?: return@runCatching null
+                        val s = source ?: error("Source extension not installed")
                         val page = item.page
                         if (page.imageUrl.isNullOrBlank()) {
                             page.imageUrl = s.getImageUrl(page)
@@ -367,8 +372,11 @@ private fun ChapterPageImage(
                         }
                     }
                 }
-            }.onFailure { failed = true }.getOrNull()
-        }
+            } ?: error("Image decoding failed")
+        }.onFailure {
+            if (it is CancellationException) throw it
+            failure = it
+        }.getOrNull()
     }
 
     var zoom by remember(item) { mutableFloatStateOf(1f) }
@@ -441,11 +449,39 @@ private fun ChapterPageImage(
             modifier = if (fillWidthOnly) Modifier.fillMaxWidth().padding(vertical = 48.dp) else Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            if (failed) {
-                Text(appString(R.string.msg_load_error), color = Color.White)
+            if (failure != null) {
+                PageFailure(requireNotNull(failure), retry = { attempt++ })
             } else {
                 KrillionLoadingSpinner()
             }
         }
+    }
+}
+
+@Composable
+private fun PageFailure(error: Throwable, retry: () -> Unit, modifier: Modifier = Modifier) {
+    val challenge = error.verification()
+    var verifying by remember(error) { mutableStateOf(false) }
+    Column(
+        modifier = modifier.padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = if (challenge != null) appString(R.string.reader_verify)
+                else appString(R.string.msg_load_error),
+            color = Color.White,
+        )
+        if (challenge != null) {
+            TextButton(onClick = { verifying = true }) {
+                Text(appString(R.string.reader_open_site), color = Color.White)
+            }
+            if (verifying) {
+                SourceWebViewDialog(challenge.url, challenge.userAgent) {
+                    verifying = false
+                    retry()
+                }
+            }
+        }
+        TextButton(onClick = retry) { Text(appString(R.string.btn_retry), color = Color.White) }
     }
 }

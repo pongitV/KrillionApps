@@ -8,8 +8,8 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.reader"
-        versionCode = 17
-        versionName = "0.3.6-READER-3"
+        versionCode = 18
+        versionName = "0.3.6-READER-4"
     }
 }
 

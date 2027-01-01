@@ -9,11 +9,8 @@
     <string name="tab_history">History</string>
     <string name="tab_favorites">Favorites</string>
 
-    <string name="filter_all">All</string>
-    <string name="filter_manga">Manga</string>
-    <string name="filter_books">Books</string>
-    <string name="filter_pdf">PDF</string>
-    <string name="filter_unread">Unread</string>
+    <string name="reader_verify">Cloudflare needs verification. Complete it on the site, then return to retry.</string>
+    <string name="reader_open_site">Open site</string>
     <string name="filter_backup_sources">From backup</string>
 
     <string name="browse_sources">Sources</string>

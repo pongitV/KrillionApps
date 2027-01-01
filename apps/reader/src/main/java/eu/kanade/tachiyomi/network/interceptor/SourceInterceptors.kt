@@ -7,6 +7,9 @@ import java.io.IOException
 class UncaughtExceptionInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response = try {
         chain.proceed(chain.request())
+    } catch (error: LinkageError) {
+        // An incompatible extension must not terminate the OkHttp dispatcher thread.
+        throw IOException(error.message ?: error.javaClass.simpleName, error)
     } catch (error: RuntimeException) {
         // OkHttp forwards IOExceptions to the asynchronous callback.
         throw IOException(error.message ?: error.javaClass.simpleName, error)
@@ -21,12 +24,20 @@ class UserAgentInterceptor(private val userAgent: () -> String) : Interceptor {
     }
 }
 
+internal class SiteVerification(val url: String, val userAgent: String?, host: String, code: Int) :
+    IOException("Cloudflare • $host • HTTP $code")
+
+internal fun Throwable.verification(): SiteVerification? =
+    generateSequence(this) { it.cause }.take(12).filterIsInstance<SiteVerification>().firstOrNull()
+
 class CloudflareInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val response = chain.proceed(chain.request())
         if (response.header("cf-mitigated").equals("challenge", ignoreCase = true)) {
             response.close()
-            throw IOException("Cloudflare • ${chain.request().url.host} • HTTP ${response.code}")
+            val request = response.request
+            val url = request.url.newBuilder().username("").password("").query(null).fragment(null).build()
+            throw SiteVerification(url.toString(), request.header("User-Agent"), url.host, response.code)
         }
         return response
     }

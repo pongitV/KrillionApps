@@ -7,6 +7,7 @@ import com.krillion.reader.model.savedPageNumber
 import com.krillion.reader.model.resumeChapter
 import eu.kanade.tachiyomi.source.model.SChapter
 import kotlinx.coroutines.Dispatchers
+import eu.kanade.tachiyomi.network.interceptor.verification
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Semaphore
@@ -123,6 +124,7 @@ fun WorkDetailScreen(
     val lastUrl = recent.firstOrNull()?.chapterUrl
     val nextUnread = remember(work.chapters, lastUrl) { work.chapters.resumeChapter(lastUrl) }
     val pageCounts = remember(work.id) { mutableStateMapOf<String, Int>() }
+    var pauseCounts by remember(work.id, source) { mutableStateOf(false) }
     val pageRequests = remember(work.id) { Semaphore(1) }
 
     Surface(modifier = Modifier.fillMaxSize()) {
@@ -320,6 +322,7 @@ fun WorkDetailScreen(
                             if (ch.totalPages > 0 || source == null || pageCounts.containsKey(ch.url)) return@LaunchedEffect
                             delay(700)
                             pageRequests.withPermit {
+                                if (pauseCounts) return@withPermit
                                 val count = try {
                                     withContext(Dispatchers.IO) {
                                         val chapter = SChapter.create().apply { url = ch.url; name = ch.name }
@@ -327,7 +330,13 @@ fun WorkDetailScreen(
                                     }
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
-                                } catch (_: Exception) { 0 }
+                                } catch (_: LinkageError) {
+                                    pauseCounts = true
+                                    0
+                                } catch (error: Exception) {
+                                    if (error.verification() != null) pauseCounts = true
+                                    0
+                                }
                                 pageCounts[ch.url] = count
                                 if (count > 0) onPageCount(ch.url, count)
                             }

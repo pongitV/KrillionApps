@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -136,14 +134,6 @@ enum class ReaderTab(
     HISTORY(R.string.tab_history, Icons.Rounded.History, Icons.Outlined.History),
 }
 
-private enum class LibraryFilter(@param:StringRes val labelRes: Int) {
-    ALL(R.string.filter_all),
-    MANGA(R.string.filter_manga),
-    BOOKS(R.string.filter_books),
-    PDF(R.string.filter_pdf),
-    UNREAD(R.string.filter_unread),
-}
-
 @Composable
 fun ReaderApp(
     appState: KrillionAppState,
@@ -176,7 +166,6 @@ fun ReaderApp(
     var showDisplayDialog by remember { mutableStateOf(false) }
     var showAddRepoDialog by remember { mutableStateOf(false) }
     var showAddOpdsDialog by remember { mutableStateOf(false) }
-    var libraryFilter by remember { mutableStateOf(LibraryFilter.ALL) }
     var librarySearchQuery by remember { mutableStateOf("") }
     var librarySearchExpanded by remember { mutableStateOf(false) }
     var extensionFailures by remember { mutableStateOf(emptyList<String>()) }
@@ -612,17 +601,9 @@ fun ReaderApp(
         database.works.filter { it.inLibrary }
     }
 
-    val filteredLibrary = remember(libraryWorks, libraryFilter, librarySearchQuery, database.settings.sortOrder) {
+    val filteredLibrary = remember(libraryWorks, librarySearchQuery, database.settings.sortOrder) {
         val q = librarySearchQuery.trim().lowercase()
-        val base = when (libraryFilter) {
-            LibraryFilter.ALL -> libraryWorks
-            LibraryFilter.MANGA -> libraryWorks.filter { it.isVisualSeries }
-            LibraryFilter.BOOKS -> libraryWorks.filter {
-                it.type == LibraryItemType.LOCAL_BOOK || it.type == LibraryItemType.OPDS_BOOK
-            }
-            LibraryFilter.PDF -> libraryWorks.filter { it.format == DocumentFormat.PDF }
-            LibraryFilter.UNREAD -> libraryWorks.filter { it.unreadCount > 0 }
-        }.filter { w ->
+        val base = libraryWorks.filter { w ->
             q.isEmpty() ||
                 w.title.lowercase().contains(q) ||
                 w.author.lowercase().contains(q) ||
@@ -650,6 +631,26 @@ fun ReaderApp(
         showNavigation = !showSettingsScreen,
     ) { isExpanded ->
         val dockReserve = if (!showSettingsScreen && !isExpanded) 86.dp else 0.dp
+        val importFab: @Composable (Modifier) -> Unit = { modifier ->
+            KrillionPrimaryFab(
+                icon = Icons.Outlined.Add,
+                contentDescription = appString(R.string.btn_open_file),
+                onClick = {
+                    pendingImportShelfId = openShelfId
+                    openDocLauncher.launch(
+                        arrayOf(
+                            "application/pdf",
+                            "application/epub+zip",
+                            "text/plain",
+                            "text/markdown",
+                            "application/vnd.comicbook+zip",
+                            "application/octet-stream",
+                        ),
+                    )
+                },
+                modifier = modifier,
+            )
+        }
         CompositionLocalProvider(LocalKrillionDockBottomPadding provides dockReserve) {
             Scaffold(
                 topBar = {
@@ -671,25 +672,8 @@ fun ReaderApp(
                     )
                 },
                 floatingActionButton = {
-                    if (!showSettingsScreen && !librarySearchExpanded && (selectedTab == ReaderTab.LIBRARY || openShelfId != null)) {
-                        KrillionPrimaryFab(
-                            icon = Icons.Outlined.Add,
-                            contentDescription = appString(R.string.btn_open_file),
-                            onClick = {
-                                pendingImportShelfId = openShelfId
-                                openDocLauncher.launch(
-                                    arrayOf(
-                                        "application/pdf",
-                                        "application/epub+zip",
-                                        "text/plain",
-                                        "text/markdown",
-                                        "application/vnd.comicbook+zip",
-                                        "application/octet-stream",
-                                    ),
-                                )
-                            },
-                            modifier = Modifier.padding(bottom = dockReserve),
-                        )
+                    if (!showSettingsScreen && openShelfId != null) {
+                        importFab(Modifier.padding(bottom = dockReserve))
                     }
                 },
                 snackbarHost = {
@@ -1029,18 +1013,6 @@ fun ReaderApp(
                                     onOpenSearch = { librarySearchExpanded = true },
                                     onClear = { librarySearchQuery = "" },
                                 )
-                                LazyRow(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    items(LibraryFilter.entries) { f ->
-                                        FilterChip(
-                                            selected = libraryFilter == f,
-                                            onClick = { libraryFilter = f },
-                                            label = { Text(appString(f.labelRes)) },
-                                        )
-                                    }
-                                }
                                 if (filteredLibrary.isEmpty()) {
                                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                                         KrillionEmptyState(
@@ -1073,19 +1045,22 @@ fun ReaderApp(
                                     )
                                 }
                             }
-                            KrillionExpandableSearchFab(
-                                expanded = librarySearchExpanded,
-                                query = librarySearchQuery,
-                                placeholder = appString(R.string.label_search_hint),
-                                onExpandedChange = { librarySearchExpanded = it },
-                                onQueryChange = { librarySearchQuery = it },
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(
-                                        end = if (librarySearchExpanded) 0.dp else 16.dp,
-                                        bottom = if (librarySearchExpanded) 0.dp else 84.dp,
-                                    ),
-                            )
+                            Column(
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(
+                                    end = if (librarySearchExpanded) 0.dp else 16.dp,
+                                ),
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                if (!librarySearchExpanded) importFab(Modifier)
+                                KrillionExpandableSearchFab(
+                                    expanded = librarySearchExpanded,
+                                    query = librarySearchQuery,
+                                    placeholder = appString(R.string.label_search_hint),
+                                    onExpandedChange = { librarySearchExpanded = it },
+                                    onQueryChange = { librarySearchQuery = it },
+                                )
+                            }
                         }
 
                         ReaderTab.SHELVES -> {
