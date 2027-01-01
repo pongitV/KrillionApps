@@ -8,8 +8,8 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.runtime.key
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
@@ -34,7 +34,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -79,20 +79,41 @@ internal data class MapViewport(val zoom: Float = 1f, val position: Offset = Off
     }
 }
 
-private data class TreemapRect(
+internal data class TreemapRect(
     val node: StorageTreeNode,
     val x: Float,
     val y: Float,
     val w: Float,
     val h: Float,
-)
+) {
+    // Project shared edges before rounding so adjacent tiles stay aligned at fractional zoom.
+    fun visibleBounds(view: MapViewport, width: Int, height: Int): IntRect? {
+        fun px(value: Float) = (value * view.zoom + view.position.x).roundToInt().coerceIn(0, width)
+        fun py(value: Float) = (value * view.zoom + view.position.y).roundToInt().coerceIn(0, height)
+        val left = px(x)
+        val top = py(y)
+        val right = px(x + w)
+        val bottom = py(y + h)
+        if (right <= left || bottom <= top) return null
+        return IntRect(left, top, right, bottom)
+    }
+}
+
+internal enum class TileDetail { COLOR, NAME, SIZE, SHARE }
+
+internal fun tileDetail(widthDp: Float, heightDp: Float, fontScale: Float): TileDetail = when {
+    widthDp >= 94f * fontScale && heightDp >= 78f * fontScale -> TileDetail.SHARE
+    widthDp >= 50f * fontScale && heightDp >= 42f * fontScale -> TileDetail.SIZE
+    widthDp >= 34f * fontScale && heightDp >= 24f * fontScale -> TileDetail.NAME
+    else -> TileDetail.COLOR
+}
 
 private fun categoryColor(cat: String): Color = cleanerCategoryColor(cat)
 
 /**
  * Computes proportional binary/slice-and-dice squarified treemap rectangles (WizTree style).
  */
-private fun layoutTreemap(
+internal fun layoutTreemap(
     nodes: List<StorageTreeNode>,
     x: Float,
     y: Float,
@@ -100,7 +121,7 @@ private fun layoutTreemap(
     h: Float,
 ): List<TreemapRect> {
     val valid = nodes.filter { it.sizeBytes > 0L }.sortedByDescending { it.sizeBytes }
-    if (valid.isEmpty() || w <= 2f || h <= 2f) return emptyList()
+    if (valid.isEmpty() || w <= 0f || h <= 0f) return emptyList()
     if (valid.size == 1) return listOf(TreemapRect(valid.first(), x, y, w, h))
 
     val total = valid.sumOf { it.sizeBytes }.toDouble()
@@ -139,7 +160,7 @@ fun WizTreeStorageMap(
 ) {
     var stack by remember(root) { mutableStateOf(listOf(root)) }
     val current = stack.lastOrNull() ?: root
-    val visibleChildren = remember(current) { current.children.filter { it.sizeBytes > 0L }.take(28) }
+    val visibleChildren = remember(current) { current.children.filter { it.sizeBytes > 0L } }
     val density = LocalDensity.current
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -242,16 +263,14 @@ fun WizTreeStorageMap(
                             }
                         },
                 ) {
-                    Box(Modifier.fillMaxSize().graphicsLayer {
-                        transformOrigin = TransformOrigin(0f, 0f)
-                        scaleX = viewport.zoom
-                        scaleY = viewport.zoom
-                        translationX = viewport.position.x
-                        translationY = viewport.position.y
-                    }) {
-                        rects.forEach { rect ->
-                            val wDp = with(density) { rect.w.toDp() }
-                            val hDp = with(density) { rect.h.toDp() }
+                    rects.forEach { rect ->
+                        val area = rect.visibleBounds(viewport, widthPx.roundToInt(), heightPx.roundToInt())
+                            ?: return@forEach
+                        key(rect.node.path) {
+                            val wDp = with(density) { area.width.toDp() }
+                            val hDp = with(density) { area.height.toDp() }
+                            val detail = tileDetail(wDp.value, hDp.value, density.fontScale)
+                            val tiny = minOf(wDp, hDp) < 10.dp
                             val fillColor = if (rect.node.isDirectory) {
                                 val dominant = rect.node.children.firstOrNull()?.category ?: rect.node.category
                                 categoryColor(dominant)
@@ -261,9 +280,9 @@ fun WizTreeStorageMap(
                             val tileSelected = rect.node.path in selectedPaths
                             Box(
                                 modifier = Modifier
-                                    .offset { IntOffset(rect.x.roundToInt(), rect.y.roundToInt()) }
+                                    .absoluteOffset { IntOffset(area.left, area.top) }
                                     .size(wDp, hDp)
-                                    .padding(1.5.dp)
+                                    .padding(if (tiny) 0.dp else 1.dp)
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(fillColor.copy(alpha = if (tileSelected) 1f else 0.88f))
                                     .border(
@@ -281,26 +300,39 @@ fun WizTreeStorageMap(
                                         },
                                         onLongClick = { onToggleSelect(rect.node.path) },
                                     )
-                                    .padding(5.dp),
+                                    .padding(if (detail == TileDetail.NAME) 2.dp else 4.dp),
                             ) {
-                                if (wDp > 56.dp && hDp > 34.dp) {
+                                if (detail != TileDetail.COLOR) {
                                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                         Text(
                                             text = rect.node.name,
                                             color = Color.White,
-                                            fontSize = 10.sp,
-                                            lineHeight = 11.sp,
+                                            fontSize = if (detail == TileDetail.SHARE) 13.sp else 10.sp,
+                                            lineHeight = if (detail == TileDetail.SHARE) 16.sp else 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            maxLines = if (hDp > 62.dp) 2 else 1,
+                                            maxLines = if (detail == TileDetail.SHARE) 2 else 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
-                                        Text(
-                                            text = CleanerRulesEngine.formatBytes(rect.node.sizeBytes),
-                                            color = Color.White.copy(alpha = 0.88f),
-                                            fontSize = 9.sp,
-                                            lineHeight = 10.sp,
-                                            maxLines = 1,
-                                        )
+                                        if (detail >= TileDetail.SIZE) {
+                                            Text(
+                                                text = CleanerRulesEngine.formatBytes(rect.node.sizeBytes),
+                                                color = Color.White,
+                                                fontSize = if (detail == TileDetail.SHARE) 12.sp else 10.sp,
+                                                lineHeight = 14.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        if (detail == TileDetail.SHARE) {
+                                            val share = 100.0 * rect.node.sizeBytes / current.sizeBytes.coerceAtLeast(1)
+                                            Text(
+                                                text = "%.1f%%".format(share),
+                                                color = Color.White.copy(alpha = 0.9f),
+                                                fontSize = 11.sp,
+                                                lineHeight = 14.sp,
+                                                maxLines = 1,
+                                            )
+                                        }
                                     }
                                 }
                             }

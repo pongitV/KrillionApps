@@ -7,6 +7,11 @@ import com.krillion.cleaner.model.CleanerScanResult
 import com.krillion.cleaner.model.DuplicateFileEntry
 import com.krillion.cleaner.model.DuplicateGroup
 import com.krillion.cleaner.ui.MapViewport
+import com.krillion.cleaner.ui.TileDetail
+import com.krillion.cleaner.ui.TreemapRect
+import com.krillion.cleaner.ui.tileDetail
+import com.krillion.cleaner.ui.layoutTreemap
+import com.krillion.cleaner.model.StorageTreeNode
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -53,5 +58,27 @@ class CleanerInteractionTest {
         assertEquals(Offset(-300f, 0f), moved.position)
         assertEquals(8f, moved.transform(size, point, Offset.Zero, 100f).zoom, 0f)
         assertEquals(MapViewport(), moved.transform(size, point, Offset.Zero, 0.2f))
+    }
+
+    @Test fun smallTileGainsDetailAtEachZoomLevel() {
+        val node = StorageTreeNode("/tiny", "tiny", 128, false, "text")
+        val tile = TreemapRect(node, 10f, 10f, 20f, 16f)
+        val levels = listOf(1f, 2f, 4f, 8f).map { scale ->
+            val area = requireNotNull(tile.visibleBounds(MapViewport(scale), 320, 240))
+            assertEquals((scale * 20).toInt(), area.width)
+            tileDetail(area.width.toFloat(), area.height.toFloat(), 1f)
+        }
+        assertEquals(TileDetail.entries.toList(), levels)
+    }
+
+    @Test fun panningClipsTilesAndPreservesSubpixelNodes() {
+        val nodes = List(2) { StorageTreeNode("/$it", "$it", 1, false, "text") }
+        val tiles = layoutTreemap(nodes, 0f, 0f, 4f, 2f)
+        assertEquals(2, tiles.size)
+        val view = MapViewport(8f, Offset(-18f, -4f))
+        assertNull(tiles.first().visibleBounds(view, 12, 10))
+        val area = requireNotNull(tiles.last().visibleBounds(view, 12, 10))
+        assertEquals(12, area.width)
+        assertEquals(10, area.height)
     }
 }
