@@ -144,7 +144,7 @@
 
     <!-- Settings, Notifications, Tile & Widget -->
     <string name="section_vpn_prefs">VPN Defaults</string>
-    <string name="pref_privacy_sub">Local Keystore vault • Zero telemetry • Connects only to your chosen server</string>
+    <string name="pref_privacy_sub">Local profiles and connection log • DNS tests run only on request</string>
     <string name="shizuku_vpn_benefit">Network counters and firewall controls. Native WireGuard requires root.</string>
     <string name="notif_channel_name">Krillion VPN Status</string>
     <string name="notif_title_wg">Krillion VPN active: %1$s</string>
@@ -171,7 +171,7 @@
     <string name="standard_only">Only standard WireGuard profiles are supported.</string>
     <string name="dns_override">Override profile DNS</string>
     <string name="firewall_root">Switch on to block a network for the UID until reboot. Single switches cover standard physical interfaces only. Both also block tunnels.</string>
-    <string name="firewall_adb">Separate Wi-Fi and mobile blocking requires Shizuku with root. ADB restricts metered background data only.</string>
+    <string name="firewall_adb">General and per-network blocking requires Shizuku with root. ADB can restrict background data on metered networks.</string>
     <string name="rule_error">Could not confirm the change.</string>
     <string name="search_apps">App or package</string>
     <string name="reload_rules">Reload rules</string>
@@ -181,7 +181,7 @@
     <string name="freeze">Freeze</string>
     <string name="resume_live">Resume</string>
     <string name="data_settings">Data usage</string>
-    <string name="socket_filter">TCP/UDP • first 80</string>
+    <string name="socket_filter">TCP/UDP • up to 80 sockets • byte counts when available</string>
     <string name="no_sockets">No visible sockets. Check Shizuku and ss availability.</string>
     <string name="choose_apps">Select at least one app in Firewall.</string>
     <string name="next_connect">Tunnel selections apply on the next connection.</string>
@@ -196,4 +196,44 @@
     <string name="usage_grant">Usage access</string>
     <string name="no_traffic">No matching traffic</string>
     <string name="no_report">Network statistics unavailable</string>
+    <string name="tab_dns">DNS</string>
+    <string name="dns_current">Current network</string>
+    <string name="dns_private">Private DNS</string>
+    <string name="dns_active">Active</string>
+    <string name="dns_settings">Android DNS settings</string>
+    <string name="dns_bench">DNS benchmark</string>
+    <string name="dns_probe_info">Three direct example.com queries per resolver over UDP 53, including custom IPs below. Shows responses and median time. Private DNS is not used for these tests.</string>
+    <string name="dns_run">Compare resolvers</string>
+    <string name="dns_timeout">No valid reply</string>
+    <string name="dns_apply">Use in VPN</string>
+    <string name="dns_selected">Selected for VPN</string>
+    <string name="dns_tunnel">WireGuard DNS</string>
+    <string name="system_apps">System apps</string>
+    <string name="restricted_apps">Restricted</string>
+    <string name="firewall_options">Options</string>
+    <string name="block_all">Block all networks</string>
+    <string name="block_background">Block background data</string>
+    <string name="metered_only">Android • metered networks</string>
+    <string name="app_rules">Rules and alerts</string>
+    <string name="live_monitor">Firewall monitor</string>
+    <string name="monitor_help">Checks every 4 s, with a speed graph, new app alerts and local connection history. Conditional rules apply during monitoring. Stop here to remove them.</string>
+    <string name="stop_monitor">Stop</string>
+    <string name="firewall_events">Activity log</string>
+    <string name="new_install">New app installed</string>
+    <string name="access_seen">Network activity detected</string>
+    <string name="condition_active">Conditional block active</string>
+    <string name="need_monitor">Enable the monitor under Options for alerts and conditional rules.</string>
+    <string name="notify_access">Notify on network activity</string>
+    <string name="screen_off">Block while screen is off</string>
+    <string name="roaming">Block when roaming</string>
+    <string name="all_background">Background • all networks</string>
+    <string name="block_ip">Block IPv4 or IPv6 address</string>
+    <string name="app_details">App details</string>
+    <string name="log_help">Last 300 sockets with visible UIDs sampled by the monitor. Short connections may be missed. Stored in memory only.</string>
+    <string name="clean_stale">Resume monitor to remove inactive rules</string>
+    <string name="pcap_help">Local IPv4 diagnostic • Requires tcpdump and root. After choosing a file, saves up to 256 truncated headers over 8 seconds. May contain private IP addresses.</string>
+    <string name="pcap_running">Sampling…</string>
+    <string name="pcap_save">Record PCAP headers</string>
+    <string name="pcap_ok">PCAP saved</string>
+    <string name="pcap_error">No compatible packets or tcpdump unavailable.</string>
 </resources>

@@ -144,7 +144,7 @@
 
     <!-- Configurações, Notificações, Tile e Widget -->
     <string name="section_vpn_prefs">Padrões da VPN</string>
-    <string name="pref_privacy_sub">Cofre Keystore local • Zero telemetria • Conecta apenas ao servidor escolhido</string>
+    <string name="pref_privacy_sub">Perfis e registro de conexões locais • Testes DNS só sob solicitação</string>
     <string name="shizuku_vpn_benefit">Contadores e controle de firewall. WireGuard nativo exige root.</string>
     <string name="notif_channel_name">Status do Krillion VPN</string>
     <string name="notif_title_wg">Krillion VPN ativo: %1$s</string>
@@ -171,7 +171,7 @@
     <string name="standard_only">Apenas perfis WireGuard padrão são compatíveis.</string>
     <string name="dns_override">Substituir DNS do perfil</string>
     <string name="firewall_root">Ative para bloquear a rede por UID até reiniciar. Um switch cobre apenas interfaces físicas padrão. Os dois juntos bloqueiam também túneis.</string>
-    <string name="firewall_adb">Para separar Wi-Fi e dados móveis, use Shizuku com root. Via ADB só é possível restringir dados em segundo plano em redes limitadas.</string>
+    <string name="firewall_adb">O bloqueio geral ou por rede exige Shizuku com root. Via ADB, restrinja dados de fundo em redes limitadas.</string>
     <string name="rule_error">Não foi possível confirmar a alteração.</string>
     <string name="search_apps">App ou pacote</string>
     <string name="reload_rules">Recarregar regras</string>
@@ -181,7 +181,7 @@
     <string name="freeze">Congelar</string>
     <string name="resume_live">Retomar</string>
     <string name="data_settings">Uso de dados</string>
-    <string name="socket_filter">TCP/UDP • primeiras 80</string>
+    <string name="socket_filter">TCP/UDP • até 80 conexões • bytes quando disponíveis</string>
     <string name="no_sockets">Nenhuma conexão visível. Confira o Shizuku e a disponibilidade do ss.</string>
     <string name="choose_apps">Selecione pelo menos um app no Firewall.</string>
     <string name="next_connect">As seleções de túnel valem na próxima conexão.</string>
@@ -196,4 +196,44 @@
     <string name="usage_grant">Acesso ao uso</string>
     <string name="no_traffic">Nenhum tráfego encontrado</string>
     <string name="no_report">Estatísticas da rede indisponíveis</string>
+    <string name="tab_dns">DNS</string>
+    <string name="dns_current">Rede atual</string>
+    <string name="dns_private">DNS privado</string>
+    <string name="dns_active">Ativo</string>
+    <string name="dns_settings">Ajustes de DNS do Android</string>
+    <string name="dns_bench">Benchmark de DNS</string>
+    <string name="dns_probe_info">Três consultas diretas a example.com por servidor via UDP 53, incluindo os IPs personalizados abaixo. Mostra respostas e tempo mediano. Os testes não usam DNS privado.</string>
+    <string name="dns_run">Comparar servidores</string>
+    <string name="dns_timeout">Sem resposta válida</string>
+    <string name="dns_apply">Usar na VPN</string>
+    <string name="dns_selected">Selecionado para VPN</string>
+    <string name="dns_tunnel">DNS do WireGuard</string>
+    <string name="system_apps">Apps do sistema</string>
+    <string name="restricted_apps">Restritos</string>
+    <string name="firewall_options">Opções</string>
+    <string name="block_all">Bloquear rede em geral</string>
+    <string name="block_background">Bloquear em segundo plano</string>
+    <string name="metered_only">Android • redes limitadas</string>
+    <string name="app_rules">Regras e alertas</string>
+    <string name="live_monitor">Monitor do firewall</string>
+    <string name="monitor_help">Verifica a cada 4 s, com gráfico de velocidade, alertas de novos apps e histórico local. As regras condicionais valem durante o monitoramento. Pare aqui para removê-las.</string>
+    <string name="stop_monitor">Parar</string>
+    <string name="firewall_events">Registro de atividade</string>
+    <string name="new_install">Novo app instalado</string>
+    <string name="access_seen">Atividade de rede detectada</string>
+    <string name="condition_active">Bloqueio condicional ativo</string>
+    <string name="need_monitor">Ative o monitor em Opções para alertas e regras condicionais.</string>
+    <string name="notify_access">Avisar ao detectar conexão</string>
+    <string name="screen_off">Bloquear com a tela apagada</string>
+    <string name="roaming">Bloquear em roaming</string>
+    <string name="all_background">Segundo plano • todas as redes</string>
+    <string name="block_ip">Bloquear endereço IPv4 ou IPv6</string>
+    <string name="app_details">Informações do app</string>
+    <string name="log_help">Últimas 300 conexões com UID visível observadas pelo monitor. Conexões curtas podem não aparecer. Registro mantido apenas na memória.</string>
+    <string name="clean_stale">Retomar monitor para remover regras inativas</string>
+    <string name="pcap_help">Diagnóstico IPv4 local • Requer tcpdump e root. Ao escolher um arquivo, salva até 256 cabeçalhos truncados em 8 segundos. Pode conter IPs privados.</string>
+    <string name="pcap_running">Coletando…</string>
+    <string name="pcap_save">Gravar cabeçalhos PCAP</string>
+    <string name="pcap_ok">PCAP salvo</string>
+    <string name="pcap_error">Sem pacotes compatíveis ou tcpdump indisponível.</string>
 </resources>

@@ -27,7 +27,9 @@ class VpnViewModel(application: Application) : AndroidViewModel(application) {
     private val _installedApps = MutableStateFlow<List<VpnInstalledApp>>(emptyList())
     val installedApps: StateFlow<List<VpnInstalledApp>> = _installedApps.asStateFlow()
 
-    init {
+    init { refreshApps() }
+
+    fun refreshApps() {
         viewModelScope.launch {
             _installedApps.value = repository.loadInstalledApps()
         }

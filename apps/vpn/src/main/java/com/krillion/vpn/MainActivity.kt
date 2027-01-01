@@ -10,9 +10,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.krillion.core.designsystem.app.KrillionActivity
 import com.krillion.core.designsystem.app.KrillionAppState
 
-/**
- * Main Activity for Krillion VPN (Universal BYO WireGuard / AmneziaWG + DNS Shield + App Firewall).
- */
 class MainActivity : KrillionActivity() {
     @Composable
     override fun KrillionContent(
@@ -24,7 +21,7 @@ class MainActivity : KrillionActivity() {
         val runtimeStats by viewModel.runtimeStats.collectAsStateWithLifecycle()
         val installedApps by viewModel.installedApps.collectAsStateWithLifecycle()
 
-        var selectedTab by rememberSaveable { mutableStateOf(VpnTab.CONNECT) }
+        var selectedTab by rememberSaveable { mutableStateOf(if (intent.getBooleanExtra("firewall", false)) VpnTab.FIREWALL else VpnTab.CONNECT) }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
 
         hostContent {

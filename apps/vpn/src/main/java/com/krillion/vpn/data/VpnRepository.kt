@@ -25,6 +25,7 @@ data class VpnInstalledApp(
     val packageName: String,
     val label: String,
     val uid: Int,
+    val system: Boolean = false,
 )
 
 /**
@@ -188,6 +189,7 @@ class VpnRepository private constructor(context: Context) {
                     VpnInstalledApp(
                         packageName = info.packageName,
                         uid = info.uid,
+                        system = info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0,
                         label = pm.getApplicationLabel(info).toString().ifBlank { info.packageName },
                     )
                 }

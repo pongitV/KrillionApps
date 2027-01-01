@@ -1,5 +1,12 @@
 package com.krillion.vpn
 
+import com.krillion.vpn.service.FirewallMonitor
+import com.krillion.vpn.service.Conditions
+import kotlinx.coroutines.flow.update
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.rounded.Dns
+import com.krillion.vpn.ui.DnsTab
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyListScope
@@ -130,7 +137,7 @@ enum class VpnTab(
 ) {
     CONNECT(R.string.tab_connect, Icons.Rounded.Public, Icons.Outlined.Public),
     FIREWALL(R.string.tab_firewall, Icons.Rounded.Shield, Icons.Outlined.Shield),
-    TRAFFIC(R.string.tab_traffic, Icons.Rounded.Security, Icons.Outlined.Security),
+    DNS(R.string.tab_dns, Icons.Rounded.Dns, Icons.Outlined.Dns),
 }
 
 @Composable
@@ -153,11 +160,11 @@ fun VpnApp(
     var profiles by remember { mutableStateOf(false) }
     val bridge by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(selectedTab, showSettingsScreen, bridge, owner) {
-        if (!showSettingsScreen && selectedTab != VpnTab.FIREWALL) {
+    LaunchedEffect(selectedTab, profiles, showSettingsScreen, bridge, owner) {
+        if (!showSettingsScreen && selectedTab == VpnTab.CONNECT && !profiles) {
             owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
                 while (true) {
-                    viewModel.controller.sample(selectedTab == VpnTab.TRAFFIC)
+                    viewModel.controller.sample(false)
                     delay(2000)
                 }
             }
@@ -316,20 +323,6 @@ fun VpnApp(
                                         viewModel.updateSecurity { it.copy(allowLanBypass = checked) }
                                     },
                                 )
-                                KrillionSwitchRow(
-                                    title = appString(R.string.dns_override),
-                                    subtitle = database.shield.effectiveDnsServers().joinToString(),
-                                    icon = Icons.Outlined.Shield,
-                                    checked = database.shield.overrideTunnelDns,
-                                    onCheckedChange = { checked -> viewModel.updateShield { it.copy(overrideTunnelDns = checked) } },
-                                )
-                                KrillionDropdownSelector(
-                                    items = DnsPreset.entries.filter { it != DnsPreset.CUSTOM || database.shield.customDnsPrimary.isNotBlank() },
-                                    selectedItem = database.shield.dnsPreset,
-                                    itemLabel = { it.name.replace('_', ' ') },
-                                    onSelect = { preset -> viewModel.updateShield { it.copy(dnsPreset = preset, level = ShieldLevel.STANDARD) } },
-                                    fillWidth = true,
-                                )
                                 TextButton(onClick = { backupLaunchers.launchExport("krillion-vpn-backup.json") }) {
                                     Text(appString(R.string.btn_export_backup))
                                 }
@@ -388,7 +381,7 @@ fun VpnApp(
                             )
 
                             VpnTab.FIREWALL -> FirewallTab(viewModel, installedApps, contentModifier)
-                            VpnTab.TRAFFIC -> TrafficTab(viewModel, contentModifier)
+                            VpnTab.DNS -> DnsTab(viewModel, database.shield, contentModifier)
                         }
                     }
                 }
@@ -716,17 +709,72 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
     val db by vm.database.collectAsStateWithLifecycle()
     val sec = db.security
     val rules by vm.controller.blocked.collectAsStateWithLifecycle()
+    val bg by vm.controller.background.collectAsStateWithLifecycle()
+    val addresses by vm.controller.addresses.collectAsStateWithLifecycle()
+    val monitoring by FirewallMonitor.active.collectAsStateWithLifecycle()
+    val conditions by FirewallMonitor.conditions.collectAsStateWithLifecycle()
+    val stopping by FirewallMonitor.stopping.collectAsStateWithLifecycle()
+    val monitorError by FirewallMonitor.errors.collectAsStateWithLifecycle()
+    val denied by FirewallMonitor.denied.collectAsStateWithLifecycle()
+    var selected by remember { mutableStateOf<String?>(null) }
+    var system by remember { mutableStateOf(false) }
+    var restricted by remember { mutableStateOf(false) }
+    var more by remember { mutableStateOf(false) }
+    var details by remember { mutableStateOf(false) }
+    if (details) {
+        BackHandler { details = false }
+        TrafficTab(vm, modifier) { details = false }
+        return
+    }
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    val notifyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) FirewallMonitor.toggle(context)
+    }
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(bridge) { if (bridge.isReady) vm.controller.readRules(root) }
-    NetworkList(modifier) { query ->
+    LaunchedEffect(bridge, owner) {
+        owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            vm.refreshApps()
+            if (bridge.isReady) vm.controller.readRules(root)
+        }
+    }
+    val requestedUid = (context as? MainActivity)?.intent?.getIntExtra("uid", -1) ?: -1
+    NetworkList(modifier, requestedUid.takeIf { it >= 10000 }?.toString().orEmpty()) { query ->
         val filtered = apps.run {
-            filter { it.label.contains(query, true) || it.packageName.contains(query, true) }
+            filter { app ->
+                (system || !app.system || query.isNotBlank()) &&
+                    (!restricted || rules?.containsKey(app.uid) == true || bg?.contains(app.uid) == true ||
+                        app.uid in addresses || app.uid in denied) &&
+                    (app.label.contains(query, true) || app.packageName.contains(query, true) || app.uid.toString().contains(query))
+            }
                 .sortedByDescending { rules?.containsKey(it.uid) == true }
         }
         item {
-            if (root) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { details = true }) { Text(appString(R.string.tab_traffic)) }
+                TextButton(onClick = { more = !more }) { Text(appString(R.string.firewall_options)) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = system, onClick = { system = !system }, label = { Text(appString(R.string.system_apps)) })
+                FilterChip(selected = restricted, onClick = { restricted = !restricted }, label = { Text(appString(R.string.restricted_apps)) })
+            }
+            if (more) {
+                KrillionSwitchRow(title = appString(R.string.live_monitor), subtitle = appString(R.string.monitor_help),
+                    checked = monitoring, enabled = !stopping && (monitoring || bridge.isReady),
+                    onCheckedChange = {
+                        if (it && android.os.Build.VERSION.SDK_INT >= 33 &&
+                            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                            notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        else FirewallMonitor.toggle(context)
+                    })
+            }
+            if (denied.isNotEmpty() && !monitoring && root) {
+                TextButton(onClick = { FirewallMonitor.toggle(context) }) { Text(appString(R.string.clean_stale)) }
+            }
+            if (monitorError || failed) Text(appString(R.string.rule_error), color = MaterialTheme.colorScheme.error)
+            if (root && more) {
                 KrillionSectionHeader(title = appString(R.string.section_split_tunnel))
                 KrillionDropdownSelector(
                     items = SplitTunnelMode.entries,
@@ -745,8 +793,7 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
             }
             Text(appString(if (root) R.string.firewall_root else R.string.firewall_adb))
             if (!bridge.isReady) KrillionShizukuSettingsCard(benefitDescription = appString(R.string.shizuku_vpn_benefit))
-            if (failed) Text(appString(R.string.rule_error), color = MaterialTheme.colorScheme.error)
-            if (bridge.isReady && rules == null) TextButton(onClick = {
+            if (bridge.isReady && (more || (root && rules == null) || bg == null)) TextButton(onClick = {
                 scope.launch { vm.controller.readRules(root) }
             }) { Text(appString(R.string.reload_rules)) }
         }
@@ -755,11 +802,23 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
             fun change(next: Int) {
                 pending = true
                 scope.launch {
-                    try { failed = !vm.controller.setRule(app.uid, root, next) }
+                    try { failed = !vm.controller.setRule(app.uid, next) }
                     finally { pending = false }
                 }
             }
-            val enabled = bridge.isReady && rules != null && !pending
+            val enabled = bridge.isReady && root && rules != null && !pending
+            val expanded = selected == app.packageName
+            val condition = conditions[app.uid] ?: Conditions(app.packageName)
+            fun save(policy: Conditions) {
+                FirewallMonitor.conditions.update { it + (app.uid to policy) }
+            }
+            fun addressRule(ip: String, block: Boolean) {
+                pending = true
+                scope.launch {
+                    try { failed = !vm.controller.setAddress(app.uid, ip, block) }
+                    finally { pending = false }
+                }
+            }
             KrillionBundledCard(contentPadding = PaddingValues(14.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -769,6 +828,18 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
                             Text("${app.packageName} • ${app.uid}", style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                    KrillionSwitchRow(title = appString(R.string.block_all), checked = root && mask == BOTH,
+                        enabled = enabled, onCheckedChange = { change(if (it) BOTH else 0) })
+                    KrillionSwitchRow(title = appString(R.string.block_background),
+                        subtitle = appString(R.string.metered_only), checked = bg?.contains(app.uid) == true,
+                        enabled = bridge.isReady && bg != null && !pending,
+                        onCheckedChange = { checked ->
+                            pending = true
+                            scope.launch {
+                                try { failed = !vm.controller.setBackground(app.uid, checked) }
+                                finally { pending = false }
+                            }
+                        })
                     if (root) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             for (kind in listOf(WIFI, MOBILE)) {
@@ -792,12 +863,38 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
                                     R.string.include_vpn else R.string.exclude_vpn))
                             }
                         }
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(appString(R.string.metered), Modifier.weight(1f))
-                            KrillionSwitch(checked = mask != 0, enabled = enabled,
-                                onCheckedChange = { change(if (it) BOTH else 0) })
+                    }
+                    if (app.uid in denied) Text(appString(R.string.condition_active), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { selected = if (expanded) null else app.packageName }) {
+                        Text(appString(if (expanded) R.string.btn_close else R.string.app_rules))
+                    }
+                    if (expanded) {
+                        if (!monitoring) Text(appString(R.string.need_monitor), style = MaterialTheme.typography.bodySmall)
+                        KrillionSwitchRow(title = appString(R.string.notify_access), checked = condition.alert,
+                            enabled = monitoring, onCheckedChange = { save(condition.copy(alert = it)) })
+                        if (root) {
+                            KrillionSwitchRow(title = appString(R.string.screen_off), checked = condition.screenOff,
+                                enabled = monitoring, onCheckedChange = { save(condition.copy(screenOff = it)) })
+                            KrillionSwitchRow(title = appString(R.string.roaming), checked = condition.roaming,
+                                enabled = monitoring, onCheckedChange = { save(condition.copy(roaming = it)) })
+                            KrillionSwitchRow(title = appString(R.string.all_background), checked = condition.background,
+                                enabled = monitoring, onCheckedChange = { save(condition.copy(background = it)) })
+                            var ip by remember { mutableStateOf("") }
+                            OutlinedTextField(ip, { ip = it.trim() }, Modifier.fillMaxWidth(), singleLine = true,
+                                label = { Text(appString(R.string.block_ip)) })
+                            TextButton(enabled = enabled && numericAddress(ip), onClick = { addressRule(ip, true) }) {
+                                Text(appString(R.string.btn_add))
+                            }
+                            addresses[app.uid].orEmpty().forEach { address ->
+                                TextButton(enabled = enabled, onClick = { addressRule(address, false) }) {
+                                    Text("$address • ${appString(R.string.unblock_uid)}")
+                                }
+                            }
                         }
+                        TextButton(onClick = {
+                            runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:${app.packageName}"))) }
+                        }) { Text(appString(R.string.app_details)) }
                     }
                 }
             }
@@ -806,9 +903,9 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
 }
 
 @Composable
-private fun NetworkList(modifier: Modifier, content: LazyListScope.(String) -> Unit) {
+private fun NetworkList(modifier: Modifier, initial: String = "", content: LazyListScope.(String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(initial) }
     Box(modifier) {
         LazyColumn(Modifier.fillMaxSize(),
             contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp)),
@@ -827,7 +924,11 @@ private fun NetworkList(modifier: Modifier, content: LazyListScope.(String) -> U
 }
 
 @Composable
-private fun TrafficTab(vm: VpnViewModel, modifier: Modifier) {
+private fun TrafficTab(vm: VpnViewModel, modifier: Modifier, onBack: () -> Unit) {
+    val events by FirewallMonitor.events.collectAsStateWithLifecycle()
+    val root = KrillionShizukuBridge.state.collectAsStateWithLifecycle().value.uid == 0
+    val monitoring by FirewallMonitor.active.collectAsStateWithLifecycle()
+    var showLog by remember { mutableStateOf(false) }
     val snapshot by vm.controller.snapshot.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var paused by remember { mutableStateOf<com.krillion.vpn.data.NetworkSnapshot?>(null) }
@@ -836,6 +937,14 @@ private fun TrafficTab(vm: VpnViewModel, modifier: Modifier) {
     val apps by vm.installedApps.collectAsStateWithLifecycle()
     val byUid = remember(apps) { apps.groupBy { it.uid } }
     var report by remember { mutableStateOf<UsageReport?>(null) }
+    LaunchedEffect(owner, paused, monitoring) {
+        if (paused == null && !monitoring) owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                vm.controller.sample(true)
+                delay(2000)
+            }
+        }
+    }
     LaunchedEffect(owner, paused) {
         if (paused == null) owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
             while (true) {
@@ -848,6 +957,25 @@ private fun TrafficTab(vm: VpnViewModel, modifier: Modifier) {
         report?.rows?.mapValues { (_, rows) -> rows.entries.sortedByDescending { it.value.rx + it.value.tx } }.orEmpty()
     }
     NetworkList(modifier) { query ->
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = onBack) { Text("‹ Firewall") }
+                TextButton(onClick = { showLog = !showLog }) {
+                    Text(appString(if (showLog) R.string.tab_traffic else R.string.firewall_events))
+                }
+            }
+        }
+        if (showLog) {
+            item {
+                Text(appString(R.string.log_help))
+                if (root) CaptureHeaders()
+                TextButton(onClick = { FirewallMonitor.events.value = emptyList() }) { Text(appString(R.string.btn_clear_log)) }
+            }
+            items(events.filter { it.contains(query, true) }) { entry ->
+                Text(entry, style = MaterialTheme.typography.bodySmall)
+            }
+            return@NetworkList
+        }
         if (query.isBlank()) {
             item {
                 Text(appString(R.string.live_help), style = MaterialTheme.typography.bodySmall)
@@ -945,3 +1073,34 @@ private fun TrafficTab(vm: VpnViewModel, modifier: Modifier) {
 
 private fun sizeText(bytes: Long) = if (bytes >= 1073741824L)
     String.format("%.2f GB", bytes / 1073741824.0) else WireGuardConfigEngine.formatThroughput(bytes)
+
+@Composable
+private fun CaptureHeaders() {
+    val context = LocalContext.current
+    var working by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<Boolean?>(null) }
+    val scope = rememberCoroutineScope()
+    val destination = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.tcpdump.pcap")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        working = true
+        result = null
+        scope.launch {
+            result = runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    // Linux cooked IPv4 headers only, no packet payload. No privileged temporary file.
+                    val raw = KrillionShizukuBridge.runShizukuCommand(context,
+                        "timeout 8 tcpdump -p -i any -U -s 36 -c 256 -w - ip 2>/dev/null | base64").getOrThrow()
+                    val bytes = android.util.Base64.decode(raw, android.util.Base64.DEFAULT)
+                    check(validCapture(bytes))
+                    requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
+                }
+            }.isSuccess
+            working = false
+        }
+    }
+    Text(appString(R.string.pcap_help), style = MaterialTheme.typography.bodySmall)
+    TextButton(enabled = !working, onClick = { destination.launch("connections.pcap") }) {
+        Text(appString(if (working) R.string.pcap_running else R.string.pcap_save))
+    }
+    result?.let { Text(appString(if (it) R.string.pcap_ok else R.string.pcap_error)) }
+}

@@ -93,3 +93,56 @@ internal suspend fun readAppUsage(context: Context): UsageReport = withContext(D
     }
     UsageReport(true, result)
 }
+
+internal fun parseAddresses(raw: String): Map<Int, Set<String>> {
+    val rows = mutableMapOf<Int, MutableSet<String>>()
+    val uidPattern = Regex("--uid-owner (\\d+)\\b")
+    val dest = Regex(" -d ([a-fA-F0-9.:]+)")
+    for (line in raw.lineSequence().filter { "krillion_address" in it }) {
+        val uid = uidPattern.find(line)?.groupValues?.get(1)?.toIntOrNull() ?: continue
+        val ip = dest.find(line)?.groupValues?.get(1) ?: continue
+        if (numericAddress(ip)) java.net.InetAddress.getByName(ip).hostAddress?.let {
+            rows.getOrPut(uid) { mutableSetOf() }.add(it)
+        }
+    }
+    return rows
+}
+
+internal fun conditionalBlock(screenOff: Boolean, roaming: Boolean, background: Boolean,
+    interactive: Boolean, isRoaming: Boolean, inBackground: Boolean): Boolean =
+    (screenOff && !interactive) || (roaming && isRoaming) || (background && inBackground)
+
+internal fun validCapture(bytes: ByteArray): Boolean {
+    if (bytes.size < 24) return false
+    val data = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    if (data.getInt(0) != 0xa1b2c3d4.toInt() || data.getInt(20) !in setOf(113, 276)) return false
+    var offset = 24
+    var count = 0
+    while (offset + 16 <= bytes.size) {
+        val length = data.getInt(offset + 8)
+        if (length !in 1..36) return false
+        offset += 16 + length
+        count++
+    }
+    return count in 1..256 && offset == bytes.size
+}
+
+internal fun socketRows(text: String): List<String> {
+    val rows = mutableListOf<String>()
+    val counters = Regex("""\b(bytes_sent|bytes_received|bytes_acked):(\d+)\b""")
+    for (line in text.lineSequence()) {
+        val trimmed = line.trim()
+        if (trimmed.startsWith("tcp") || trimmed.startsWith("udp")) {
+            if (rows.size == 80) break
+            rows.add(trimmed)
+        } else if (rows.isNotEmpty() && line.firstOrNull()?.isWhitespace() == true) {
+            val values = counters.findAll(line).associate { it.groupValues[1] to it.groupValues[2] }
+            val received = values["bytes_received"]
+            val sent = values["bytes_sent"] ?: values["bytes_acked"]
+            if (received != null || sent != null) {
+                rows[rows.lastIndex] += "\n↓ ${received ?: "—"} B   ↑ ${sent ?: "—"} B"
+            }
+        }
+    }
+    return rows
+}

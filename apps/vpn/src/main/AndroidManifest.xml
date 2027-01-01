@@ -10,6 +10,10 @@
 
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
     <application
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
@@ -19,6 +23,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Krillion.Dark">
 
+        <service android:name=".service.FirewallMonitor" android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User enabled local firewall conditions and network usage notifications" />
+        </service>
         <activity
             android:name=".MainActivity"
             android:exported="false" />
