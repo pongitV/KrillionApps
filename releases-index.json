@@ -1,5 +1,20 @@
 [
   {
+    "tag_name": "v0.3.6-VPN-2",
+    "name": "Krillion Connections 0.3.6-VPN-2",
+    "published_at": "01/01/2027 01:49:38",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-VPN-2",
+    "prerelease": false,
+    "body": "- Com Shizuku root, ative os controles de Wi-Fi e dados móveis para bloquear cada rede por app. Um controle filtra interfaces físicas padrão. Ambos bloqueiam também túneis. Via ADB, a restrição é de dados em segundo plano em redes limitadas.\n- Gráficos ao vivo por interface e consumo por app nas últimas 24 horas, separado por rede. Autorize o acesso ao uso para consultar os totais do Android.\n- Ícones e busca flutuante no Firewall e em Tráfego.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-2...v0.3.6-VPN-2",
+    "assets": [
+      {
+        "name": "vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-VPN-2/vpn-release.apk",
+        "size": 7673490
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-VPN-1",
     "name": "Krillion Connections 0.3.6-VPN-1",
     "published_at": "01/01/2027 01:42:13",
