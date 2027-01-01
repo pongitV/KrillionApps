@@ -75,6 +75,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-READER-4",
+    "name": "Krillion Reader 0.3.6-READER-4",
+    "published_at": "01/01/2027 15:59:46",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-4",
+    "prerelease": false,
+    "body": "- O Reader trata falhas de compatibilidade das extensões ao consultar páginas e permite tentar novamente quando o carregamento falha.\n- Quando o Cloudflare pede verificação, abra o site no navegador interno. Ao voltar, o Reader tenta carregar o conteúdo novamente.\n- A biblioteca mantém as estantes e remove os filtros predefinidos do topo. Os botões de adicionar e pesquisar ficam separados.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-CLEANER-2...v0.3.6-READER-4",
+    "assets": [
+      {
+        "name": "reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-READER-4/reader-release.apk",
+        "size": 7859756
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-READER-3",
     "name": "Krillion Reader 0.3.6-READER-3",
     "published_at": "01/01/2027 02:01:47",
