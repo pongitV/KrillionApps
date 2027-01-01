@@ -37,7 +37,7 @@ data class ExtensionInstallResult(
  * Carregador dinâmico de extensões compatíveis com Komikku/Mihon/Keiyoushi.
  * Suporta:
  * 1. Extensões compartilhadas instaladas no Android (APKs com feature `tachiyomi.extension`).
- * 2. Extensões privadas baixadas pelo próprio Krillion Reader em `filesDir/exts/<pkg>.ext`.
+ * 2. Extensões privadas baixadas pelo próprio Krillion Reader em `filesDir/exts/<pkg>.apk`.
  */
 class TachiyomiExtensionLoader(private val context: Context) {
     private val appContext = context.applicationContext
@@ -113,23 +113,27 @@ class TachiyomiExtensionLoader(private val context: Context) {
                 }
             }
 
-            // 2) Extensões privadas (*.ext)
-            privateExtDir.listFiles { f -> f.isFile && f.extension.equals("ext", ignoreCase = true) }
-                ?.forEach { extFile ->
-                    runCatching { extFile.setReadOnly() }
+            // Older private installs used .ext, which some Android package parsers reject.
+            privateExtDir.listFiles { f -> f.isFile && f.extension == "ext" }?.forEach { legacy ->
+                val apk = File(privateExtDir, legacy.nameWithoutExtension + ".apk")
+                if (!apk.exists()) legacy.renameTo(apk)
+            }
+            privateExtDir.listFiles { f -> f.isFile && f.extension in setOf("ext", "apk") }
+                ?.forEach { archive ->
+                    runCatching { archive.setReadOnly() }
                     val pkgInfo = runCatching {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             pm.getPackageArchiveInfo(
-                                extFile.absolutePath,
+                                archive.absolutePath,
                                 PackageManager.PackageInfoFlags.of(packageFlags.toLong()),
                             )
                         } else {
                             @Suppress("DEPRECATION")
-                            pm.getPackageArchiveInfo(extFile.absolutePath, packageFlags)
+                            pm.getPackageArchiveInfo(archive.absolutePath, packageFlags)
                         }
                     }.getOrNull() ?: return@forEach
-                    pkgInfo.applicationInfo?.sourceDir = extFile.absolutePath
-                    pkgInfo.applicationInfo?.publicSourceDir = extFile.absolutePath
+                    pkgInfo.applicationInfo?.sourceDir = archive.absolutePath
+                    pkgInfo.applicationInfo?.publicSourceDir = archive.absolutePath
                     if (!isExtensionPackage(pkgInfo)) return@forEach
 
                     val existing = candidates[pkgInfo.packageName]
@@ -150,7 +154,7 @@ class TachiyomiExtensionLoader(private val context: Context) {
                 }.onSuccess { ext ->
                     if (ext != null) loaded += ext
                 }.onFailure { err ->
-                    errors[pkgInfo.packageName] = err.message ?: err::class.java.simpleName
+                    errors[pkgInfo.packageName] = generateSequence(err) { it.cause }.take(6).last().toString()
                 }
             }
 
@@ -159,7 +163,7 @@ class TachiyomiExtensionLoader(private val context: Context) {
             _lastErrors.value = errors
             sorted
         }.getOrElse { err ->
-            _lastErrors.value = mapOf("loader" to (err.message ?: err::class.java.simpleName))
+            _lastErrors.value = mapOf("loader" to (generateSequence(err) { it.cause }.take(6).last().toString()))
             _installed.value
         }
     }
@@ -206,12 +210,13 @@ class TachiyomiExtensionLoader(private val context: Context) {
                     is SourceFactory -> sources += instance.createSources()
                 }
             }
-        if (sources.isEmpty()) return null
+        require(sources.isNotEmpty()) { "No sources in $sourceClassAttr" }
+        sources.forEach { it.id }
 
         val rawName = meta.getString(META_NAME)
             ?: runCatching { pm.getApplicationLabel(appInfo).toString() }.getOrDefault(pkgInfo.packageName)
         val cleanName = rawName.removePrefix("Tachiyomi: ").trim()
-        val libVer = meta.getString(META_EXT_LIB)
+        val libVer = meta.get(META_EXT_LIB)?.toString()
             ?: pkgInfo.versionName?.split('.')?.take(2)?.joinToString(".")
             ?: "1.6"
         val isNsfw = meta.getInt(META_CONTENT_WARNING, 0) >= 2 || meta.getInt(META_NSFW, 0) > 0
@@ -289,14 +294,13 @@ class TachiyomiExtensionLoader(private val context: Context) {
                     }
                 }
 
-                val target = File(privateExtDir, "${pkgInfo.packageName}.ext")
-                if (target.exists()) target.setWritable(true)
-                tmp.copyTo(target, overwrite = true)
-                target.setReadOnly()
+                val target = File(privateExtDir, "${pkgInfo.packageName}.apk")
+                check(tmp.setReadOnly())
+                android.system.Os.rename(tmp.absolutePath, target.absolutePath)
 
                 val list = reloadExtensions()
                 val ext = list.firstOrNull { it.pkgName == pkgInfo.packageName }
-                    ?: error("Extension installed but failed to load sources")
+                    ?: error(_lastErrors.value[info.pkgName] ?: "No sources in ${info.pkgName}")
                 ExtensionInstallResult(ext, ExtensionInstallMethod.PRIVATE_LOADER)
             } finally {
                 runCatching { tmp.delete() }
@@ -308,13 +312,10 @@ class TachiyomiExtensionLoader(private val context: Context) {
         installExtensionSmart(info, preferShizuku = false).map { it.extension }
 
     suspend fun uninstallPrivateExtension(pkgName: String): Boolean = withContext(Dispatchers.IO) {
-        val target = File(privateExtDir, "$pkgName.ext")
-        val deleted = if (target.exists()) {
-            target.setWritable(true)
-            target.delete()
-        } else {
-            false
-        }
+        val target = File(privateExtDir, "$pkgName.apk")
+        require(pkgName.matches(Regex("[A-Za-z0-9_.]+")))
+        val legacy = File(privateExtDir, "$pkgName.ext")
+        val deleted = listOf(target, legacy).filter { it.isFile }.map { it.delete() }.any { it }
         reloadExtensions()
         deleted
     }

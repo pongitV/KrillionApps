@@ -1,5 +1,6 @@
 package com.krillion.reader.data
 
+import com.krillion.reader.extensions.resolveSources
 import com.krillion.reader.extensions.ExtensionSigner
 import android.content.Context
 import android.net.Uri
@@ -842,8 +843,7 @@ class ReaderRepository private constructor(context: Context) {
         }
 
         val freshDb = _database.value
-        val installedSources = extensionLoader.allSources()
-        val installedSourceIds = installedSources.map { it.id }.toSet()
+        val installedSourceIds = resolveSources(extensionLoader.installed.value, freshDb.extensionRepos, freshDb.knownSources).keys
         val installedPkgs = extensionLoader.installed.value.map { it.pkgName }.toSet()
 
         val targetIds = if (missingSourceIds.isNotEmpty()) {
@@ -910,7 +910,7 @@ class ReaderRepository private constructor(context: Context) {
     suspend fun importKomikkuBackup(rawBytes: ByteArray): KomikkuImportSummary = withContext(Dispatchers.IO) {
         val decoded = KomikkuBackupCodec.decode(rawBytes)
         val current = _database.value
-        val installedSourceIds = extensionLoader.allSources().map { it.id }.toSet()
+        val installedSourceIds = resolveSources(extensionLoader.installed.value, current.extensionRepos, decoded.sources.associate { it.sourceId to it.name }).keys
         val (nextDb, summary) = KomikkuBackupMapper.mergeKomikkuIntoDatabase(
             current = current,
             decoded = decoded,

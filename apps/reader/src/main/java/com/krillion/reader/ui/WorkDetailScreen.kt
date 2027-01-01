@@ -91,6 +91,7 @@ fun WorkDetailScreen(
     onPageCount: (String, Int) -> Unit,
     shelves: List<ReaderShelf>,
     source: HttpSource?,
+    sourceIssue: String? = null,
     isRefreshing: Boolean,
     downloadingChapterUrl: String?,
     onToggleLibrary: () -> Unit,
@@ -212,7 +213,7 @@ fun WorkDetailScreen(
                                 }
                                 if (work.type == LibraryItemType.EXTENSION_MANGA && source == null) {
                                     Text(
-                                        text = appString(R.string.label_source_missing),
+                                        text = sourceIssue ?: appString(R.string.label_source_missing),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.error,
                                     )

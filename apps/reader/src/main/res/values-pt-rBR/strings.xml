@@ -171,4 +171,6 @@
     <string name="reader_signature_conflict">Certificado divergente para %1$s. Esperado %2$s…, recebido %3$s…. Confira a origem.</string>
     <string name="reader_package_conflict">O APK não corresponde a %1$s.</string>
     <string name="reader_extension_failures">Extensões não instaladas</string>
+    <string name="source_not_indexed">A fonte %1$s não consta no catálogo salvo. Atualize os repositórios ou migre esta obra.</string>
+    <string name="source_load_failed">Não foi possível carregar %1$s • %2$s</string>
 </resources>

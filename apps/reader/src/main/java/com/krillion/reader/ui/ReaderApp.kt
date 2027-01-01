@@ -1,5 +1,6 @@
 package com.krillion.reader.ui
 
+import com.krillion.reader.extensions.resolveSources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -223,13 +224,9 @@ fun ReaderApp(
         }
     }
 
-    val sourceProvider: (Long) -> HttpSource? = remember(installedExtensions) {
-        { sourceId ->
-            if (sourceId == 0L) null
-            else installedExtensions.asSequence()
-                .flatMap { it.sources.asSequence() }
-                .firstOrNull { it.id == sourceId } as? HttpSource
-        }
+    val sourceProvider: (Long) -> HttpSource? = remember(installedExtensions, database.extensionRepos, database.knownSources) {
+        val index = resolveSources(installedExtensions, database.extensionRepos, database.knownSources)
+        index::get
     }
 
     fun importDocument(uri: Uri, targetShelfId: String? = null) {
@@ -390,7 +387,20 @@ fun ReaderApp(
     val detailWork = openWorkId?.let { id -> database.works.firstOrNull { it.id == id } } ?: tempRemoteWork
     if (detailWork != null) {
         val src = sourceProvider(detailWork.sourceId)
+        val loadErrors by repository.extensionLoader.lastErrors.collectAsStateWithLifecycle()
+        val indexed = remember(database.extensionRepos, detailWork.sourceId) {
+            database.extensionRepos.asSequence().flatMap { it.cachedExtensions.asSequence() }
+                .firstOrNull { ext -> ext.sources.any { it.id == detailWork.sourceId } }
+        }
         WorkDetailScreen(
+            sourceIssue = when {
+                src != null -> null
+                indexed == null && database.extensionRepos.any { it.cachedExtensions.isNotEmpty() } ->
+                    appString(R.string.source_not_indexed, detailWork.sourceName.ifBlank { detailWork.sourceId.toString() })
+                indexed != null && indexed.pkgName in loadErrors ->
+                    appString(R.string.source_load_failed, indexed.name, loadErrors[indexed.pkgName].orEmpty().take(180))
+                else -> null
+            },
             work = detailWork,
             history = database.history,
             onPageCount = { url, count -> repository.rememberPageCount(detailWork.id, url, count) },

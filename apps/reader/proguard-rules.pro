@@ -20,3 +20,7 @@
 -dontwarn rx.**
 -dontwarn okhttp3.**
 -dontwarn okio.**
+
+# Binary API used by external extension APKs, invisible to R8 reachability.
+-keep class kotlin.** { *; }
+-keep class kotlinx.coroutines.** { *; }

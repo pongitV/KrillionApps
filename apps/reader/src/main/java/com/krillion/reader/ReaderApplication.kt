@@ -56,6 +56,7 @@ class ReaderApplication : Application() {
             explicitNulls = false
             isLenient = true
         }
+        Injekt.addSingleton(object : FullTypeReference<eu.kanade.tachiyomi.AppInfo>() {}, eu.kanade.tachiyomi.AppInfo)
         Injekt.addSingleton(object : FullTypeReference<Application>() {}, this)
         Injekt.addSingleton(object : FullTypeReference<Context>() {}, appContext)
         Injekt.addSingleton(object : FullTypeReference<NetworkHelper>() {}, networkHelper)

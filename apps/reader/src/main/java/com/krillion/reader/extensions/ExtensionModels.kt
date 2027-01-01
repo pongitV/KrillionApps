@@ -84,3 +84,31 @@ data class LoadedSourceEntry(
     val source: Source? = null,
     val opdsFeed: OpdsFeedConfig? = null,
 )
+
+internal fun resolveSources(
+    installed: List<InstalledExtension>,
+    repos: List<ExtensionRepo>,
+    known: Map<Long, String>,
+): Map<Long, eu.kanade.tachiyomi.source.online.HttpSource> {
+    val byPackage = installed.associate { ext ->
+        ext.pkgName to ext.sources.filterIsInstance<eu.kanade.tachiyomi.source.online.HttpSource>()
+    }
+    val sources = byPackage.values.flatten()
+    val result = sources.associateBy { it.id }.toMutableMap()
+    val catalog = repos.flatMap { it.cachedExtensions }.flatMap { ext ->
+        ext.sources.map { it.id to (ext.pkgName to it) }
+    }.groupBy({ it.first }, { it.second })
+    for ((id, entries) in catalog) {
+        if (id == 0L || id in result) continue
+        val (pkg, entry) = entries.distinct().singleOrNull() ?: continue
+        val candidates = byPackage[pkg].orEmpty().filter { it.lang.equals(entry.lang, true) }
+        candidates.singleOrNull { it.name.equals(entry.name, true) }?.let { result[id] = it }
+    }
+    for ((id, name) in known) {
+        if (id == 0L || id in result || id in catalog) continue
+        sources.singleOrNull {
+            name.trim().equals(it.name, true) || name.trim().equals("${it.name} (${it.lang})", true)
+        }?.let { result[id] = it }
+    }
+    return result
+}

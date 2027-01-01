@@ -171,4 +171,6 @@
     <string name="reader_signature_conflict">Certificate mismatch for %1$s. Expected %2$s…, received %3$s…. Check the repository.</string>
     <string name="reader_package_conflict">The APK does not match %1$s.</string>
     <string name="reader_extension_failures">Extensions not installed</string>
+    <string name="source_not_indexed">Source %1$s is missing from the cached catalog. Refresh your repositories or migrate this title.</string>
+    <string name="source_load_failed">Could not load %1$s • %2$s</string>
 </resources>
