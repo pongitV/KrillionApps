@@ -135,6 +135,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-CLEANER-2",
+    "name": "Krillion Cleaner 0.3.6-CLEANER-2",
+    "published_at": "01/01/2027 15:48:23",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLEANER-2",
+    "prerelease": false,
+    "body": "- Os blocos menores do mapa de armazenamento crescem com o zoom e revelam o nome, o tamanho e o percentual da pasta conforme o espaço disponível.\n- Os textos e as bordas mantêm a nitidez ao ampliar e deslocar o mapa.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-VPN-4...v0.3.6-CLEANER-2",
+    "assets": [
+      {
+        "name": "cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLEANER-2/cleaner-release.apk",
+        "size": 2024375
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-CLEANER-1",
     "name": "Krillion Cleaner 0.3.6-CLEANER-1",
     "published_at": "01/01/2027 02:27:36",
