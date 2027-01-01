@@ -80,12 +80,12 @@ class KeyboardRepository private constructor(context: Context) {
     }
 
     fun pushClipboardSnippet(text: String) {
-        val clean = text.trim()
-        if (clean.isEmpty() || clean.length > 500) return
+        val clean = text
+        if (clean.isBlank() || clean.length > 16_384) return
         val current = _database.value
         if (!current.settings.clipboardHistoryEnabled || current.settings.incognitoMode) return
         val updated = (listOf(clean) + current.clipboardHistory.filterNot { it == clean }).take(25)
-        save(current.copy(clipboardHistory = updated))
+        if (updated != current.clipboardHistory) save(current.copy(clipboardHistory = updated), immediate = true)
     }
 
     fun removeClipboardSnippet(text: String) {

@@ -46,12 +46,32 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
     private var selectionStart: Int = -1
     private var selectionEnd: Int = -1
 
+    private val handlerClips = android.os.Handler(android.os.Looper.getMainLooper())
+    private val clipState by lazy { getSharedPreferences("clip_state", MODE_PRIVATE) }
+    private val retryClip = Runnable { captureClipboard() }
     private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
+        handlerClips.removeCallbacks(retryClip)
+        captureClipboard()
+        handlerClips.postDelayed(retryClip, 180)
+    }
+
+    private fun captureClipboard() {
         val s = repository.database.value.settings
-        if (!s.clipboardHistoryEnabled || s.incognitoMode || isPasswordField) return@OnPrimaryClipChangedListener
         runCatching {
-            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            val clip = cm?.primaryClip ?: return@runCatching
+            val cm = getSystemService(ClipboardManager::class.java) ?: return
+            val description = cm.primaryClipDescription ?: return
+            val stamp = description.timestamp
+            if (stamp > 0 && clipState.getLong("seen", -1) == stamp) return
+            fun markSeen() {
+                if (stamp > 0) clipState.edit().putLong("seen", stamp).apply()
+            }
+            if (!s.clipboardHistoryEnabled || s.incognitoMode || isPasswordField) {
+                markSeen()
+                return
+            }
+            val clip = cm.primaryClip ?: return
+            if (clip.description.timestamp != stamp) return
+            markSeen()
             val extras = clip.description?.extras
             val isSensitive = extras?.getBoolean(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -62,7 +82,7 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
                 false,
             ) == true || extras?.getBoolean(com.krillion.core.common.KrillionClipboard.EXTRA_IS_SENSITIVE_COMPAT, false) == true
             if (isSensitive) return@runCatching
-            val text = clip.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+            val text = (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).text }.joinToString("\n")
             if (text.isNotBlank()) {
                 repository.pushClipboardSnippet(text)
                 syncView()
@@ -95,6 +115,7 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             cm?.removePrimaryClipChangedListener(clipboardListener)
         }
+        handlerClips.removeCallbacks(retryClip)
         super.onDestroy()
     }
 
@@ -107,16 +128,23 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
         return view
     }
 
+    override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        super.onStartInput(attribute, restarting)
+        isPasswordField = passwordInput(attribute?.inputType ?: 0)
+        captureClipboard()
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        captureClipboard()
+    }
+
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         repository.reloadFromDisk()
         val inputClass = (info?.inputType ?: 0) and InputType.TYPE_MASK_CLASS
-        val variation = (info?.inputType ?: 0) and InputType.TYPE_MASK_VARIATION
-        isPasswordField = variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
-            variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-            variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
-            variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
-
+        isPasswordField = passwordInput(info?.inputType ?: 0)
+        captureClipboard()
         currentLayer = when (inputClass) {
             InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE -> KeyboardLayer.NUMPAD
             else -> KeyboardLayer.ALPHA
@@ -136,6 +164,8 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
     }
 
     override fun onFinishInput() {
+        if (isPasswordField) captureClipboard()
+        isPasswordField = false
         super.onFinishInput()
         resetTransientSessionState()
     }
@@ -203,7 +233,7 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
             layer = currentLayer,
             shiftState = shift.state,
             suggestions = suggestions,
-            clipboardItems = if (s.clipboardHistoryEnabled && !s.incognitoMode) db.clipboardHistory else emptyList(),
+            clipboardItems = if (!isPasswordField && s.clipboardHistoryEnabled && !s.incognitoMode) db.clipboardHistory else emptyList(),
             spaceLabel = spaceLabel,
         )
     }
@@ -495,6 +525,7 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
     }
 
     override fun onToolbarLayer(layer: KeyboardLayer) {
+        captureClipboard()
         currentLayer = layer
         syncView()
     }
@@ -521,5 +552,16 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
         startActivity(
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+    }
+}
+
+internal fun passwordInput(type: Int): Boolean {
+    val variation = type and InputType.TYPE_MASK_VARIATION
+    return when (type and InputType.TYPE_MASK_CLASS) {
+        InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+        InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        else -> false
     }
 }
