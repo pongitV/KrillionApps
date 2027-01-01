@@ -75,6 +75,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-READER-6",
+    "name": "Krillion Reader 0.3.6-READER-6",
+    "published_at": "01/01/2027 16:41:44",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-6",
+    "prerelease": false,
+    "body": "- Corrigida uma falha que podia fechar o Reader ao carregar imagens de capítulos com extensões que usam um cliente de rede próprio.\n- Após um fechamento inesperado, o Reader oferece a opção de copiar o diagnóstico ao reabrir, quando houver um registro disponível. O relatório fica no aparelho e não é enviado automaticamente.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-5...v0.3.6-READER-6",
+    "assets": [
+      {
+        "name": "reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-READER-6/reader-release.apk",
+        "size": 7860136
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-READER-5",
     "name": "Krillion Reader 0.3.6-READER-5",
     "published_at": "01/01/2027 16:31:02",
