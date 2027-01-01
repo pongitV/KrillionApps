@@ -2,6 +2,9 @@
 
 package eu.kanade.tachiyomi.network
 
+import eu.kanade.tachiyomi.network.interceptor.UncaughtExceptionInterceptor
+import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor
+import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import android.content.Context
 import android.os.SystemClock
 import android.webkit.CookieManager
@@ -249,16 +252,7 @@ class NetworkHelper(private val context: Context) {
             .readTimeout(30.seconds)
             .callTimeout(2.minutes)
             .cache(Cache(File(context.cacheDir, "reader_http_cache"), 16L * 1024 * 1024))
-            .addInterceptor(CompressionInterceptor(Brotli, Zstd, Gzip))
-            .addInterceptor { chain ->
-                val req = chain.request()
-                val finalReq = if (req.header("User-Agent") == null) {
-                    req.newBuilder().header("User-Agent", defaultUserAgentProvider()).build()
-                } else {
-                    req
-                }
-                chain.proceed(finalReq)
-            }
+            .withSourceInterceptors(::defaultUserAgentProvider)
             .build()
     }
 
@@ -268,3 +262,10 @@ class NetworkHelper(private val context: Context) {
     fun defaultUserAgentProvider(): String =
         "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 }
+
+// Extensions inspect application interceptor simple names before deriving their own clients.
+internal fun OkHttpClient.Builder.withSourceInterceptors(userAgent: () -> String): OkHttpClient.Builder =
+    addInterceptor(UncaughtExceptionInterceptor())
+        .addInterceptor(UserAgentInterceptor(userAgent))
+        .addInterceptor(CloudflareInterceptor())
+        .addInterceptor(CompressionInterceptor(Brotli, Zstd, Gzip))
