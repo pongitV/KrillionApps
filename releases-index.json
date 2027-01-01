@@ -120,6 +120,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-CLEANER-1",
+    "name": "Krillion Cleaner 0.3.6-CLEANER-1",
+    "published_at": "01/01/2027 02:27:36",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLEANER-1",
+    "prerelease": false,
+    "body": "- Amplie o mapa de armazenamento até 8× com dois dedos e arraste para navegar. Toque na porcentagem para restaurar a visualização.\n- Segure o botão de excluir na barra lateral por 800 ms para apagar todos os arquivos selecionados, inclusive o original se estiver marcado.\n- A lista é atualizada assim que a exclusão termina. O Cleaner informa se algum item não pôde ser excluído.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-VPN-3...v0.3.6-CLEANER-1",
+    "assets": [
+      {
+        "name": "cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLEANER-1/cleaner-release.apk",
+        "size": 2024375
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-READER-1",
     "name": "Krillion Reader 0.3.6-READER-1",
     "published_at": "12/31/2026 22:18:36",
