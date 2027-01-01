@@ -170,8 +170,8 @@
     <string name="stop_first">Desconecte antes de trocar de perfil.</string>
     <string name="standard_only">Apenas perfis WireGuard padrão são compatíveis.</string>
     <string name="dns_override">Substituir DNS do perfil</string>
-    <string name="firewall_root">Bloqueia IPv4 e IPv6 por UID até reiniciar. Apps com o mesmo UID são afetados juntos.</string>
-    <string name="firewall_adb">ADB • Restringe só dados em segundo plano em redes limitadas, por UID. Persiste após reiniciar.</string>
+    <string name="firewall_root">Ative para bloquear a rede por UID até reiniciar. Um switch cobre apenas interfaces físicas padrão. Os dois juntos bloqueiam também túneis.</string>
+    <string name="firewall_adb">Para separar Wi-Fi e dados móveis, use Shizuku com root. Via ADB só é possível restringir dados em segundo plano em redes limitadas.</string>
     <string name="rule_error">Não foi possível confirmar a alteração.</string>
     <string name="search_apps">App ou pacote</string>
     <string name="reload_rules">Recarregar regras</string>
@@ -181,10 +181,19 @@
     <string name="freeze">Congelar</string>
     <string name="resume_live">Retomar</string>
     <string name="data_settings">Uso de dados</string>
-    <string name="socket_filter">Filtrar TCP/UDP • primeiras 80</string>
+    <string name="socket_filter">TCP/UDP • primeiras 80</string>
     <string name="no_sockets">Nenhuma conexão visível. Confira o Shizuku e a disponibilidade do ss.</string>
     <string name="choose_apps">Selecione pelo menos um app no Firewall.</string>
     <string name="next_connect">As seleções de túnel valem na próxima conexão.</string>
     <string name="include_vpn">Usar VPN</string>
     <string name="exclude_vpn">Fora da VPN</string>
+    <string name="wifi">Wi-Fi</string>
+    <string name="mobile">Dados móveis</string>
+    <string name="restrict_network">Bloquear %1$s em %2$s</string>
+    <string name="metered">Restringir dados em segundo plano</string>
+    <string name="app_usage">Apps • últimas 24 h (estimativa do Android)</string>
+    <string name="usage_info">O acesso ao uso permite consultar download e upload por app e rede. O Android pode atualizar esses totais com atraso.</string>
+    <string name="usage_grant">Acesso ao uso</string>
+    <string name="no_traffic">Nenhum tráfego encontrado</string>
+    <string name="no_report">Estatísticas da rede indisponíveis</string>
 </resources>

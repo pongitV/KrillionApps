@@ -8,8 +8,8 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.vpn"
-        versionCode = 9
-        versionName = "0.3.6-VPN-1"
+        versionCode = 10
+        versionName = "0.3.6-VPN-2"
     }
 
     packaging.jniLibs.useLegacyPackaging = true

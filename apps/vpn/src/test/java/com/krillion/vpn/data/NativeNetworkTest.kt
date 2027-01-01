@@ -10,6 +10,22 @@ class NativeNetworkTest {
         assertEquals(mapOf("krillion0" to LinkUsage(500, 150, 200, 0)), links)
     }
 
+    @Test fun migratesBothAndSeparatesTransportRules() {
+        val raw = """
+            -A OUTPUT -m owner --uid-owner 10200 -m comment --comment krillion_net -j REJECT
+            -A OUTPUT -o wlan+ -m owner --uid-owner 10201 -m comment --comment krillion_net_wifi -j REJECT
+            -A OUTPUT -o rmnet+ -m owner --uid-owner 10202 -m comment --comment krillion_net_mobile -j REJECT
+            -A OUTPUT -m owner --uid-owner 10203 -j REJECT
+        """.trimIndent()
+        assertEquals(mapOf(10200 to BOTH, 10201 to WIFI, 10202 to MOBILE), parseRules(raw))
+        val wifi = firewallChange(10200, BOTH, WIFI)
+        assertTrue(wifi.contains("ip6tables -I OUTPUT -o wlan+"))
+        assertFalse(wifi.contains("rmnet+"))
+        assertTrue(wifi.indexOf("-I OUTPUT") < wifi.indexOf("-D OUTPUT"))
+        assertTrue(firewallChange(10200, 0, MOBILE).contains("iptables -I OUTPUT -o rmnet+"))
+        assertTrue(firewallChange(10200, 0, BOTH).contains("ip6tables -I OUTPUT -m owner"))
+    }
+
     @Test fun rejectsHooksAndDuplicateFields() {
         val valid = "[Interface]\nPrivateKey = x=\nAddress = 10.0.0.2/32\n[Peer]\nPublicKey = y=\nEndpoint = wg.example:5000\nAllowedIPs = ::/0\n"
         assertTrue(validNativeConfig(valid))

@@ -170,8 +170,8 @@
     <string name="stop_first">Disconnect before switching profiles.</string>
     <string name="standard_only">Only standard WireGuard profiles are supported.</string>
     <string name="dns_override">Override profile DNS</string>
-    <string name="firewall_root">Block IPv4 and IPv6 by UID until reboot. Apps sharing a UID are affected together.</string>
-    <string name="firewall_adb">ADB • Restrict background data on metered networks only, by UID. Persists after reboot.</string>
+    <string name="firewall_root">Switch on to block a network for the UID until reboot. Single switches cover standard physical interfaces only. Both also block tunnels.</string>
+    <string name="firewall_adb">Separate Wi-Fi and mobile blocking requires Shizuku with root. ADB restricts metered background data only.</string>
     <string name="rule_error">Could not confirm the change.</string>
     <string name="search_apps">App or package</string>
     <string name="reload_rules">Reload rules</string>
@@ -181,10 +181,19 @@
     <string name="freeze">Freeze</string>
     <string name="resume_live">Resume</string>
     <string name="data_settings">Data usage</string>
-    <string name="socket_filter">Filter TCP/UDP • first 80</string>
+    <string name="socket_filter">TCP/UDP • first 80</string>
     <string name="no_sockets">No visible sockets. Check Shizuku and ss availability.</string>
     <string name="choose_apps">Select at least one app in Firewall.</string>
     <string name="next_connect">Tunnel selections apply on the next connection.</string>
     <string name="include_vpn">Use VPN</string>
     <string name="exclude_vpn">Bypass VPN</string>
+    <string name="wifi">Wi-Fi</string>
+    <string name="mobile">Mobile data</string>
+    <string name="restrict_network">Block %1$s on %2$s</string>
+    <string name="metered">Restrict metered background data</string>
+    <string name="app_usage">Apps • last 24 hours (Android estimates)</string>
+    <string name="usage_info">Usage access shows downloads and uploads per app and network. Android may report these totals with a delay.</string>
+    <string name="usage_grant">Usage access</string>
+    <string name="no_traffic">No matching traffic</string>
+    <string name="no_report">Network statistics unavailable</string>
 </resources>

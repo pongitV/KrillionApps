@@ -1,5 +1,15 @@
 package com.krillion.vpn
 
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import com.krillion.core.designsystem.components.KrillionExpandableSearchFab
+import com.krillion.core.designsystem.components.KrillionAppIcon
+import com.krillion.core.designsystem.components.KrillionActiveSearchChip
+import com.krillion.core.designsystem.components.KrillionSwitch
+import com.krillion.vpn.data.*
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.LaunchedEffect
@@ -707,16 +717,14 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
     val sec = db.security
     val rules by vm.controller.blocked.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var query by remember { mutableStateOf("") }
     var pending by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(bridge) { if (bridge.isReady) vm.controller.readRules(root) }
-    val filtered = remember(apps, query, rules) {
-        apps.filter { it.label.contains(query, true) || it.packageName.contains(query, true) }
-            .sortedByDescending { rules?.contains(it.uid) == true }
-    }
-    LazyColumn(modifier, contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    NetworkList(modifier) { query ->
+        val filtered = apps.run {
+            filter { it.label.contains(query, true) || it.packageName.contains(query, true) }
+                .sortedByDescending { rules?.containsKey(it.uid) == true }
+        }
         item {
             if (root) {
                 KrillionSectionHeader(title = appString(R.string.section_split_tunnel))
@@ -738,20 +746,43 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
             Text(appString(if (root) R.string.firewall_root else R.string.firewall_adb))
             if (!bridge.isReady) KrillionShizukuSettingsCard(benefitDescription = appString(R.string.shizuku_vpn_benefit))
             if (failed) Text(appString(R.string.rule_error), color = MaterialTheme.colorScheme.error)
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(appString(R.string.search_apps)) })
             if (bridge.isReady && rules == null) TextButton(onClick = {
                 scope.launch { vm.controller.readRules(root) }
             }) { Text(appString(R.string.reload_rules)) }
         }
         items(filtered, key = { it.packageName }) { app ->
-            val blocked = rules?.contains(app.uid) == true
+            val mask = rules?.get(app.uid) ?: 0
+            fun change(next: Int) {
+                pending = true
+                scope.launch {
+                    try { failed = !vm.controller.setRule(app.uid, root, next) }
+                    finally { pending = false }
+                }
+            }
+            val enabled = bridge.isReady && rules != null && !pending
             KrillionBundledCard(contentPadding = PaddingValues(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(app.label, style = MaterialTheme.typography.titleSmall)
-                        Text("${app.packageName} • ${app.uid}", style = MaterialTheme.typography.bodySmall)
-                        if (root && sec.splitTunnelMode != SplitTunnelMode.OFF) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        KrillionAppIcon(packageName = app.packageName, contentDescription = app.label, size = 40.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(app.label, style = MaterialTheme.typography.titleSmall)
+                            Text("${app.packageName} • ${app.uid}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    if (root) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            for (kind in listOf(WIFI, MOBILE)) {
+                                val label = appString(if (kind == WIFI) R.string.wifi else R.string.mobile)
+                                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                                    val description = appString(R.string.restrict_network, app.label, label)
+                                    KrillionSwitch(checked = (mask and kind) != 0,
+                                        onCheckedChange = { change(mask xor kind) }, enabled = enabled,
+                                        modifier = Modifier.semantics { contentDescription = description })
+                                }
+                            }
+                        }
+                        if (sec.splitTunnelMode != SplitTunnelMode.OFF) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 androidx.compose.material3.Checkbox(
                                     checked = app.packageName in sec.splitTunnelPackages,
@@ -761,17 +792,37 @@ private fun FirewallTab(vm: VpnViewModel, apps: List<VpnInstalledApp>, modifier:
                                     R.string.include_vpn else R.string.exclude_vpn))
                             }
                         }
-                    }
-                    TextButton(enabled = bridge.isReady && rules != null && !pending, onClick = {
-                        pending = true
-                        scope.launch {
-                            try { failed = !vm.controller.setRule(app.uid, root, !blocked) }
-                            finally { pending = false }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(appString(R.string.metered), Modifier.weight(1f))
+                            KrillionSwitch(checked = mask != 0, enabled = enabled,
+                                onCheckedChange = { change(if (it) BOTH else 0) })
                         }
-                    }) { Text(appString(if (blocked) R.string.unblock_uid else R.string.block_uid)) }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun NetworkList(modifier: Modifier, content: LazyListScope.(String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    Box(modifier) {
+        LazyColumn(Modifier.fillMaxSize(),
+            contentPadding = krillionListPaddingWithDock(PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp)),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (query.isNotBlank()) item {
+                KrillionActiveSearchChip(query, { expanded = true }, { query = "" })
+            }
+            content(query.trim())
+        }
+        KrillionExpandableSearchFab(
+            expanded = expanded, query = query, placeholder = appString(R.string.search_apps),
+            onExpandedChange = { expanded = it }, onQueryChange = { query = it },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(if (expanded) 0.dp else 16.dp),
+        )
     }
 }
 
@@ -781,36 +832,109 @@ private fun TrafficTab(vm: VpnViewModel, modifier: Modifier) {
     val context = LocalContext.current
     var paused by remember { mutableStateOf<com.krillion.vpn.data.NetworkSnapshot?>(null) }
     val shown = paused ?: snapshot
-    var query by remember { mutableStateOf("") }
-    LazyColumn(modifier, contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            Text(appString(R.string.live_help))
-            Row {
-                TextButton(onClick = { paused = if (paused == null) snapshot else null }) {
-                    Text(appString(if (paused == null) R.string.freeze else R.string.resume_live))
-                }
-                TextButton(onClick = {
-                    runCatching { context.startActivity(Intent(Settings.ACTION_DATA_USAGE_SETTINGS)) }
-                        .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } }
-                }) { Text(appString(R.string.data_settings)) }
+    val owner = LocalLifecycleOwner.current
+    val apps by vm.installedApps.collectAsStateWithLifecycle()
+    val byUid = remember(apps) { apps.groupBy { it.uid } }
+    var report by remember { mutableStateOf<UsageReport?>(null) }
+    LaunchedEffect(owner, paused) {
+        if (paused == null) owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                report = readAppUsage(context)
+                delay(30000)
             }
         }
-        items(shown.links.keys.sortedByDescending { it == "krillion0" }) { name ->
-            val link = shown.links.getValue(name)
-            KrillionBundledCard(contentPadding = PaddingValues(16.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (name == "krillion0") "WireGuard • $name" else name, style = MaterialTheme.typography.titleMedium)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        MetricColumn("↓ ${WireGuardConfigEngine.formatThroughput(link.rx)}", "${WireGuardConfigEngine.formatThroughput(link.down)}/s")
-                        MetricColumn("↑ ${WireGuardConfigEngine.formatThroughput(link.tx)}", "${WireGuardConfigEngine.formatThroughput(link.up)}/s")
+    }
+    val sections = remember(report) {
+        report?.rows?.mapValues { (_, rows) -> rows.entries.sortedByDescending { it.value.rx + it.value.tx } }.orEmpty()
+    }
+    NetworkList(modifier) { query ->
+        if (query.isBlank()) {
+            item {
+                Text(appString(R.string.live_help), style = MaterialTheme.typography.bodySmall)
+                Row {
+                    TextButton(onClick = { paused = if (paused == null) snapshot else null }) {
+                        Text(appString(if (paused == null) R.string.freeze else R.string.resume_live))
+                    }
+                    TextButton(onClick = {
+                        runCatching { context.startActivity(Intent(Settings.ACTION_DATA_USAGE_SETTINGS)) }
+                            .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } }
+                    }) { Text(appString(R.string.data_settings)) }
+                }
+            }
+            items(shown.links.keys.sortedByDescending { it == "krillion0" }, key = { "link-$it" }) { name ->
+                val link = shown.links.getValue(name)
+                val samples = shown.history[name].orEmpty()
+                KrillionBundledCard(contentPadding = PaddingValues(16.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (name == "krillion0") "WireGuard • $name" else name, style = MaterialTheme.typography.titleMedium)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            for (down in listOf(true, false)) {
+                                val color = if (down) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+                                val speed = if (down) link.down else link.up
+                                val total = if (down) link.rx else link.tx
+                                Column(Modifier.weight(1f)) {
+                                    Text(appString(if (down) R.string.metric_download else R.string.metric_upload),
+                                        color = color, style = MaterialTheme.typography.labelMedium)
+                                    Text("${sizeText(speed)}/s", style = MaterialTheme.typography.titleMedium)
+                                    VpnThroughputSparkline(samples.map { (if (down) it.down else it.up) / 1024f }, color)
+                                    Text("Σ ${sizeText(total)}", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item { KrillionSectionHeader(title = appString(R.string.app_usage)) }
+        if (report?.granted == false) {
+            item {
+                KrillionBundledCard(contentPadding = PaddingValues(16.dp)) {
+                    Column {
+                        Text(appString(R.string.usage_info))
+                        Button(onClick = {
+                            runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                                .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+                        }) { Text(appString(R.string.usage_grant)) }
+                    }
+                }
+            }
+        } else if (report != null) {
+            for (kind in listOf(WIFI, MOBILE)) {
+                val group = sections[kind].orEmpty().filter { (uid, _) ->
+                    query.isBlank() || uid.toString().contains(query) || byUid[uid].orEmpty().any {
+                        it.label.contains(query, true) || it.packageName.contains(query, true)
+                    }
+                }
+                val total = group.sumOf { it.value.rx + it.value.tx }
+                item {
+                    val label = appString(if (kind == WIFI) R.string.wifi else R.string.mobile)
+                    Text("$label • ${sizeText(total)}", style = MaterialTheme.typography.titleMedium)
+                    if (group.isEmpty()) Text(appString(if (kind in sections) R.string.no_traffic else R.string.no_report))
+                }
+                items(group, key = { "$kind-${it.key}" }) { (uid, value) ->
+                    val entries = byUid[uid].orEmpty()
+                    val name = entries.joinToString(" / ") { it.label }.ifBlank { "UID $uid" }
+                    val pkg = entries.firstOrNull()?.packageName
+                    KrillionBundledCard(contentPadding = PaddingValues(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (pkg != null) KrillionAppIcon(packageName = pkg, contentDescription = name, size = 40.dp)
+                            else KrillionIconBadge(icon = Icons.Outlined.Settings, tint = MaterialTheme.colorScheme.primary)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(name, style = MaterialTheme.typography.titleSmall)
+                                Text("↓ ${sizeText(value.rx)}   ↑ ${sizeText(value.tx)}", style = MaterialTheme.typography.bodySmall)
+                                androidx.compose.material3.LinearProgressIndicator(
+                                    progress = { (value.rx + value.tx).toFloat() / total.coerceAtLeast(1) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            Text(sizeText(value.rx + value.tx), style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                 }
             }
         }
         item {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(appString(R.string.socket_filter)) })
+            KrillionSectionHeader(title = appString(R.string.socket_filter))
             if (shown.sockets.isEmpty()) Text(appString(R.string.no_sockets))
         }
         items(shown.sockets.filter { it.contains(query, true) }) { socket ->
@@ -818,3 +942,6 @@ private fun TrafficTab(vm: VpnViewModel, modifier: Modifier) {
         }
     }
 }
+
+private fun sizeText(bytes: Long) = if (bytes >= 1073741824L)
+    String.format("%.2f GB", bytes / 1073741824.0) else WireGuardConfigEngine.formatThroughput(bytes)

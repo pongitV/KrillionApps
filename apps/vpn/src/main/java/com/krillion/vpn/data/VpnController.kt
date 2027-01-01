@@ -19,6 +19,7 @@ data class NetworkSnapshot(
     val time: Long = 0,
     val links: Map<String, LinkUsage> = emptyMap(),
     val sockets: List<String> = emptyList(),
+    val history: Map<String, List<LinkUsage>> = emptyMap(),
 )
 
 internal fun parseLinks(raw: String, before: NetworkSnapshot, now: Long): Map<String, LinkUsage> =
@@ -54,7 +55,7 @@ class VpnController private constructor(private val appContext: Context) {
     private val stats = MutableStateFlow(VpnRuntimeStats())
     val runtimeStats = stats.asStateFlow()
     val snapshot = MutableStateFlow(NetworkSnapshot())
-    val blocked = MutableStateFlow<Set<Int>?>(null)
+    val blocked = MutableStateFlow<Map<Int, Int>?>(null)
     private val prefs = appContext.getSharedPreferences("native_tunnel", Context.MODE_PRIVATE)
 
     fun connect(mode: VpnConnectionMode, profile: VpnProfile?) {
@@ -127,7 +128,8 @@ class VpnController private constructor(private val appContext: Context) {
             val fallback = "Android: ${TrafficStats.getTotalRxBytes()} 0 0 0 0 0 0 0 ${TrafficStats.getTotalTxBytes()}"
             parseLinks(fallback, old, now)
         }
-        snapshot.value = NetworkSnapshot(now, links, raw.substringAfter("---", "").trim().lines().filter { it.isNotBlank() })
+        snapshot.value = NetworkSnapshot(now, links, raw.substringAfter("---", "").trim().lines().filter { it.isNotBlank() },
+            links.mapValues { (name, link) -> (old.history[name].orEmpty() + link).takeLast(45) })
         val link = links["krillion0"]
         val prev = stats.value
         if (link != null) {
@@ -143,25 +145,19 @@ class VpnController private constructor(private val appContext: Context) {
         blocked.value = null
         val query = if (root) "iptables -S OUTPUT && ip6tables -S OUTPUT" else "cmd netpolicy list restrict-background-blacklist"
         val rules = Bridge.runShizukuCommand(appContext, query).getOrNull() ?: return
-        val pattern = if (root) Regex("--uid-owner (\\d+).*krillion_net") else Regex("(\\d+)")
-        blocked.value = pattern.findAll(rules).map { it.groupValues[1].toInt() }.toSet()
+        blocked.value = if (root) parseRules(rules) else
+            Regex("\\d+").findAll(rules).associate { it.value.toInt() to BOTH }
     }
 
-    suspend fun setRule(uid: Int, root: Boolean, block: Boolean): Boolean {
-        require(uid >= 10000)
-        val action = if (block) "add" else "remove"
-        val rule = "OUTPUT -m owner --uid-owner $uid -m comment --comment krillion_net -j REJECT"
+    suspend fun setRule(uid: Int, root: Boolean, mask: Int): Boolean {
+        require(uid >= 10000 && mask in 0..BOTH)
+        val old = blocked.value?.getOrDefault(uid, 0) ?: return false
+        val action = if (mask != 0) "add" else "remove"
         val script = if (!root) "cmd netpolicy $action restrict-background-blacklist $uid"
-        else if (block) """
-            iptables -I $rule || exit 1
-            ip6tables -I $rule || { iptables -D $rule; exit 1; }
-        """.trimIndent() else """
-            if iptables -C $rule; then iptables -D $rule || exit 1; fi
-            if ip6tables -C $rule; then ip6tables -D $rule || exit 1; fi
-        """.trimIndent()
+            else firewallChange(uid, old, mask)
         val result = Bridge.runShizukuCommand(appContext, script)
         readRules(root)
-        return result.isSuccess && blocked.value?.contains(uid) == block
+        return result.isSuccess && blocked.value?.getOrDefault(uid, 0) == mask
     }
 
     private fun notifySystemSurfaces() {
