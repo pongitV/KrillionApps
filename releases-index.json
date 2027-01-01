@@ -1,23 +1,68 @@
 [
   {
-    "tag_name": "v0.3.6-GALLERY-2",
-    "name": "Krillion Gallery 0.3.6-GALLERY-2",
-    "published_at": "2026-12-31T22:18:42Z",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-GALLERY-2",
+    "tag_name": "v0.3.6-VPN-1",
+    "name": "Krillion Connections 0.3.6-VPN-1",
+    "published_at": "01/01/2027 01:42:13",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-VPN-1",
     "prerelease": false,
-    "body": "- Fotos e vídeos agora compartilham a mesma tela. Deslize para navegar entre os itens sem sair do visualizador.\n- A miniatura permanece visível até o primeiro quadro do vídeo. As mídias vizinhas são carregadas antecipadamente.\n- O próximo vídeo começa quando o deslize termina.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-1...v0.3.6-GALLERY-2",
+    "body": "- O Krillion VPN agora é Connections e mantém os perfis. O túnel usa WireGuard padrão sem VpnService e exige Shizuku com root e suporte do kernel. Não há túnel via ADB, AmneziaWG ou escudo DNS local.\n- O firewall com root bloqueia IPv4 e IPv6 por UID até reiniciar. Via ADB, restringe dados em segundo plano em redes limitadas.\n- A aba Tráfego mostra taxas por interface e conexões TCP/UDP quando disponíveis.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-SYSTEMTOOLS-1...v0.3.6-VPN-1",
     "assets": [
       {
-        "name": "gallery-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-GALLERY-2/gallery-release.apk",
-        "size": 14630770
+        "name": "vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-VPN-1/vpn-release.apk",
+        "size": 7644486
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-SYSTEMTOOLS-1",
+    "name": "Krillion SystemTools 0.3.6-SYSTEMTOOLS-1",
+    "published_at": "01/01/2027 01:39:42",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-SYSTEMTOOLS-1",
+    "prerelease": false,
+    "body": "- Terminal ADB local via Shizuku com histórico em memória e saída selecionável. Cada comando roda em uma sessão separada por até 30 segundos.\n- Diagnósticos de bateria, memória, armazenamento, tela, processos e pacotes.\n- Atalhos para opções do desenvolvedor, acesso ao uso, bateria, redes e acessibilidade.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-KEYBOARD-1...v0.3.6-SYSTEMTOOLS-1",
+    "assets": [
+      {
+        "name": "systemtools-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-SYSTEMTOOLS-1/systemtools-release.apk",
+        "size": 1788211
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-MANAGER-1",
+    "name": "Krillion Manager 0.3.6-MANAGER-1",
+    "published_at": "01/01/2027 01:42:21",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-MANAGER-1",
+    "prerelease": false,
+    "body": "- O catálogo inclui o SystemTools, com terminal ADB e diagnósticos via Shizuku.\n- O VPN passa a aparecer como Connections, mantendo o mesmo pacote para atualização. O túnel requer root e suporte do kernel ao WireGuard.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-VPN-1...v0.3.6-MANAGER-1",
+    "assets": [
+      {
+        "name": "manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-MANAGER-1/manager-release.apk",
+        "size": 2281587
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-KEYBOARD-1",
+    "name": "Krillion Keyboard 0.3.6-KEYBOARD-1",
+    "published_at": "01/01/2027 01:39:10",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-KEYBOARD-1",
+    "prerelease": false,
+    "body": "- O histórico recupera o último texto copiado ou recortado ao reabrir o teclado.\n- Campos de endereço voltam a aceitar cópias. Senhas e conteúdo marcado como sensível ficam fora do histórico.\n- O histórico preserva espaços e aceita textos de até 16.384 caracteres.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-GALLERY-2...v0.3.6-KEYBOARD-1",
+    "assets": [
+      {
+        "name": "keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-KEYBOARD-1/keyboard-release.apk",
+        "size": 1897584
       }
     ]
   },
   {
     "tag_name": "v0.3.6-READER-1",
     "name": "Krillion Reader 0.3.6-READER-1",
-    "published_at": "2026-12-31T22:18:36Z",
+    "published_at": "12/31/2026 22:18:36",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-1",
     "prerelease": false,
     "body": "- Os capítulos mostram onde a leitura parou e o total de páginas quando disponível.\n- A rolagem vertical nas estantes evita aberturas acidentais. Para levantar uma obra em foco, segure e deslize para cima.\n- A instalação de extensões verifica o histórico de certificados e mostra o motivo das falhas por extensão.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-GALLERY-1...v0.3.6-READER-1",
@@ -30,9 +75,24 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-GALLERY-2",
+    "name": "Krillion Gallery 0.3.6-GALLERY-2",
+    "published_at": "12/31/2026 22:18:42",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-GALLERY-2",
+    "prerelease": false,
+    "body": "- Fotos e vídeos agora compartilham a mesma tela. Deslize para navegar entre os itens sem sair do visualizador.\n- A miniatura permanece visível até o primeiro quadro do vídeo. As mídias vizinhas são carregadas antecipadamente.\n- O próximo vídeo começa quando o deslize termina.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-1...v0.3.6-GALLERY-2",
+    "assets": [
+      {
+        "name": "gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-GALLERY-2/gallery-release.apk",
+        "size": 14630770
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-GALLERY-1",
     "name": "Krillion Gallery 0.3.6-GALLERY-1",
-    "published_at": "2026-12-31T21:32:38Z",
+    "published_at": "12/31/2026 21:32:38",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-GALLERY-1",
     "prerelease": false,
     "body": "Deslize para a esquerda ou para a direita sobre o vídeo para passar à próxima foto ou vídeo ou voltar ao item anterior. O gesto respeita a ordem da Galeria.\n\nPara mudar a posição do vídeo, use a barra de progresso ou toque duas vezes nas laterais para avançar ou voltar 10 segundos.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-GALLERY-1",
