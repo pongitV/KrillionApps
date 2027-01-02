@@ -1,5 +1,20 @@
 [
   {
+    "tag_name": "v0.3.6-TASKS-1",
+    "name": "Krillion Tasks 0.3.6-TASKS-1",
+    "published_at": "01/02/2027 13:47:30",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-TASKS-1",
+    "prerelease": false,
+    "body": "- Receba listas do Notes com o estado de cada item e o texto complementar.\n- Ative a busca de tarefas em aberto pelo Launcher nas configurações.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-TASKS-1",
+    "assets": [
+      {
+        "name": "tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-TASKS-1/tasks-release.apk",
+        "size": 2206903
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-SYSTEMTOOLS-2",
     "name": "Krillion SystemTools 0.3.6-SYSTEMTOOLS-2",
     "published_at": "01/02/2027 00:14:26",
@@ -11,6 +26,51 @@
         "name": "systemtools-release.apk",
         "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-SYSTEMTOOLS-2/systemtools-release.apk",
         "size": 2028603
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-RECORDER-1",
+    "name": "Krillion Recorder 0.3.6-RECORDER-1",
+    "published_at": "01/02/2027 13:47:43",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-RECORDER-1",
+    "prerelease": false,
+    "body": "- Ative a supressão de ruído em gravações WAV em aparelhos compatíveis.\n- Compartilhe gravações com o Notes para ouvi-las junto às anotações.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-RECORDER-1",
+    "assets": [
+      {
+        "name": "recorder-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-RECORDER-1/recorder-release.apk",
+        "size": 1909147
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-READER-9",
+    "name": "Krillion Reader 0.3.6-READER-9",
+    "published_at": "01/02/2027 13:46:51",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-9",
+    "prerelease": false,
+    "body": "- Ouça audiolivros com controle de velocidade, temporizador e retomada da posição.\n- Use a leitura em voz alta em TXT, Markdown e EPUB e consulte palavras com apps compatíveis.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-8...v0.3.6-READER-9",
+    "assets": [
+      {
+        "name": "reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-READER-9/reader-release.apk",
+        "size": 8111376
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-NOTES-1",
+    "name": "Krillion Notes 0.3.6-NOTES-1",
+    "published_at": "01/02/2027 13:47:17",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-NOTES-1",
+    "prerelease": false,
+    "body": "- Anexe gravações compartilhadas pelo Recorder e ouça o áudio dentro da nota.\n- Envie listas ao Tasks preservando os itens marcados.\n- Autorize a busca de títulos pelo Launcher nas configurações.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-NOTES-1",
+    "assets": [
+      {
+        "name": "notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-NOTES-1/notes-release.apk",
+        "size": 2209111
       }
     ]
   },
@@ -30,6 +90,36 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-LAUNCHER-1",
+    "name": "Krillion Launcher 0.3.6-LAUNCHER-1",
+    "published_at": "01/02/2027 13:47:07",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-LAUNCHER-1",
+    "prerelease": false,
+    "body": "- Encontre títulos de notas e tarefas na pesquisa do Launcher após ativar a integração em cada app.\n- Notas bloqueadas, itens da lixeira e tarefas concluídas ficam fora dos resultados.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-LAUNCHER-1",
+    "assets": [
+      {
+        "name": "launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-LAUNCHER-1/launcher-release.apk",
+        "size": 2271591
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-KEYBOARD-2",
+    "name": "Krillion Keyboard 0.3.6-KEYBOARD-2",
+    "published_at": "01/02/2027 13:46:37",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-KEYBOARD-2",
+    "prerelease": false,
+    "body": "- Crie atalhos de texto e expanda os modelos com a tecla de espaço.\n- A expansão fica desativada em senhas e no modo anônimo.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-KEYBOARD-1...v0.3.6-KEYBOARD-2",
+    "assets": [
+      {
+        "name": "keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-KEYBOARD-2/keyboard-release.apk",
+        "size": 1916716
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-HABITS-1",
     "name": "Krillion Habits 0.3.6-HABITS-1",
     "published_at": "01/02/2027 00:14:01",
@@ -41,6 +131,21 @@
         "name": "habits-release.apk",
         "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-HABITS-1/habits-release.apk",
         "size": 1793971
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-GALLERY-3",
+    "name": "Krillion Gallery 0.3.6-GALLERY-3",
+    "published_at": "01/02/2027 13:46:27",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-GALLERY-3",
+    "prerelease": false,
+    "body": "- Pesquise por tags e pelo texto das fotos que escolher indexar no aparelho.\n- Leia códigos, exporte PDFs e compartilhe cópias JPEG sem metadados em lote.\n- Abra as coordenadas de uma foto no mapa.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-GALLERY-2...v0.3.6-GALLERY-3",
+    "assets": [
+      {
+        "name": "gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-GALLERY-3/gallery-release.apk",
+        "size": 43695813
       }
     ]
   },
@@ -60,6 +165,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-CLOCK-1",
+    "name": "Krillion Clock 0.3.6-CLOCK-1",
+    "published_at": "01/02/2027 13:46:59",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLOCK-1",
+    "prerelease": false,
+    "body": "- Configure horários para dormir e acordar nos dias escolhidos, mesmo quando a rotina atravessa a meia-noite.\n- Use um desafio de matemática para desligar o alarme.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-CLOCK-1",
+    "assets": [
+      {
+        "name": "clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLOCK-1/clock-release.apk",
+        "size": 2072819
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-CLEANER-4",
     "name": "Krillion Cleaner 0.3.6-CLEANER-4",
     "published_at": "01/02/2027 00:18:28",
@@ -71,6 +191,36 @@
         "name": "cleaner-release.apk",
         "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLEANER-4/cleaner-release.apk",
         "size": 2024375
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-CAMERA-1",
+    "name": "Krillion Camera 0.3.6-CAMERA-1",
+    "published_at": "01/02/2027 13:46:04",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CAMERA-1",
+    "prerelease": false,
+    "body": "- Leia QR codes e códigos de barras e reconheça texto em alfabeto latino sem conexão.\n- Envie o texto ao Notes ou exporte uma página em PDF para abrir no Reader.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-CAMERA-1",
+    "assets": [
+      {
+        "name": "camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CAMERA-1/camera-release.apk",
+        "size": 66173971
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-CALCULATOR-1",
+    "name": "Krillion Calculator 0.3.6-CALCULATOR-1",
+    "published_at": "01/02/2027 13:46:44",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CALCULATOR-1",
+    "prerelease": false,
+    "body": "- Calcule parcelas, juros compostos, média, mediana, soma e desvio padrão.\n- Converta moedas com uma cotação informada por você.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-CALCULATOR-1",
+    "assets": [
+      {
+        "name": "calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CALCULATOR-1/calculator-release.apk",
+        "size": 2039111
       }
     ]
   },
