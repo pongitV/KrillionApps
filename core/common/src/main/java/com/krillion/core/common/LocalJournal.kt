@@ -17,7 +17,7 @@ data class Entry(val type: String, val ref: String, val fields: List<String>,
     val date: LocalDate = LocalDate.now(), val time: Long = System.currentTimeMillis(),
     val id: String = UUID.randomUUID().toString()) {
     operator fun get(n: Int) = fields.getOrNull(n).orEmpty()
-    fun json() = JSONObject().put("id", id).put("date", date).put("time", time)
+    fun json() = JSONObject().put("id", id).put("date", date.toString()).put("time", time)
         .put("type", type).put("ref", ref).put("fields", JSONArray(fields))
 }
 

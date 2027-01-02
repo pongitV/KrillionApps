@@ -40,7 +40,8 @@ private fun Home(state: KrillionAppState) {
     val scope = rememberCoroutineScope()
     val res = LocalAppResources.current
     var query by rememberSaveable { mutableStateOf("") }
-    var archived by rememberSaveable { mutableStateOf(false) }
+    var listMode by rememberSaveable { mutableIntStateOf(0) }
+    val archived = listMode == 2
     var editing by remember { mutableStateOf<Entry?>(null) }
     var deleting by remember { mutableStateOf<Entry?>(null) }
     fun save(entry: Entry, remove: Boolean = false) {
@@ -65,7 +66,13 @@ private fun Home(state: KrillionAppState) {
     JournalScreen(state, tabs, appString(R.string.privacy), BuildConfig.VERSION_NAME, appString(R.string.error)) { tab, rows ->
         val habits = rows.filter { it.type == "habit" }
         val counts = recordCounts(rows)
-        val visible = habits.filter { (it[3] == "1") == archived && (archived || it.scheduled(day)) }
+        val visible = habits.filter {
+            when (listMode) {
+                0 -> it.scheduled(day)
+                1 -> it[3] != "1"
+                else -> it[3] == "1"
+            }
+        }
         if (tab < 2) item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 IconButton({ chosen = day.minusDays(1).toString() }) { Icon(Icons.Outlined.ChevronLeft, appString(R.string.back)) }
@@ -76,17 +83,17 @@ private fun Home(state: KrillionAppState) {
         when (tab) {
             0 -> {
                 item {
-                    val done = visible.count { (counts[it.ref]?.get(day) ?: 0) >= it.goal }
+                    val done = visible.count { (counts[it.ref]?.get(day) ?: 0) >= it.goalAt(day) }
                     JournalCard {
-                        if (!archived) {
+                        if (listMode == 0) {
                             Text(appString(R.string.completed, done, visible.size), style = MaterialTheme.typography.titleLarge)
                             LinearProgressIndicator({ done.toFloat() / visible.size.coerceAtLeast(1) }, Modifier.fillMaxWidth())
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        JournalChoices(listOf(appString(R.string.planned), appString(R.string.all), appString(R.string.archived)), listMode) { listMode = it }
+                        Row {
                             Button({ editing = Entry("habit", UUID.randomUUID().toString(), listOf("", "1", "1234567", "0"), day) }) {
                                 Text(appString(R.string.add))
                             }
-                            FilterChip(archived, { archived = !archived }, label = { Text(appString(R.string.archived)) })
                         }
                     }
                 }
@@ -97,17 +104,19 @@ private fun Home(state: KrillionAppState) {
                             Text(h[0], Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                             IconButton({ editing = h }) { Icon(Icons.Outlined.Edit, appString(R.string.edit)) }
                         }
-                        if (!archived) {
+                        if (!archived && h.scheduled(day)) {
+                            val dayGoal = h.goalAt(day)
                             val (current, best) = streaks(h, day, counts[h.ref].orEmpty())
                             Text(appString(R.string.streak, current, best), style = MaterialTheme.typography.bodySmall)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 fun change(n: Int) = save(Entry("count", h.ref, listOf(n.toString(), h[0]), day))
                                 IconButton({ change(-1) }, enabled = value > 0) { Icon(Icons.Outlined.Remove, appString(R.string.minus)) }
-                                LinearProgressIndicator({ (value.toFloat()/h.goal).coerceAtMost(1f) }, Modifier.weight(1f))
-                                Text("  $value / ${h.goal}")
+                                LinearProgressIndicator({ (value.toFloat()/dayGoal).coerceAtMost(1f) }, Modifier.weight(1f))
+                                Text("  $value / $dayGoal")
                                 FilledIconButton({ change(1) }) { Icon(Icons.Outlined.Add, appString(R.string.plus)) }
                             }
-                        } else TextButton({ save(h.copy(fields = h.fields.take(3) + "0")) }) { Text(appString(R.string.restore)) }
+                        } else if (archived) TextButton({ save(h.revise(h.fields.take(3) + "0", today)) }) { Text(appString(R.string.restore)) }
+                        else Text(appString(R.string.rest))
                     }
                 }
             }
@@ -153,11 +162,11 @@ private fun Home(state: KrillionAppState) {
                         Text(h[0], style = MaterialTheme.typography.titleMedium)
                         Text(appString(R.string.streak, current, best))
                         val active = days.filter(h::scheduled)
-                        Text(appString(R.string.month) + " · ${active.count { (values[it] ?: 0) >= h.goal }}/${active.size}")
+                        Text(appString(R.string.month) + " · ${active.count { (values[it] ?: 0) >= h.goalAt(it) }}/${active.size}")
                         Row(Modifier.fillMaxWidth().height(54.dp), horizontalArrangement = Arrangement.spacedBy(2.dp),
                             verticalAlignment = Alignment.Bottom) {
                             days.forEach { d ->
-                                val amount = ((values[d] ?: 0).toFloat()/h.goal).coerceIn(.06f, 1f)
+                                val amount = ((values[d] ?: 0).toFloat()/h.goalAt(d)).coerceIn(.06f, 1f)
                                 Box(Modifier.weight(1f).fillMaxHeight(amount).background(if (h.scheduled(d)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
                             }
                         }
@@ -182,10 +191,13 @@ private fun Home(state: KrillionAppState) {
                             FilterChip(n in repeat, { repeat = if (n in repeat) repeat.replace(n, "") else repeat+n }, label = { Text(label) })
                         }
                     }
-                    if (h[0].isNotBlank() && h[3] != "1") TextButton({ save(h.copy(fields = h.fields.take(3) + "1")); editing = null }) { Text(appString(R.string.archive)) }
+                    if (h.date < today && h[0].isNotBlank()) Text(appString(R.string.revision))
+                    if (h[0].isNotBlank() && h[3] != "1") TextButton({ save(h.revise(h.fields.take(3) + "1", today)); editing = null }) { Text(appString(R.string.archive)) }
                 }
             }, confirmButton = {
-                Button({ save(h.copy(fields = listOf(name.trim(), goal, repeat, h[3]))); archived = false; editing = null },
+                Button({ save(h.revise(listOf(name.trim(), goal, repeat, h[3]), today))
+                    listMode = if (h[3] == "1") 2 else if (day.dayOfWeek.value.toString() in repeat) 0 else 1
+                    editing = null },
                     enabled = name.isNotBlank() && (goal.toIntOrNull() ?: 0) > 0 && repeat.isNotEmpty()) { Text(appString(R.string.save)) }
             }, dismissButton = { TextButton({ editing = null }) { Text(appString(R.string.cancel)) } })
     }

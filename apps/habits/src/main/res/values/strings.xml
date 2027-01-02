@@ -40,4 +40,7 @@
     <string name="checkins">%1$d check-ins</string>
     <string name="filter">All/Habits/Feelings</string>
     <string name="records">All time</string>
+    <string name="planned">Scheduled</string>
+    <string name="rest">Rest day</string>
+    <string name="revision">Goal and schedule changes apply from today.</string>
 </resources>

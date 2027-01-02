@@ -92,6 +92,7 @@ internal fun BackupsScreen(
             }
         }
 
+        item(key = "scheduled_backup") { com.krillion.manager.ScheduleCard() }
         item(key = "universal_backup_card") {
             Card(
                 modifier = Modifier.fillMaxWidth(),

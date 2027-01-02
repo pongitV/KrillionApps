@@ -40,4 +40,7 @@
     <string name="checkins">%1$d avaliações</string>
     <string name="filter">Tudo/Hábitos/Emoções</string>
     <string name="records">Desde o início</string>
+    <string name="planned">Do dia</string>
+    <string name="rest">Dia de descanso</string>
+    <string name="revision">As alterações de meta e frequência valem a partir de hoje.</string>
 </resources>

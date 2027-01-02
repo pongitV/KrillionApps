@@ -351,4 +351,22 @@
     <string name="migration">Import settings from the previous app</string>
     <string name="migration_ok">Settings copied. Reopen the app.</string>
     <string name="migration_no">No import. Keep both apps installed and import before configuring the new feature. Existing data is preserved.</string>
+    <string name="schedule_title">Scheduled data backups</string>
+    <string name="schedule_help">Android chooses the time. Save your password for restoration. Each run creates a new encrypted file. Older copies are kept. Optionally send a copy to an existing WebDAV folder.</string>
+    <string name="schedule_set">Schedule</string>
+    <string name="schedule_stop">Disable schedule</string>
+    <string name="schedule_now">Back up now</string>
+    <string name="schedule_daily">Daily</string>
+    <string name="schedule_weekly">Weekly</string>
+    <string name="schedule_folder">Select folder</string>
+    <string name="schedule_password">Password (8 or more characters)</string>
+    <string name="schedule_repeat">Repeat password</string>
+    <string name="schedule_url">WebDAV folder (optional)</string>
+    <string name="schedule_account">WebDAV user</string>
+    <string name="schedule_token">WebDAV app password</string>
+    <string name="schedule_invalid">Use an HTTPS folder URL without credentials or query parameters.</string>
+    <string name="schedule_error">Backup failed. Check folder access and storage space.</string>
+    <string name="schedule_local">Saved locally · %1$d of %2$d apps</string>
+    <string name="schedule_sent">WebDAV sent</string>
+    <string name="schedule_unsent">WebDAV failed</string>
 </resources>

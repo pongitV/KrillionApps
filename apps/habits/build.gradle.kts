@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.habits"
-        versionCode = 1
-        versionName = "0.3.6-HABITS-1"
+        versionCode = 2
+        versionName = "0.3.6-HABITS-2"
     }
 }

@@ -23,15 +23,15 @@
     <string name="if_label">Somente se</string>
     <string name="then_label">Então</string>
     <string name="run">Executar agora</string>
-    <string name="triggers">Manual/Horário/Início da carga/Carregador removido/Tela desligada/Tela ligada/Bateria cai para/Wi-Fi conectado/Fone com fio/App aberto</string>
-    <string name="actions">Notificação/Abrir app/Volume de mídia/Ativar economia/Desativar economia/Brilho/Ativar rotação/Desativar rotação</string>
+    <string name="triggers">Manual/Horário/Início da carga/Carregador removido/Tela desligada/Tela ligada/Bateria cai para/Wi-Fi conectado/Fone com fio/App aberto/Wi-Fi específico/Wi-Fi desconectado</string>
+    <string name="actions">Notificação/Abrir app/Volume de mídia/Ativar economia/Desativar economia/Brilho/Ativar rotação/Desativar rotação/DNS privado/DNS automático</string>
     <string name="conditions">Sempre/Carregando/Fora da tomada/Wi-Fi/Tela desligada/Tela ligada</string>
     <string name="days_label">Dias da semana</string>
     <string name="message">Mensagem</string>
     <string name="package_label">Pacote do app</string>
     <string name="time">Hora (HH:mm)</string>
     <string name="percent">Porcentagem</string>
-    <string name="shizuku">Economia, rotação e brilho exigem acesso pelo Shizuku.</string>
+    <string name="shizuku">Wi-Fi específico, DNS, economia, rotação e brilho exigem Shizuku. O aparelho precisa informar o nome da rede.</string>
     <string name="start">Iniciar monitor</string>
     <string name="stop">Parar monitor</string>
     <string name="active">Monitorando gatilhos das rotinas</string>
@@ -44,4 +44,7 @@
     <string name="blocked">Acesso ou app indisponível</string>
     <string name="filter">Tudo/Concluídas/Ignoradas/Falhas/Aguardando toque</string>
     <string name="choose">Escolher app</string>
+    <string name="network_name">Nome exato do Wi-Fi (SSID)</string>
+    <string name="dns_name">Nome do servidor DNS</string>
+    <string name="dns_help">Vale para o aparelho inteiro. Crie outra regra para voltar ao DNS automático ao desconectar do Wi-Fi. Um servidor indisponível pode interromper o acesso à internet.</string>
 </resources>

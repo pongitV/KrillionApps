@@ -25,4 +25,17 @@ class RulesTest {
         assertFalse(validValue(2, "101", false))
         assertFalse(validValue(APP, "invalid value", true))
     }
+
+    @Test fun wifiAndDns() {
+        assertEquals("Minha rede", wifiName("Wifi is enabled\nWifi is connected to \"Minha rede\""))
+        assertNull(wifiName("Wifi is not connected"))
+        assertNull(wifiName("Wifi is connected to <unknown ssid>"))
+        val atHome = rule.copy(fields = listOf("Wifi", "10", "Casa", "0", "8", "dns.example.org", "1", "1"))
+        assertTrue(atHome.matches(NETWORK, now, -1, -1, "Casa"))
+        assertFalse(atHome.matches(NETWORK, now, -1, -1, "casa"))
+        assertTrue(dnsHost("dns.example.org"))
+        listOf("a..org", "host.com;echo", "dns.test\n", "127.0.0.1", "-dns.tld", "a.-b", "https://a.io").forEach {
+            assertFalse(it, dnsHost(it))
+        }
+    }
 }

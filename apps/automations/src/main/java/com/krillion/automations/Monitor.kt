@@ -80,6 +80,11 @@ internal suspend fun Context.execute(rule: Entry, manual: Boolean) = gate.withLo
                     5 -> "settings put system screen_brightness ${(value.toInt().coerceIn(1,100)*255/100)}"
                     6 -> "settings put system accelerometer_rotation 1"
                     7 -> "settings put system accelerometer_rotation 0"
+                    PRIVATE_DNS -> {
+                        require(dnsHost(value))
+                        "settings put global private_dns_specifier $value && settings put global private_dns_mode hostname"
+                    }
+                    AUTO_DNS -> "settings put global private_dns_mode opportunistic"
                     else -> error("Unknown action")
                 }
                 KrillionShizukuBridge.runShizukuCommand(this, command, 10000).getOrThrow()
@@ -124,15 +129,52 @@ class Monitor : Service() {
             }
         }
     }
+    private var ssid: String? = null
+    private var probe: Job? = null
+    private var currentNetwork: Network? = null
+
+    private fun leaveWifi() {
+        probe?.cancel()
+        ssid = null
+        if (connected) fire(DISCONNECTED)
+        connected = false
+    }
+
+    private fun checkName() {
+        if (probe?.isActive == true || !connected || !KrillionShizukuBridge.isReady()) return
+        if (LocalJournal.entries.value.orEmpty().none { it.type == "rule" && it.enabled && it.trigger == NETWORK }) return
+        probe = scope.launch {
+            repeat(3) {
+                val info = KrillionShizukuBridge.runShizukuCommand(this@Monitor, "cmd wifi status", 5000).getOrNull()
+                ensureActive()
+                val name = info?.let(::wifiName)
+                if (name != null) {
+                    if (ssid != name) fire(NETWORK, name)
+                    ssid = name
+                    return@launch
+                }
+                delay(1800)
+            }
+        }
+    }
+
     private val network = object : ConnectivityManager.NetworkCallback() {
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
             scope.launch {
-                val wifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-                if (!connected && wifi) fire(7)
-                connected = wifi
+                if (network != currentNetwork) {
+                    probe?.cancel()
+                    currentNetwork = network
+                }
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                    if (!connected) fire(7)
+                    connected = true
+                    checkName()
+                } else leaveWifi()
             }
         }
-        override fun onLost(network: Network) { scope.launch { connected = false } }
+        override fun onLost(network: Network) {
+            scope.launch { if (network == currentNetwork) { currentNetwork = null; leaveWifi() } }
+        }
     }
 
     override fun onBind(intent: Intent?) = null

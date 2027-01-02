@@ -125,7 +125,7 @@ private fun Home(state: KrillionAppState) {
                         }
                         Text(summary(rule))
                         if (rule.trigger == APP && !usage) UsageButton()
-                        if (rule.action >= 3 && !KrillionShizukuBridge.isReady()) Text(appString(R.string.shizuku))
+                        if ((rule.action >= 3 || rule.trigger == NETWORK) && !KrillionShizukuBridge.isReady()) Text(appString(R.string.shizuku))
                         Row {
                             if (!archived) {
                                 TextButton({ scope.launch { c.execute(rule, true) } }) { Text(appString(R.string.run)) }
@@ -204,6 +204,7 @@ private fun Home(state: KrillionAppState) {
                     when (trigger) {
                         CLOCK -> field(2, R.string.time)
                         BATTERY -> field(2, R.string.percent)
+                        NETWORK -> field(2, R.string.network_name)
                         APP -> { field(2, R.string.package_label); if (!usage) UsageButton() }
                     }
                     Text(appString(R.string.days_label))
@@ -221,8 +222,12 @@ private fun Home(state: KrillionAppState) {
                         0 -> field(5, R.string.message)
                         1 -> field(5, R.string.package_label)
                         2, 5 -> field(5, R.string.percent)
+                        PRIVATE_DNS -> {
+                            field(5, R.string.dns_name)
+                            Text(appString(R.string.dns_help))
+                        }
                     }
-                    if (action >= 3) Text(appString(R.string.shizuku))
+                    if (action >= 3 || trigger == NETWORK) Text(appString(R.string.shizuku))
                 }
             }, confirmButton = {
                 Button({ save(row.copy(fields = fields)); archived = false; editing = null },

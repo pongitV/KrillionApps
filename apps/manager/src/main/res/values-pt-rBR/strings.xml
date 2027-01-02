@@ -351,4 +351,22 @@
     <string name="migration">Importar configurações do app anterior</string>
     <string name="migration_ok">Configurações copiadas. Reabra o app.</string>
     <string name="migration_no">Nada importado. Mantenha os dois apps instalados e importe antes de configurar o novo recurso. Dados existentes são preservados.</string>
+    <string name="schedule_title">Backups de dados agendados</string>
+    <string name="schedule_help">O Android define o horário. Guarde a senha para restaurar os dados. Cada execução cria um arquivo criptografado e mantém os anteriores. Se quiser, envie uma cópia para uma pasta WebDAV existente.</string>
+    <string name="schedule_set">Agendar</string>
+    <string name="schedule_stop">Desativar agendamento</string>
+    <string name="schedule_now">Fazer backup agora</string>
+    <string name="schedule_daily">Diário</string>
+    <string name="schedule_weekly">Semanal</string>
+    <string name="schedule_folder">Escolher pasta</string>
+    <string name="schedule_password">Senha (8 caracteres ou mais)</string>
+    <string name="schedule_repeat">Repita a senha</string>
+    <string name="schedule_url">Pasta WebDAV (opcional)</string>
+    <string name="schedule_account">Usuário WebDAV</string>
+    <string name="schedule_token">Senha de aplicativo WebDAV</string>
+    <string name="schedule_invalid">Use uma pasta HTTPS sem credenciais ou parâmetros na URL.</string>
+    <string name="schedule_error">Falha no backup. Confira o acesso à pasta e o espaço disponível.</string>
+    <string name="schedule_local">Salvo localmente · %1$d de %2$d apps</string>
+    <string name="schedule_sent">Enviado ao WebDAV</string>
+    <string name="schedule_unsent">Falha no WebDAV</string>
 </resources>

@@ -23,15 +23,15 @@
     <string name="if_label">Only if</string>
     <string name="then_label">Then</string>
     <string name="run">Run now</string>
-    <string name="triggers">Manual/Time/Charging starts/Charger unplugged/Screen off/Screen on/Battery falls to/Wi-Fi connected/Wired headphones/App opened</string>
-    <string name="actions">Notification/Open app/Media volume/Battery saver on/Battery saver off/Brightness/Auto-rotate on/Auto-rotate off</string>
+    <string name="triggers">Manual/Time/Charging starts/Charger unplugged/Screen off/Screen on/Battery falls to/Wi-Fi connected/Wired headphones/App opened/Named Wi-Fi/Wi-Fi disconnected</string>
+    <string name="actions">Notification/Open app/Media volume/Battery saver on/Battery saver off/Brightness/Auto-rotate on/Auto-rotate off/Private DNS/Automatic DNS</string>
     <string name="conditions">Always/Charging/On battery/Wi-Fi/Screen off/Screen on</string>
     <string name="days_label">Days of the week</string>
     <string name="message">Message</string>
     <string name="package_label">App package</string>
     <string name="time">Time (HH:mm)</string>
     <string name="percent">Percentage</string>
-    <string name="shizuku">Battery saver, rotation and brightness require access via Shizuku.</string>
+    <string name="shizuku">Named Wi-Fi, DNS, battery saver, rotation and brightness require Shizuku. The device must report the network name.</string>
     <string name="start">Start monitor</string>
     <string name="stop">Stop monitor</string>
     <string name="active">Watching for routine triggers</string>
@@ -44,4 +44,7 @@
     <string name="blocked">Access or app unavailable</string>
     <string name="filter">All/Completed/Skipped/Failed/Waiting for tap</string>
     <string name="choose">Choose app</string>
+    <string name="network_name">Exact Wi-Fi name (SSID)</string>
+    <string name="dns_name">DNS provider hostname</string>
+    <string name="dns_help">Applies to the whole device. Set a second rule to return to automatic DNS when Wi-Fi disconnects. An unavailable provider can interrupt internet access.</string>
 </resources>
