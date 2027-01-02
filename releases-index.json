@@ -1,5 +1,80 @@
 [
   {
+    "tag_name": "v0.3.6-SYSTEMTOOLS-2",
+    "name": "Krillion SystemTools 0.3.6-SYSTEMTOOLS-2",
+    "published_at": "01/02/2027 00:14:26",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-SYSTEMTOOLS-2",
+    "prerelease": false,
+    "body": "- O System Info passa a integrar o SystemTools. O monitor, o hardware, os sensores e a bateria ficam acessíveis ao lado do terminal ADB.\n- Escolha a aba inicial nos ajustes. O terminal continua sendo a opção padrão.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-SYSTEMTOOLS-1...v0.3.6-SYSTEMTOOLS-2",
+    "assets": [
+      {
+        "name": "systemtools-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-SYSTEMTOOLS-2/systemtools-release.apk",
+        "size": 2028603
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-MANAGER-2",
+    "name": "Krillion Manager 0.3.6-MANAGER-2",
+    "published_at": "01/02/2027 00:14:33",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-MANAGER-2",
+    "prerelease": false,
+    "body": "- Habits e Automations entraram no catálogo. O Freezer foi incorporado ao App Manager e o System Info ao SystemTools.\n- Para importar grupos ou filtros, mantenha os apps antigos instalados e abra os detalhes dos novos no Manager antes de configurá-los.\n- Filtre por categoria ou status, fixe favoritos e pesquise por funções como mangás, DNS e vídeo.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-MANAGER-1...v0.3.6-MANAGER-2",
+    "assets": [
+      {
+        "name": "manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-MANAGER-2/manager-release.apk",
+        "size": 2288447
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-HABITS-1",
+    "name": "Krillion Habits 0.3.6-HABITS-1",
+    "published_at": "01/02/2027 00:14:01",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-HABITS-1",
+    "prerelease": false,
+    "body": "- Novo app independente para acompanhar hábitos com metas, dias da semana e sequências.\n- Registre emoções, energia, contexto e notas várias vezes ao dia. Consulte o histórico e as tendências dos últimos 30 dias.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-8...v0.3.6-HABITS-1",
+    "assets": [
+      {
+        "name": "habits-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-HABITS-1/habits-release.apk",
+        "size": 1793971
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-AUTOMATIONS-1",
+    "name": "Krillion Automations 0.3.6-AUTOMATIONS-1",
+    "published_at": "01/02/2027 00:14:10",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-AUTOMATIONS-1",
+    "prerelease": false,
+    "body": "- Crie rotinas com gatilhos de horário, bateria, tela, Wi-Fi, fone com fio ou abertura de aplicativos.\n- O monitor é opcional. O histórico registra execuções, condições não atendidas e falhas. Algumas ações usam o Shizuku.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-8...v0.3.6-AUTOMATIONS-1",
+    "assets": [
+      {
+        "name": "automations-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-AUTOMATIONS-1/automations-release.apk",
+        "size": 1814943
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-APPMANAGER-1",
+    "name": "Krillion App Manager 0.3.6-APPMANAGER-1",
+    "published_at": "01/02/2027 00:14:16",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-APPMANAGER-1",
+    "prerelease": false,
+    "body": "- O App Freezer passa a integrar o App Manager. A aba Freezer reúne grupos, políticas e atalhos de congelamento.\n- Para trazer os dados anteriores, mantenha o Freezer instalado e use a opção de importação no Manager antes de configurar os grupos.\n- O inspetor permite abrir o firewall do Connections para o aplicativo selecionado.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-APPMANAGER-1",
+    "assets": [
+      {
+        "name": "appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-APPMANAGER-1/appmanager-release.apk",
+        "size": 2087103
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-VPN-4",
     "name": "Krillion Connections 0.3.6-VPN-4",
     "published_at": "01/01/2027 02:28:10",
