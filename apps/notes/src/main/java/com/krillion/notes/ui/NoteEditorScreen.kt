@@ -299,6 +299,14 @@ fun NoteEditorScreen(
         }
     }
 
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val path = onCopyAttachment(uri)
+            if (path != null) updateDraft { it.copy(imagePaths = it.imagePaths + path) }
+            else showFeedback(appResources.getString(R.string.bad_audio))
+        }
+    }
+
     // SAF PDF Exporter
     val pdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/pdf"),
@@ -476,6 +484,27 @@ fun NoteEditorScreen(
                                     },
                                 )
                                 HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(appString(R.string.to_tasks)) },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        val bullets = draft.checklist.filter { it.text.isNotBlank() }.joinToString("\n") {
+                                            (if (it.checked) "- [x] " else "- [ ] ") + it.text.replace("\n", " ")
+                                        }
+                                        val body = listOf(draft.content.trim(), bullets).filter(String::isNotBlank).joinToString("\n")
+                                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            setPackage("com.krillion.tasks")
+                                            putExtra(android.content.Intent.EXTRA_SUBJECT, draft.title)
+                                            putExtra(android.content.Intent.EXTRA_TEXT, body.ifBlank { draft.title })
+                                        }
+                                        runCatching { context.startActivity(send) }.onFailure { showFeedback(appResources.getString(R.string.need_tasks)) }
+                                    }, enabled = draft.title.isNotBlank() || draft.content.isNotBlank() || draft.checklist.any { it.text.isNotBlank() },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(appString(R.string.add_audio)) },
+                                    onClick = { showMoreMenu = false; audioPicker.launch(arrayOf("audio/*")) },
+                                )
                                 DropdownMenuItem(
                                     text = { Text(appString(R.string.menu_share_note)) },
                                     leadingIcon = { Icon(Icons.Outlined.Share, null) },
@@ -1110,6 +1139,10 @@ private fun AttachmentThumbnail(
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    if (path.endsWith(".audio")) {
+        VoiceAttachment(path, readOnly, onDelete)
+        return
+    }
     val bitmap by produceState<Bitmap?>(initialValue = null, path) {
         value = withContext(Dispatchers.IO) {
             KrillionImageCache.getOrLoadFile(path, reqWidth = 360, reqHeight = 360)
@@ -1734,4 +1767,37 @@ private fun TemplatesManagerDialog(
             }
         },
     )
+}
+
+@Composable
+private fun VoiceAttachment(path: String, readOnly: Boolean, onDelete: () -> Unit) {
+    val ctx = LocalContext.current
+    val audio = remember(path) { android.media.MediaPlayer() }
+    var ready by remember(path) { mutableStateOf(false) }
+    var playing by remember(path) { mutableStateOf(false) }
+    var failed by remember(path) { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(audio) {
+        runCatching {
+            val file = java.io.File(path).canonicalFile
+            require(file.parentFile == java.io.File(ctx.filesDir, "attachments").canonicalFile)
+            audio.setOnPreparedListener { ready = true }
+            audio.setOnCompletionListener { playing = false }
+            audio.setOnErrorListener { _, _, _ -> failed = true; ready = false; true }
+            audio.setDataSource(file.path)
+            audio.prepareAsync()
+        }.onFailure { failed = true }
+        onDispose { audio.release() }
+    }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        if (playing) { runCatching { audio.pause() }; playing = false }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(enabled = ready, onClick = {
+            runCatching {
+                if (playing) audio.pause() else audio.start()
+                playing = !playing
+            }.onFailure { failed = true }
+        }) { Text(appString(if (failed) R.string.bad_audio else if (playing) R.string.pause_audio else R.string.play_audio)) }
+        if (!readOnly) TextButton(onDelete) { Text(appString(R.string.drop_audio)) }
+    }
 }

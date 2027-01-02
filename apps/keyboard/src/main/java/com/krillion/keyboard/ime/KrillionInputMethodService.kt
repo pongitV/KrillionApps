@@ -316,7 +316,19 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
                 } else {
                     false
                 }
-                if (doubleSpaceTriggered) {
+                val token = if (!isPasswordField && !s.incognitoMode && !doubleSpaceTriggered && ic.getSelectedText(0).isNullOrEmpty()) {
+                    ic.getTextBeforeCursor(33, 0)?.toString()?.takeLastWhile { !it.isWhitespace() }.orEmpty()
+                } else ""
+                val expansion = if (token.length in 1..32) getSharedPreferences("templates", 0).getString(token.lowercase(), null) else null
+                if (expansion != null) {
+                    ic.beginBatchEdit()
+                    try {
+                        if (ic.deleteSurroundingText(token.length, 0)) ic.commitText("$expansion ", 1)
+                        else ic.commitText(" ", 1)
+                    } finally { ic.endBatchEdit() }
+                    lastCommittedChar = ' '
+                    lastSpaceTapMs = 0L
+                } else if (doubleSpaceTriggered) {
                     ic.deleteSurroundingText(1, 0)
                     ic.commitText(". ", 1)
                     lastCommittedChar = '.'

@@ -433,6 +433,7 @@ fun TasksApp(
                 modifier = Modifier.padding(innerPadding),
                 showBatteryOptimizationOption = true,
                 extraSections = {
+                    com.krillion.core.integration.SearchPermission()
                     KrillionBackupSection(
                         onExportClick = { backupLaunchers.launchExport("krillion-tasks-backup.json") },
                         onImportClick = { backupLaunchers.launchImport() },

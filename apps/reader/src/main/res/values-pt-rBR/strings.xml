@@ -266,4 +266,20 @@
     <string name="rv_done">Concluir</string>
     <string name="rv_cover">Definir como capa</string>
     <string name="rv_cover_saved">Capa atualizada</string>
+    <string name="listen">Ouvir e consultar palavras</string>
+    <string name="speech">Ler em voz alta</string>
+    <string name="speech_missing">Não há voz offline disponível para este idioma.</string>
+    <string name="speech_stop">Parar</string>
+    <string name="speech_word">Palavra ou expressão</string>
+    <string name="speech_lookup">Consultar em outro app</string>
+    <string name="speech_dictionary_missing">Instale um dicionário compatível com seleção de texto.</string>
+    <string name="audio_books">Audiolivros</string>
+    <string name="audio_add">Abrir áudio</string>
+    <string name="audio_remove">Remover do histórico</string>
+    <string name="audio_play">Reproduzir</string>
+    <string name="audio_pause">Pausar</string>
+    <string name="audio_error">Não foi possível abrir o áudio. Escolha o arquivo novamente.</string>
+    <string name="audio_position">Retomar em %1$s</string>
+    <string name="audio_sleep">Parar em %1$d min</string>
+    <string name="audio_off">Sem timer</string>
 </resources>

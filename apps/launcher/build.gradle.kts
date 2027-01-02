@@ -8,7 +8,9 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.launcher"
-        versionCode = 43
-        versionName = "0.3.6"
+        versionCode = 44
+        versionName = "0.3.6-LAUNCHER-1"
     }
 }
+
+dependencies { implementation(project(":core:integration")) }

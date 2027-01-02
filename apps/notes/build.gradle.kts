@@ -8,7 +8,9 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.notes"
-        versionCode = 27
-        versionName = "0.3.6"
+        versionCode = 28
+        versionName = "0.3.6-NOTES-1"
     }
 }
+
+dependencies { implementation(project(":core:integration")) }

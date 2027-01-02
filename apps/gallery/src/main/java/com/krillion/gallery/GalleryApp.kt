@@ -1,4 +1,5 @@
 package com.krillion.gallery
+import androidx.compose.foundation.combinedClickable
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -600,13 +601,17 @@ private fun rememberGalleryItems(
     gridSort: KrillionGridSortConfig,
 ): List<GalleryMediaItem> {
     val activeFilter = remember(database.filters, selectedFilterId) { database.filters.firstOrNull { it.id == selectedFilterId } }
-    return remember(mediaItems, activeFilter, selectedAlbum, searchQuery, database.annotations, gridSort) {
+    val index = LocalContext.current.getSharedPreferences("image_index", 0)
+    val revision = imageIndexVersion
+    return remember(mediaItems, activeFilter, selectedAlbum, searchQuery, database.annotations, gridSort, revision) {
         val q = searchQuery.trim().lowercase()
         val list = mediaItems.filter { item ->
             val ann = database.annotations[item.uriString]
             val okAlbum = selectedAlbum == null || item.bucketName == selectedAlbum
             val okFilter = activeFilter == null || GalleryFilterEngine.matches(item, ann, activeFilter)
-            val okQuery = q.isEmpty() || item.displayName.lowercase().contains(q) || item.bucketName.lowercase().contains(q)
+            val okQuery = q.isEmpty() || item.displayName.lowercase().contains(q) || item.bucketName.lowercase().contains(q) ||
+                ann?.tags?.any { it.contains(q, ignoreCase = true) } == true ||
+                index.getString(item.indexKey(), null)?.contains(q, ignoreCase = true) == true
             okAlbum && okFilter && okQuery
         }
         val sorted = when (gridSort.sortFieldId) {
@@ -654,6 +659,10 @@ private fun TimelineScreen(
     }
 
     var showSearchDialog by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    fun toggle(uri: String) { selected = if (uri in selected) selected - uri else selected + uri }
+    BackHandler(selected.isNotEmpty()) { selected = emptySet() }
+    LaunchedEffect(searchQuery, selectedAlbum, selectedFilterId) { selected = emptySet() }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -702,6 +711,9 @@ private fun TimelineScreen(
                 subtitle = appString(R.string.empty_media_sub),
             )
         } else {
+            if (selected.isNotEmpty()) {
+                PhotoActions(filtered.filter { it.uriString in selected }) { selected = emptySet() }
+            }
             // Limpeza de duplicatas movida exclusivamente para o Krillion Cleaner
             LazyVerticalGrid(
                 state = gridState,
@@ -715,7 +727,12 @@ private fun TimelineScreen(
                     MediaThumbnailTile(
                         item = item,
                         annotation = database.annotations[item.uriString],
-                        onClick = { onViewItem(item) },
+                        selected = item.uriString in selected,
+                        onHold = { if (!item.isVideo) toggle(item.uriString) },
+                        onClick = {
+                            if (selected.isEmpty()) onViewItem(item)
+                            else if (!item.isVideo) toggle(item.uriString)
+                        },
                     )
                 }
             }
@@ -735,8 +752,11 @@ private fun TimelineScreen(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun MediaThumbnailTile(
+    selected: Boolean,
+    onHold: () -> Unit,
     item: GalleryMediaItem,
     annotation: MediaAnnotation?,
     onClick: () -> Unit,
@@ -752,7 +772,8 @@ private fun MediaThumbnailTile(
             .aspectRatio(1f)
             .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onClick),
+            .combinedClickable(onClick = onClick, onLongClick = if (item.isVideo) null else onHold,
+                onLongClickLabel = appString(R.string.batch_pick)),
     ) {
         thumb?.let { bmp ->
             Image(
@@ -761,6 +782,11 @@ private fun MediaThumbnailTile(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
+        }
+        if (selected) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = .5f)), contentAlignment = Alignment.Center) {
+                Text("✓", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+            }
         }
         if (item.isVideo) {
             Surface(
@@ -1326,6 +1352,8 @@ private fun GalleryMediaViewer(
     val annotation = annotations[item.uriString] ?: MediaAnnotation()
 
     var exif by remember(item.uriString) { mutableStateOf<ExifMetadataSnapshot?>(null) }
+    var scanning by androidx.compose.runtime.saveable.rememberSaveable(item.uriString) { mutableStateOf(false) }
+    if (scanning) com.krillion.core.scanner.ScanDialog(Uri.parse(item.uriString)) { scanning = false }
     var showExif by remember { mutableStateOf(false) }
     var showTagEditor by remember { mutableStateOf(false) }
     var activeScale by remember(pagerState.currentPage) { mutableFloatStateOf(1f) }
@@ -1556,6 +1584,7 @@ private fun GalleryMediaViewer(
                         IconButton(onClick = { showTagEditor = true }) {
                             Icon(Icons.AutoMirrored.Outlined.Label, contentDescription = appString(R.string.btn_edit_tags), tint = Color.White)
                         }
+                        com.krillion.core.scanner.ScanButton { scanning = true }
                         IconButton(onClick = { showExif = true }) {
                             Icon(Icons.Outlined.Info, contentDescription = appString(R.string.btn_exif), tint = Color.White)
                         }
@@ -1590,6 +1619,12 @@ private fun GalleryMediaViewer(
                     Text("${appString(R.string.exif_iso_focal)}: ISO ${e.iso.ifBlank { "-" }} / ${e.focalLength.ifBlank { "-" }}")
                     Text("${appString(R.string.exif_dims)}: ${e.width} x ${e.height}")
                     Text("${appString(R.string.exif_gps)}: ${if (e.hasGps) e.gpsCoords else appString(R.string.exif_gps_none)}")
+                    if (e.hasGps) TextButton({
+                        val coords = e.gpsCoords.replace(" ", "")
+                        val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$coords?q=$coords"))
+                        runCatching { context.startActivity(Intent(geo).setPackage("com.krillion.maps")) }
+                            .onFailure { runCatching { context.startActivity(geo) } }
+                    }) { Text(appString(R.string.open_map)) }
                 }
             },
             confirmButton = { TextButton(onClick = { showExif = false }) { Text(appString(DesignR.string.krillion_btn_close)) } },
@@ -1634,5 +1669,70 @@ private fun GalleryMediaViewer(
             },
             dismissButton = { TextButton(onClick = { showTagEditor = false }) { Text(appString(DesignR.string.krillion_btn_cancel)) } },
         )
+    }
+}
+
+private var imageIndexVersion by mutableStateOf(0)
+private fun GalleryMediaItem.indexKey() = "$uriString#$dateModifiedSec#$sizeBytes"
+
+@Composable
+private fun PhotoActions(photos: List<GalleryMediaItem>, close: () -> Unit) {
+    val c = LocalContext.current
+    val resources = LocalAppResources.current
+    val scope = rememberCoroutineScope()
+    val index = remember { c.getSharedPreferences("image_index", 0) }
+    var done by remember { mutableStateOf<Int?>(null) }
+    fun message(text: String) = android.widget.Toast.makeText(c, text, android.widget.Toast.LENGTH_SHORT).show()
+    if (done != null) {
+        Text("$done / ${photos.size}", Modifier.padding(12.dp))
+        return
+    }
+    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        TextButton(close) { Text("×  " + appString(R.string.batch_selected, photos.size)) }
+        TextButton({
+            scope.launch {
+                done = 0
+                val streams = arrayListOf<Uri>()
+                for ((i,photo) in photos.withIndex()) {
+                    val file = GalleryMediaLoader.prepareCleanShareFile(c, Uri.parse(photo.uriString), photo.displayName)
+                    if (file != null) streams.add(FileProvider.getUriForFile(c, "${BuildConfig.APPLICATION_ID}.fileprovider", file))
+                    done = i+1
+                }
+                if (streams.isEmpty() || streams.size != photos.size) message(resources.getString(R.string.msg_action_failed))
+                else runCatching {
+                    val share = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                        type = "image/jpeg"
+                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, streams)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    c.startActivity(Intent.createChooser(share,null))
+                }.onFailure { message(resources.getString(R.string.msg_action_failed)) }
+                close()
+            }
+        }) { Text(appString(R.string.btn_share_clean)) }
+        TextButton({
+            scope.launch {
+                done = 0
+                var success = 0
+                for ((i, photo) in photos.withIndex()) {
+                    val text = com.krillion.core.scanner.recognizePhoto(c, Uri.parse(photo.uriString))
+                    if (!text.isNullOrBlank()) {
+                        index.edit().putString(photo.indexKey(), text.take(24000)).apply()
+                        success++
+                    }
+                    done = i+1
+                }
+                imageIndexVersion++
+                message(resources.getString(R.string.batch_scan_msg, success, photos.size))
+                close()
+            }
+        }) { Text(appString(R.string.batch_index)) }
+        if (photos.any { index.contains(it.indexKey()) }) TextButton({
+            val editor = index.edit()
+            photos.forEach { editor.remove(it.indexKey()) }
+            editor.apply()
+            imageIndexVersion++
+            close()
+        }) { Text(appString(R.string.batch_forget)) }
     }
 }

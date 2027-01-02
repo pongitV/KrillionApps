@@ -277,4 +277,6 @@
     <string name="label_page_of_fmt">Tela %1$d / %2$d</string>
     <string name="label_section_alignment">Alinhamento e Camada</string>
     <string name="label_section_page">Tela e Ações</string>
+    <string name="suite_notes">Notas</string>
+    <string name="suite_tasks">Tarefas</string>
 </resources>

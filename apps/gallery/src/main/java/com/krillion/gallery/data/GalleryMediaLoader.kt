@@ -170,11 +170,8 @@ object GalleryMediaLoader {
         runCatching {
             context.contentResolver.openInputStream(uri)?.use { stream ->
                 val exif = ExifInterface(stream)
-                val latRaw = exif.getAttribute(ExifInterface.TAG_GPS_LATITUDE).orEmpty()
-                val lonRaw = exif.getAttribute(ExifInterface.TAG_GPS_LONGITUDE).orEmpty()
-                val latRef = exif.getAttribute(ExifInterface.TAG_GPS_LATITUDE_REF).orEmpty()
-                val lonRef = exif.getAttribute(ExifInterface.TAG_GPS_LONGITUDE_REF).orEmpty()
-                val hasGps = latRaw.isNotBlank() && lonRaw.isNotBlank()
+                val latLon = FloatArray(2)
+                val hasGps = exif.getLatLong(latLon)
                 ExifMetadataSnapshot(
                     cameraMake = exif.getAttribute(ExifInterface.TAG_MAKE).orEmpty(),
                     cameraModel = exif.getAttribute(ExifInterface.TAG_MODEL).orEmpty(),
@@ -187,7 +184,7 @@ object GalleryMediaLoader {
                     width = exif.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0),
                     height = exif.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0),
                     hasGps = hasGps,
-                    gpsCoords = if (hasGps) "$latRaw $latRef, $lonRaw $lonRef".trim() else "",
+                    gpsCoords = if (hasGps) "${latLon[0]},${latLon[1]}" else "",
                 )
             } ?: ExifMetadataSnapshot()
         }.getOrDefault(ExifMetadataSnapshot())
@@ -204,7 +201,6 @@ object GalleryMediaLoader {
         runCatching {
             val bitmap = decodeSampledBitmap(context, sourceUri, 4096) ?: return@runCatching false
             bitmap.compress(Bitmap.CompressFormat.JPEG, 94, output)
-            true
         }.getOrDefault(false)
     }
 
@@ -213,7 +209,7 @@ object GalleryMediaLoader {
             runCatching {
                 val dir = File(context.cacheDir, "clean_share").apply { mkdirs() }
                 val base = fileName.substringBeforeLast('.').replace(Regex("[^A-Za-z0-9._-]"), "_")
-                val out = File(dir, "${base}_clean.jpg")
+                val out = File.createTempFile(base.take(58) + "_clean_", ".jpg", dir)
                 FileOutputStream(out).use { stream ->
                     if (!stripExifAndWriteJpeg(context, sourceUri, stream)) return@runCatching null
                 }

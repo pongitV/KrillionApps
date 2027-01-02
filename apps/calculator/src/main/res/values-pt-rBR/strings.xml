@@ -111,4 +111,21 @@
     <string name="widget_calc_empty">Nenhum cálculo ainda</string>
     <string name="widget_calc_open">Abrir Calculadora</string>
     <string name="cd_graph_plot">Gráfico da função</string>
+    <string name="extras">Moedas e estatística</string>
+    <string name="extra_choices">Câmbio/Juros compostos/Empréstimo/Estatística</string>
+    <string name="extra_data">Valores separados por espaços ou ponto e vírgula</string>
+    <string name="extra_value">Valor</string>
+    <string name="extra_rate">Taxa mensal (%)</string>
+    <string name="extra_price">Cotação (destino por unidade de origem)</string>
+    <string name="extra_months">Meses</string>
+    <string name="extra_pmt">Parcela mensal fixa</string>
+    <string name="extra_real">Resultado</string>
+    <string name="extra_average">Média</string>
+    <string name="extra_median">Mediana</string>
+    <string name="extra_sd">Desvio padrão populacional</string>
+    <string name="extra_sum">Soma</string>
+    <string name="extra_base">De</string>
+    <string name="extra_to">Para</string>
+    <string name="extra_total">Total pago</string>
+    <string name="extra_rounding">Estimativa com taxa mensal fixa, sem tarifas.</string>
 </resources>

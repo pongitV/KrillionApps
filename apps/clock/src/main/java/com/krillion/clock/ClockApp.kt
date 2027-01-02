@@ -440,6 +440,11 @@ fun ClockApp(
                     },
                     onRequestDelete = { pendingDeleteAlarm = it },
                     onOpenSleepGuide = { h, m -> sleepGuideTarget = h to m },
+                    onRoutine = { bed, wake ->
+                        ensureAlarmNotificationPermission()
+                        onUpsertAlarm(bed)
+                        onUpsertAlarm(wake)
+                    },
                     modifier = modifier,
                 )
 
@@ -768,6 +773,7 @@ private fun AlarmsTab(
     onToggleAlarm: (String) -> Unit,
     onRequestDelete: (AlarmItem) -> Unit,
     onOpenSleepGuide: (Int, Int) -> Unit,
+    onRoutine: (AlarmItem, AlarmItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val appResources = LocalAppResources.current
@@ -785,6 +791,11 @@ private fun AlarmsTab(
     }
 
     Column(modifier = modifier) {
+        var showRoutine by remember { mutableStateOf(false) }
+        if (showRoutine) SleepRoutine(alarms, wakeHour, wakeMin, { showRoutine = false }) { bed, wake ->
+            onRoutine(bed, wake)
+            showRoutine = false
+        }
         // Sleep Cycle no topo da aba Alarmes com ícone animado Sol/Lua + horário custom + botão Ciclos
         Surface(
             modifier = Modifier
@@ -824,6 +835,9 @@ private fun AlarmsTab(
             }
         }
 
+        androidx.compose.material3.TextButton(onClick = { showRoutine = true }, modifier = Modifier.padding(horizontal = 16.dp)) {
+            Text(appString(R.string.routine))
+        }
         KrillionEditableFilterBar(
             filters = alarmGroups,
             selectedFilterId = selectedGroupId,
@@ -1184,4 +1198,3 @@ private fun TimerTab(
         )
     }
 }
-

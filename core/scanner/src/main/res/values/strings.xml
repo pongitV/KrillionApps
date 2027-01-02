@@ -1,0 +1,13 @@
+<resources>
+    <string name="scan_label">Scan document or code</string>
+    <string name="scan_empty">No text or code detected</string>
+    <string name="scan_pdf">Save PDF</string>
+    <string name="scan_reader">Open in Reader</string>
+    <string name="scan_notes">Send to Notes</string>
+    <string name="scan_failed">Image unavailable</string>
+    <string name="scan_saved">Scan saved</string>
+    <string name="scan_error">Could not save PDF</string>
+    <string name="scan_missing">No app available</string>
+    <string name="scan_title">Scan</string>
+    <string name="scan_close">Close</string>
+</resources>

@@ -266,4 +266,20 @@
     <string name="rv_done">Done</string>
     <string name="rv_cover">Set as cover</string>
     <string name="rv_cover_saved">Cover updated</string>
+    <string name="listen">Listen and look up words</string>
+    <string name="speech">Read aloud</string>
+    <string name="speech_missing">No offline voice is available for this language.</string>
+    <string name="speech_stop">Stop</string>
+    <string name="speech_word">Word or phrase</string>
+    <string name="speech_lookup">Look up in another app</string>
+    <string name="speech_dictionary_missing">Install a dictionary that supports text selection.</string>
+    <string name="audio_books">Audiobooks</string>
+    <string name="audio_add">Open audio</string>
+    <string name="audio_remove">Remove from history</string>
+    <string name="audio_play">Play</string>
+    <string name="audio_pause">Pause</string>
+    <string name="audio_error">Cannot open audio. Choose the file again.</string>
+    <string name="audio_position">Resume at %1$s</string>
+    <string name="audio_sleep">Stop in %1$d min</string>
+    <string name="audio_off">No timer</string>
 </resources>

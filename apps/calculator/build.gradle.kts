@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.calculator"
-        versionCode = 24
-        versionName = "0.3.6"
+        versionCode = 25
+        versionName = "0.3.6-CALCULATOR-1"
     }
 }

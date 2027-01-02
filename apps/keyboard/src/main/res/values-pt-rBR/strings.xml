@@ -110,4 +110,10 @@
     <string name="key_enter_cd">Enter</string>
     <string name="key_space_cd">Espaço</string>
     <string name="key_language_cd">Trocar idioma</string>
+    <string name="shortcuts">Modelos de texto</string>
+    <string name="shortcuts_help">Digite a abreviação seguida de espaço para expandir. Desativado nos campos de senha.</string>
+    <string name="short_key">Abreviação</string>
+    <string name="short_text">Texto completo</string>
+    <string name="short_add">Salvar modelo</string>
+    <string name="short_remove">Remover</string>
 </resources>

@@ -8,8 +8,8 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.gallery"
-        versionCode = 33
-        versionName = "0.3.6-GALLERY-2"
+        versionCode = 34
+        versionName = "0.3.6-GALLERY-3"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
@@ -30,3 +30,5 @@ dependencies {
     implementation(project(":core:video"))
     implementation(libs.tensorflow.lite)
 }
+
+dependencies { implementation(project(":core:scanner")) }

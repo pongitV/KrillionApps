@@ -8,7 +8,9 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.tasks"
-        versionCode = 29
-        versionName = "0.3.6"
+        versionCode = 30
+        versionName = "0.3.6-TASKS-1"
     }
 }
+
+dependencies { implementation(project(":core:integration")) }

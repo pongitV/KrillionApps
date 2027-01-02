@@ -179,6 +179,17 @@ object TasksEngine {
             ?: lines.firstOrNull()?.removePrefix("- ")?.removePrefix("* ")?.take(80)
             ?: "New Task"
 
+        val checks = lines.filter { it.startsWith("- [ ] ") || it.startsWith("- [x] ", true) }
+        if (checks.isNotEmpty()) {
+            val items = lines.filter { it.startsWith("- ") || it.startsWith("* ") }
+            return TaskItem(
+                title = title?.takeIf(String::isNotBlank) ?: checks.first().drop(6).take(80),
+                notes = lines.filterNot { it in items }.joinToString("\n"),
+                subtasks = items.map {
+                    TaskSubItem(text = it.drop(if (it in checks) 6 else 2).trim(), completed = it.startsWith("- [x] ", true))
+                },
+            )
+        }
         val bulletLines = lines.drop(if (title.isNullOrBlank() && lines.size > 1) 1 else 0)
             .map { line ->
                 line.removePrefix("- [ ] ")

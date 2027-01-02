@@ -767,6 +767,7 @@ fun KeyboardApp(
                                 contentPadding = listPad,
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
+                                item { TemplateCard() }
                                 item {
                                     KrillionBundledCard(contentPadding = PaddingValues(14.dp)) {
                                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1170,5 +1171,33 @@ private fun HexField(
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
+    }
+}
+
+@Composable
+private fun TemplateCard() {
+    val prefs = LocalContext.current.getSharedPreferences("templates", 0)
+    var keys by remember { mutableStateOf(prefs.all.keys.sorted()) }
+    var key by remember { mutableStateOf("") }
+    var text by remember { mutableStateOf("") }
+    com.krillion.core.designsystem.components.JournalCard {
+        Text(appString(R.string.shortcuts), style = MaterialTheme.typography.titleMedium)
+        Text(appString(R.string.shortcuts_help), style = MaterialTheme.typography.bodySmall)
+        androidx.compose.material3.OutlinedTextField(key, { key = it.filterNot(Char::isWhitespace).take(32) }, label = { Text(appString(R.string.short_key)) })
+        androidx.compose.material3.OutlinedTextField(text, { text = it.take(4096) }, label = { Text(appString(R.string.short_text)) })
+        OutlinedButton({
+            prefs.edit().putString(key.lowercase(), text).apply()
+            keys = prefs.all.keys.sorted()
+            key = ""; text = ""
+        }, enabled = key.isNotBlank() && text.isNotBlank()) { Text(appString(R.string.short_add)) }
+        keys.forEach { name ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.TextButton({ key = name; text = prefs.getString(name, "").orEmpty() }, Modifier.weight(1f)) { Text(name) }
+                androidx.compose.material3.TextButton({
+                    prefs.edit().remove(name).apply()
+                    keys = prefs.all.keys.sorted()
+                }) { Text(appString(R.string.short_remove)) }
+            }
+        }
     }
 }

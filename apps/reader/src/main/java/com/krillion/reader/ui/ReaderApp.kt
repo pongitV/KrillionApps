@@ -1199,8 +1199,10 @@ fun ReaderApp(
                                     h to w
                                 }
                             }
-                            if (historyRows.isEmpty()) {
-                                Box(modifier = contentMod) {
+                            Column(Modifier.fillMaxSize().then(contentMod)) {
+                                AudioLibrary()
+                                if (historyRows.isEmpty()) {
+                                Box(modifier = Modifier.weight(1f)) {
                                     KrillionEmptyState(
                                         icon = Icons.Outlined.History,
                                         title = appString(R.string.empty_history_title),
@@ -1210,7 +1212,7 @@ fun ReaderApp(
                             } else {
                                 val df = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
                                 LazyColumn(
-                                    modifier = contentMod,
+                                    modifier = Modifier.weight(1f),
                                     contentPadding = krillionListPaddingWithDock(),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
@@ -1251,6 +1253,7 @@ fun ReaderApp(
                                         }
                                     }
                                 }
+                            }
                             }
                         }
                     }

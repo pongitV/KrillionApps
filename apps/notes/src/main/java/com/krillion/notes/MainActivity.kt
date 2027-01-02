@@ -17,6 +17,12 @@ import com.krillion.notes.model.NoteItem
 import com.krillion.notes.ui.EditorMode
 
 class MainActivity : KrillionActivity() {
+    private var incoming by mutableStateOf<android.content.Intent?>(null)
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        incoming = intent
+    }
+
     @Composable
     override fun KrillionContent(
         appState: KrillionAppState,
@@ -54,6 +60,32 @@ class MainActivity : KrillionActivity() {
                 initialEditorMode = EditorMode.TEXT
                 activeNoteId = newNote.id
                 appState.onConsumeSharedPayload()
+            }
+        }
+
+        val request = incoming ?: intent
+        val openId = request.getStringExtra("open_note")
+        LaunchedEffect(openId, database) {
+            if (openId != null && database.notes.any { it.id == openId && !it.isLocked && !it.isTrashed }) {
+                request.removeExtra("open_note")
+                activeNoteId = openId
+                initialEditorMode = EditorMode.TEXT
+                showSettingsScreen = false
+            }
+        }
+        LaunchedEffect(request) {
+            if (request.action == android.content.Intent.ACTION_SEND && request.type?.startsWith("audio/") == true) {
+                val uri = androidx.core.content.IntentCompat.getParcelableExtra(request, android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java)
+                request.removeExtra(android.content.Intent.EXTRA_STREAM)
+                if (uri?.scheme == "content") {
+                    val path = viewModel.copyAttachment(uri)
+                    if (path != null) {
+                        val note = NoteItem(title = request.getStringExtra(android.content.Intent.EXTRA_SUBJECT).orEmpty(), imagePaths = listOf(path))
+                        draftNewNote = note
+                        activeNoteId = note.id
+                        initialEditorMode = EditorMode.TEXT
+                    } else android.widget.Toast.makeText(applicationContext, R.string.bad_audio, android.widget.Toast.LENGTH_SHORT).show()
+                }
             }
         }
 

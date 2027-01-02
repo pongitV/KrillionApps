@@ -277,4 +277,6 @@
     <string name="label_page_of_fmt">Screen %1$d / %2$d</string>
     <string name="label_section_alignment">Alignment &amp; Layer</string>
     <string name="label_section_page">Screen &amp; Actions</string>
+    <string name="suite_notes">Notes</string>
+    <string name="suite_tasks">Tasks</string>
 </resources>

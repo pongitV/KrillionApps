@@ -578,6 +578,7 @@ fun NotesApp(
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
                 extraSections = {
+                    com.krillion.core.integration.SearchPermission()
                     KrillionSettingsGroupRows(title = appString(R.string.section_notes_prefs)) {
                         KrillionPreferenceRow(
                             title = appString(R.string.pref_default_template),
@@ -1413,4 +1414,3 @@ internal fun NoteSortOrder.labelRes(): Int = when (this) {
     NoteSortOrder.CREATED_DESC -> R.string.sort_created
     NoteSortOrder.TITLE_ASC -> R.string.sort_title
 }
-

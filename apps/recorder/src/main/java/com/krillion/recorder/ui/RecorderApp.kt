@@ -322,6 +322,7 @@ fun RecorderApp(
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = entry.format.mimeType
+            putExtra(Intent.EXTRA_SUBJECT, entry.title)
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
@@ -408,6 +409,14 @@ fun RecorderApp(
                             .fillMaxSize()
                             .padding(innerPadding),
                         extraSections = {
+                            if (remember { android.media.audiofx.NoiseSuppressor.isAvailable() }) {
+                                val prefs = context.getSharedPreferences("audio", 0)
+                                var on by remember { mutableStateOf(prefs.getBoolean("suppress", false)) }
+                                FilterChip(on, {
+                                    on = !on
+                                    prefs.edit().putBoolean("suppress", on).apply()
+                                }, label = { Text(appString(R.string.noise)) })
+                            }
                             KrillionSettingsGroup(title = appString(R.string.label_settings_audio)) {
                                 Text(
                                     text = appString(R.string.label_format),

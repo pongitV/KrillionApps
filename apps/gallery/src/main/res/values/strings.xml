@@ -152,4 +152,11 @@
     <string name="widget_gallery_photos">Photos</string>
     <string name="widget_gallery_videos">Videos</string>
     <string name="widget_gallery_favs">Rated</string>
+    <string name="open_map">Show on map</string>
+    <string name="batch_index">Index text</string>
+    <string name="batch_forget">Forget text</string>
+    <string name="batch_scan_msg">%1$d of %2$d images indexed locally</string>
+    <string name="batch_pick">Select photo</string>
+    <string name="batch_selected">%1$d photos</string>
+    <string name="batch_hint">Long press a photo to index its text locally or share copies without metadata.</string>
 </resources>

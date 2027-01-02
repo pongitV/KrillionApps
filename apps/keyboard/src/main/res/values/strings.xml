@@ -110,4 +110,10 @@
     <string name="key_enter_cd">Enter</string>
     <string name="key_space_cd">Space</string>
     <string name="key_language_cd">Change language</string>
+    <string name="shortcuts">Text templates</string>
+    <string name="shortcuts_help">Type a shortcut followed by a space to expand it. Disabled in password fields.</string>
+    <string name="short_key">Shortcut</string>
+    <string name="short_text">Replacement</string>
+    <string name="short_add">Save template</string>
+    <string name="short_remove">Remove</string>
 </resources>

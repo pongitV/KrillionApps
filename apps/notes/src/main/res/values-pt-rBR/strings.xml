@@ -171,4 +171,11 @@
     <string name="widget_notes_empty">Nenhuma nota ainda</string>
     <string name="widget_notes_mode_recent">Notas recentes</string>
     <string name="widget_notes_mode_pinned">Somente fixadas</string>
+    <string name="to_tasks">Criar tarefa a partir da nota</string>
+    <string name="need_tasks">Instale o Krillion Tasks para usar esta opção.</string>
+    <string name="add_audio">Anexar gravação</string>
+    <string name="bad_audio">Áudio indisponível</string>
+    <string name="pause_audio">Pausar áudio</string>
+    <string name="play_audio">Ouvir gravação</string>
+    <string name="drop_audio">Remover áudio</string>
 </resources>

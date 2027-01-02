@@ -8,7 +8,9 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.camera"
-        versionCode = 25
-        versionName = "0.3.6"
+        versionCode = 26
+        versionName = "0.3.6-CAMERA-1"
     }
 }
+
+dependencies { implementation(project(":core:scanner")) }

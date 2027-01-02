@@ -1,0 +1,13 @@
+<resources>
+    <string name="scan_label">Digitalizar documento ou código</string>
+    <string name="scan_empty">Nenhum texto ou código detectado</string>
+    <string name="scan_pdf">Salvar PDF</string>
+    <string name="scan_reader">Abrir no Reader</string>
+    <string name="scan_notes">Enviar ao Notes</string>
+    <string name="scan_failed">Imagem indisponível</string>
+    <string name="scan_saved">Digitalização salva</string>
+    <string name="scan_error">Não foi possível salvar o PDF</string>
+    <string name="scan_missing">App indisponível</string>
+    <string name="scan_title">Digitalização</string>
+    <string name="scan_close">Fechar</string>
+</resources>

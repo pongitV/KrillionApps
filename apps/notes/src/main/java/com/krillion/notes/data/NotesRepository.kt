@@ -346,10 +346,22 @@ class NotesRepository(context: Context) {
 
     suspend fun copyAttachmentFromUri(uri: Uri): String? = withContext(Dispatchers.IO) {
         runCatching {
-            val destFile = File(attachmentsDir, "${UUID.randomUUID()}.jpg")
+            require(uri.scheme == "content")
+            val audio = appContext.contentResolver.getType(uri)?.startsWith("audio/") == true
+            val suffix = if (audio) ".audio" else ".jpg"
+            val destFile = File(attachmentsDir, UUID.randomUUID().toString() + suffix)
             appContext.contentResolver.openInputStream(uri)?.use { input ->
-                destFile.outputStream().use { output ->
-                    input.copyTo(output)
+                com.krillion.core.common.AtomicFileStore.writeAtomic(destFile) { output ->
+                    val buffer = ByteArray(65536)
+                    var size = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        size += count
+                        require(size <= 256L * 1024 * 1024)
+                        output.write(buffer, 0, count)
+                    }
+                    require(size > 0)
                 }
             } ?: return@withContext null
             destFile.absolutePath

@@ -146,4 +146,13 @@
     <string name="pref_test_alarm_label">Prévia do Alarme</string>
     <string name="alarm_wake_up_hint">Hora de acordar</string>
     <string name="cd_analog_clock">Relógio analógico</string>
+    <string name="routine">Rotina de sono</string>
+    <string name="routine_bed">Hora de dormir</string>
+    <string name="routine_wake">Acordar</string>
+    <string name="routine_days">Dias para acordar</string>
+    <string name="routine_label">Seg/Ter/Qua/Qui/Sex/Sáb/Dom</string>
+    <string name="routine_info">Cria ou atualiza dois alarmes recorrentes. Os dias para dormir são calculados pelo horário de acordar.</string>
+    <string name="routine_smart">Desafio de matemática para desligar o alarme da manhã</string>
+    <string name="routine_hours">Horas de sono</string>
+    <string name="routine_save">Agendar alarmes</string>
 </resources>

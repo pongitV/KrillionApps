@@ -243,6 +243,8 @@ fun CameraApp(
     var showQualityMenu by remember { mutableStateOf(false) }
     var showZoomSlider by remember { mutableStateOf(false) }
     var showPresetsDialog by remember { mutableStateOf(false) }
+    var scan by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
+    scan?.let { com.krillion.core.scanner.ScanDialog(it) { scan = null } }
     var showExifPolicyDialog by remember { mutableStateOf(false) }
     var showCustomTimerDialog by remember { mutableStateOf(false) }
     var showCustomBurstDialog by remember { mutableStateOf(false) }
@@ -357,7 +359,7 @@ fun CameraApp(
         onDispose { controller.closeCamera() }
     }
 
-    fun executePhotoCapture() {
+    fun executePhotoCapture(document: Boolean = false) {
         scope.launch {
             val s = currentSettingsState
             val timer = s.timerSeconds
@@ -368,7 +370,7 @@ fun CameraApp(
                 }
                 onCountdownChange(0)
             }
-            val count = if (s.photoMode == CameraPhotoMode.BURST) maxOf(s.burstCount, 3) else s.burstCount
+            val count = if (document) 1 else if (s.photoMode == CameraPhotoMode.BURST) maxOf(s.burstCount, 3) else s.burstCount
             repeat(count) { idx ->
                 shutterFlashVisible = true
                 launch {
@@ -379,6 +381,7 @@ fun CameraApp(
                     stripExif = s.stripExif,
                     outputUriOverride = if (isExternalCaptureRequest) externalCaptureOutputUri else null,
                     onSavedWithUri = { ok, uri ->
+                        if (document && ok && uri != null) scope.launch { scan = uri }
                         if (isExternalCaptureRequest && onExternalCaptureCompleted != null) {
                             onExternalCaptureCompleted(ok, uri)
                         }
@@ -760,6 +763,9 @@ fun CameraApp(
                             }
                         }
 
+                        if (!isVideoMode && !isExternalCaptureRequest) {
+                            com.krillion.core.scanner.ScanButton { executePhotoCapture(document = true) }
+                        }
                         // Escudo de metadados EXIF (seleção granular de tags)
                         IconButton(
                             onClick = { showExifPolicyDialog = true },

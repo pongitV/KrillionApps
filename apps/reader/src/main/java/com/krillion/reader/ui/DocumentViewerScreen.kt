@@ -1,4 +1,5 @@
 package com.krillion.reader.ui
+import androidx.compose.material.icons.outlined.VolumeUp
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -108,6 +109,7 @@ fun DocumentViewerScreen(
 
     var showTocDialog by remember { mutableStateOf(false) }
     var showSearchDialog by remember { mutableStateOf(false) }
+    var tools by remember { mutableStateOf(false) }
     var showStyleDialog by remember { mutableStateOf(false) }
     var invertPdfDark by remember { mutableStateOf(false) }
     val fmt = book.format ?: DocumentFormat.TXT
@@ -216,6 +218,9 @@ fun DocumentViewerScreen(
                     }
                 }
                 if (parsedBook != null) {
+                    IconButton(onClick = { tools = true }) {
+                        Icon(Icons.Outlined.VolumeUp, appString(R.string.listen), tint = fgColor)
+                    }
                     IconButton(onClick = { showSearchDialog = true }) {
                         Icon(Icons.Outlined.Search, contentDescription = appString(R.string.btn_search), tint = fgColor)
                     }
@@ -330,6 +335,7 @@ fun DocumentViewerScreen(
                                 fontSize = (settings.fontSizeSp + 4).sp,
                                 fontWeight = FontWeight.Bold,
                             )
+                            androidx.compose.foundation.text.selection.SelectionContainer { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             chapter.paragraphs.forEach { para ->
                                 Text(
                                     text = para,
@@ -339,6 +345,7 @@ fun DocumentViewerScreen(
                                     lineHeight = (settings.fontSizeSp * settings.lineHeightMultiplier).sp,
                                 )
                             }
+                            } }
                         }
                         Spacer(Modifier.height(24.dp))
                     }
@@ -377,6 +384,7 @@ fun DocumentViewerScreen(
         }
     }
 
+    if (tools) ReadAloud(parsedBook?.chapters?.getOrNull(currentUnit)?.paragraphs.orEmpty()) { tools = false }
     if (showTocDialog && parsedBook != null) {
         AlertDialog(
             onDismissRequest = { showTocDialog = false },

@@ -111,4 +111,21 @@
     <string name="widget_calc_empty">No calculations yet</string>
     <string name="widget_calc_open">Open Calculator</string>
     <string name="cd_graph_plot">Graph plot</string>
+    <string name="extras">Money and statistics</string>
+    <string name="extra_choices">Exchange/Compound interest/Loan/Statistics</string>
+    <string name="extra_data">Values separated by spaces or semicolons</string>
+    <string name="extra_value">Amount</string>
+    <string name="extra_rate">Monthly rate (%)</string>
+    <string name="extra_price">Exchange rate (destination per unit of origin)</string>
+    <string name="extra_months">Months</string>
+    <string name="extra_pmt">Fixed monthly payment</string>
+    <string name="extra_real">Result</string>
+    <string name="extra_average">Mean</string>
+    <string name="extra_median">Median</string>
+    <string name="extra_sd">Population standard deviation</string>
+    <string name="extra_sum">Sum</string>
+    <string name="extra_base">From</string>
+    <string name="extra_to">To</string>
+    <string name="extra_total">Total paid</string>
+    <string name="extra_rounding">Estimate using a fixed monthly rate, excluding fees.</string>
 </resources>

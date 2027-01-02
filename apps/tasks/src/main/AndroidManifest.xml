@@ -101,6 +101,7 @@
             android:authorities="com.krillion.tasks.calendar_bridge"
             android:exported="true" />
 
+        <provider android:name=".SearchProvider" android:authorities="${applicationId}.titles" android:exported="true" />
     </application>
 
 </manifest>

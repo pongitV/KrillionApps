@@ -56,6 +56,11 @@ class RecorderService : Service() {
     private var activeGain: Float = 1.0f
 
     private var audioRecord: AudioRecord? = null
+    private var suppressor: android.media.audiofx.NoiseSuppressor? = null
+    private fun releaseSuppressor() {
+        runCatching { suppressor?.release() }
+        suppressor = null
+    }
     private var mediaRecorder: MediaRecorder? = null
     private var captureJob: Job? = null
     private var tickerJob: Job? = null
@@ -167,6 +172,11 @@ class RecorderService : Service() {
                 error("AudioRecord not initialized")
             }
             audioRecord = recorder
+            if (getSharedPreferences("audio", 0).getBoolean("suppress", false)) {
+                suppressor = runCatching {
+                    android.media.audiofx.NoiseSuppressor.create(recorder.audioSessionId)?.also { it.enabled = true }
+                }.getOrNull()
+            }
             recorder.startRecording()
 
             captureJob = serviceScope.launch {
@@ -365,6 +375,7 @@ class RecorderService : Service() {
         serviceScope.launch {
             runCatching {
                 ar?.stop()
+                releaseSuppressor()
                 ar?.release()
             }
             runCatching {
@@ -471,6 +482,7 @@ class RecorderService : Service() {
     override fun onDestroy() {
         if (isCapturingFlag) {
             isCapturingFlag = false
+            releaseSuppressor()
             runCatching { audioRecord?.stop(); audioRecord?.release() }
             runCatching { mediaRecorder?.stop(); mediaRecorder?.release() }
             activeFile?.let { file ->

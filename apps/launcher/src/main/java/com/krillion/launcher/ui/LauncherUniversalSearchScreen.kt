@@ -139,6 +139,16 @@ fun LauncherUniversalSearchScreen(
     var query by remember { mutableStateOf("") }
     var permTick by remember { mutableIntStateOf(0) }
     var results by remember { mutableStateOf(UniversalSearchResults()) }
+    var suite by remember { mutableStateOf(emptyList<com.krillion.core.integration.SuiteResult>()) }
+    var visible by remember { mutableStateOf(true) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { visible = true }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_PAUSE) { visible = false; suite = emptyList() }
+    LaunchedEffect(query, visible) {
+        suite = emptyList()
+        if (!visible || query.trim().length < 2) return@LaunchedEffect
+        delay(200)
+        suite = com.krillion.core.integration.searchSuite(context, query.trim())
+    }
 
     // Pre-index normalized app labels so filtering happens synchronously on the exact same keystroke frame
     val indexedApps = remember(installedApps, customLabels) {
@@ -808,6 +818,15 @@ fun LauncherUniversalSearchScreen(
                         }
                     }
 
+                    items(suite, key = { "suite_${it.pkg}_${it.id}" }) { hit ->
+                        KrillionBundledCard(onClick = { hit.open(context) }, contentPadding = PaddingValues(14.dp)) {
+                            Column {
+                                Text(appString(if (hit.pkg.endsWith(".notes")) R.string.suite_notes else R.string.suite_tasks),
+                                    style = MaterialTheme.typography.labelSmall, color = accentColor)
+                                Text(hit.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
                     // 8. Configurações do sistema
                     if (searchConfig.searchSettings && results.settings.isNotEmpty()) {
                         item(key = "hdr_settings") {
@@ -839,7 +858,7 @@ fun LauncherUniversalSearchScreen(
                         }
                     }
 
-                    val hasVisibleLocalResults =
+                    val hasVisibleLocalResults = suite.isNotEmpty() ||
                         (includeApps && searchConfig.searchApps && instantApps.isNotEmpty()) ||
                             (searchConfig.searchMath && results.mathResult != null) ||
                             (searchConfig.searchContacts && hasContacts && results.contacts.isNotEmpty()) ||

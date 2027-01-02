@@ -78,6 +78,7 @@ private enum class ToolsSubMode(val labelRes: Int) {
     DATETIME(R.string.tools_datetime),
     MATRIX(R.string.tools_matrix),
     FORMULAS(R.string.tools_formulas),
+    EXTRAS(R.string.extras),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -115,6 +116,7 @@ fun ToolsScreen(
                 onShowMessage = onShowMessage,
                 modifier = Modifier.weight(1f),
             )
+            ToolsSubMode.EXTRAS -> ToolsExtras(Modifier.weight(1f), onSendToCalculator)
             ToolsSubMode.PROGRAMMER -> ProgrammerPane(modifier = Modifier.weight(1f))
             ToolsSubMode.DATETIME -> DateTimeMathPane(modifier = Modifier.weight(1f))
             ToolsSubMode.MATRIX -> MatrixPane(

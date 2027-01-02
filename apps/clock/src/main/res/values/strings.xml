@@ -146,4 +146,13 @@
     <string name="pref_test_alarm_label">Alarm Preview</string>
     <string name="alarm_wake_up_hint">Time to wake up</string>
     <string name="cd_analog_clock">Analog clock</string>
+    <string name="routine">Sleep routine</string>
+    <string name="routine_bed">Bedtime</string>
+    <string name="routine_wake">Wake up</string>
+    <string name="routine_days">Wake-up days</string>
+    <string name="routine_label">Mon/Tue/Wed/Thu/Fri/Sat/Sun</string>
+    <string name="routine_info">Creates or updates two recurring alarms. Bedtime days are calculated from the wake-up time.</string>
+    <string name="routine_smart">Math challenge to dismiss the morning alarm</string>
+    <string name="routine_hours">Hours of sleep</string>
+    <string name="routine_save">Schedule alarms</string>
 </resources>
