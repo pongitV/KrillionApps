@@ -65,7 +65,7 @@ for ($page = 1; $page -le $MaxPages; $page++) {
     if ($batch.Count -lt 100) { break }
 }
 
-$json = ConvertTo-Json -InputObject @($all.ToArray() | Sort-Object published_at -Descending) -Depth 5
+$json = ConvertTo-Json -InputObject @($all.ToArray() | Sort-Object { $_.published_at } -Descending) -Depth 5
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText((Join-Path (Get-Location) $OutFile), $json, $utf8NoBom)
 Write-Host "releases-index.json atualizado com $($all.Count) releases." -ForegroundColor Green
