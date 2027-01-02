@@ -62,7 +62,7 @@ class SysInfoWidgetProvider : KrillionWidgetProvider("overview", Companion::rend
                 manager = manager,
                 appWidgetId = appWidgetId,
                 config = config,
-                defaultTitle = context.getString(R.string.app_name),
+                defaultTitle = context.getString(R.string.sysinfo_app_name),
                 badgeText = badge,
                 heroValue = hero,
                 heroSubtitle = sub,

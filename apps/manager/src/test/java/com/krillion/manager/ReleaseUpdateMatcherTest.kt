@@ -63,7 +63,7 @@ class ReleaseUpdateMatcherTest {
         assertEquals("notes", ReleaseUpdateMatcher.matchAssetToApp("notes-debug.apk", apps)?.id)
         assertEquals("appmanager", ReleaseUpdateMatcher.matchAssetToApp("krillion-appmanager-v0.1.0.apk", apps)?.id)
         assertEquals("manager", ReleaseUpdateMatcher.matchAssetToApp("manager-release.apk", apps)?.id)
-        assertEquals("sysinfo", ReleaseUpdateMatcher.matchAssetToApp("com.krillion.sysinfo.apk", apps)?.id)
+        assertEquals("systemtools", ReleaseUpdateMatcher.matchAssetToApp("com.krillion.systemtools.apk", apps)?.id)
         assertEquals("music", ReleaseUpdateMatcher.matchAssetToApp("krillion-music-release.apk", apps)?.id)
         assertEquals("manager", ReleaseUpdateMatcher.matchAssetToApp("krillion-manager-release.apk", apps)?.id)
         assertEquals("appmanager", ReleaseUpdateMatcher.matchAssetToApp("krillion-appmanager-release.apk", apps)?.id)
@@ -169,13 +169,13 @@ class ReleaseUpdateMatcherTest {
     @Test
     fun managerFilterEngineMatchesStatusCategoryAndTextRules() {
         val apps = KrillionAppCatalog.allApps
-        val sysinfo = apps.first { it.id == "sysinfo" }
+        val systemtools = apps.first { it.id == "systemtools" }
         val notes = apps.first { it.id == "notes" }
         val installedInfo = InstalledAppInfo(installed = true, versionName = "0.1.0")
         val updateRelease = MatchedAppRelease(
-            appId = sysinfo.id,
+            appId = systemtools.id,
             releaseTag = "v0.2.0",
-            asset = GitHubReleaseAsset("sysinfo.apk", "https://example.com/sysinfo.apk", 1024L),
+            asset = GitHubReleaseAsset("systemtools.apk", "https://example.com/systemtools.apk", 1024L),
             status = AppUpdateStatus.UPDATE_AVAILABLE,
         )
 
@@ -186,20 +186,23 @@ class ReleaseUpdateMatcherTest {
         val updatesFilter = defaults.first { it.id == "updates" }
         val customNotes = KrillionFilterItem(id = "c", label = "Notes", rule = "notes,tasks")
 
-        assertTrue(ManagerFilterEngine.matches(sysinfo, installedInfo, updateRelease, installedFilter))
+        assertTrue(ManagerFilterEngine.matches(systemtools, installedInfo, updateRelease, installedFilter))
         assertFalse(ManagerFilterEngine.matches(notes, null, null, installedFilter))
         assertTrue(ManagerFilterEngine.matches(notes, null, null, notInstalledFilter))
-        assertFalse(ManagerFilterEngine.matches(sysinfo, installedInfo, updateRelease, notInstalledFilter))
-        assertTrue(ManagerFilterEngine.matches(sysinfo, installedInfo, updateRelease, updatesFilter))
+        assertFalse(ManagerFilterEngine.matches(systemtools, installedInfo, updateRelease, notInstalledFilter))
+        assertTrue(ManagerFilterEngine.matches(systemtools, installedInfo, updateRelease, updatesFilter))
         assertFalse(ManagerFilterEngine.matches(notes, installedInfo, null, updatesFilter))
         assertTrue(ManagerFilterEngine.matches(notes, null, null, customNotes))
-        assertFalse(ManagerFilterEngine.matches(sysinfo, null, null, customNotes))
+        assertFalse(ManagerFilterEngine.matches(systemtools, null, null, customNotes))
     }
 
     @Test
     fun catalogMatchesEveryDebugApkWithoutCollisions() {
         val apps = KrillionAppCatalog.allApps
         assertEquals(25, apps.size)
+        assertTrue(apps.any { it.id == "habits" })
+        assertTrue(apps.any { it.id == "automations" })
+        assertFalse(apps.any { it.id in setOf("freezer", "sysinfo") })
         assertTrue(apps.any { it.id == "systemtools" })
         assertFalse(apps.any { it.id == "video" || it.packageName == "com.krillion.video" })
         assertTrue(apps.any { it.id == "cleaner" && it.packageName == "com.krillion.cleaner" })

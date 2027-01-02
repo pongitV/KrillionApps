@@ -196,7 +196,7 @@ fun FreezerApp(
     fun copyText(label: String, value: String) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         cm?.setPrimaryClip(ClipData.newPlainText(label, value))
-        showMessage(appResources.getString(R.string.msg_copied))
+        showMessage(appResources.getString(R.string.freezer_msg_copied))
     }
 
     fun dispatchBatchAction(packageNames: List<String>, freeze: Boolean) {
@@ -208,7 +208,7 @@ fun FreezerApp(
         )
         if (rootAvailable) {
             onExecuteRootScript(script) { ok, err ->
-                showMessage(if (ok) appResources.getString(R.string.msg_root_ok) else appResources.getString(R.string.msg_root_fail, err.orEmpty()))
+                showMessage(if (ok) appResources.getString(R.string.freezer_msg_root_ok) else appResources.getString(R.string.freezer_msg_root_fail, err.orEmpty()))
             }
         } else {
             previewScript = script
@@ -227,7 +227,7 @@ fun FreezerApp(
         }
         if (rootAvailable) {
             onExecuteRootSingle(app.packageName, freeze) { ok, err ->
-                showMessage(if (ok) appResources.getString(R.string.msg_root_ok) else appResources.getString(R.string.msg_root_fail, err.orEmpty()))
+                showMessage(if (ok) appResources.getString(R.string.freezer_msg_root_ok) else appResources.getString(R.string.freezer_msg_root_fail, err.orEmpty()))
             }
         } else {
             previewScript = cmd
@@ -305,7 +305,7 @@ fun FreezerApp(
                         }
                     }
                     IconButton(onClick = onRefresh) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.cd_refresh))
+                        Icon(Icons.Outlined.Refresh, contentDescription = appString(R.string.freezer_cd_refresh))
                     }
                 },
             )
@@ -315,8 +315,8 @@ fun FreezerApp(
         if (showSettingsScreen) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
-                versionName = BuildConfig.VERSION_NAME,
-                privacySummary = appString(R.string.pref_privacy_sub),
+                versionName = androidx.compose.ui.platform.LocalContext.current.let { it.packageManager.getPackageInfo(it.packageName, 0).versionName.orEmpty() },
+                privacySummary = appString(R.string.freezer_pref_privacy_sub),
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),
@@ -665,7 +665,7 @@ private fun FreezerAppsScreen(
                                         accentColor = if (app.isFrozen) sem.info else sem.success,
                                         showDot = true,
                                     )
-                                    KrillionBadge(appString(if (app.isSystem) R.string.badge_system else R.string.badge_user))
+                                    KrillionBadge(appString(if (app.isSystem) R.string.freezer_badge_system else R.string.freezer_badge_user))
                                     groupIds.forEach { gid -> KrillionBadge(gid) }
                                 }
                             }

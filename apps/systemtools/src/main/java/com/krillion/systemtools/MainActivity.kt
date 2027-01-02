@@ -35,7 +35,9 @@ class MainActivity : KrillionActivity() {
 
 private enum class ToolTab(val labelRes: Int, val unselectedIcon: ImageVector, val selectedIcon: ImageVector) {
     Shell(R.string.shell, Icons.Outlined.Terminal, Icons.Rounded.Terminal),
-    Diagnostics(R.string.diagnostics, Icons.Outlined.Memory, Icons.Rounded.Memory),
+    Monitor(R.string.monitor, Icons.Outlined.MonitorHeart, Icons.Rounded.MonitorHeart),
+    Hardware(R.string.hardware, Icons.Outlined.Memory, Icons.Rounded.Memory),
+    Diagnostics(R.string.diagnostics, Icons.Outlined.Troubleshoot, Icons.Rounded.Troubleshoot),
     Tools(R.string.tools, Icons.Outlined.Settings, Icons.Rounded.Settings),
 }
 
@@ -43,9 +45,18 @@ private enum class ToolTab(val labelRes: Int, val unselectedIcon: ImageVector, v
 private fun SystemTools(appState: KrillionAppState) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val prefs = remember { context.getSharedPreferences("tools", 0) }
+    var initial by remember { mutableStateOf(ToolTab.entries.firstOrNull { it.name == prefs.getString("start", "") } ?: ToolTab.Shell) }
     var selectedTab by rememberSaveable { mutableStateOf(ToolTab.Shell) }
+    var opened by rememberSaveable { mutableStateOf(false) }
     var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
-    val onSelectTab: (ToolTab) -> Unit = { selectedTab = it }
+    val onSelectTab: (ToolTab) -> Unit = { tab ->
+        if (tab == ToolTab.Monitor || tab == ToolTab.Hardware) {
+            context.startActivity(Intent(context, com.krillion.sysinfo.MainActivity::class.java)
+                .putExtra("hardware", tab == ToolTab.Hardware))
+        } else selectedTab = tab
+    }
+    LaunchedEffect(Unit) { if (!opened) { opened = true; onSelectTab(initial) } }
     val onShowSettingsScreen: (Boolean) -> Unit = { showSettingsScreen = it }
     val state by KrillionShizukuBridge.state.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
@@ -123,6 +134,11 @@ private fun SystemTools(appState: KrillionAppState) {
                         onLanguageChange = appState.onLanguageChange,
                         modifier = Modifier.padding(innerPadding),
                         extraSections = {
+                            Text(appString(R.string.start_tab), style = MaterialTheme.typography.titleMedium)
+                            JournalChoices(ToolTab.entries.map { appString(it.labelRes) }, initial.ordinal) {
+                                initial = ToolTab.entries[it]
+                                prefs.edit().putString("start", initial.name).apply()
+                            }
                             KrillionShizukuSettingsCard(benefitDescription = appString(R.string.benefit))
                         },
                     )
@@ -136,6 +152,7 @@ private fun SystemTools(appState: KrillionAppState) {
                             KrillionShizukuSettingsCard(benefitDescription = appString(R.string.benefit))
                         }
                         when (activeTab) {
+                            ToolTab.Monitor, ToolTab.Hardware -> Unit
                             ToolTab.Shell -> {
                                 item {
                                     KrillionBundledCard(contentPadding = PaddingValues(16.dp)) {
@@ -191,6 +208,25 @@ private fun SystemTools(appState: KrillionAppState) {
                                 }
                             }
                             ToolTab.Tools -> {
+                                item {
+                                    val manager = remember { context.packageManager.getLaunchIntentForPackage("com.krillion.appmanager") }
+                                    if (manager != null) {
+                                        var search by remember { mutableStateOf("") }
+                                        val packages by produceState<List<String>>(emptyList()) {
+                                            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                context.packageManager.getInstalledApplications(0).map { it.packageName }.sorted()
+                                            }
+                                        }
+                                        JournalCard {
+                                            OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), label = { Text(appString(R.string.inspect)) })
+                                            if (search.length >= 2) {
+                                                packages.filter { it.contains(search, true) }.take(8).forEach { pkg ->
+                                                    TextButton({ context.startActivity(android.content.Intent(manager).putExtra("inspect", pkg)) }) { Text(pkg) }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                                 if (error.isNotEmpty()) item { Text(error, color = MaterialTheme.colorScheme.error) }
                                 items(listOf(
                                     R.string.developer to Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,

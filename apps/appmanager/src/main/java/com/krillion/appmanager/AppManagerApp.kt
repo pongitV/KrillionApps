@@ -1,4 +1,6 @@
 package com.krillion.appmanager
+import androidx.compose.material.icons.outlined.AcUnit
+import androidx.compose.material.icons.rounded.AcUnit
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -152,6 +154,7 @@ enum class AppManagerTab(
     PACKAGES(R.string.tab_packages, Icons.Rounded.Apps, Icons.Outlined.Apps),
     DEBLOAT(R.string.tab_debloat, Icons.Rounded.CleaningServices, Icons.Outlined.CleaningServices),
     SCRIPTS(R.string.tab_scripts, Icons.Rounded.Security, Icons.Outlined.Security),
+    FREEZER(R.string.tab_freezer, Icons.Rounded.AcUnit, Icons.Outlined.AcUnit),
     BACKGROUND(R.string.tab_background, Icons.Rounded.BatterySaver, Icons.Outlined.BatterySaver),
 }
 
@@ -465,6 +468,7 @@ fun AppManagerApp(
                     modifier = contentModifier,
                 )
 
+                AppManagerTab.FREEZER -> Unit
                 AppManagerTab.BACKGROUND -> BackgroundControlScreen(
                     packages = packages,
                     snapshot = backgroundSnapshot,
@@ -1672,6 +1676,14 @@ private fun PackageInspectorSheet(
                 when (innerTab) {
                     0 -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("${appString(R.string.label_version)}: ${entry.versionName} (${entry.versionCode})")
+                        val ctx = LocalContext.current
+                        val firewall = remember(entry.packageName) { ctx.packageManager.getLaunchIntentForPackage("com.krillion.vpn") }
+                        if (firewall != null) TextButton(onClick = {
+                            runCatching {
+                                val uid = ctx.packageManager.getApplicationInfo(entry.packageName, 0).uid
+                                ctx.startActivity(firewall.putExtra("firewall", true).putExtra("uid", uid))
+                            }
+                        }) { Text(appString(R.string.firewall)) }
                         Text("${appString(R.string.label_sdk)}: API ${entry.targetSdk} / ${entry.minSdk}")
                         Text("${appString(R.string.label_apk_size)}: ${DebloatScriptGenerator.formatSize(entry.apkSizeBytes)}")
                         if (entry.installerPackage.isNotBlank()) {

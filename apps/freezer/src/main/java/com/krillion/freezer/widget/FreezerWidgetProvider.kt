@@ -95,7 +95,7 @@ class FreezerWidgetProvider : KrillionWidgetProvider("summary", Companion::rende
                 manager = manager,
                 appWidgetId = appWidgetId,
                 config = config,
-                defaultTitle = context.getString(R.string.app_name),
+                defaultTitle = context.getString(R.string.freezer_app_name),
                 badgeText = badge,
                 heroValue = hero,
                 heroSubtitle = sub,

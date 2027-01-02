@@ -8,7 +8,9 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.appmanager"
-        versionCode = 30
-        versionName = "0.3.6"
+        versionCode = 31
+        versionName = "0.3.6-APPMANAGER-1"
     }
 }
+
+dependencies { implementation(project(":apps:freezer")) }

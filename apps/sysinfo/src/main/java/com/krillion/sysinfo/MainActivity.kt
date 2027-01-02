@@ -35,7 +35,7 @@ class MainActivity : KrillionActivity() {
         val prefsRepository = remember { SysInfoPrefsRepository(applicationContext) }
         val sensorFilters by prefsRepository.filters.collectAsStateWithLifecycle()
 
-        var selectedTab by rememberSaveable { mutableStateOf(SysInfoTab.OVERVIEW) }
+        var selectedTab by rememberSaveable { mutableStateOf(if (intent.getBooleanExtra("hardware", false)) SysInfoTab.HARDWARE else SysInfoTab.OVERVIEW) }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
         var sensorQuery by rememberSaveable { mutableStateOf("") }
         var selectedSensorFilterId by rememberSaveable { mutableStateOf<String?>(null) }

@@ -32,6 +32,8 @@
         <package android:name="com.krillion.reader" />
         <package android:name="com.krillion.keyboard" />
         <package android:name="com.krillion.maps" />
+        <package android:name="com.krillion.habits" />
+        <package android:name="com.krillion.automations" />
     </queries>
 
     <application

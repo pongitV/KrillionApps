@@ -138,4 +138,6 @@
     <string name="btn_confirm">Confirm</string>
     <string name="btn_cancel">Cancel</string>
     <string name="filter_components">Filter components</string>
+    <string name="tab_freezer">Freezer</string>
+    <string name="firewall">Firewall in Connections</string>
 </resources>

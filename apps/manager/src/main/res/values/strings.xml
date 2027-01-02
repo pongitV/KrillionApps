@@ -138,13 +138,13 @@
     <string name="app_email_desc">Direct IMAP/SMTP client with no intermediary servers.</string>
 
     <string name="app_files_name">Files</string>
-    <string name="app_files_desc">Local and SAF file explorer with built-in text viewer, ZIP tools, and SHA-256 checksums.</string>
+    <string name="app_files_desc">File manager, LAN transfer, ZIP, storage map and SHA-256.</string>
 
     <string name="app_freezer_name">App Freezer</string>
     <string name="app_freezer_desc">Freeze background apps cleanly via Shizuku or Root.</string>
 
     <string name="app_appmanager_name">App Manager</string>
-    <string name="app_appmanager_desc">Install, uninstall, and restore system apps (Canta-style) via Shizuku/Root.</string>
+    <string name="app_appmanager_desc">App packages, AppOps, debloat, Freezer groups and background controls.</string>
 
     <string name="app_sysinfo_name">System Info</string>
     <string name="app_sysinfo_desc">Diagnostics for OS, security, battery health, CPU/GPU, display, cameras, codecs, and sensors.</string>
@@ -155,7 +155,7 @@
     <string name="app_weather_name">Weather</string>
     <string name="app_weather_desc">FOSS weather forecast via Open-Meteo with no API key or tracking.</string>
     <string name="app_vpn_name">Connections</string>
-    <string name="app_vpn_desc">Native WireGuard, firewall and live traffic with Shizuku.</string>
+    <string name="app_vpn_desc">WireGuard VPN, firewall, DNS benchmark and network logs.</string>
     <string name="app_cleaner_name">Cleaner</string>
     <string name="app_cleaner_desc">Storage cleaner inspired by SD Maid SE: junk, corpses, duplicates, and storage analyzer.</string>
 
@@ -249,7 +249,7 @@
     <string name="app_recorder_name">Recorder</string>
     <string name="app_recorder_desc">Offline voice and studio audio recorder (WAV/M4A) with live waveform, chapters, and trim.</string>
     <string name="app_reader_name">Reader</string>
-    <string name="app_reader_desc">Offline document reader for PDF, EPUB, TXT, Markdown, and CBZ comics with bookmarks and themes.</string>
+    <string name="app_reader_desc">Books, manga, extensions, shelves and reading history. PDF, EPUB, TXT, Markdown and CBZ.</string>
     <string name="app_keyboard_name">Keyboard</string>
     <string name="app_keyboard_desc">Fully customizable offline IME keyboard with themes, accents, gestures, emojis, and clipboard history.</string>
     <string name="app_maps_name">Maps</string>
@@ -335,5 +335,20 @@
     <string name="appearance_spacing_standard">Standard</string>
     <string name="appearance_spacing_comfortable">Comfortable</string>
     <string name="app_systemtools_name">SystemTools</string>
-    <string name="app_systemtools_desc">Local ADB shell, diagnostics and Android tools via Shizuku.</string>
+    <string name="app_systemtools_desc">ADB terminal, System Info monitor, hardware, sensors, battery and diagnostics.</string>
+    <string name="app_habits_name">Habits</string>
+    <string name="app_habits_desc">Daily habits, streaks, mood and energy journal with full history.</string>
+    <string name="app_automations_name">Automations</string>
+    <string name="app_automations_desc">Local routines, triggers, conditions and execution history. Optional Shizuku actions.</string>
+    <string name="catalog_group">All categories/Essentials/Productivity/Media/System/Connectivity/Ecosystem</string>
+    <string name="catalog_status">All/Installed/Available/Updates/Favorites</string>
+    <string name="catalog_pin">Pin to top</string>
+    <string name="catalog_tools">Shizuku optional</string>
+    <string name="catalog_root">Root optional</string>
+    <string name="catalog_net">Needs internet</string>
+    <string name="catalog_empty">No matches. Clear filters</string>
+    <string name="catalog_choose">Select category</string>
+    <string name="migration">Import settings from the previous app</string>
+    <string name="migration_ok">Settings copied. Reopen the app.</string>
+    <string name="migration_no">No import. Keep both apps installed and import before configuring the new feature. Existing data is preserved.</string>
 </resources>

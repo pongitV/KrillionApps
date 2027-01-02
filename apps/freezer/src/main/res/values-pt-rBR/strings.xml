@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">App Freezer</string>
+    <string name="freezer_app_name">App Freezer</string>
 
     <string name="tab_apps">Ativos</string>
     <string name="tab_groups">Congelados</string>
     <string name="tab_automation">Política</string>
 
-    <string name="cd_refresh">Atualizar lista de apps</string>
+    <string name="freezer_cd_refresh">Atualizar lista de apps</string>
     <string name="hint_search_apps">Filtrar %1$d apps instalados…</string>
     <string name="freezer_filter_rule_hint">group:social, state:frozen, type:user</string>
 
@@ -17,8 +17,8 @@
     <string name="status_frozen">Congelado</string>
     <string name="status_active">Ativo</string>
     <string name="badge_whitelisted">Protegido</string>
-    <string name="badge_system">Sistema</string>
-    <string name="badge_user">Usuário</string>
+    <string name="freezer_badge_system">Sistema</string>
+    <string name="freezer_badge_user">Usuário</string>
 
     <string name="btn_freeze">Congelar</string>
     <string name="btn_unfreeze">Descongelar</string>
@@ -43,15 +43,15 @@
     <string name="dialog_script_sub">Binário root não detectado; copie ou exporte este script para Shizuku ou ADB.</string>
     <string name="dialog_app_groups">Atribuir Grupos de Congelamento</string>
 
-    <string name="msg_copied">Copiado para a área de transferência</string>
+    <string name="freezer_msg_copied">Copiado para a área de transferência</string>
     <string name="msg_protected_skip">Pacote protegido na lista branca</string>
-    <string name="msg_root_ok">Ação concluída via shell root</string>
-    <string name="msg_root_fail">Falha no shell: %1$s</string>
+    <string name="freezer_msg_root_ok">Ação concluída via shell root</string>
+    <string name="freezer_msg_root_fail">Falha no shell: %1$s</string>
     <string name="msg_backup_saved">Backup salvo</string>
     <string name="msg_backup_restored">Backup restaurado</string>
     <string name="msg_backup_invalid">Arquivo de backup inválido</string>
 
-    <string name="pref_privacy_sub">Offline • Regras locais e comandos shell, sem permissões de rede</string>
+    <string name="freezer_pref_privacy_sub">Offline • Regras locais e comandos shell, sem permissões de rede</string>
     <string name="btn_pin_shortcut">Fixar atalho</string>
     <string name="msg_shortcut_pinned">Atalho solicitado</string>
     <string name="msg_shortcut_unsupported">Launcher não suporta atalhos fixados</string>

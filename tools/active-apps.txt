@@ -1,4 +1,5 @@
 appmanager
+automations
 calculator
 calendar
 camera
@@ -6,8 +7,8 @@ cleaner
 clock
 email
 files
-freezer
 gallery
+habits
 keyboard
 launcher
 manager
@@ -18,7 +19,6 @@ notes
 phone
 reader
 recorder
-sysinfo
 systemtools
 tasks
 vpn

@@ -1,4 +1,6 @@
 package com.krillion.manager.ui
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.rounded.Terminal
@@ -217,24 +219,14 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
         hasSearchFab = true,
     ),
     SuitePreviewAppSpec(
-        id = "freezer",
-        packageName = "com.krillion.freezer",
-        label = "App Freezer",
-        tabs = listOf(
-            KrillionNavItem("Unfrozen", Icons.Outlined.Apps, Icons.Rounded.Apps),
-            KrillionNavItem("Frozen", Icons.Outlined.AcUnit, Icons.Outlined.AcUnit),
-            KrillionNavItem("Policy", Icons.Outlined.Tune, Icons.Rounded.Tune),
-        ),
-        hasSearchFab = true,
-    ),
-    SuitePreviewAppSpec(
         id = "appmanager",
         packageName = "com.krillion.appmanager",
         label = "App Manager",
         tabs = listOf(
             KrillionNavItem("Packages", Icons.Outlined.Apps, Icons.Rounded.Apps),
             KrillionNavItem("Debloat", Icons.Outlined.CleaningServices, Icons.Rounded.CleaningServices),
-            KrillionNavItem("Scripts", Icons.Outlined.Description, Icons.Rounded.Description),
+            KrillionNavItem("AppOps", Icons.Outlined.Security, Icons.Rounded.Security),
+            KrillionNavItem("Freezer", Icons.Outlined.AcUnit, Icons.Rounded.AcUnit),
             KrillionNavItem("Background", Icons.Outlined.Shield, Icons.Rounded.Shield),
         ),
         hasSearchFab = true,
@@ -428,24 +420,36 @@ internal fun buildSuitePreviewApps(): List<SuitePreviewAppSpec> = listOf(
         ),
     ),
     SuitePreviewAppSpec(
+        id = "habits",
+        packageName = "com.krillion.habits",
+        label = "Habits",
+        tabs = listOf(
+            KrillionNavItem("Today", Icons.Outlined.CheckCircle, Icons.Rounded.CheckCircle),
+            KrillionNavItem("Check-in", Icons.Outlined.Favorite, Icons.Rounded.Favorite),
+            KrillionNavItem("History", Icons.Outlined.History, Icons.Rounded.History),
+            KrillionNavItem("Trends", Icons.Outlined.BarChart, Icons.Rounded.BarChart),
+        ),
+    ),
+    SuitePreviewAppSpec(
+        id = "automations",
+        packageName = "com.krillion.automations",
+        label = "Automations",
+        tabs = listOf(
+            KrillionNavItem("Routines", Icons.Outlined.Bolt, Icons.Rounded.Bolt),
+            KrillionNavItem("Monitor", Icons.Outlined.Sensors, Icons.Rounded.Sensors),
+            KrillionNavItem("History", Icons.Outlined.History, Icons.Rounded.History),
+        ),
+    ),
+    SuitePreviewAppSpec(
         id = "systemtools",
         packageName = "com.krillion.systemtools",
         label = "SystemTools",
         tabs = listOf(
             KrillionNavItem("Terminal", Icons.Outlined.Terminal, Icons.Rounded.Terminal),
+            KrillionNavItem("Monitor", Icons.Outlined.MonitorHeart, Icons.Rounded.MonitorHeart),
+            KrillionNavItem("Hardware", Icons.Outlined.Memory, Icons.Rounded.Memory),
             KrillionNavItem("Diagnostics", Icons.Outlined.BatteryChargingFull, Icons.Rounded.BatteryChargingFull),
             KrillionNavItem("Tools", Icons.Outlined.Memory, Icons.Rounded.Memory),
-        ),
-    ),
-    SuitePreviewAppSpec(
-        id = "sysinfo",
-        packageName = "com.krillion.sysinfo",
-        label = "System Info",
-        tabs = listOf(
-            KrillionNavItem("Overview", Icons.Outlined.Dashboard, Icons.Rounded.Dashboard),
-            KrillionNavItem("Battery", Icons.Outlined.BatteryChargingFull, Icons.Rounded.BatteryChargingFull),
-            KrillionNavItem("Hardware", Icons.Outlined.Memory, Icons.Rounded.Memory),
-            KrillionNavItem("Sensors", Icons.Outlined.Sensors, Icons.Rounded.Sensors),
         ),
     ),
     SuitePreviewAppSpec(
@@ -785,6 +789,8 @@ private fun sampleItemsForApp(id: String): List<SamplePreviewRow> = when (id) {
         SamplePreviewRow("Design Sync", "10:00 - 11:00 • Work", "Today", Icons.Outlined.Event),
         SamplePreviewRow("Gym Session", "18:30 - 19:30 • Health", "Repeat", Icons.Outlined.CalendarMonth),
     )
+    "habits" -> listOf(SamplePreviewRow("Morning walk", "08:00", "Mon", Icons.Outlined.CheckCircle))
+    "automations" -> listOf(SamplePreviewRow("Morning walk", "08:00", "Mon", Icons.Outlined.Bolt))
     "systemtools" -> listOf(SamplePreviewRow("ADB shell", "uid=2000(shell)", "Shizuku", Icons.Outlined.Terminal))
     "sysinfo" -> listOf(
         SamplePreviewRow("Android 16 (API 36)", "Security patch 2025-07-05", "64-bit", Icons.Outlined.Memory),

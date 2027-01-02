@@ -44,7 +44,7 @@ class MainActivity : KrillionActivity() {
         var searchQuery by rememberSaveable { mutableStateOf("") }
         var sortMode by rememberSaveable { mutableStateOf(PackageSortMode.NAME) }
         var selectedPackages by rememberSaveable { mutableStateOf(emptyList<String>()) }
-        var inspectedPackageName by rememberSaveable { mutableStateOf<String?>(null) }
+        var inspectedPackageName by rememberSaveable { mutableStateOf(intent.getStringExtra("inspect")) }
         var sessionHistory by rememberSaveable { mutableStateOf(emptyList<String>()) }
         var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
 
@@ -98,7 +98,11 @@ class MainActivity : KrillionActivity() {
                     prefsRepository.resetDefaults()
                 },
                 selectedTab = selectedTab,
-                onSelectTab = { selectedTab = it },
+                onSelectTab = {
+                    if (it == AppManagerTab.FREEZER) {
+                        startActivity(android.content.Intent(this, com.krillion.freezer.MainActivity::class.java))
+                    } else selectedTab = it
+                },
                 searchQuery = searchQuery,
                 onSearchQueryChange = { searchQuery = it },
                 sortMode = sortMode,

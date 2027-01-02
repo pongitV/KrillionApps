@@ -138,13 +138,13 @@
     <string name="app_email_desc">Cliente IMAP/SMTP direto sem servidores intermediários.</string>
 
     <string name="app_files_name">Arquivos</string>
-    <string name="app_files_desc">Explorador local e via SAF com visualizador de texto, ferramentas ZIP e SHA-256.</string>
+    <string name="app_files_desc">Arquivos, transferência em rede local, ZIP, mapa de armazenamento e SHA-256.</string>
 
     <string name="app_freezer_name">App Freezer</string>
     <string name="app_freezer_desc">Congelamento de apps em segundo plano via Shizuku ou Root.</string>
 
     <string name="app_appmanager_name">App Manager</string>
-    <string name="app_appmanager_desc">Instalar, desinstalar e restaurar apps do sistema estilo Canta via Shizuku/Root.</string>
+    <string name="app_appmanager_desc">Pacotes, AppOps, debloat, grupos do Freezer e controle de segundo plano.</string>
 
     <string name="app_sysinfo_name">System Info</string>
     <string name="app_sysinfo_desc">Diagnóstico de sistema, segurança, saúde da bateria, CPU/GPU, tela, câmeras, codecs e sensores.</string>
@@ -155,7 +155,7 @@
     <string name="app_weather_name">Clima</string>
     <string name="app_weather_desc">Previsão do tempo FOSS via Open-Meteo sem chave de API ou rastreamento.</string>
     <string name="app_vpn_name">Connections</string>
-    <string name="app_vpn_desc">WireGuard nativo, firewall e tráfego ao vivo com Shizuku.</string>
+    <string name="app_vpn_desc">VPN WireGuard, firewall, benchmark de DNS e registros de rede.</string>
     <string name="app_cleaner_name">Cleaner</string>
     <string name="app_cleaner_desc">Limpeza de armazenamento estilo SD Maid SE: lixo, órfãos, duplicatas e analisador de espaço.</string>
 
@@ -249,7 +249,7 @@
     <string name="app_recorder_name">Gravador</string>
     <string name="app_recorder_desc">Gravador de voz e áudio offline (WAV/M4A) com forma de onda, capítulos e corte.</string>
     <string name="app_reader_name">Leitor</string>
-    <string name="app_reader_desc">Leitor de documentos offline para PDF, EPUB, TXT, Markdown e CBZ com marcadores e temas.</string>
+    <string name="app_reader_desc">Livros, mangás, extensões, estantes e histórico de leitura. PDF, EPUB, TXT, Markdown e CBZ.</string>
     <string name="app_keyboard_name">Teclado</string>
     <string name="app_keyboard_desc">Teclado offline super customizável com temas, acentos, gestos, emojis e histórico da área de transferência.</string>
     <string name="app_maps_name">Mapas</string>
@@ -335,5 +335,20 @@
     <string name="appearance_spacing_standard">Padrão</string>
     <string name="appearance_spacing_comfortable">Confortável</string>
     <string name="app_systemtools_name">SystemTools</string>
-    <string name="app_systemtools_desc">Terminal ADB local, diagnósticos e ferramentas Android via Shizuku.</string>
+    <string name="app_systemtools_desc">Terminal ADB, monitor do System Info, hardware, sensores, bateria e diagnósticos.</string>
+    <string name="app_habits_name">Habits</string>
+    <string name="app_habits_desc">Hábitos diários, sequências, diário de emoções e energia com histórico completo.</string>
+    <string name="app_automations_name">Automations</string>
+    <string name="app_automations_desc">Rotinas locais, gatilhos, condições e histórico de execução. Ações opcionais via Shizuku.</string>
+    <string name="catalog_group">Todas as categorias/Essenciais/Produtividade/Multimídia/Sistema/Conectividade/Ecossistema</string>
+    <string name="catalog_status">Todos/Instalados/Disponíveis/Atualizações/Favoritos</string>
+    <string name="catalog_pin">Fixar no topo</string>
+    <string name="catalog_tools">Shizuku opcional</string>
+    <string name="catalog_root">Root opcional</string>
+    <string name="catalog_net">Requer internet</string>
+    <string name="catalog_empty">Nenhum resultado. Limpar filtros</string>
+    <string name="catalog_choose">Selecionar categoria</string>
+    <string name="migration">Importar configurações do app anterior</string>
+    <string name="migration_ok">Configurações copiadas. Reabra o app.</string>
+    <string name="migration_no">Nada importado. Mantenha os dois apps instalados e importe antes de configurar o novo recurso. Dados existentes são preservados.</string>
 </resources>

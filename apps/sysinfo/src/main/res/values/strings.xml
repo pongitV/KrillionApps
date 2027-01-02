@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">System Info</string>
+    <string name="sysinfo_app_name">System Info</string>
 
     <!-- Navigation Tabs -->
     <string name="tab_overview">Overview</string>
@@ -143,7 +143,7 @@
     <string name="display_test_touch_hint">Touch with multiple fingers (%1$d active)</string>
 
     <!-- Settings -->
-    <string name="pref_privacy_sub">Offline • No network permissions</string>
+    <string name="sysinfo_pref_privacy_sub">Offline • No network permissions</string>
     <string name="section_benchmark">Local Benchmark</string>
     <string name="btn_run_benchmark">Run Benchmark</string>
     <string name="benchmark_running">Running benchmark...</string>

@@ -9,7 +9,7 @@ import com.krillion.freezer.R
 
 class FreezerWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
     override val defaultTitle: String
-        get() = getString(R.string.app_name)
+        get() = getString(R.string.freezer_app_name)
 
     override val showMaxItemsSlider: Boolean = false
 

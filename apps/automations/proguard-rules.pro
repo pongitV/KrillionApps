@@ -1,0 +1,1 @@
+# Regras comuns do projeto.

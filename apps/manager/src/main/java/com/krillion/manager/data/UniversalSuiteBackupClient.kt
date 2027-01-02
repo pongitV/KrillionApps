@@ -13,6 +13,29 @@ import kotlinx.coroutines.withContext
  * Cliente IPC no Krillion Manager para coletar e restaurar snapshots de dados de todos os apps instalados.
  */
 object UniversalSuiteBackupClient {
+    val legacy = mapOf("appmanager" to ("freezer" to "krillion_freezer_db.json"),
+        "systemtools" to ("sysinfo" to "krillion_sysinfo_filters.json"))
+
+    suspend fun migrate(context: Context, app: KrillionAppSpec): Boolean = withContext(Dispatchers.IO) {
+        val (old, path) = legacy.getValue(app.id)
+        val pkg = "com.krillion.$old"
+        val pm = context.packageManager
+        val signature = android.content.pm.PackageManager.SIGNATURE_MATCH
+        if (pm.checkSignatures(context.packageName, pkg) != signature ||
+            pm.checkSignatures(context.packageName, app.packageName) != signature) return@withContext false
+        fun readSnapshot(name: String): AppBackupSnapshot? {
+            val response = context.contentResolver.call(KrillionSuiteBackupContract.contentUriFor(name),
+                KrillionSuiteBackupContract.METHOD_EXPORT_SNAPSHOT, null, null)
+            return response?.getString(KrillionSuiteBackupContract.KEY_SNAPSHOT_JSON)
+                ?.let(KrillionSuiteBackupArchive::decodeAppSnapshot)?.takeIf { it.packageName == name }
+        }
+        val source = readSnapshot(pkg) ?: return@withContext false
+        val dest = readSnapshot(app.packageName) ?: return@withContext false
+        val file = source.files.singleOrNull { it.relativePath == path } ?: return@withContext false
+        if (dest.files.any { it.relativePath == path }) return@withContext false
+        restoreSnapshots(context, listOf(dest.copy(files = listOf(file)))).second == 1
+    }
+
     suspend fun exportAllInstalledApps(
         context: Context,
         apps: List<KrillionAppSpec>,

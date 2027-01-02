@@ -283,8 +283,8 @@ fun SysInfoApp(
         if (showSettingsScreen) {
             KrillionSettingsScreen(
                 themePreferences = appState.themePreferences,
-                versionName = BuildConfig.VERSION_NAME,
-                privacySummary = appString(R.string.pref_privacy_sub),
+                versionName = androidx.compose.ui.platform.LocalContext.current.let { it.packageManager.getPackageInfo(it.packageName, 0).versionName.orEmpty() },
+                privacySummary = appString(R.string.sysinfo_pref_privacy_sub),
                 onDynamicColorChange = appState.onDynamicColorChange,
                 onLanguageChange = appState.onLanguageChange,
                 modifier = Modifier.padding(innerPadding),

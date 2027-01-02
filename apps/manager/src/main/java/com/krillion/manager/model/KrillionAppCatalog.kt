@@ -1,5 +1,6 @@
 package com.krillion.manager.model
 
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.annotation.StringRes
@@ -48,6 +49,20 @@ object KrillionAppCatalog {
             descriptionRes = R.string.app_manager_desc,
             icon = Icons.Outlined.SystemUpdate,
             requiresNetwork = true,
+        ),
+        KrillionAppSpec(
+            id = "habits",
+            nameRes = R.string.app_habits_name,
+            packageName = "com.krillion.habits",
+            descriptionRes = R.string.app_habits_desc,
+            icon = Icons.Outlined.CheckCircleOutline,
+        ),
+        KrillionAppSpec(
+            id = "automations",
+            nameRes = R.string.app_automations_name,
+            packageName = "com.krillion.automations",
+            descriptionRes = R.string.app_automations_desc,
+            icon = Icons.Outlined.Bolt,
         ),
         KrillionAppSpec(
             id = "music",
@@ -128,13 +143,6 @@ object KrillionAppCatalog {
             icon = Icons.Outlined.Folder,
         ),
         KrillionAppSpec(
-            id = "freezer",
-            nameRes = R.string.app_freezer_name,
-            packageName = "com.krillion.freezer",
-            descriptionRes = R.string.app_freezer_desc,
-            icon = Icons.Outlined.AcUnit,
-        ),
-        KrillionAppSpec(
             id = "appmanager",
             nameRes = R.string.app_appmanager_name,
             packageName = "com.krillion.appmanager",
@@ -147,13 +155,6 @@ object KrillionAppCatalog {
             packageName = "com.krillion.systemtools",
             descriptionRes = R.string.app_systemtools_desc,
             icon = Icons.Outlined.Terminal,
-        ),
-        KrillionAppSpec(
-            id = "sysinfo",
-            nameRes = R.string.app_sysinfo_name,
-            packageName = "com.krillion.sysinfo",
-            descriptionRes = R.string.app_sysinfo_desc,
-            icon = Icons.Outlined.Info,
         ),
         KrillionAppSpec(
             id = "cleaner",

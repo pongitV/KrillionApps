@@ -9,7 +9,7 @@ import com.krillion.sysinfo.R
 
 class SysInfoWidgetConfigActivity : KrillionBaseWidgetConfigActivity() {
     override val defaultTitle: String
-        get() = getString(R.string.app_name)
+        get() = getString(R.string.sysinfo_app_name)
 
     override val showMaxItemsSlider: Boolean = false
 

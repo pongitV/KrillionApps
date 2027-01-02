@@ -1,4 +1,6 @@
 package com.krillion.manager
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.krillion.manager.ui.*
@@ -1249,12 +1251,26 @@ private fun AppsCatalogScreen(
     var showSearchDialog by remember { mutableStateOf(false) }
     val allApps = KrillionAppCatalog.allApps
     val installedCount = installedMap.values.count { it.installed }
-    val activeFilter: KrillionFilterItem? = null
-    val filteredApps = remember(activeFilter, searchQuery, installedMap, matchedUpdates, appResources, gridSort.sortFieldId, gridSort.sortAscending) {
-        val q = searchQuery.trim().lowercase()
+    val pinned by pins()
+    var group by rememberSaveable { mutableStateOf(0) }
+    var state by rememberSaveable { mutableStateOf(0) }
+    val groups = appString(R.string.catalog_group).split("/")
+    val states = appString(R.string.catalog_status).split("/")
+    val activeFilter = filters.firstOrNull { it.id == selectedFilterId }
+    val filteredApps = remember(activeFilter, group, state, pinned, searchQuery, installedMap, matchedUpdates, appResources, gridSort.sortFieldId, gridSort.sortAscending) {
+        val q = normalized(searchQuery)
         val matched = allApps.filter { app ->
             val info = installedMap[app.packageName]
             val matchedRelease = matchedUpdates[app.id]
+            if (group != 0 && groupOf(app.id) != group) return@filter false
+            val included = when (state) {
+                1 -> info?.installed == true
+                2 -> info?.installed != true
+                3 -> matchedRelease?.status == AppUpdateStatus.UPDATE_AVAILABLE
+                4 -> app.id in pinned
+                else -> true
+            }
+            if (!included) return@filter false
             val matchesFilter = activeFilter == null ||
                 ManagerFilterEngine.matches(app, info, matchedRelease, activeFilter)
             if (!matchesFilter) {
@@ -1264,14 +1280,15 @@ private fun AppsCatalogScreen(
             } else {
                 val name = appResources.getString(app.nameRes).lowercase()
                 val desc = appResources.getString(app.descriptionRes).lowercase()
-                name.contains(q) || desc.contains(q) || app.packageName.lowercase().contains(q)
+                val terms = normalized("$name $desc ${app.packageName} ${termsOf(app.id)} ${groups[groupOf(app.id)]}")
+                q.split(" ").all { it in terms }
             }
         }
         val sorted = when (gridSort.sortFieldId) {
             "installed" -> matched.sortedByDescending { installedMap[it.packageName]?.installed == true }
             else -> matched.sortedBy { appResources.getString(it.nameRes).lowercase() }
         }
-        if (gridSort.sortAscending) sorted else sorted.reversed()
+        (if (gridSort.sortAscending) sorted else sorted.reversed()).sortedByDescending { it.id in pinned }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -1364,6 +1381,26 @@ private fun AppsCatalogScreen(
                 }
             }
 
+            item(key = "catalog_filters") {
+                Column {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        states.forEachIndexed { i, label ->
+                            FilterChip(state == i, { state = i }, label = { Text(label) })
+                        }
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        groups.forEachIndexed { i, label ->
+                            FilterChip(group == i, { group = i }, label = { Text(label) })
+                        }
+                    }
+                    if (group != 0 && filteredApps.isNotEmpty()) {
+                        TextButton({ onSelectAllFiltered(filteredApps.map { it.id }) }) { Text(appString(R.string.catalog_choose)) }
+                    }
+                    if (filteredApps.isEmpty()) {
+                        TextButton({ group = 0; state = 0; searchQuery = ""; onSelectFilter(null) }) { Text(appString(R.string.catalog_empty)) }
+                    }
+                }
+            }
             if (searchQuery.isNotBlank()) {
                 item(key = "active_search") {
                     KrillionActiveSearchChip(
@@ -1831,16 +1868,37 @@ private fun AppDetailsSheet(
                         appString(R.string.badge_status_not_installed)
                     },
                 )
-                InfoBadge(
-                    appString(
-                        if (app.requiresNetwork) {
-                            R.string.badge_optional_network
-                        } else {
-                            R.string.badge_offline
-                        },
-                    ),
-                )
+                InfoBadge(appString(R.string.catalog_group).split("/")[groupOf(app.id)])
+                InfoBadge(appString(when (app.id) {
+                    "weather", "email" -> R.string.catalog_net
+                    "manager", "reader", "music", "vpn", "files", "maps", "messages", "appmanager" -> R.string.badge_optional_network
+                    else -> R.string.badge_offline
+                }))
+                if (app.id in setOf("appmanager", "freezer", "systemtools", "automations", "vpn", "manager")) InfoBadge(appString(R.string.catalog_tools))
+                if (app.id in setOf("appmanager", "freezer", "systemtools")) InfoBadge(appString(R.string.catalog_root))
             }
+            if (info.installed && app.id in UniversalSuiteBackupClient.legacy) {
+                val ctx = LocalContext.current
+                val scope = rememberCoroutineScope()
+                val old = UniversalSuiteBackupClient.legacy.getValue(app.id).first
+                val oldInstalled = remember(old) { runCatching { ctx.packageManager.getPackageInfo("com.krillion.$old", 0) }.isSuccess }
+                var status by remember { mutableStateOf(0) }
+                if (oldInstalled) {
+                    TextButton(onClick = {
+                        scope.launch {
+                            status = if (runCatching { UniversalSuiteBackupClient.migrate(ctx, app) }.getOrDefault(false))
+                                R.string.migration_ok else R.string.migration_no
+                        }
+                    }) { Text(appString(R.string.migration)) }
+                    if (status != 0) Text(appString(status))
+                }
+            }
+            val favorites by pins()
+            val prefs = LocalContext.current.getSharedPreferences("catalog", Context.MODE_PRIVATE)
+            FilterChip(app.id in favorites, {
+                val next = if (app.id in favorites) favorites - app.id else favorites + app.id
+                prefs.edit().putStringSet("pins", next).apply()
+            }, label = { Text(appString(R.string.catalog_pin)) })
 
             apkSha256?.let { digest ->
                 Spacer(modifier = Modifier.height(10.dp))
@@ -2215,4 +2273,3 @@ internal fun InstallPermissionBanner(onAllowClick: () -> Unit) {
         }
     }
 }
-
