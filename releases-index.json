@@ -75,6 +75,21 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-MANAGER-3",
+    "name": "Krillion Manager 0.3.6-MANAGER-3",
+    "published_at": "01/02/2027 13:51:53",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-MANAGER-3",
+    "prerelease": false,
+    "body": "- Agende backups criptografados dos dados dos apps, diariamente ou semanalmente, em uma pasta escolhida por você.\n- Envie uma cópia opcional para WebDAV por HTTPS e confira o resultado da última execução.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-MANAGER-2...v0.3.6-MANAGER-3",
+    "assets": [
+      {
+        "name": "manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-MANAGER-3/manager-release.apk",
+        "size": 2313495
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-MANAGER-2",
     "name": "Krillion Manager 0.3.6-MANAGER-2",
     "published_at": "01/02/2027 00:14:33",
@@ -116,6 +131,21 @@
         "name": "keyboard-release.apk",
         "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-KEYBOARD-2/keyboard-release.apk",
         "size": 1916716
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-HABITS-2",
+    "name": "Krillion Habits 0.3.6-HABITS-2",
+    "published_at": "01/02/2027 13:51:39",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-HABITS-2",
+    "prerelease": false,
+    "body": "- Consulte e edite hábitos também nos dias de descanso.\n- Alterar metas, frequência ou arquivamento preserva os dias anteriores nas estatísticas.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-HABITS-1...v0.3.6-HABITS-2",
+    "assets": [
+      {
+        "name": "habits-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-HABITS-2/habits-release.apk",
+        "size": 1795395
       }
     ]
   },
@@ -221,6 +251,21 @@
         "name": "calculator-release.apk",
         "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CALCULATOR-1/calculator-release.apk",
         "size": 2039111
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-AUTOMATIONS-2",
+    "name": "Krillion Automations 0.3.6-AUTOMATIONS-2",
+    "published_at": "01/02/2027 13:51:46",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-AUTOMATIONS-2",
+    "prerelease": false,
+    "body": "- Configure regras para uma rede Wi-Fi específica e para a desconexão do Wi-Fi.\n- Alterne entre DNS privado e automático via Shizuku. O nome da rede depende do suporte do aparelho.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-AUTOMATIONS-1...v0.3.6-AUTOMATIONS-2",
+    "assets": [
+      {
+        "name": "automations-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-AUTOMATIONS-2/automations-release.apk",
+        "size": 1816823
       }
     ]
   },
