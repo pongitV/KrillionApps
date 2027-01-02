@@ -24,7 +24,7 @@
     <string name="then_label">Then</string>
     <string name="run">Run now</string>
     <string name="triggers">Manual/Time/Charging starts/Charger unplugged/Screen off/Screen on/Battery falls to/Wi-Fi connected/Wired headphones/App opened/Named Wi-Fi/Wi-Fi disconnected</string>
-    <string name="actions">Notification/Open app/Media volume/Battery saver on/Battery saver off/Brightness/Auto-rotate on/Auto-rotate off/Private DNS/Automatic DNS</string>
+    <string name="actions">Notification/Open app/Media volume/Battery saver on/Battery saver off/Brightness/Auto-rotate on/Auto-rotate off/Private DNS/Automatic DNS/Suspend group/Resume group</string>
     <string name="conditions">Always/Charging/On battery/Wi-Fi/Screen off/Screen on</string>
     <string name="days_label">Days of the week</string>
     <string name="message">Message</string>
@@ -47,4 +47,6 @@
     <string name="network_name">Exact Wi-Fi name (SSID)</string>
     <string name="dns_name">DNS provider hostname</string>
     <string name="dns_help">Applies to the whole device. Set a second rule to return to automatic DNS when Wi-Fi disconnects. An unavailable provider can interrupt internet access.</string>
+    <string name="groups_help">Uses current App Manager group members via Shizuku. Protected and system apps are excluded. Add a resume rule to undo suspension.</string>
+    <string name="groups_empty">Update App Manager and add user apps to a Freezer group.</string>
 </resources>

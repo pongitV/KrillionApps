@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <permission android:name="com.krillion.appmanager.READ_FREEZE_GROUPS" android:protectionLevel="signature" />
     <application
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
@@ -14,6 +15,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Krillion.Dark">
 
+        <provider
+            android:name=".GroupProvider"
+            android:authorities="com.krillion.appmanager.groups"
+            android:permission="com.krillion.appmanager.READ_FREEZE_GROUPS"
+            android:exported="true" />
         <activity
             android:name=".MainActivity"
             android:exported="false" />

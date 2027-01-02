@@ -37,6 +37,7 @@ interface KeyboardListener {
     fun onCursorMove(deltaChars: Int)
     fun onDeletePreviousWord()
     fun onSuggestionPicked(word: String)
+    fun onTranslateClip(text: String) {}
     fun onClipboardPicked(text: String)
     fun onToolbarLayer(layer: KeyboardLayer)
     fun onToggleOneHanded()
@@ -406,7 +407,9 @@ class KrillionKeyboardView(
                 val rowH = dp(40f)
                 var y = contentTopPx + dp(40f)
                 clipboardItems.take(4).forEach { clip ->
-                    val r = RectF(areaLeftPx + gap, y, areaLeftPx + areaWidthPx - gap, y + rowH)
+                    val end = areaLeftPx + areaWidthPx - gap
+                    val r = RectF(areaLeftPx + gap, y, end - dp(46f), y + rowH)
+                    gridRects += "translate:$clip" to RectF(end - dp(42f), y, end, y + rowH)
                     gridRects += "clip:$clip" to r
                     y += rowH + gap
                 }
@@ -769,13 +772,20 @@ class KrillionKeyboardView(
                 textPaint.color = textColor
                 textPaint.textSize = sp(13f)
                 canvas.drawText("ABC", r.centerX(), r.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f, textPaint)
+            } else if (id.startsWith("translate:")) {
+                canvas.drawRoundRect(r, radius, radius, specialPaint)
+                textPaint.color = textColor
+                textPaint.textSize = sp(13f)
+                canvas.drawText("A⇄文", r.centerX(), r.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f, textPaint)
             } else if (id.startsWith("clip:")) {
                 val clip = id.removePrefix("clip:")
                 canvas.drawRoundRect(r, radius, radius, keyPaint)
                 if (settings.showBorders) canvas.drawRoundRect(r, radius, radius, borderPaint)
-                val label = if (clip.length > 36) clip.take(36) + "..." else clip
+                val raw = clip.take(100).replace('\n', ' ')
                 textPaint.color = textColor
                 textPaint.textSize = sp(13f)
+                val end = textPaint.breakText(raw, true, (r.width() - dp(20f)).coerceAtLeast(1f), null)
+                val label = if (end < clip.length) raw.take(end) + "…" else raw
                 canvas.drawText(label, r.centerX(), r.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f, textPaint)
             }
         }
@@ -1219,6 +1229,7 @@ class KrillionKeyboardView(
                         invalidate()
                     }
                     id.startsWith("emoji:") -> listener?.onCharCommitted(id.removePrefix("emoji:"))
+                    id.startsWith("translate:") -> listener?.onTranslateClip(id.removePrefix("translate:"))
                     id.startsWith("clip:") -> {
                         listener?.onClipboardPicked(id.removePrefix("clip:"))
                         listener?.onToolbarLayer(KeyboardLayer.ALPHA)

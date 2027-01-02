@@ -197,6 +197,7 @@ internal fun StorageTab(
         contentPadding = krillionListPaddingWithDock(PaddingValues(16.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item { DownloadsCard() }
         if (storage != null) {
             item {
                 val frac = if (storage.totalBytes > 0L) {

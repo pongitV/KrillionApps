@@ -373,7 +373,7 @@ fun FilesApp(
         if (uri == null) return@rememberLauncherForActivityResult
         val name = resolveDisplayName(context, uri) ?: "archive.zip"
         coroutineScope.launch {
-            val list = repository.inspectZipUri(uri)
+            val list = repository.inspectZipUri(uri, name)
             zipDialogTitle = name
             zipDialogEntries = list
             zipSourceEntry = null

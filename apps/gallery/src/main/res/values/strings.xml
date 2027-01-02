@@ -159,4 +159,6 @@
     <string name="batch_pick">Select photo</string>
     <string name="batch_selected">%1$d photos</string>
     <string name="batch_hint">Long press a photo to index its text locally or share copies without metadata.</string>
+    <string name="find_similar">Find similar photos</string>
+    <string name="no_similar">No similar photos in this selection</string>
 </resources>

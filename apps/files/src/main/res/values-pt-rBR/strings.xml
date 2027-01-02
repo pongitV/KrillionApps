@@ -70,10 +70,10 @@
     <string name="section_quick_tools">Ferramentas</string>
     <string name="tool_workspace_title">Abrir Espaço do App</string>
     <string name="tool_workspace_sub">Explorar arquivos extraídos e documentos locais</string>
-    <string name="tool_link_saf_title">Vincular Pasta do Sistema (SAF)</string>
-    <string name="tool_link_saf_sub">Acessar Downloads ou cartão SD pelo seletor do Android</string>
-    <string name="tool_inspect_zip_title">Inspecionar e Extrair .zip</string>
-    <string name="tool_inspect_zip_sub">Visualizar conteúdo e extrair com proteção de caminho</string>
+    <string name="tool_link_saf_title">Vincular pasta local ou de rede</string>
+    <string name="tool_link_saf_sub">Para SMB, SFTP ou WebDAV, escolha um provedor de armazenamento instalado no Android.</string>
+    <string name="tool_inspect_zip_title">Inspecionar ZIP ou 7z</string>
+    <string name="tool_inspect_zip_sub">Listar e extrair arquivos · 7z até 512 MB</string>
     <string name="tool_sha256_title">Calcular SHA-256 do Arquivo</string>
     <string name="tool_sha256_sub">Verificar integridade de qualquer APK ou documento via SAF</string>
     <string name="section_linked_folders">Pastas SAF Vinculadas</string>
@@ -207,4 +207,8 @@
     <string name="map_zoom_out">Reduzir</string>
     <string name="map_reset">Restaurar zoom e posição</string>
     <string name="map_clean">Analisar no Cleaner</string>
+    <string name="transfer_title">Downloads do Files</string>
+    <string name="transfer_start">Baixar</string>
+    <string name="transfer_error">Não foi possível baixar ou abrir este arquivo.</string>
+    <string name="transfer_open">Abrir</string>
 </resources>

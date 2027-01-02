@@ -182,6 +182,10 @@ fun RecorderApp(
 
     var searchQuery by remember { mutableStateOf("") }
     var renamingEntry by remember { mutableStateOf<RecordingEntry?>(null) }
+    var transcript by remember { mutableStateOf<RecordingEntry?>(null) }
+    if (android.os.Build.VERSION.SDK_INT >= 33) transcript?.let {
+        TranscriptDialog(repository.fileFor(it), it) { transcript = null }
+    }
     var trimmingEntry by remember { mutableStateOf<RecordingEntry?>(null) }
     var deletingForeverEntry by remember { mutableStateOf<RecordingEntry?>(null) }
     var confirmEmptyTrash by remember { mutableStateOf(false) }
@@ -522,6 +526,7 @@ fun RecorderApp(
                             onSpeedChange = ::applySpeed,
                             onRename = { renamingEntry = it },
                             onTrim = { trimmingEntry = it },
+                            onTranscribe = { releasePlayer(); transcript = it },
                             onShare = ::shareEntry,
                             onExport = { entry ->
                                 if (entry.format == RecordingFormat.WAV) {
@@ -1002,6 +1007,7 @@ private fun RecordingsTabContent(
     onSpeedChange: (Float) -> Unit,
     onRename: (RecordingEntry) -> Unit,
     onTrim: (RecordingEntry) -> Unit,
+    onTranscribe: (RecordingEntry) -> Unit,
     onShare: (RecordingEntry) -> Unit,
     onExport: (RecordingEntry) -> Unit,
     onDelete: (RecordingEntry) -> Unit,
@@ -1135,6 +1141,9 @@ private fun RecordingsTabContent(
                         }
                     }
 
+                    if (android.os.Build.VERSION.SDK_INT >= 33 && entry.format == RecordingFormat.WAV && entry.channels == 1) {
+                        TextButton({ onTranscribe(entry) }) { Text(appString(R.string.transcribe)) }
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,

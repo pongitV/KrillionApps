@@ -69,6 +69,7 @@ internal suspend fun Context.execute(rule: Entry, manual: Boolean) = gate.withLo
                     if (target != null) result = 3
                 }
             }
+            10, 11 -> applyGroup(value, rule.action == 10)
             2 -> {
                 val audio = getSystemService(AudioManager::class.java)
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * value.toInt().coerceIn(0,100) / 100, 0)

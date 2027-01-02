@@ -529,6 +529,17 @@ class KrillionInputMethodService : InputMethodService(), KeyboardListener {
         syncView()
     }
 
+    override fun onTranslateClip(text: String) {
+        val settings = repository.database.value.settings
+        if (isPasswordField || settings.incognitoMode || !settings.clipboardHistoryEnabled) return
+        val intent = Intent("android.intent.action.TRANSLATE").putExtra(Intent.EXTRA_TEXT, text)
+        runCatching {
+            startActivity(Intent.createChooser(intent, getString(R.string.translate_clip)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure {
+            android.widget.Toast.makeText(this, R.string.translate_unavailable, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onClipboardPicked(text: String) {
         currentInputConnection?.commitText(text, 1)
         composingWord.setLength(0)

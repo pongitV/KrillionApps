@@ -103,4 +103,7 @@
     <string name="badge_call_recording">Ligação</string>
     <string name="playback_error">Não foi possível reproduzir a gravação</string>
     <string name="noise">Redução de ruído nas próximas gravações WAV</string>
+    <string name="transcribe">Transcrever no aparelho</string>
+    <string name="speech_info">Usa o reconhecimento local do Android. Alguns mecanismos podem ignorar o arquivo, usar o microfone ou encerrar antes do fim. Confira o resultado antes de compartilhar.</string>
+    <string name="speech_error">Não foi possível concluir a transcrição. Confira o modelo de voz local, as permissões e o suporte a WAV.</string>
 </resources>

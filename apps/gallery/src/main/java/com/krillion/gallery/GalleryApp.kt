@@ -712,7 +712,7 @@ private fun TimelineScreen(
             )
         } else {
             if (selected.isNotEmpty()) {
-                PhotoActions(filtered.filter { it.uriString in selected }) { selected = emptySet() }
+                PhotoActions(filtered.filter { it.uriString in selected }, filtered, onViewItem) { selected = emptySet() }
             }
             // Limpeza de duplicatas movida exclusivamente para o Krillion Cleaner
             LazyVerticalGrid(
@@ -1676,12 +1676,20 @@ private var imageIndexVersion by mutableStateOf(0)
 private fun GalleryMediaItem.indexKey() = "$uriString#$dateModifiedSec#$sizeBytes"
 
 @Composable
-private fun PhotoActions(photos: List<GalleryMediaItem>, close: () -> Unit) {
+private fun PhotoActions(photos: List<GalleryMediaItem>, candidates: List<GalleryMediaItem>, view: (GalleryMediaItem) -> Unit, close: () -> Unit) {
     val c = LocalContext.current
     val resources = LocalAppResources.current
     val scope = rememberCoroutineScope()
     val index = remember { c.getSharedPreferences("image_index", 0) }
     var done by remember { mutableStateOf<Int?>(null) }
+    var similar by remember { mutableStateOf(false) }
+    if (similar && photos.size == 1) {
+        SimilarPhotos(photos.first(), candidates, { similar = false }) {
+            similar = false
+            close()
+            view(it)
+        }
+    }
     fun message(text: String) = android.widget.Toast.makeText(c, text, android.widget.Toast.LENGTH_SHORT).show()
     if (done != null) {
         Text("$done / ${photos.size}", Modifier.padding(12.dp))
@@ -1689,6 +1697,7 @@ private fun PhotoActions(photos: List<GalleryMediaItem>, close: () -> Unit) {
     }
     FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         TextButton(close) { Text("×  " + appString(R.string.batch_selected, photos.size)) }
+        if (photos.size == 1) TextButton({ similar = true }) { Text(appString(R.string.find_similar)) }
         TextButton({
             scope.launch {
                 done = 0
@@ -1735,4 +1744,71 @@ private fun PhotoActions(photos: List<GalleryMediaItem>, close: () -> Unit) {
             close()
         }) { Text(appString(R.string.batch_forget)) }
     }
+}
+
+@Composable
+private fun SimilarPhotos(reference: GalleryMediaItem, candidates: List<GalleryMediaItem>, close: () -> Unit, show: (GalleryMediaItem) -> Unit) {
+    val context = LocalContext.current
+    val photos = remember(reference, candidates) { candidates.filter { !it.isVideo && it.uriString != reference.uriString } }
+    var matches by remember(reference) { mutableStateOf(emptyList<GalleryMediaItem>()) }
+    var scanned by remember(reference) { mutableStateOf(0) }
+    var failed by remember(reference) { mutableStateOf(false) }
+    LaunchedEffect(reference, photos) {
+        suspend fun sample(item: GalleryMediaItem): IntArray? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val source = GalleryMediaLoader.loadFullBitmap(context, Uri.parse(item.uriString), 80) ?: return@withContext null
+            try {
+                val small = Bitmap.createScaledBitmap(source, 8, 8, true)
+                val pixels = IntArray(64)
+                small.getPixels(pixels, 0, 8, 0, 0, 8, 8)
+                if (small !== source) small.recycle()
+                pixels
+            } finally { source.recycle() }
+        }
+        val source = sample(reference)
+        if (source == null) { failed = true; return@LaunchedEffect }
+        val ranked = mutableListOf<Pair<Int, GalleryMediaItem>>()
+        for ((index, item) in photos.withIndex()) {
+            sample(item)?.let {
+                val score = photoDistance(source, it)
+                if (score < 64 * 3 * 56) {
+                    ranked.add(score to item)
+                    ranked.sortBy { pair -> pair.first }
+                    if (ranked.size > 48) ranked.removeAt(48)
+                }
+            }
+            if (index % 12 == 0 || index == photos.lastIndex) {
+                matches = ranked.map { it.second }
+                scanned = index + 1
+            }
+        }
+    }
+    AlertDialog(onDismissRequest = close, title = { Text(appString(R.string.find_similar)) },
+        text = {
+            Column {
+                when {
+                    failed -> Text(appString(R.string.msg_action_failed))
+                    scanned < photos.size -> {
+                        Text("$scanned / ${photos.size}")
+                        androidx.compose.material3.LinearProgressIndicator({ scanned.toFloat()/photos.size.coerceAtLeast(1) }, Modifier.fillMaxWidth())
+                    }
+                    matches.isEmpty() -> Text(appString(R.string.no_similar))
+                }
+                LazyVerticalGrid(columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+                    modifier = Modifier.fillMaxWidth().height(300.dp)) {
+                    items(matches, key = { it.uriString }) { item ->
+                        MediaThumbnailTile(false, {}, item, null) { show(item) }
+                    }
+                }
+            }
+        }, confirmButton = { TextButton(close) { Text(appString(android.R.string.cancel)) } })
+}
+
+internal fun photoDistance(a: IntArray, b: IntArray): Int {
+    var difference = 0
+    for (i in a.indices) {
+        for (shift in 0..16 step 8) {
+            difference += kotlin.math.abs(((a[i] ushr shift) and 255) - ((b[i] ushr shift) and 255))
+        }
+    }
+    return difference
 }

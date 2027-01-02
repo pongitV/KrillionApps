@@ -116,4 +116,6 @@
     <string name="short_text">Replacement</string>
     <string name="short_add">Save template</string>
     <string name="short_remove">Remove</string>
+    <string name="translate_clip">Translate this clip with</string>
+    <string name="translate_unavailable">No translation app available</string>
 </resources>

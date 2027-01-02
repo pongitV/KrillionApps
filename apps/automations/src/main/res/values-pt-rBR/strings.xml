@@ -24,7 +24,7 @@
     <string name="then_label">Então</string>
     <string name="run">Executar agora</string>
     <string name="triggers">Manual/Horário/Início da carga/Carregador removido/Tela desligada/Tela ligada/Bateria cai para/Wi-Fi conectado/Fone com fio/App aberto/Wi-Fi específico/Wi-Fi desconectado</string>
-    <string name="actions">Notificação/Abrir app/Volume de mídia/Ativar economia/Desativar economia/Brilho/Ativar rotação/Desativar rotação/DNS privado/DNS automático</string>
+    <string name="actions">Notificação/Abrir app/Volume de mídia/Ativar economia/Desativar economia/Brilho/Ativar rotação/Desativar rotação/DNS privado/DNS automático/Suspender grupo/Reativar grupo</string>
     <string name="conditions">Sempre/Carregando/Fora da tomada/Wi-Fi/Tela desligada/Tela ligada</string>
     <string name="days_label">Dias da semana</string>
     <string name="message">Mensagem</string>
@@ -47,4 +47,6 @@
     <string name="network_name">Nome exato do Wi-Fi (SSID)</string>
     <string name="dns_name">Nome do servidor DNS</string>
     <string name="dns_help">Vale para o aparelho inteiro. Crie outra regra para voltar ao DNS automático ao desconectar do Wi-Fi. Um servidor indisponível pode interromper o acesso à internet.</string>
+    <string name="groups_help">Usa os membros atuais do grupo do App Manager via Shizuku. Exclui apps protegidos e do sistema. Crie uma regra para reativar o grupo.</string>
+    <string name="groups_empty">Atualize o App Manager e adicione apps de usuário a um grupo do Freezer.</string>
 </resources>

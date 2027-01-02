@@ -116,4 +116,6 @@
     <string name="short_text">Texto completo</string>
     <string name="short_add">Salvar modelo</string>
     <string name="short_remove">Remover</string>
+    <string name="translate_clip">Traduzir este trecho com</string>
+    <string name="translate_unavailable">Nenhum tradutor disponível</string>
 </resources>

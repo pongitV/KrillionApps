@@ -50,6 +50,7 @@ internal fun Entry.matches(event: Int, now: LocalDateTime, previous: Int, curren
 
 internal fun validValue(kind: Int, value: String, trigger: Boolean) = when {
     trigger && kind == NETWORK -> value.isNotBlank() && value.toByteArray().size <= 32
+    !trigger && kind in 10..11 -> value.substringBefore('|').isNotBlank() && '|' in value
     !trigger && kind == PRIVATE_DNS -> dnsHost(value)
     trigger && kind == CLOCK -> runCatching { LocalTime.parse(value).toString() == value && value.length == 5 }.getOrDefault(false)
     trigger && kind == BATTERY || !trigger && kind in listOf(2,5) -> value.toIntOrNull() in 0..100

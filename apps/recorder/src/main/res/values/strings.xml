@@ -103,4 +103,7 @@
     <string name="badge_call_recording">Call</string>
     <string name="playback_error">Unable to play recording</string>
     <string name="noise">Noise reduction for new WAV recordings</string>
+    <string name="transcribe">Transcribe on device</string>
+    <string name="speech_info">Uses the Android on-device recognizer. Some engines ignore file input and may use the microphone or stop early. Check the result before sharing.</string>
+    <string name="speech_error">Could not complete transcription. Check the local speech model, permissions and WAV support.</string>
 </resources>

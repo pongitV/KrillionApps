@@ -210,7 +210,7 @@ object FilesEngine {
     fun isPdfFile(name: String): Boolean =
         name.substringAfterLast('.', "").lowercase() == "pdf"
 
-    fun isZipArchive(name: String): Boolean = name.lowercase().endsWith(".zip")
+    fun isZipArchive(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in setOf("zip", "7z")
 
     fun isEncryptedKrillionFile(name: String): Boolean = name.lowercase().endsWith(".kenc")
 

@@ -159,4 +159,6 @@
     <string name="batch_pick">Selecionar foto</string>
     <string name="batch_selected">%1$d fotos</string>
     <string name="batch_hint">Segure uma foto para indexar o texto localmente ou compartilhar cópias sem metadados.</string>
+    <string name="find_similar">Buscar fotos parecidas</string>
+    <string name="no_similar">Nenhuma foto parecida nesta seleção</string>
 </resources>

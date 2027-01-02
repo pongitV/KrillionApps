@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.automations"
-        versionCode = 2
-        versionName = "0.3.6-AUTOMATIONS-2"
+        versionCode = 3
+        versionName = "0.3.6-AUTOMATIONS-3"
     }
 }

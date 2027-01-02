@@ -55,7 +55,7 @@ for ($page = 1; $page -le $MaxPages; $page++) {
         $all.Add([ordered]@{
             tag_name     = [string]$rel.tag_name
             name         = if ($rel.name) { [string]$rel.name } else { [string]$rel.tag_name }
-            published_at = if ($rel.published_at) { [string]$rel.published_at } else { "" }
+            published_at = if ($rel.published_at) { ([DateTimeOffset]$rel.published_at).UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture) } else { "" }
             html_url     = if ($rel.html_url) { [string]$rel.html_url } else { "" }
             prerelease   = [bool]$rel.prerelease
             body         = $bodyText
@@ -65,7 +65,7 @@ for ($page = 1; $page -le $MaxPages; $page++) {
     if ($batch.Count -lt 100) { break }
 }
 
-$json = ConvertTo-Json -InputObject @($all.ToArray()) -Depth 5
+$json = ConvertTo-Json -InputObject @($all.ToArray() | Sort-Object published_at -Descending) -Depth 5
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText((Join-Path (Get-Location) $OutFile), $json, $utf8NoBom)
 Write-Host "releases-index.json atualizado com $($all.Count) releases." -ForegroundColor Green

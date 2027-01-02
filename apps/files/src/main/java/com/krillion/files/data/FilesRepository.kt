@@ -19,6 +19,7 @@ import com.krillion.files.model.FilesDatabase
 import com.krillion.files.model.FilesEngine
 import com.krillion.files.model.FilesJsonCodec
 import com.krillion.files.model.ZipEntryInfo
+import com.krillion.files.model.SevenZip
 import com.krillion.files.model.ZipInspector
 import com.krillion.files.model.defaultFileFilters
 import kotlinx.coroutines.Dispatchers
@@ -352,38 +353,45 @@ class FilesRepository(context: Context) {
         }.getOrNull()
     }
 
+    private fun inspect(name: String, input: java.io.InputStream) =
+        if (name.endsWith(".7z", true)) SevenZip.read(input, appContext.cacheDir) else ZipInspector.listEntries(input)
+
+    private fun unpack(name: String, parent: File, input: java.io.InputStream): Pair<Int, File> {
+        val base = name.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.').take(120).ifBlank { "archive" }
+        parent.mkdirs()
+        val dest = (0..999).map { if (it == 0) "${base}_extracted" else "${base}_extracted_$it" }
+            .firstNotNullOf { File(parent, it).takeIf { dir -> dir.mkdir() } }
+        val count = if (name.endsWith(".7z", true)) SevenZip.read(input, appContext.cacheDir, dest).count { !it.isDirectory }
+            else ZipInspector.extractAll(input, dest)
+        return count to dest
+    }
+
     suspend fun inspectZip(entry: FileEntry): List<ZipEntryInfo> = withContext(Dispatchers.IO) {
         runCatching {
             val input = openInputStream(entry) ?: return@runCatching emptyList()
-            input.use { ZipInspector.listEntries(it) }
+            input.use { inspect(entry.name, it) }
         }.getOrDefault(emptyList())
     }
 
-    suspend fun inspectZipUri(uri: Uri): List<ZipEntryInfo> = withContext(Dispatchers.IO) {
+    suspend fun inspectZipUri(uri: Uri, name: String): List<ZipEntryInfo> = withContext(Dispatchers.IO) {
         runCatching {
-            appContext.contentResolver.openInputStream(uri)?.use { ZipInspector.listEntries(it) }
+            appContext.contentResolver.openInputStream(uri)?.use { inspect(name, it) }
                 ?: emptyList()
         }.getOrDefault(emptyList())
     }
 
     suspend fun extractZipToDirectory(entry: FileEntry, fallbackDir: File = receivedDir): Pair<Int, File>? = withContext(Dispatchers.IO) {
         runCatching {
-            val folderName = entry.name.removeSuffix(".zip").ifBlank { "extracted" }
             val parentDir = entry.localPath?.let { File(it).parentFile } ?: fallbackDir
-            val dest = File(parentDir, "${folderName}_extracted").apply { mkdirs() }
             val input = openInputStream(entry) ?: return@runCatching null
-            val count = input.use { ZipInspector.extractAll(it, dest) }
-            count to dest
+            input.use { unpack(entry.name, parentDir, it) }
         }.getOrNull()
     }
 
     suspend fun extractZipUriToDirectory(uri: Uri, archiveName: String, destParent: File = receivedDir): Pair<Int, File>? = withContext(Dispatchers.IO) {
         runCatching {
-            val folderName = archiveName.removeSuffix(".zip").ifBlank { "extracted" }
-            val dest = File(destParent, "${folderName}_extracted").apply { mkdirs() }
             val input = appContext.contentResolver.openInputStream(uri) ?: return@runCatching null
-            val count = input.use { ZipInspector.extractAll(it, dest) }
-            count to dest
+            input.use { unpack(archiveName, destParent, it) }
         }.getOrNull()
     }
 

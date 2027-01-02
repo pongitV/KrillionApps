@@ -70,10 +70,10 @@
     <string name="section_quick_tools">Tools</string>
     <string name="tool_workspace_title">Open App Workspace</string>
     <string name="tool_workspace_sub">Browse extracted archives, local docs, and saved files</string>
-    <string name="tool_link_saf_title">Link Device Folder (SAF)</string>
-    <string name="tool_link_saf_sub">Browse Downloads or SD card via Android folder picker</string>
-    <string name="tool_inspect_zip_title">Inspect &amp; Extract .zip</string>
-    <string name="tool_inspect_zip_sub">Preview contents and verify paths safely</string>
+    <string name="tool_link_saf_title">Link local or network folder</string>
+    <string name="tool_link_saf_sub">For SMB, SFTP or WebDAV, choose an installed Android storage provider.</string>
+    <string name="tool_inspect_zip_title">Inspect ZIP or 7z</string>
+    <string name="tool_inspect_zip_sub">List and extract files · 7z up to 512 MB</string>
     <string name="tool_sha256_title">Compute File SHA-256</string>
     <string name="tool_sha256_sub">Verify checksum of any APK or document via SAF</string>
     <string name="section_linked_folders">Linked SAF Folders</string>
@@ -207,4 +207,8 @@
     <string name="map_zoom_out">Zoom out</string>
     <string name="map_reset">Reset zoom and position</string>
     <string name="map_clean">Analyze in Cleaner</string>
+    <string name="transfer_title">Downloads from Files</string>
+    <string name="transfer_start">Download</string>
+    <string name="transfer_error">This file could not be downloaded or opened.</string>
+    <string name="transfer_open">Open</string>
 </resources>

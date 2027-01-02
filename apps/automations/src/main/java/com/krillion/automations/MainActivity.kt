@@ -99,7 +99,7 @@ private fun Home(state: KrillionAppState) {
     val statuses = appString(R.string.status).split("/")
     fun summary(row: Entry) = buildString {
         append(if (row[10] == "true") triggers.first() else triggers[row.trigger] + " " + row[2])
-        append(" · " + conditions[row[3].toInt()] + "\n" + actions[row.action] + " " + row[5])
+        append(" · " + conditions[row[3].toInt()] + "\n" + actions[row.action] + " " + if (row.action in 10..11) row[5].substringAfter('|') else row[5])
     }
     val tabs = listOf(JournalTab(R.string.routines, Icons.Outlined.Bolt), JournalTab(R.string.monitor, Icons.Outlined.Sensors),
         JournalTab(R.string.history, Icons.Outlined.History))
@@ -222,6 +222,19 @@ private fun Home(state: KrillionAppState) {
                         0 -> field(5, R.string.message)
                         1 -> field(5, R.string.package_label)
                         2, 5 -> field(5, R.string.percent)
+                        10, 11 -> {
+                            val groups by produceState<List<FreezerGroup>?>(null) {
+                                value = runCatching { c.userGroups() }.getOrDefault(emptyList())
+                            }
+                            Text(appString(R.string.groups_help))
+                            if (groups?.isEmpty() == true) Text(appString(R.string.groups_empty))
+                            groups.orEmpty().forEach { group ->
+                                val picked = fields[5].substringBefore('|') == group.id
+                                FilterChip(picked, { set(5, group.id + "|" + group.name) },
+                                    label = { Text(group.name + " · " + group.members.size) })
+                                if (picked) Text(group.members.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                         PRIVATE_DNS -> {
                             field(5, R.string.dns_name)
                             Text(appString(R.string.dns_help))
