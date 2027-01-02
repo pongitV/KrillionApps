@@ -1,83 +1,98 @@
 [
   {
-    "tag_name": "v0.3.6-TASKS-1",
-    "name": "Krillion Tasks 0.3.6-TASKS-1",
-    "published_at": "01/02/2027 13:47:30",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-TASKS-1",
+    "tag_name": "v0.3.6-AUTOMATIONS-3",
+    "name": "Krillion Automations 0.3.6-AUTOMATIONS-3",
+    "published_at": "2027-01-02T14:02:36Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-AUTOMATIONS-3",
     "prerelease": false,
-    "body": "- Receba listas do Notes com o estado de cada item e o texto complementar.\n- Ative a busca de tarefas em aberto pelo Launcher nas configurações.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-TASKS-1",
+    "body": "- Suspenda ou reative grupos do Freezer por meio de rotinas com Shizuku.\n- Confira os membros do grupo ao criar a regra. Atualize também o App Manager.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-AUTOMATIONS-2...v0.3.6-AUTOMATIONS-3",
     "assets": [
       {
-        "name": "tasks-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-TASKS-1/tasks-release.apk",
-        "size": 2206903
+        "name": "automations-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-AUTOMATIONS-3/automations-release.apk",
+        "size": 1818175
       }
     ]
   },
   {
-    "tag_name": "v0.3.6-SYSTEMTOOLS-2",
-    "name": "Krillion SystemTools 0.3.6-SYSTEMTOOLS-2",
-    "published_at": "01/02/2027 00:14:26",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-SYSTEMTOOLS-2",
+    "tag_name": "v0.3.6-APPMANAGER-2",
+    "name": "Krillion App Manager 0.3.6-APPMANAGER-2",
+    "published_at": "2027-01-02T14:02:29Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-APPMANAGER-2",
     "prerelease": false,
-    "body": "- O System Info passa a integrar o SystemTools. O monitor, o hardware, os sensores e a bateria ficam acessíveis ao lado do terminal ADB.\n- Escolha a aba inicial nos ajustes. O terminal continua sendo a opção padrão.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-SYSTEMTOOLS-1...v0.3.6-SYSTEMTOOLS-2",
+    "body": "- Disponibilize grupos do Freezer para o Automations da mesma assinatura.\n- A integração exclui apps do sistema, apps protegidos, teclados ativos e launchers.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-APPMANAGER-1...v0.3.6-APPMANAGER-2",
     "assets": [
       {
-        "name": "systemtools-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-SYSTEMTOOLS-2/systemtools-release.apk",
-        "size": 2028603
+        "name": "appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-APPMANAGER-2/appmanager-release.apk",
+        "size": 2087211
       }
     ]
   },
   {
-    "tag_name": "v0.3.6-RECORDER-1",
-    "name": "Krillion Recorder 0.3.6-RECORDER-1",
-    "published_at": "01/02/2027 13:47:43",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-RECORDER-1",
+    "tag_name": "v0.3.6-GALLERY-4",
+    "name": "Krillion Gallery 0.3.6-GALLERY-4",
+    "published_at": "2027-01-02T14:02:19Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-GALLERY-4",
     "prerelease": false,
-    "body": "- Ative a supressão de ruído em gravações WAV em aparelhos compatíveis.\n- Compartilhe gravações com o Notes para ouvi-las junto às anotações.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-RECORDER-1",
+    "body": "- Segure uma foto para buscar imagens parecidas por cores e composição entre as fotos do filtro atual.\n- Acompanhe os resultados durante a comparação local e toque em uma miniatura para abrir a imagem.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-GALLERY-3...v0.3.6-GALLERY-4",
+    "assets": [
+      {
+        "name": "gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-GALLERY-4/gallery-release.apk",
+        "size": 43696749
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-RECORDER-2",
+    "name": "Krillion Recorder 0.3.6-RECORDER-2",
+    "published_at": "2027-01-02T14:02:12Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-RECORDER-2",
+    "prerelease": false,
+    "body": "- Transcreva gravações WAV mono com o reconhecimento de fala local a partir do Android 13.\n- Confira, selecione ou compartilhe o texto. A leitura de arquivos depende do mecanismo de voz instalado.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-RECORDER-1...v0.3.6-RECORDER-2",
     "assets": [
       {
         "name": "recorder-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-RECORDER-1/recorder-release.apk",
-        "size": 1909147
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-RECORDER-2/recorder-release.apk",
+        "size": 1943763
       }
     ]
   },
   {
-    "tag_name": "v0.3.6-READER-9",
-    "name": "Krillion Reader 0.3.6-READER-9",
-    "published_at": "01/02/2027 13:46:51",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-9",
+    "tag_name": "v0.3.6-KEYBOARD-3",
+    "name": "Krillion Keyboard 0.3.6-KEYBOARD-3",
+    "published_at": "2027-01-02T14:02:03Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-KEYBOARD-3",
     "prerelease": false,
-    "body": "- Ouça audiolivros com controle de velocidade, temporizador e retomada da posição.\n- Use a leitura em voz alta em TXT, Markdown e EPUB e consulte palavras com apps compatíveis.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-8...v0.3.6-READER-9",
+    "body": "- Escolha um trecho do histórico para traduzir com um app compatível pelo seletor do Android.\n- A tradução fica indisponível em campos de senha e no modo anônimo.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-KEYBOARD-2...v0.3.6-KEYBOARD-3",
     "assets": [
       {
-        "name": "reader-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-READER-9/reader-release.apk",
-        "size": 8111376
+        "name": "keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-KEYBOARD-3/keyboard-release.apk",
+        "size": 1917656
       }
     ]
   },
   {
-    "tag_name": "v0.3.6-NOTES-1",
-    "name": "Krillion Notes 0.3.6-NOTES-1",
-    "published_at": "01/02/2027 13:47:17",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-NOTES-1",
+    "tag_name": "v0.3.6-FILES-2",
+    "name": "Krillion Files 0.3.6-FILES-2",
+    "published_at": "2027-01-02T14:01:56Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-FILES-2",
     "prerelease": false,
-    "body": "- Anexe gravações compartilhadas pelo Recorder e ouça o áudio dentro da nota.\n- Envie listas ao Tasks preservando os itens marcados.\n- Autorize a busca de títulos pelo Launcher nas configurações.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-NOTES-1",
+    "body": "- Inspecione e extraia arquivos 7z além de ZIP, preservando pastas já existentes.\n- Inicie downloads por HTTPS, acompanhe o andamento e abra os arquivos baixados na aba de ferramentas.\n- Vincule pastas de rede com provedores instalados no Android.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-FILES-1...v0.3.6-FILES-2",
     "assets": [
       {
-        "name": "notes-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-NOTES-1/notes-release.apk",
-        "size": 2209111
+        "name": "files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-FILES-2/files-release.apk",
+        "size": 2295625
       }
     ]
   },
   {
     "tag_name": "v0.3.6-MANAGER-3",
     "name": "Krillion Manager 0.3.6-MANAGER-3",
-    "published_at": "01/02/2027 13:51:53",
+    "published_at": "2027-01-02T13:51:53Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-MANAGER-3",
     "prerelease": false,
     "body": "- Agende backups criptografados dos dados dos apps, diariamente ou semanalmente, em uma pasta escolhida por você.\n- Envie uma cópia opcional para WebDAV por HTTPS e confira o resultado da última execução.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-MANAGER-2...v0.3.6-MANAGER-3",
@@ -90,174 +105,9 @@
     ]
   },
   {
-    "tag_name": "v0.3.6-MANAGER-2",
-    "name": "Krillion Manager 0.3.6-MANAGER-2",
-    "published_at": "01/02/2027 00:14:33",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-MANAGER-2",
-    "prerelease": false,
-    "body": "- Habits e Automations entraram no catálogo. O Freezer foi incorporado ao App Manager e o System Info ao SystemTools.\n- Para importar grupos ou filtros, mantenha os apps antigos instalados e abra os detalhes dos novos no Manager antes de configurá-los.\n- Filtre por categoria ou status, fixe favoritos e pesquise por funções como mangás, DNS e vídeo.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-MANAGER-1...v0.3.6-MANAGER-2",
-    "assets": [
-      {
-        "name": "manager-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-MANAGER-2/manager-release.apk",
-        "size": 2288447
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-LAUNCHER-1",
-    "name": "Krillion Launcher 0.3.6-LAUNCHER-1",
-    "published_at": "01/02/2027 13:47:07",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-LAUNCHER-1",
-    "prerelease": false,
-    "body": "- Encontre títulos de notas e tarefas na pesquisa do Launcher após ativar a integração em cada app.\n- Notas bloqueadas, itens da lixeira e tarefas concluídas ficam fora dos resultados.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-LAUNCHER-1",
-    "assets": [
-      {
-        "name": "launcher-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-LAUNCHER-1/launcher-release.apk",
-        "size": 2271591
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-KEYBOARD-2",
-    "name": "Krillion Keyboard 0.3.6-KEYBOARD-2",
-    "published_at": "01/02/2027 13:46:37",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-KEYBOARD-2",
-    "prerelease": false,
-    "body": "- Crie atalhos de texto e expanda os modelos com a tecla de espaço.\n- A expansão fica desativada em senhas e no modo anônimo.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-KEYBOARD-1...v0.3.6-KEYBOARD-2",
-    "assets": [
-      {
-        "name": "keyboard-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-KEYBOARD-2/keyboard-release.apk",
-        "size": 1916716
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-HABITS-2",
-    "name": "Krillion Habits 0.3.6-HABITS-2",
-    "published_at": "01/02/2027 13:51:39",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-HABITS-2",
-    "prerelease": false,
-    "body": "- Consulte e edite hábitos também nos dias de descanso.\n- Alterar metas, frequência ou arquivamento preserva os dias anteriores nas estatísticas.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-HABITS-1...v0.3.6-HABITS-2",
-    "assets": [
-      {
-        "name": "habits-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-HABITS-2/habits-release.apk",
-        "size": 1795395
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-HABITS-1",
-    "name": "Krillion Habits 0.3.6-HABITS-1",
-    "published_at": "01/02/2027 00:14:01",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-HABITS-1",
-    "prerelease": false,
-    "body": "- Novo app independente para acompanhar hábitos com metas, dias da semana e sequências.\n- Registre emoções, energia, contexto e notas várias vezes ao dia. Consulte o histórico e as tendências dos últimos 30 dias.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-8...v0.3.6-HABITS-1",
-    "assets": [
-      {
-        "name": "habits-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-HABITS-1/habits-release.apk",
-        "size": 1793971
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-GALLERY-3",
-    "name": "Krillion Gallery 0.3.6-GALLERY-3",
-    "published_at": "01/02/2027 13:46:27",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-GALLERY-3",
-    "prerelease": false,
-    "body": "- Pesquise por tags e pelo texto das fotos que escolher indexar no aparelho.\n- Leia códigos, exporte PDFs e compartilhe cópias JPEG sem metadados em lote.\n- Abra as coordenadas de uma foto no mapa.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-GALLERY-2...v0.3.6-GALLERY-3",
-    "assets": [
-      {
-        "name": "gallery-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-GALLERY-3/gallery-release.apk",
-        "size": 43695813
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-FILES-1",
-    "name": "Krillion Files 0.3.6-FILES-1",
-    "published_at": "01/02/2027 00:18:36",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-FILES-1",
-    "prerelease": false,
-    "body": "- Amplie e arraste o mapa de armazenamento e consulte os tamanhos das pastas.\n- Selecione uma pasta para abrir sua análise no Cleaner quando ele estiver instalado.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-FILES-1",
-    "assets": [
-      {
-        "name": "files-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-FILES-1/files-release.apk",
-        "size": 2137143
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-CLOCK-1",
-    "name": "Krillion Clock 0.3.6-CLOCK-1",
-    "published_at": "01/02/2027 13:46:59",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLOCK-1",
-    "prerelease": false,
-    "body": "- Configure horários para dormir e acordar nos dias escolhidos, mesmo quando a rotina atravessa a meia-noite.\n- Use um desafio de matemática para desligar o alarme.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-CLOCK-1",
-    "assets": [
-      {
-        "name": "clock-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLOCK-1/clock-release.apk",
-        "size": 2072819
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-CLEANER-4",
-    "name": "Krillion Cleaner 0.3.6-CLEANER-4",
-    "published_at": "01/02/2027 00:18:28",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLEANER-4",
-    "prerelease": false,
-    "body": "- O mapa de armazenamento passa a usar o mesmo componente do Files, com zoom, deslocamento e detalhes progressivos.\n- Ao receber uma pasta do Files, o Cleaner abre a visualização de armazenamento e procura a pasta na análise disponível.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-CLEANER-3...v0.3.6-CLEANER-4",
-    "assets": [
-      {
-        "name": "cleaner-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLEANER-4/cleaner-release.apk",
-        "size": 2024375
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-CAMERA-1",
-    "name": "Krillion Camera 0.3.6-CAMERA-1",
-    "published_at": "01/02/2027 13:46:04",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CAMERA-1",
-    "prerelease": false,
-    "body": "- Leia QR codes e códigos de barras e reconheça texto em alfabeto latino sem conexão.\n- Envie o texto ao Notes ou exporte uma página em PDF para abrir no Reader.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-CAMERA-1",
-    "assets": [
-      {
-        "name": "camera-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CAMERA-1/camera-release.apk",
-        "size": 66173971
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-CALCULATOR-1",
-    "name": "Krillion Calculator 0.3.6-CALCULATOR-1",
-    "published_at": "01/02/2027 13:46:44",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CALCULATOR-1",
-    "prerelease": false,
-    "body": "- Calcule parcelas, juros compostos, média, mediana, soma e desvio padrão.\n- Converta moedas com uma cotação informada por você.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-CALCULATOR-1",
-    "assets": [
-      {
-        "name": "calculator-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CALCULATOR-1/calculator-release.apk",
-        "size": 2039111
-      }
-    ]
-  },
-  {
     "tag_name": "v0.3.6-AUTOMATIONS-2",
     "name": "Krillion Automations 0.3.6-AUTOMATIONS-2",
-    "published_at": "01/02/2027 13:51:46",
+    "published_at": "2027-01-02T13:51:46Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-AUTOMATIONS-2",
     "prerelease": false,
     "body": "- Configure regras para uma rede Wi-Fi específica e para a desconexão do Wi-Fi.\n- Alterne entre DNS privado e automático via Shizuku. O nome da rede depende do suporte do aparelho.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-AUTOMATIONS-1...v0.3.6-AUTOMATIONS-2",
@@ -270,24 +120,234 @@
     ]
   },
   {
-    "tag_name": "v0.3.6-AUTOMATIONS-1",
-    "name": "Krillion Automations 0.3.6-AUTOMATIONS-1",
-    "published_at": "01/02/2027 00:14:10",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-AUTOMATIONS-1",
+    "tag_name": "v0.3.6-HABITS-2",
+    "name": "Krillion Habits 0.3.6-HABITS-2",
+    "published_at": "2027-01-02T13:51:39Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-HABITS-2",
     "prerelease": false,
-    "body": "- Crie rotinas com gatilhos de horário, bateria, tela, Wi-Fi, fone com fio ou abertura de aplicativos.\n- O monitor é opcional. O histórico registra execuções, condições não atendidas e falhas. Algumas ações usam o Shizuku.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-8...v0.3.6-AUTOMATIONS-1",
+    "body": "- Consulte e edite hábitos também nos dias de descanso.\n- Alterar metas, frequência ou arquivamento preserva os dias anteriores nas estatísticas.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-HABITS-1...v0.3.6-HABITS-2",
     "assets": [
       {
-        "name": "automations-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-AUTOMATIONS-1/automations-release.apk",
-        "size": 1814943
+        "name": "habits-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-HABITS-2/habits-release.apk",
+        "size": 1795395
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-RECORDER-1",
+    "name": "Krillion Recorder 0.3.6-RECORDER-1",
+    "published_at": "2027-01-02T13:47:43Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-RECORDER-1",
+    "prerelease": false,
+    "body": "- Ative a supressão de ruído em gravações WAV em aparelhos compatíveis.\n- Compartilhe gravações com o Notes para ouvi-las junto às anotações.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-RECORDER-1",
+    "assets": [
+      {
+        "name": "recorder-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-RECORDER-1/recorder-release.apk",
+        "size": 1909147
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-TASKS-1",
+    "name": "Krillion Tasks 0.3.6-TASKS-1",
+    "published_at": "2027-01-02T13:47:30Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-TASKS-1",
+    "prerelease": false,
+    "body": "- Receba listas do Notes com o estado de cada item e o texto complementar.\n- Ative a busca de tarefas em aberto pelo Launcher nas configurações.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-TASKS-1",
+    "assets": [
+      {
+        "name": "tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-TASKS-1/tasks-release.apk",
+        "size": 2206903
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-NOTES-1",
+    "name": "Krillion Notes 0.3.6-NOTES-1",
+    "published_at": "2027-01-02T13:47:17Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-NOTES-1",
+    "prerelease": false,
+    "body": "- Anexe gravações compartilhadas pelo Recorder e ouça o áudio dentro da nota.\n- Envie listas ao Tasks preservando os itens marcados.\n- Autorize a busca de títulos pelo Launcher nas configurações.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-NOTES-1",
+    "assets": [
+      {
+        "name": "notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-NOTES-1/notes-release.apk",
+        "size": 2209111
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-LAUNCHER-1",
+    "name": "Krillion Launcher 0.3.6-LAUNCHER-1",
+    "published_at": "2027-01-02T13:47:07Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-LAUNCHER-1",
+    "prerelease": false,
+    "body": "- Encontre títulos de notas e tarefas na pesquisa do Launcher após ativar a integração em cada app.\n- Notas bloqueadas, itens da lixeira e tarefas concluídas ficam fora dos resultados.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-LAUNCHER-1",
+    "assets": [
+      {
+        "name": "launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-LAUNCHER-1/launcher-release.apk",
+        "size": 2271591
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-CLOCK-1",
+    "name": "Krillion Clock 0.3.6-CLOCK-1",
+    "published_at": "2027-01-02T13:46:59Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLOCK-1",
+    "prerelease": false,
+    "body": "- Configure horários para dormir e acordar nos dias escolhidos, mesmo quando a rotina atravessa a meia-noite.\n- Use um desafio de matemática para desligar o alarme.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-CLOCK-1",
+    "assets": [
+      {
+        "name": "clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLOCK-1/clock-release.apk",
+        "size": 2072819
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-READER-9",
+    "name": "Krillion Reader 0.3.6-READER-9",
+    "published_at": "2027-01-02T13:46:51Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-9",
+    "prerelease": false,
+    "body": "- Ouça audiolivros com controle de velocidade, temporizador e retomada da posição.\n- Use a leitura em voz alta em TXT, Markdown e EPUB e consulte palavras com apps compatíveis.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-8...v0.3.6-READER-9",
+    "assets": [
+      {
+        "name": "reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-READER-9/reader-release.apk",
+        "size": 8111376
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-CALCULATOR-1",
+    "name": "Krillion Calculator 0.3.6-CALCULATOR-1",
+    "published_at": "2027-01-02T13:46:44Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CALCULATOR-1",
+    "prerelease": false,
+    "body": "- Calcule parcelas, juros compostos, média, mediana, soma e desvio padrão.\n- Converta moedas com uma cotação informada por você.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-CALCULATOR-1",
+    "assets": [
+      {
+        "name": "calculator-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CALCULATOR-1/calculator-release.apk",
+        "size": 2039111
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-KEYBOARD-2",
+    "name": "Krillion Keyboard 0.3.6-KEYBOARD-2",
+    "published_at": "2027-01-02T13:46:37Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-KEYBOARD-2",
+    "prerelease": false,
+    "body": "- Crie atalhos de texto e expanda os modelos com a tecla de espaço.\n- A expansão fica desativada em senhas e no modo anônimo.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-KEYBOARD-1...v0.3.6-KEYBOARD-2",
+    "assets": [
+      {
+        "name": "keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-KEYBOARD-2/keyboard-release.apk",
+        "size": 1916716
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-GALLERY-3",
+    "name": "Krillion Gallery 0.3.6-GALLERY-3",
+    "published_at": "2027-01-02T13:46:27Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-GALLERY-3",
+    "prerelease": false,
+    "body": "- Pesquise por tags e pelo texto das fotos que escolher indexar no aparelho.\n- Leia códigos, exporte PDFs e compartilhe cópias JPEG sem metadados em lote.\n- Abra as coordenadas de uma foto no mapa.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-GALLERY-2...v0.3.6-GALLERY-3",
+    "assets": [
+      {
+        "name": "gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-GALLERY-3/gallery-release.apk",
+        "size": 43695813
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-CAMERA-1",
+    "name": "Krillion Camera 0.3.6-CAMERA-1",
+    "published_at": "2027-01-02T13:46:04Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CAMERA-1",
+    "prerelease": false,
+    "body": "- Leia QR codes e códigos de barras e reconheça texto em alfabeto latino sem conexão.\n- Envie o texto ao Notes ou exporte uma página em PDF para abrir no Reader.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-CAMERA-1",
+    "assets": [
+      {
+        "name": "camera-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CAMERA-1/camera-release.apk",
+        "size": 66173971
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-FILES-1",
+    "name": "Krillion Files 0.3.6-FILES-1",
+    "published_at": "2027-01-02T00:18:36Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-FILES-1",
+    "prerelease": false,
+    "body": "- Amplie e arraste o mapa de armazenamento e consulte os tamanhos das pastas.\n- Selecione uma pasta para abrir sua análise no Cleaner quando ele estiver instalado.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-FILES-1",
+    "assets": [
+      {
+        "name": "files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-FILES-1/files-release.apk",
+        "size": 2137143
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-CLEANER-4",
+    "name": "Krillion Cleaner 0.3.6-CLEANER-4",
+    "published_at": "2027-01-02T00:18:28Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLEANER-4",
+    "prerelease": false,
+    "body": "- O mapa de armazenamento passa a usar o mesmo componente do Files, com zoom, deslocamento e detalhes progressivos.\n- Ao receber uma pasta do Files, o Cleaner abre a visualização de armazenamento e procura a pasta na análise disponível.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-CLEANER-3...v0.3.6-CLEANER-4",
+    "assets": [
+      {
+        "name": "cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLEANER-4/cleaner-release.apk",
+        "size": 2024375
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-MANAGER-2",
+    "name": "Krillion Manager 0.3.6-MANAGER-2",
+    "published_at": "2027-01-02T00:14:33Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-MANAGER-2",
+    "prerelease": false,
+    "body": "- Habits e Automations entraram no catálogo. O Freezer foi incorporado ao App Manager e o System Info ao SystemTools.\n- Para importar grupos ou filtros, mantenha os apps antigos instalados e abra os detalhes dos novos no Manager antes de configurá-los.\n- Filtre por categoria ou status, fixe favoritos e pesquise por funções como mangás, DNS e vídeo.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-MANAGER-1...v0.3.6-MANAGER-2",
+    "assets": [
+      {
+        "name": "manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-MANAGER-2/manager-release.apk",
+        "size": 2288447
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-SYSTEMTOOLS-2",
+    "name": "Krillion SystemTools 0.3.6-SYSTEMTOOLS-2",
+    "published_at": "2027-01-02T00:14:26Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-SYSTEMTOOLS-2",
+    "prerelease": false,
+    "body": "- O System Info passa a integrar o SystemTools. O monitor, o hardware, os sensores e a bateria ficam acessíveis ao lado do terminal ADB.\n- Escolha a aba inicial nos ajustes. O terminal continua sendo a opção padrão.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-SYSTEMTOOLS-1...v0.3.6-SYSTEMTOOLS-2",
+    "assets": [
+      {
+        "name": "systemtools-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-SYSTEMTOOLS-2/systemtools-release.apk",
+        "size": 2028603
       }
     ]
   },
   {
     "tag_name": "v0.3.6-APPMANAGER-1",
     "name": "Krillion App Manager 0.3.6-APPMANAGER-1",
-    "published_at": "01/02/2027 00:14:16",
+    "published_at": "2027-01-02T00:14:16Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-APPMANAGER-1",
     "prerelease": false,
     "body": "- O App Freezer passa a integrar o App Manager. A aba Freezer reúne grupos, políticas e atalhos de congelamento.\n- Para trazer os dados anteriores, mantenha o Freezer instalado e use a opção de importação no Manager antes de configurar os grupos.\n- O inspetor permite abrir o firewall do Connections para o aplicativo selecionado.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-APPMANAGER-1",
@@ -300,84 +360,39 @@
     ]
   },
   {
-    "tag_name": "v0.3.6-VPN-4",
-    "name": "Krillion Connections 0.3.6-VPN-4",
-    "published_at": "01/01/2027 02:28:10",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-VPN-4",
+    "tag_name": "v0.3.6-AUTOMATIONS-1",
+    "name": "Krillion Automations 0.3.6-AUTOMATIONS-1",
+    "published_at": "2027-01-02T00:14:10Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-AUTOMATIONS-1",
     "prerelease": false,
-    "body": "- O Firewall agora permite bloquear a rede de um app pelo Shizuku sem root em aparelhos compatíveis. O Android remove esse bloqueio ao reiniciar.\n- Dois controles por app separam o bloqueio geral da restrição de dados em segundo plano em redes limitadas. Toque no app para abrir as opções avançadas.\n- O cartão do Shizuku saiu da aba VPN. A configuração continua disponível nos ajustes.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-CLEANER-1...v0.3.6-VPN-4",
+    "body": "- Crie rotinas com gatilhos de horário, bateria, tela, Wi-Fi, fone com fio ou abertura de aplicativos.\n- O monitor é opcional. O histórico registra execuções, condições não atendidas e falhas. Algumas ações usam o Shizuku.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-8...v0.3.6-AUTOMATIONS-1",
     "assets": [
       {
-        "name": "vpn-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-VPN-4/vpn-release.apk",
-        "size": 7734190
+        "name": "automations-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-AUTOMATIONS-1/automations-release.apk",
+        "size": 1814943
       }
     ]
   },
   {
-    "tag_name": "v0.3.6-VPN-3",
-    "name": "Krillion Connections 0.3.6-VPN-3",
-    "published_at": "01/01/2027 02:09:38",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-VPN-3",
+    "tag_name": "v0.3.6-HABITS-1",
+    "name": "Krillion Habits 0.3.6-HABITS-1",
+    "published_at": "2027-01-02T00:14:01Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-HABITS-1",
     "prerelease": false,
-    "body": "- Abas VPN, Firewall e DNS. Os gráficos e o consumo por app ficam em Firewall > Tráfego.\n- Bloqueio geral, por rede e IP com Shizuku root. ADB permite restringir o uso em segundo plano em redes limitadas.\n- Monitor opcional com alertas, registro por amostragem e regras de tela, roaming e segundo plano.\n- Consulte o DNS ativo, compare servidores e escolha o DNS do WireGuard para a próxima conexão.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-3...v0.3.6-VPN-3",
+    "body": "- Novo app independente para acompanhar hábitos com metas, dias da semana e sequências.\n- Registre emoções, energia, contexto e notas várias vezes ao dia. Consulte o histórico e as tendências dos últimos 30 dias.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-8...v0.3.6-HABITS-1",
     "assets": [
       {
-        "name": "vpn-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-VPN-3/vpn-release.apk",
-        "size": 7725862
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-VPN-2",
-    "name": "Krillion Connections 0.3.6-VPN-2",
-    "published_at": "01/01/2027 01:49:38",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-VPN-2",
-    "prerelease": false,
-    "body": "- Com Shizuku root, ative os controles de Wi-Fi e dados móveis para bloquear cada rede por app. Um controle filtra interfaces físicas padrão. Ambos bloqueiam também túneis. Via ADB, a restrição é de dados em segundo plano em redes limitadas.\n- Gráficos ao vivo por interface e consumo por app nas últimas 24 horas, separado por rede. Autorize o acesso ao uso para consultar os totais do Android.\n- Ícones e busca flutuante no Firewall e em Tráfego.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-2...v0.3.6-VPN-2",
-    "assets": [
-      {
-        "name": "vpn-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-VPN-2/vpn-release.apk",
-        "size": 7673490
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-VPN-1",
-    "name": "Krillion Connections 0.3.6-VPN-1",
-    "published_at": "01/01/2027 01:42:13",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-VPN-1",
-    "prerelease": false,
-    "body": "- O Krillion VPN agora é Connections e mantém os perfis. O túnel usa WireGuard padrão sem VpnService e exige Shizuku com root e suporte do kernel. Não há túnel via ADB, AmneziaWG ou escudo DNS local.\n- O firewall com root bloqueia IPv4 e IPv6 por UID até reiniciar. Via ADB, restringe dados em segundo plano em redes limitadas.\n- A aba Tráfego mostra taxas por interface e conexões TCP/UDP quando disponíveis.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-SYSTEMTOOLS-1...v0.3.6-VPN-1",
-    "assets": [
-      {
-        "name": "vpn-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-VPN-1/vpn-release.apk",
-        "size": 7644486
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-SYSTEMTOOLS-1",
-    "name": "Krillion SystemTools 0.3.6-SYSTEMTOOLS-1",
-    "published_at": "01/01/2027 01:39:42",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-SYSTEMTOOLS-1",
-    "prerelease": false,
-    "body": "- Terminal ADB local via Shizuku com histórico em memória e saída selecionável. Cada comando roda em uma sessão separada por até 30 segundos.\n- Diagnósticos de bateria, memória, armazenamento, tela, processos e pacotes.\n- Atalhos para opções do desenvolvedor, acesso ao uso, bateria, redes e acessibilidade.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-KEYBOARD-1...v0.3.6-SYSTEMTOOLS-1",
-    "assets": [
-      {
-        "name": "systemtools-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-SYSTEMTOOLS-1/systemtools-release.apk",
-        "size": 1788211
+        "name": "habits-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-HABITS-1/habits-release.apk",
+        "size": 1793971
       }
     ]
   },
   {
     "tag_name": "v0.3.6-READER-8",
     "name": "Krillion Reader 0.3.6-READER-8",
-    "published_at": "01/01/2027 23:39:33",
+    "published_at": "2027-01-01T23:39:33Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-8",
     "prerelease": false,
     "body": "- Toque no centro da página para abrir os controles, marcar o capítulo ou navegar entre capítulos. Segure uma página para salvar, compartilhar ou definir como capa.\n- O modo de leitura e a rotação podem ser definidos por mangá. Há opções de páginas duplas, leitura vertical, tiras com ou sem espaços e ajustes de zoom, recorte e zonas de toque.\n- A engrenagem reúne os ajustes de leitura, tela cheia, barra de progresso, brilho e filtros de cor.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-7...v0.3.6-READER-8",
@@ -392,7 +407,7 @@
   {
     "tag_name": "v0.3.6-READER-7",
     "name": "Krillion Reader 0.3.6-READER-7",
-    "published_at": "01/01/2027 16:51:09",
+    "published_at": "2027-01-01T16:51:09Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-7",
     "prerelease": false,
     "body": "- Corrigida a incompatibilidade da biblioteca de corrotinas que fechava o Reader ao carregar a lista de páginas de um capítulo.\n- A tela do mangá consulta o total de páginas de cada capítulo na fonte sem baixar as imagens. O capítulo em andamento tem prioridade. Atualize o mangá para consultar novamente os totais dos capítulos online.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-6...v0.3.6-READER-7",
@@ -407,7 +422,7 @@
   {
     "tag_name": "v0.3.6-READER-6",
     "name": "Krillion Reader 0.3.6-READER-6",
-    "published_at": "01/01/2027 16:41:44",
+    "published_at": "2027-01-01T16:41:44Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-6",
     "prerelease": false,
     "body": "- Corrigida uma falha que podia fechar o Reader ao carregar imagens de capítulos com extensões que usam um cliente de rede próprio.\n- Após um fechamento inesperado, o Reader oferece a opção de copiar o diagnóstico ao reabrir, quando houver um registro disponível. O relatório fica no aparelho e não é enviado automaticamente.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-5...v0.3.6-READER-6",
@@ -422,7 +437,7 @@
   {
     "tag_name": "v0.3.6-READER-5",
     "name": "Krillion Reader 0.3.6-READER-5",
-    "published_at": "01/01/2027 16:31:02",
+    "published_at": "2027-01-01T16:31:02Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-5",
     "prerelease": false,
     "body": "- A lista de capítulos mostra o progresso em páginas (00/60, 12/60 ou 60/60) e destaca onde você parou. Quando a fonte ainda não informou o total, aparece um traço.\n- O Reader salva o progresso após exibir a imagem e evita abrir downloads incompletos como capítulos inteiros.\n- Melhorias no tratamento de falhas das extensões e no uso de memória ao abrir páginas grandes.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-CLEANER-3...v0.3.6-READER-5",
@@ -435,9 +450,24 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-CLEANER-3",
+    "name": "Krillion Cleaner 0.3.6-CLEANER-3",
+    "published_at": "2027-01-01T16:16:04Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLEANER-3",
+    "prerelease": false,
+    "body": "- O mapa de armazenamento agora permite ampliar além de 800% com o gesto de pinça ou o botão +, sem limite predefinido.\n- O deslocamento ficou mais preciso em grandes ampliações. Toque no percentual para voltar a 100%.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-4...v0.3.6-CLEANER-3",
+    "assets": [
+      {
+        "name": "cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLEANER-3/cleaner-release.apk",
+        "size": 2024375
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-READER-4",
     "name": "Krillion Reader 0.3.6-READER-4",
-    "published_at": "01/01/2027 15:59:46",
+    "published_at": "2027-01-01T15:59:46Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-4",
     "prerelease": false,
     "body": "- O Reader trata falhas de compatibilidade das extensões ao consultar páginas e permite tentar novamente quando o carregamento falha.\n- Quando o Cloudflare pede verificação, abra o site no navegador interno. Ao voltar, o Reader tenta carregar o conteúdo novamente.\n- A biblioteca mantém as estantes e remove os filtros predefinidos do topo. Os botões de adicionar e pesquisar ficam separados.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-CLEANER-2...v0.3.6-READER-4",
@@ -450,9 +480,69 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-CLEANER-2",
+    "name": "Krillion Cleaner 0.3.6-CLEANER-2",
+    "published_at": "2027-01-01T15:48:23Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLEANER-2",
+    "prerelease": false,
+    "body": "- Os blocos menores do mapa de armazenamento crescem com o zoom e revelam o nome, o tamanho e o percentual da pasta conforme o espaço disponível.\n- Os textos e as bordas mantêm a nitidez ao ampliar e deslocar o mapa.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-VPN-4...v0.3.6-CLEANER-2",
+    "assets": [
+      {
+        "name": "cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLEANER-2/cleaner-release.apk",
+        "size": 2024375
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-VPN-4",
+    "name": "Krillion Connections 0.3.6-VPN-4",
+    "published_at": "2027-01-01T02:28:10Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-VPN-4",
+    "prerelease": false,
+    "body": "- O Firewall agora permite bloquear a rede de um app pelo Shizuku sem root em aparelhos compatíveis. O Android remove esse bloqueio ao reiniciar.\n- Dois controles por app separam o bloqueio geral da restrição de dados em segundo plano em redes limitadas. Toque no app para abrir as opções avançadas.\n- O cartão do Shizuku saiu da aba VPN. A configuração continua disponível nos ajustes.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-CLEANER-1...v0.3.6-VPN-4",
+    "assets": [
+      {
+        "name": "vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-VPN-4/vpn-release.apk",
+        "size": 7734190
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-CLEANER-1",
+    "name": "Krillion Cleaner 0.3.6-CLEANER-1",
+    "published_at": "2027-01-01T02:27:36Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLEANER-1",
+    "prerelease": false,
+    "body": "- Amplie o mapa de armazenamento até 8× com dois dedos e arraste para navegar. Toque na porcentagem para restaurar a visualização.\n- Segure o botão de excluir na barra lateral por 800 ms para apagar todos os arquivos selecionados, inclusive o original se estiver marcado.\n- A lista é atualizada assim que a exclusão termina. O Cleaner informa se algum item não pôde ser excluído.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-VPN-3...v0.3.6-CLEANER-1",
+    "assets": [
+      {
+        "name": "cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLEANER-1/cleaner-release.apk",
+        "size": 2024375
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-VPN-3",
+    "name": "Krillion Connections 0.3.6-VPN-3",
+    "published_at": "2027-01-01T02:09:38Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-VPN-3",
+    "prerelease": false,
+    "body": "- Abas VPN, Firewall e DNS. Os gráficos e o consumo por app ficam em Firewall > Tráfego.\n- Bloqueio geral, por rede e IP com Shizuku root. ADB permite restringir o uso em segundo plano em redes limitadas.\n- Monitor opcional com alertas, registro por amostragem e regras de tela, roaming e segundo plano.\n- Consulte o DNS ativo, compare servidores e escolha o DNS do WireGuard para a próxima conexão.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-3...v0.3.6-VPN-3",
+    "assets": [
+      {
+        "name": "vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-VPN-3/vpn-release.apk",
+        "size": 7725862
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-READER-3",
     "name": "Krillion Reader 0.3.6-READER-3",
-    "published_at": "01/01/2027 02:01:47",
+    "published_at": "2027-01-01T02:01:47Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-3",
     "prerelease": false,
     "body": "- Corrige a falha “UncaughtExceptionInterceptor must be present in default client” ao abrir mangás com extensões como MangaHub.\n- O leitor mantém o agente de usuário definido pela fonte e informa falhas de requisição pelo cliente HTTP.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-VPN-2...v0.3.6-READER-3",
@@ -465,9 +555,24 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-VPN-2",
+    "name": "Krillion Connections 0.3.6-VPN-2",
+    "published_at": "2027-01-01T01:49:38Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-VPN-2",
+    "prerelease": false,
+    "body": "- Com Shizuku root, ative os controles de Wi-Fi e dados móveis para bloquear cada rede por app. Um controle filtra interfaces físicas padrão. Ambos bloqueiam também túneis. Via ADB, a restrição é de dados em segundo plano em redes limitadas.\n- Gráficos ao vivo por interface e consumo por app nas últimas 24 horas, separado por rede. Autorize o acesso ao uso para consultar os totais do Android.\n- Ícones e busca flutuante no Firewall e em Tráfego.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-2...v0.3.6-VPN-2",
+    "assets": [
+      {
+        "name": "vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-VPN-2/vpn-release.apk",
+        "size": 7673490
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-READER-2",
     "name": "Krillion Reader 0.3.6-READER-2",
-    "published_at": "01/01/2027 01:46:08",
+    "published_at": "2027-01-01T01:46:08Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-2",
     "prerelease": false,
     "body": "- O Reader preserva as bibliotecas usadas pelas extensões no APK de distribuição e volta a procurar as extensões privadas já instaladas.\n- Obras restauradas podem recuperar a fonte pelo pacote, nome e idioma quando o identificador muda.\n- A tela da obra diferencia fontes ausentes do catálogo e falhas de carregamento. A verificação de assinatura continua ativa.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-MANAGER-1...v0.3.6-READER-2",
@@ -482,7 +587,7 @@
   {
     "tag_name": "v0.3.6-MANAGER-1",
     "name": "Krillion Manager 0.3.6-MANAGER-1",
-    "published_at": "01/01/2027 01:42:21",
+    "published_at": "2027-01-01T01:42:21Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-MANAGER-1",
     "prerelease": false,
     "body": "- O catálogo inclui o SystemTools, com terminal ADB e diagnósticos via Shizuku.\n- O VPN passa a aparecer como Connections, mantendo o mesmo pacote para atualização. O túnel requer root e suporte do kernel ao WireGuard.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-VPN-1...v0.3.6-MANAGER-1",
@@ -495,9 +600,39 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-VPN-1",
+    "name": "Krillion Connections 0.3.6-VPN-1",
+    "published_at": "2027-01-01T01:42:13Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-VPN-1",
+    "prerelease": false,
+    "body": "- O Krillion VPN agora é Connections e mantém os perfis. O túnel usa WireGuard padrão sem VpnService e exige Shizuku com root e suporte do kernel. Não há túnel via ADB, AmneziaWG ou escudo DNS local.\n- O firewall com root bloqueia IPv4 e IPv6 por UID até reiniciar. Via ADB, restringe dados em segundo plano em redes limitadas.\n- A aba Tráfego mostra taxas por interface e conexões TCP/UDP quando disponíveis.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-SYSTEMTOOLS-1...v0.3.6-VPN-1",
+    "assets": [
+      {
+        "name": "vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-VPN-1/vpn-release.apk",
+        "size": 7644486
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.6-SYSTEMTOOLS-1",
+    "name": "Krillion SystemTools 0.3.6-SYSTEMTOOLS-1",
+    "published_at": "2027-01-01T01:39:42Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-SYSTEMTOOLS-1",
+    "prerelease": false,
+    "body": "- Terminal ADB local via Shizuku com histórico em memória e saída selecionável. Cada comando roda em uma sessão separada por até 30 segundos.\n- Diagnósticos de bateria, memória, armazenamento, tela, processos e pacotes.\n- Atalhos para opções do desenvolvedor, acesso ao uso, bateria, redes e acessibilidade.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-KEYBOARD-1...v0.3.6-SYSTEMTOOLS-1",
+    "assets": [
+      {
+        "name": "systemtools-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-SYSTEMTOOLS-1/systemtools-release.apk",
+        "size": 1788211
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-KEYBOARD-1",
     "name": "Krillion Keyboard 0.3.6-KEYBOARD-1",
-    "published_at": "01/01/2027 01:39:10",
+    "published_at": "2027-01-01T01:39:10Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-KEYBOARD-1",
     "prerelease": false,
     "body": "- O histórico recupera o último texto copiado ou recortado ao reabrir o teclado.\n- Campos de endereço voltam a aceitar cópias. Senhas e conteúdo marcado como sensível ficam fora do histórico.\n- O histórico preserva espaços e aceita textos de até 16.384 caracteres.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-GALLERY-2...v0.3.6-KEYBOARD-1",
@@ -510,69 +645,9 @@
     ]
   },
   {
-    "tag_name": "v0.3.6-CLEANER-3",
-    "name": "Krillion Cleaner 0.3.6-CLEANER-3",
-    "published_at": "01/01/2027 16:16:04",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLEANER-3",
-    "prerelease": false,
-    "body": "- O mapa de armazenamento agora permite ampliar além de 800% com o gesto de pinça ou o botão +, sem limite predefinido.\n- O deslocamento ficou mais preciso em grandes ampliações. Toque no percentual para voltar a 100%.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-4...v0.3.6-CLEANER-3",
-    "assets": [
-      {
-        "name": "cleaner-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLEANER-3/cleaner-release.apk",
-        "size": 2024375
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-CLEANER-2",
-    "name": "Krillion Cleaner 0.3.6-CLEANER-2",
-    "published_at": "01/01/2027 15:48:23",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLEANER-2",
-    "prerelease": false,
-    "body": "- Os blocos menores do mapa de armazenamento crescem com o zoom e revelam o nome, o tamanho e o percentual da pasta conforme o espaço disponível.\n- Os textos e as bordas mantêm a nitidez ao ampliar e deslocar o mapa.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-VPN-4...v0.3.6-CLEANER-2",
-    "assets": [
-      {
-        "name": "cleaner-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLEANER-2/cleaner-release.apk",
-        "size": 2024375
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-CLEANER-1",
-    "name": "Krillion Cleaner 0.3.6-CLEANER-1",
-    "published_at": "01/01/2027 02:27:36",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-CLEANER-1",
-    "prerelease": false,
-    "body": "- Amplie o mapa de armazenamento até 8× com dois dedos e arraste para navegar. Toque na porcentagem para restaurar a visualização.\n- Segure o botão de excluir na barra lateral por 800 ms para apagar todos os arquivos selecionados, inclusive o original se estiver marcado.\n- A lista é atualizada assim que a exclusão termina. O Cleaner informa se algum item não pôde ser excluído.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-VPN-3...v0.3.6-CLEANER-1",
-    "assets": [
-      {
-        "name": "cleaner-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-CLEANER-1/cleaner-release.apk",
-        "size": 2024375
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.6-READER-1",
-    "name": "Krillion Reader 0.3.6-READER-1",
-    "published_at": "12/31/2026 22:18:36",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-1",
-    "prerelease": false,
-    "body": "- Os capítulos mostram onde a leitura parou e o total de páginas quando disponível.\n- A rolagem vertical nas estantes evita aberturas acidentais. Para levantar uma obra em foco, segure e deslize para cima.\n- A instalação de extensões verifica o histórico de certificados e mostra o motivo das falhas por extensão.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-GALLERY-1...v0.3.6-READER-1",
-    "assets": [
-      {
-        "name": "reader-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-READER-1/reader-release.apk",
-        "size": 6851700
-      }
-    ]
-  },
-  {
     "tag_name": "v0.3.6-GALLERY-2",
     "name": "Krillion Gallery 0.3.6-GALLERY-2",
-    "published_at": "12/31/2026 22:18:42",
+    "published_at": "2026-12-31T22:18:42Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-GALLERY-2",
     "prerelease": false,
     "body": "- Fotos e vídeos agora compartilham a mesma tela. Deslize para navegar entre os itens sem sair do visualizador.\n- A miniatura permanece visível até o primeiro quadro do vídeo. As mídias vizinhas são carregadas antecipadamente.\n- O próximo vídeo começa quando o deslize termina.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-READER-1...v0.3.6-GALLERY-2",
@@ -585,9 +660,24 @@
     ]
   },
   {
+    "tag_name": "v0.3.6-READER-1",
+    "name": "Krillion Reader 0.3.6-READER-1",
+    "published_at": "2026-12-31T22:18:36Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-READER-1",
+    "prerelease": false,
+    "body": "- Os capítulos mostram onde a leitura parou e o total de páginas quando disponível.\n- A rolagem vertical nas estantes evita aberturas acidentais. Para levantar uma obra em foco, segure e deslize para cima.\n- A instalação de extensões verifica o histórico de certificados e mostra o motivo das falhas por extensão.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6-GALLERY-1...v0.3.6-READER-1",
+    "assets": [
+      {
+        "name": "reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.6-READER-1/reader-release.apk",
+        "size": 6851700
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.6-GALLERY-1",
     "name": "Krillion Gallery 0.3.6-GALLERY-1",
-    "published_at": "12/31/2026 21:32:38",
+    "published_at": "2026-12-31T21:32:38Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6-GALLERY-1",
     "prerelease": false,
     "body": "Deslize para a esquerda ou para a direita sobre o vídeo para passar à próxima foto ou vídeo ou voltar ao item anterior. O gesto respeita a ordem da Galeria.\n\nPara mudar a posição do vídeo, use a barra de progresso ou toque duas vezes nas laterais para avançar ou voltar 10 segundos.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.6...v0.3.6-GALLERY-1",
@@ -602,7 +692,7 @@
   {
     "tag_name": "v0.3.6",
     "name": "KrillionApps v0.3.6",
-    "published_at": "12/31/2026 21:11:54",
+    "published_at": "2026-12-31T21:11:54Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.6",
     "prerelease": false,
     "body": "Atualização dos 24 aplicativos Krillion.\n\n- Navegação entre abas, busca nas configurações e ajuste de espaçamento pelo Manager.\n- Melhorias nos controles de reprodução, na acessibilidade e nos widgets.\n- Gravação de arquivos mais segura, proteção de notas e melhorias nos rascunhos.\n- Reprodução e edição de vídeos integradas ao Gallery.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.5-MANAGER-1...v0.3.6",
@@ -732,7 +822,7 @@
   {
     "tag_name": "v0.3.5-MANAGER-1",
     "name": "Krillion Manager 0.3.5-MANAGER-1",
-    "published_at": "12/31/2026 16:06:28",
+    "published_at": "2026-12-31T16:06:28Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.5-MANAGER-1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.5-GALLERY-1...v0.3.5-MANAGER-1",
@@ -745,24 +835,9 @@
     ]
   },
   {
-    "tag_name": "v0.3.5-KEYBOARD-2",
-    "name": "Krillion Keyboard 0.3.5-KEYBOARD-2",
-    "published_at": "12/31/2026 15:31:13",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.5-KEYBOARD-2",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.5-KEYBOARD-1...v0.3.5-KEYBOARD-2",
-    "assets": [
-      {
-        "name": "keyboard-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.5-KEYBOARD-2/keyboard-release.apk",
-        "size": 1892671
-      }
-    ]
-  },
-  {
     "tag_name": "v0.3.5-GALLERY-2",
     "name": "Krillion Gallery 0.3.5-GALLERY-2",
-    "published_at": "12/31/2026 16:06:24",
+    "published_at": "2026-12-31T16:06:24Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.5-GALLERY-2",
     "prerelease": false,
     "body": "O Krillion Video foi descontinuado como aplicativo independente. A Gallery já reúne o player e o editor de vídeo. Concentrar as melhorias em um só app evita manter duas instalações para reproduzir e editar os mesmos arquivos.\n\nNesta versão, a barra de progresso acompanha os quadros da tela, os controles ocupam menos espaço e o painel A–B abre sob demanda.\n\nO Manager não desinstala o Video. Favoritos e posições de reprodução do app antigo não são transferidos automaticamente.\n\n**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.5-GALLERY-1...v0.3.5-GALLERY-2",
@@ -777,7 +852,7 @@
   {
     "tag_name": "v0.3.5-GALLERY-1",
     "name": "Krillion Gallery 0.3.5-GALLERY-1",
-    "published_at": "12/31/2026 15:52:17",
+    "published_at": "2026-12-31T15:52:17Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.5-GALLERY-1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.5-KEYBOARD-1...v0.3.5-GALLERY-1",
@@ -790,9 +865,39 @@
     ]
   },
   {
+    "tag_name": "v0.3.5-KEYBOARD-2",
+    "name": "Krillion Keyboard 0.3.5-KEYBOARD-2",
+    "published_at": "2026-12-31T15:31:13Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.5-KEYBOARD-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.5-KEYBOARD-1...v0.3.5-KEYBOARD-2",
+    "assets": [
+      {
+        "name": "keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.5-KEYBOARD-2/keyboard-release.apk",
+        "size": 1892671
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.5-KEYBOARD-1",
+    "name": "Krillion Keyboard 0.3.5-KEYBOARD-1",
+    "published_at": "2026-12-30T22:57:52Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.5-KEYBOARD-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.5-READER-1...v0.3.5-KEYBOARD-1",
+    "assets": [
+      {
+        "name": "keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.5-KEYBOARD-1/keyboard-release.apk",
+        "size": 1892671
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.5-READER-2",
     "name": "Krillion Reader 0.3.5-READER-2",
-    "published_at": "12/30/2026 22:57:36",
+    "published_at": "2026-12-30T22:57:36Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.5-READER-2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.5-READER-1...v0.3.5-READER-2",
@@ -807,7 +912,7 @@
   {
     "tag_name": "v0.3.5-READER-1",
     "name": "Krillion Reader v0.3.5-READER-1",
-    "published_at": "12/30/2026 22:48:59",
+    "published_at": "2026-12-30T22:48:59Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.5-READER-1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.5...v0.3.5-READER-1",
@@ -820,24 +925,9 @@
     ]
   },
   {
-    "tag_name": "v0.3.5-KEYBOARD-1",
-    "name": "Krillion Keyboard 0.3.5-KEYBOARD-1",
-    "published_at": "12/30/2026 22:57:52",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.5-KEYBOARD-1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.5-READER-1...v0.3.5-KEYBOARD-1",
-    "assets": [
-      {
-        "name": "keyboard-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.5-KEYBOARD-1/keyboard-release.apk",
-        "size": 1892671
-      }
-    ]
-  },
-  {
     "tag_name": "v0.3.5",
     "name": "KrillionApps v0.3.5",
-    "published_at": "12/30/2026 22:28:07",
+    "published_at": "2026-12-30T22:28:07Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.5",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.4...v0.3.5",
@@ -972,7 +1062,7 @@
   {
     "tag_name": "v0.3.4",
     "name": "KrillionApps v0.3.4",
-    "published_at": "12/30/2026 21:56:13",
+    "published_at": "2026-12-30T21:56:13Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.4",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.3...v0.3.4",
@@ -1107,7 +1197,7 @@
   {
     "tag_name": "v0.3.3",
     "name": "KrillionApps v0.3.3",
-    "published_at": "12/30/2026 20:48:53",
+    "published_at": "2026-12-30T20:48:53Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.3",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.3",
@@ -1240,84 +1330,39 @@
     ]
   },
   {
-    "tag_name": "v0.3.2-WEATHER-2",
-    "name": "Krillion Weather 0.3.2-WEATHER-2",
-    "published_at": "12/30/2026 02:00:54",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-WEATHER-2",
+    "tag_name": "v0.3.2-NOTES-2",
+    "name": "Krillion Notes v0.3.2-NOTES-2",
+    "published_at": "2026-12-30T20:23:17Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-NOTES-2",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CLOCK-1...v0.3.2-WEATHER-2",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-PHONE-2...v0.3.2-NOTES-2",
     "assets": [
       {
-        "name": "krillion-weather-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-WEATHER-2/krillion-weather-release.apk",
-        "size": 2039531
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-NOTES-2/krillion-notes-release.apk",
+        "size": 2170623
       }
     ]
   },
   {
-    "tag_name": "v0.3.2-WEATHER-1",
-    "name": "Krillion Weather 0.3.2-WEATHER-1",
-    "published_at": "12/30/2026 01:44:12",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-WEATHER-1",
+    "tag_name": "v0.3.2-PHONE-3",
+    "name": "Krillion Phone v0.3.2-PHONE-3",
+    "published_at": "2026-12-30T20:23:14Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-PHONE-3",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-WEATHER-1",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-PHONE-2...v0.3.2-PHONE-3",
     "assets": [
       {
-        "name": "krillion-weather-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-WEATHER-1/krillion-weather-release.apk",
-        "size": 2021007
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-VIDEO-1",
-    "name": "Krillion Video v0.3.2-VIDEO-1",
-    "published_at": "12/30/2026 17:30:38",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-VIDEO-1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-EMAIL-1...v0.3.2-VIDEO-1",
-    "assets": [
-      {
-        "name": "krillion-video-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-VIDEO-1/krillion-video-release.apk",
-        "size": 3061791
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-TASKS-2",
-    "name": "Krillion Tasks v0.3.2-TASKS-2",
-    "published_at": "12/30/2026 16:17:24",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-TASKS-2",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-2...v0.3.2-TASKS-2",
-    "assets": [
-      {
-        "name": "krillion-tasks-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-TASKS-2/krillion-tasks-release.apk",
-        "size": 2204463
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-TASKS-1",
-    "name": "Krillion Tasks v0.3.2-TASKS-1",
-    "published_at": "12/30/2026 15:09:26",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-TASKS-1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-2...v0.3.2-TASKS-1",
-    "assets": [
-      {
-        "name": "krillion-tasks-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-TASKS-1/krillion-tasks-release.apk",
-        "size": 2185123
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-PHONE-3/krillion-phone-release.apk",
+        "size": 1990811
       }
     ]
   },
   {
     "tag_name": "v0.3.2-RECORDER-3",
     "name": "Krillion Recorder v0.3.2-RECORDER-3",
-    "published_at": "12/30/2026 20:16:43",
+    "published_at": "2026-12-30T20:16:43Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-RECORDER-3",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-7...v0.3.2-RECORDER-3",
@@ -1330,9 +1375,39 @@
     ]
   },
   {
+    "tag_name": "v0.3.2-PHONE-2",
+    "name": "Krillion Phone v0.3.2-PHONE-2",
+    "published_at": "2026-12-30T20:16:39Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-PHONE-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-7...v0.3.2-PHONE-2",
+    "assets": [
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-PHONE-2/krillion-phone-release.apk",
+        "size": 2007307
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-KEYBOARD-7",
+    "name": "Krillion Keyboard v0.3.2-KEYBOARD-7",
+    "published_at": "2026-12-30T20:04:41Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-7",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-RECORDER-2...v0.3.2-KEYBOARD-7",
+    "assets": [
+      {
+        "name": "krillion-keyboard-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-KEYBOARD-7/krillion-keyboard-release.apk",
+        "size": 1892671
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.2-RECORDER-2",
     "name": "Krillion Recorder v0.3.2-RECORDER-2",
-    "published_at": "12/30/2026 17:38:48",
+    "published_at": "2026-12-30T17:38:48Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-RECORDER-2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-RECORDER-1...v0.3.2-RECORDER-2",
@@ -1347,7 +1422,7 @@
   {
     "tag_name": "v0.3.2-RECORDER-1",
     "name": "Krillion Recorder v0.3.2-RECORDER-1",
-    "published_at": "12/30/2026 17:33:49",
+    "published_at": "2026-12-30T17:33:49Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-RECORDER-1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-VIDEO-1...v0.3.2-RECORDER-1",
@@ -1360,204 +1435,69 @@
     ]
   },
   {
-    "tag_name": "v0.3.2-READER-3",
-    "name": "Krillion Reader v0.3.2-READER-3",
-    "published_at": "12/30/2026 15:09:31",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-READER-3",
+    "tag_name": "v0.3.2-VIDEO-1",
+    "name": "Krillion Video v0.3.2-VIDEO-1",
+    "published_at": "2026-12-30T17:30:38Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-VIDEO-1",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-2...v0.3.2-READER-3",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-EMAIL-1...v0.3.2-VIDEO-1",
     "assets": [
       {
-        "name": "krillion-reader-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-READER-3/krillion-reader-release.apk",
-        "size": 6813524
+        "name": "krillion-video-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-VIDEO-1/krillion-video-release.apk",
+        "size": 3061791
       }
     ]
   },
   {
-    "tag_name": "v0.3.2-READER-2",
-    "name": "Krillion Reader v0.3.2-READER-2",
-    "published_at": "12/30/2026 02:20:32",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-READER-2",
+    "tag_name": "v0.3.2-EMAIL-1",
+    "name": "Krillion Email v0.3.2-EMAIL-1",
+    "published_at": "2026-12-30T17:21:27Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-EMAIL-1",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MANAGER-2...v0.3.2-READER-2",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-GALLERY-1...v0.3.2-EMAIL-1",
     "assets": [
       {
-        "name": "krillion-reader-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-READER-2/krillion-reader-release.apk",
-        "size": 6811780
+        "name": "krillion-email-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-EMAIL-1/krillion-email-release.apk",
+        "size": 2083591
       }
     ]
   },
   {
-    "tag_name": "v0.3.2-READER-1",
-    "name": "Krillion Reader 0.3.2-READER-1",
-    "published_at": "12/30/2026 01:44:46",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-READER-1",
+    "tag_name": "v0.3.2-GALLERY-1",
+    "name": "Krillion Gallery v0.3.2-GALLERY-1",
+    "published_at": "2026-12-30T17:11:06Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-GALLERY-1",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-READER-1",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CLEANER-2...v0.3.2-GALLERY-1",
     "assets": [
       {
-        "name": "krillion-reader-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-READER-1/krillion-reader-release.apk",
-        "size": 6811780
+        "name": "krillion-gallery-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-GALLERY-1/krillion-gallery-release.apk",
+        "size": 13408650
       }
     ]
   },
   {
-    "tag_name": "v0.3.2-PHONE-3",
-    "name": "Krillion Phone v0.3.2-PHONE-3",
-    "published_at": "12/30/2026 20:23:14",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-PHONE-3",
+    "tag_name": "v0.3.2-CLEANER-2",
+    "name": "Krillion Cleaner v0.3.2-CLEANER-2",
+    "published_at": "2026-12-30T17:03:59Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CLEANER-2",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-PHONE-2...v0.3.2-PHONE-3",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MANAGER-4...v0.3.2-CLEANER-2",
     "assets": [
       {
-        "name": "krillion-phone-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-PHONE-3/krillion-phone-release.apk",
-        "size": 1990811
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-PHONE-2",
-    "name": "Krillion Phone v0.3.2-PHONE-2",
-    "published_at": "12/30/2026 20:16:39",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-PHONE-2",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-7...v0.3.2-PHONE-2",
-    "assets": [
-      {
-        "name": "krillion-phone-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-PHONE-2/krillion-phone-release.apk",
-        "size": 2007307
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-PHONE-1",
-    "name": "Krillion Phone 0.3.2-PHONE-1",
-    "published_at": "12/30/2026 01:44:30",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-PHONE-1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-PHONE-1",
-    "assets": [
-      {
-        "name": "krillion-phone-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-PHONE-1/krillion-phone-release.apk",
-        "size": 1966359
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-NOTES-2",
-    "name": "Krillion Notes v0.3.2-NOTES-2",
-    "published_at": "12/30/2026 20:23:17",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-NOTES-2",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-PHONE-2...v0.3.2-NOTES-2",
-    "assets": [
-      {
-        "name": "krillion-notes-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-NOTES-2/krillion-notes-release.apk",
-        "size": 2170623
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-NOTES-1",
-    "name": "Krillion Notes 0.3.2-NOTES-1",
-    "published_at": "12/30/2026 01:44:26",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-NOTES-1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-NOTES-1",
-    "assets": [
-      {
-        "name": "krillion-notes-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-NOTES-1/krillion-notes-release.apk",
-        "size": 2187007
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-MUSIC-1",
-    "name": "Krillion Music 0.3.2-MUSIC-1",
-    "published_at": "12/30/2026 01:44:20",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MUSIC-1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-MUSIC-1",
-    "assets": [
-      {
-        "name": "krillion-music-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MUSIC-1/krillion-music-release.apk",
-        "size": 2825597
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-MAPS-4",
-    "name": "Krillion Maps v0.3.2-MAPS-4",
-    "published_at": "12/30/2026 15:52:40",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MAPS-4",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-3...v0.3.2-MAPS-4",
-    "assets": [
-      {
-        "name": "krillion-maps-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MAPS-4/krillion-maps-release.apk",
-        "size": 52105938
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-MAPS-3",
-    "name": "Krillion Maps v0.3.2-MAPS-3",
-    "published_at": "12/30/2026 15:39:18",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MAPS-3",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CALENDAR-3...v0.3.2-MAPS-3",
-    "assets": [
-      {
-        "name": "krillion-maps-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MAPS-3/krillion-maps-release.apk",
-        "size": 52105910
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-MAPS-2",
-    "name": "Krillion Maps v0.3.2-MAPS-2",
-    "published_at": "12/30/2026 02:27:02",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MAPS-2",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-READER-2...v0.3.2-MAPS-2",
-    "assets": [
-      {
-        "name": "krillion-maps-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MAPS-2/krillion-maps-release.apk",
-        "size": 52104110
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-MAPS-1",
-    "name": "Krillion Maps 0.3.2-MAPS-1",
-    "published_at": "12/30/2026 02:00:58",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MAPS-1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CLOCK-1...v0.3.2-MAPS-1",
-    "assets": [
-      {
-        "name": "krillion-maps-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MAPS-1/krillion-maps-release.apk",
-        "size": 52064214
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CLEANER-2/krillion-cleaner-release.apk",
+        "size": 1982255
       }
     ]
   },
   {
     "tag_name": "v0.3.2-MANAGER-4",
     "name": "Krillion Manager v0.3.2-MANAGER-4",
-    "published_at": "12/30/2026 16:56:36",
+    "published_at": "2026-12-30T16:56:36Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MANAGER-4",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-APPMANAGER-2...v0.3.2-MANAGER-4",
@@ -1572,7 +1512,7 @@
   {
     "tag_name": "v0.3.2-MANAGER-3",
     "name": "Krillion Manager v0.3.2-MANAGER-3",
-    "published_at": "12/30/2026 16:48:34",
+    "published_at": "2026-12-30T16:48:34Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MANAGER-3",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-APPMANAGER-1...v0.3.2-MANAGER-3",
@@ -1585,69 +1525,54 @@
     ]
   },
   {
-    "tag_name": "v0.3.2-MANAGER-2",
-    "name": "Krillion Manager 0.3.2-MANAGER-2",
-    "published_at": "12/30/2026 02:01:17",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MANAGER-2",
+    "tag_name": "v0.3.2-APPMANAGER-2",
+    "name": "Krillion App Manager v0.3.2-APPMANAGER-2",
+    "published_at": "2026-12-30T16:48:29Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-APPMANAGER-2",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CLOCK-1...v0.3.2-MANAGER-2",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-APPMANAGER-1...v0.3.2-APPMANAGER-2",
     "assets": [
       {
-        "name": "krillion-manager-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MANAGER-2/krillion-manager-release.apk",
-        "size": 2235371
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-APPMANAGER-2/krillion-appmanager-release.apk",
+        "size": 1992755
       }
     ]
   },
   {
-    "tag_name": "v0.3.2-MANAGER-1",
-    "name": "Krillion Manager 0.3.2-MANAGER-1",
-    "published_at": "12/30/2026 01:44:39",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MANAGER-1",
+    "tag_name": "v0.3.2-CLEANER-1",
+    "name": "Krillion Cleaner v0.3.2-CLEANER-1",
+    "published_at": "2026-12-30T16:48:25Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CLEANER-1",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-MANAGER-1",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-APPMANAGER-1...v0.3.2-CLEANER-1",
     "assets": [
       {
-        "name": "krillion-manager-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MANAGER-1/krillion-manager-release.apk",
-        "size": 2217907
+        "name": "krillion-cleaner-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CLEANER-1/krillion-cleaner-release.apk",
+        "size": 1962563
       }
     ]
   },
   {
-    "tag_name": "v0.3.2-LAUNCHER-1",
-    "name": "Krillion Launcher 0.3.2-LAUNCHER-1",
-    "published_at": "12/30/2026 01:44:35",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-LAUNCHER-1",
+    "tag_name": "v0.3.2-APPMANAGER-1",
+    "name": "Krillion App Manager v0.3.2-APPMANAGER-1",
+    "published_at": "2026-12-30T16:37:10Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-APPMANAGER-1",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-LAUNCHER-1",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-5...v0.3.2-APPMANAGER-1",
     "assets": [
       {
-        "name": "krillion-launcher-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-LAUNCHER-1/krillion-launcher-release.apk",
-        "size": 2268955
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-KEYBOARD-7",
-    "name": "Krillion Keyboard v0.3.2-KEYBOARD-7",
-    "published_at": "12/30/2026 20:04:41",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-7",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-RECORDER-2...v0.3.2-KEYBOARD-7",
-    "assets": [
-      {
-        "name": "krillion-keyboard-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-KEYBOARD-7/krillion-keyboard-release.apk",
-        "size": 1892671
+        "name": "krillion-appmanager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-APPMANAGER-1/krillion-appmanager-release.apk",
+        "size": 1992759
       }
     ]
   },
   {
     "tag_name": "v0.3.2-KEYBOARD-6",
     "name": "Krillion Keyboard v0.3.2-KEYBOARD-6",
-    "published_at": "12/30/2026 16:37:06",
+    "published_at": "2026-12-30T16:37:06Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-6",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-5...v0.3.2-KEYBOARD-6",
@@ -1662,7 +1587,7 @@
   {
     "tag_name": "v0.3.2-KEYBOARD-5",
     "name": "Krillion Keyboard v0.3.2-KEYBOARD-5",
-    "published_at": "12/30/2026 16:29:19",
+    "published_at": "2026-12-30T16:29:19Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-5",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-4...v0.3.2-KEYBOARD-5",
@@ -1677,7 +1602,7 @@
   {
     "tag_name": "v0.3.2-KEYBOARD-4",
     "name": "Krillion Keyboard v0.3.2-KEYBOARD-4",
-    "published_at": "12/30/2026 16:25:13",
+    "published_at": "2026-12-30T16:25:13Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-4",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-3...v0.3.2-KEYBOARD-4",
@@ -1692,7 +1617,7 @@
   {
     "tag_name": "v0.3.2-KEYBOARD-3",
     "name": "Krillion Keyboard v0.3.2-KEYBOARD-3",
-    "published_at": "12/30/2026 16:21:48",
+    "published_at": "2026-12-30T16:21:48Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-3",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-TASKS-2...v0.3.2-KEYBOARD-3",
@@ -1705,9 +1630,24 @@
     ]
   },
   {
+    "tag_name": "v0.3.2-TASKS-2",
+    "name": "Krillion Tasks v0.3.2-TASKS-2",
+    "published_at": "2026-12-30T16:17:24Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-TASKS-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-2...v0.3.2-TASKS-2",
+    "assets": [
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-TASKS-2/krillion-tasks-release.apk",
+        "size": 2204463
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.2-KEYBOARD-2",
     "name": "Krillion Keyboard v0.3.2-KEYBOARD-2",
-    "published_at": "12/30/2026 16:11:17",
+    "published_at": "2026-12-30T16:11:17Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-1...v0.3.2-KEYBOARD-2",
@@ -1722,7 +1662,7 @@
   {
     "tag_name": "v0.3.2-KEYBOARD-1",
     "name": "Krillion Keyboard v0.3.2-KEYBOARD-1",
-    "published_at": "12/30/2026 16:02:17",
+    "published_at": "2026-12-30T16:02:17Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-KEYBOARD-1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-4...v0.3.2-KEYBOARD-1",
@@ -1735,84 +1675,39 @@
     ]
   },
   {
-    "tag_name": "v0.3.2-GALLERY-1",
-    "name": "Krillion Gallery v0.3.2-GALLERY-1",
-    "published_at": "12/30/2026 17:11:06",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-GALLERY-1",
+    "tag_name": "v0.3.2-MAPS-4",
+    "name": "Krillion Maps v0.3.2-MAPS-4",
+    "published_at": "2026-12-30T15:52:40Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MAPS-4",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CLEANER-2...v0.3.2-GALLERY-1",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-3...v0.3.2-MAPS-4",
     "assets": [
       {
-        "name": "krillion-gallery-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-GALLERY-1/krillion-gallery-release.apk",
-        "size": 13408650
+        "name": "krillion-maps-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MAPS-4/krillion-maps-release.apk",
+        "size": 52105938
       }
     ]
   },
   {
-    "tag_name": "v0.3.2-EMAIL-1",
-    "name": "Krillion Email v0.3.2-EMAIL-1",
-    "published_at": "12/30/2026 17:21:27",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-EMAIL-1",
+    "tag_name": "v0.3.2-MAPS-3",
+    "name": "Krillion Maps v0.3.2-MAPS-3",
+    "published_at": "2026-12-30T15:39:18Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MAPS-3",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-GALLERY-1...v0.3.2-EMAIL-1",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CALENDAR-3...v0.3.2-MAPS-3",
     "assets": [
       {
-        "name": "krillion-email-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-EMAIL-1/krillion-email-release.apk",
-        "size": 2083591
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-CLOCK-1",
-    "name": "Krillion Clock 0.3.2-CLOCK-1",
-    "published_at": "12/30/2026 01:44:23",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CLOCK-1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-CLOCK-1",
-    "assets": [
-      {
-        "name": "krillion-clock-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CLOCK-1/krillion-clock-release.apk",
-        "size": 2033767
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-CLEANER-2",
-    "name": "Krillion Cleaner v0.3.2-CLEANER-2",
-    "published_at": "12/30/2026 17:03:59",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CLEANER-2",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MANAGER-4...v0.3.2-CLEANER-2",
-    "assets": [
-      {
-        "name": "krillion-cleaner-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CLEANER-2/krillion-cleaner-release.apk",
-        "size": 1982255
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.2-CLEANER-1",
-    "name": "Krillion Cleaner v0.3.2-CLEANER-1",
-    "published_at": "12/30/2026 16:48:25",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CLEANER-1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-APPMANAGER-1...v0.3.2-CLEANER-1",
-    "assets": [
-      {
-        "name": "krillion-cleaner-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CLEANER-1/krillion-cleaner-release.apk",
-        "size": 1962563
+        "name": "krillion-maps-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MAPS-3/krillion-maps-release.apk",
+        "size": 52105910
       }
     ]
   },
   {
     "tag_name": "v0.3.2-CALENDAR-3",
     "name": "Krillion Calendar v0.3.2-CALENDAR-3",
-    "published_at": "12/30/2026 15:30:47",
+    "published_at": "2026-12-30T15:30:47Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CALENDAR-3",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CALENDAR-2...v0.3.2-CALENDAR-3",
@@ -1827,7 +1722,7 @@
   {
     "tag_name": "v0.3.2-CALENDAR-2",
     "name": "Krillion Calendar v0.3.2-CALENDAR-2",
-    "published_at": "12/30/2026 15:18:36",
+    "published_at": "2026-12-30T15:18:36Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CALENDAR-2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CALENDAR-1...v0.3.2-CALENDAR-2",
@@ -1840,9 +1735,39 @@
     ]
   },
   {
+    "tag_name": "v0.3.2-READER-3",
+    "name": "Krillion Reader v0.3.2-READER-3",
+    "published_at": "2026-12-30T15:09:31Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-READER-3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-2...v0.3.2-READER-3",
+    "assets": [
+      {
+        "name": "krillion-reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-READER-3/krillion-reader-release.apk",
+        "size": 6813524
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-TASKS-1",
+    "name": "Krillion Tasks v0.3.2-TASKS-1",
+    "published_at": "2026-12-30T15:09:26Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-TASKS-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-2...v0.3.2-TASKS-1",
+    "assets": [
+      {
+        "name": "krillion-tasks-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-TASKS-1/krillion-tasks-release.apk",
+        "size": 2185123
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.2-CALENDAR-1",
     "name": "Krillion Calendar v0.3.2-CALENDAR-1",
-    "published_at": "12/30/2026 15:09:21",
+    "published_at": "2026-12-30T15:09:21Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CALENDAR-1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MAPS-2...v0.3.2-CALENDAR-1",
@@ -1855,39 +1780,204 @@
     ]
   },
   {
-    "tag_name": "v0.3.2-APPMANAGER-2",
-    "name": "Krillion App Manager v0.3.2-APPMANAGER-2",
-    "published_at": "12/30/2026 16:48:29",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-APPMANAGER-2",
+    "tag_name": "v0.3.2-MAPS-2",
+    "name": "Krillion Maps v0.3.2-MAPS-2",
+    "published_at": "2026-12-30T02:27:02Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MAPS-2",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-APPMANAGER-1...v0.3.2-APPMANAGER-2",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-READER-2...v0.3.2-MAPS-2",
     "assets": [
       {
-        "name": "krillion-appmanager-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-APPMANAGER-2/krillion-appmanager-release.apk",
-        "size": 1992755
+        "name": "krillion-maps-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MAPS-2/krillion-maps-release.apk",
+        "size": 52104110
       }
     ]
   },
   {
-    "tag_name": "v0.3.2-APPMANAGER-1",
-    "name": "Krillion App Manager v0.3.2-APPMANAGER-1",
-    "published_at": "12/30/2026 16:37:10",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-APPMANAGER-1",
+    "tag_name": "v0.3.2-READER-2",
+    "name": "Krillion Reader v0.3.2-READER-2",
+    "published_at": "2026-12-30T02:20:32Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-READER-2",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-KEYBOARD-5...v0.3.2-APPMANAGER-1",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-MANAGER-2...v0.3.2-READER-2",
     "assets": [
       {
-        "name": "krillion-appmanager-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-APPMANAGER-1/krillion-appmanager-release.apk",
-        "size": 1992759
+        "name": "krillion-reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-READER-2/krillion-reader-release.apk",
+        "size": 6811780
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MANAGER-2",
+    "name": "Krillion Manager 0.3.2-MANAGER-2",
+    "published_at": "2026-12-30T02:01:17Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MANAGER-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CLOCK-1...v0.3.2-MANAGER-2",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MANAGER-2/krillion-manager-release.apk",
+        "size": 2235371
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MAPS-1",
+    "name": "Krillion Maps 0.3.2-MAPS-1",
+    "published_at": "2026-12-30T02:00:58Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MAPS-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CLOCK-1...v0.3.2-MAPS-1",
+    "assets": [
+      {
+        "name": "krillion-maps-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MAPS-1/krillion-maps-release.apk",
+        "size": 52064214
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-WEATHER-2",
+    "name": "Krillion Weather 0.3.2-WEATHER-2",
+    "published_at": "2026-12-30T02:00:54Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-WEATHER-2",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2-CLOCK-1...v0.3.2-WEATHER-2",
+    "assets": [
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-WEATHER-2/krillion-weather-release.apk",
+        "size": 2039531
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-READER-1",
+    "name": "Krillion Reader 0.3.2-READER-1",
+    "published_at": "2026-12-30T01:44:46Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-READER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-READER-1",
+    "assets": [
+      {
+        "name": "krillion-reader-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-READER-1/krillion-reader-release.apk",
+        "size": 6811780
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MANAGER-1",
+    "name": "Krillion Manager 0.3.2-MANAGER-1",
+    "published_at": "2026-12-30T01:44:39Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MANAGER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-MANAGER-1",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MANAGER-1/krillion-manager-release.apk",
+        "size": 2217907
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-LAUNCHER-1",
+    "name": "Krillion Launcher 0.3.2-LAUNCHER-1",
+    "published_at": "2026-12-30T01:44:35Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-LAUNCHER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-LAUNCHER-1",
+    "assets": [
+      {
+        "name": "krillion-launcher-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-LAUNCHER-1/krillion-launcher-release.apk",
+        "size": 2268955
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-PHONE-1",
+    "name": "Krillion Phone 0.3.2-PHONE-1",
+    "published_at": "2026-12-30T01:44:30Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-PHONE-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-PHONE-1",
+    "assets": [
+      {
+        "name": "krillion-phone-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-PHONE-1/krillion-phone-release.apk",
+        "size": 1966359
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-NOTES-1",
+    "name": "Krillion Notes 0.3.2-NOTES-1",
+    "published_at": "2026-12-30T01:44:26Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-NOTES-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-NOTES-1",
+    "assets": [
+      {
+        "name": "krillion-notes-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-NOTES-1/krillion-notes-release.apk",
+        "size": 2187007
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-CLOCK-1",
+    "name": "Krillion Clock 0.3.2-CLOCK-1",
+    "published_at": "2026-12-30T01:44:23Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-CLOCK-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-CLOCK-1",
+    "assets": [
+      {
+        "name": "krillion-clock-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-CLOCK-1/krillion-clock-release.apk",
+        "size": 2033767
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-MUSIC-1",
+    "name": "Krillion Music 0.3.2-MUSIC-1",
+    "published_at": "2026-12-30T01:44:20Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-MUSIC-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-MUSIC-1",
+    "assets": [
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-MUSIC-1/krillion-music-release.apk",
+        "size": 2825597
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.3.2-WEATHER-1",
+    "name": "Krillion Weather 0.3.2-WEATHER-1",
+    "published_at": "2026-12-30T01:44:12Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2-WEATHER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.2...v0.3.2-WEATHER-1",
+    "assets": [
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.2-WEATHER-1/krillion-weather-release.apk",
+        "size": 2021007
       }
     ]
   },
   {
     "tag_name": "v0.3.2",
     "name": "KrillionApps 0.3.2",
-    "published_at": "12/30/2026 01:14:29",
+    "published_at": "2026-12-30T01:14:29Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1...v0.3.2",
@@ -2017,7 +2107,7 @@
   {
     "tag_name": "v0.3.1-READER-2",
     "name": "Krillion Reader 0.3.1-READER-2",
-    "published_at": "12/30/2026 00:37:39",
+    "published_at": "2026-12-30T00:37:39Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-READER-2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-FILES-2...v0.3.1-READER-2",
@@ -2032,7 +2122,7 @@
   {
     "tag_name": "v0.3.1-READER-1",
     "name": "Krillion Reader 0.3.1-READER-1",
-    "published_at": "12/30/2026 00:29:55",
+    "published_at": "2026-12-30T00:29:55Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-READER-1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-WEATHER-2...v0.3.1-READER-1",
@@ -2047,7 +2137,7 @@
   {
     "tag_name": "v0.3.1-FILES-2",
     "name": "Krillion Files 0.3.1-FILES-2",
-    "published_at": "12/30/2026 00:29:51",
+    "published_at": "2026-12-30T00:29:51Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-FILES-2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-WEATHER-2...v0.3.1-FILES-2",
@@ -2062,7 +2152,7 @@
   {
     "tag_name": "v0.3.1-WEATHER-2",
     "name": "Krillion Weather v0.3.1-WEATHER-2",
-    "published_at": "12/29/2026 23:58:11",
+    "published_at": "2026-12-29T23:58:11Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-WEATHER-2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-FILES-1...v0.3.1-WEATHER-2",
@@ -2075,9 +2165,24 @@
     ]
   },
   {
+    "tag_name": "v0.3.1-FILES-1",
+    "name": "Krillion Files v0.3.1-FILES-1",
+    "published_at": "2026-12-29T23:20:36Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-FILES-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-3...v0.3.1-FILES-1",
+    "assets": [
+      {
+        "name": "krillion-files-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-FILES-1/krillion-files-release.apk",
+        "size": 2062703
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.1-WEATHER-1",
     "name": "Krillion Weather v0.3.1-WEATHER-1",
-    "published_at": "12/29/2026 23:20:33",
+    "published_at": "2026-12-29T23:20:33Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-WEATHER-1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-3...v0.3.1-WEATHER-1",
@@ -2090,54 +2195,9 @@
     ]
   },
   {
-    "tag_name": "v0.3.1-MANAGER-3",
-    "name": "Krillion Manager v0.3.1-MANAGER-3",
-    "published_at": "12/29/2026 22:43:36",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-MANAGER-3",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-1...v0.3.1-MANAGER-3",
-    "assets": [
-      {
-        "name": "krillion-manager-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-MANAGER-3/krillion-manager-release.apk",
-        "size": 2217067
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.1-MANAGER-2",
-    "name": "Krillion Manager v0.3.1-MANAGER-2",
-    "published_at": "12/29/2026 22:33:23",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-MANAGER-2",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-APPMANAGER-1...v0.3.1-MANAGER-2",
-    "assets": [
-      {
-        "name": "krillion-manager-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-MANAGER-2/krillion-manager-release.apk",
-        "size": 2212843
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.3.1-MANAGER-1",
-    "name": "KrillionApps v0.3.1-MANAGER-1",
-    "published_at": "12/29/2026 22:13:15",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-MANAGER-1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1...v0.3.1-MANAGER-1",
-    "assets": [
-      {
-        "name": "krillion-manager-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-MANAGER-1/krillion-manager-release.apk",
-        "size": 2184351
-      }
-    ]
-  },
-  {
     "tag_name": "v0.3.1-LAUNCHER-4",
     "name": "Krillion Launcher v0.3.1-LAUNCHER-4",
-    "published_at": "12/29/2026 23:20:27",
+    "published_at": "2026-12-29T23:20:27Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-LAUNCHER-4",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-3...v0.3.1-LAUNCHER-4",
@@ -2152,7 +2212,7 @@
   {
     "tag_name": "v0.3.1-LAUNCHER-3",
     "name": "Krillion Launcher v0.3.1-LAUNCHER-3",
-    "published_at": "12/29/2026 23:04:39",
+    "published_at": "2026-12-29T23:04:39Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-LAUNCHER-3",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-2...v0.3.1-LAUNCHER-3",
@@ -2165,9 +2225,24 @@
     ]
   },
   {
+    "tag_name": "v0.3.1-MANAGER-3",
+    "name": "Krillion Manager v0.3.1-MANAGER-3",
+    "published_at": "2026-12-29T22:43:36Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-MANAGER-3",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-1...v0.3.1-MANAGER-3",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-MANAGER-3/krillion-manager-release.apk",
+        "size": 2217067
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.1-LAUNCHER-2",
     "name": "Krillion Launcher v0.3.1-LAUNCHER-2",
-    "published_at": "12/29/2026 22:43:31",
+    "published_at": "2026-12-29T22:43:31Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-LAUNCHER-2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-1...v0.3.1-LAUNCHER-2",
@@ -2182,7 +2257,7 @@
   {
     "tag_name": "v0.3.1-LAUNCHER-1",
     "name": "Krillion Launcher v0.3.1-LAUNCHER-1",
-    "published_at": "12/29/2026 22:33:27",
+    "published_at": "2026-12-29T22:33:27Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-LAUNCHER-1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-APPMANAGER-1...v0.3.1-LAUNCHER-1",
@@ -2195,24 +2270,24 @@
     ]
   },
   {
-    "tag_name": "v0.3.1-FILES-1",
-    "name": "Krillion Files v0.3.1-FILES-1",
-    "published_at": "12/29/2026 23:20:36",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-FILES-1",
+    "tag_name": "v0.3.1-MANAGER-2",
+    "name": "Krillion Manager v0.3.1-MANAGER-2",
+    "published_at": "2026-12-29T22:33:23Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-MANAGER-2",
     "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-LAUNCHER-3...v0.3.1-FILES-1",
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1-APPMANAGER-1...v0.3.1-MANAGER-2",
     "assets": [
       {
-        "name": "krillion-files-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-FILES-1/krillion-files-release.apk",
-        "size": 2062703
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-MANAGER-2/krillion-manager-release.apk",
+        "size": 2212843
       }
     ]
   },
   {
     "tag_name": "v0.3.1-APPMANAGER-1",
     "name": "KrillionApps v0.3.1-APPMANAGER-1",
-    "published_at": "12/29/2026 22:13:19",
+    "published_at": "2026-12-29T22:13:19Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-APPMANAGER-1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1...v0.3.1-APPMANAGER-1",
@@ -2225,9 +2300,24 @@
     ]
   },
   {
+    "tag_name": "v0.3.1-MANAGER-1",
+    "name": "KrillionApps v0.3.1-MANAGER-1",
+    "published_at": "2026-12-29T22:13:15Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1-MANAGER-1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.1...v0.3.1-MANAGER-1",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.3.1-MANAGER-1/krillion-manager-release.apk",
+        "size": 2184351
+      }
+    ]
+  },
+  {
     "tag_name": "v0.3.1",
     "name": "KrillionApps v0.3.1",
-    "published_at": "12/29/2026 21:54:47",
+    "published_at": "2026-12-29T21:54:47Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.3.0...v0.3.1",
@@ -2357,7 +2447,7 @@
   {
     "tag_name": "v0.3.0",
     "name": "KrillionApps v0.3.0",
-    "published_at": "12/29/2026 19:35:13",
+    "published_at": "2026-12-29T19:35:13Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.3.0",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14...v0.3.0",
@@ -2485,39 +2575,9 @@
     ]
   },
   {
-    "tag_name": "v0.2.14-VPN1",
-    "name": "Krillion VPN v0.2.14-VPN1",
-    "published_at": "12/28/2026 15:14:29",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-VPN1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-LAUNCHER1...v0.2.14-VPN1",
-    "assets": [
-      {
-        "name": "krillion-vpn-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14-VPN1/krillion-vpn-release.apk",
-        "size": 15785230
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.2.14-MANAGER1",
-    "name": "Krillion Manager v0.2.14-MANAGER1",
-    "published_at": "12/28/2026 15:14:41",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-MANAGER1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-LAUNCHER1...v0.2.14-MANAGER1",
-    "assets": [
-      {
-        "name": "krillion-manager-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14-MANAGER1/krillion-manager-release.apk",
-        "size": 2135247
-      }
-    ]
-  },
-  {
     "tag_name": "v0.2.14-LAUNCHER2",
     "name": "Krillion Launcher v0.2.14-LAUNCHER2",
-    "published_at": "12/28/2026 16:16:26",
+    "published_at": "2026-12-28T16:16:26Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-LAUNCHER2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-MANAGER1...v0.2.14-LAUNCHER2",
@@ -2530,9 +2590,39 @@
     ]
   },
   {
+    "tag_name": "v0.2.14-MANAGER1",
+    "name": "Krillion Manager v0.2.14-MANAGER1",
+    "published_at": "2026-12-28T15:14:41Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-MANAGER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-LAUNCHER1...v0.2.14-MANAGER1",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14-MANAGER1/krillion-manager-release.apk",
+        "size": 2135247
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.2.14-VPN1",
+    "name": "Krillion VPN v0.2.14-VPN1",
+    "published_at": "2026-12-28T15:14:29Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-VPN1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-LAUNCHER1...v0.2.14-VPN1",
+    "assets": [
+      {
+        "name": "krillion-vpn-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.14-VPN1/krillion-vpn-release.apk",
+        "size": 15785230
+      }
+    ]
+  },
+  {
     "tag_name": "v0.2.14-LAUNCHER1",
     "name": "Krillion Launcher v0.2.14-LAUNCHER1",
-    "published_at": "12/28/2026 14:44:51",
+    "published_at": "2026-12-28T14:44:51Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-LAUNCHER1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-FILES3...v0.2.14-LAUNCHER1",
@@ -2547,7 +2637,7 @@
   {
     "tag_name": "v0.2.14-FILES3",
     "name": "Krillion Files v0.2.14-FILES3",
-    "published_at": "12/28/2026 04:35:25",
+    "published_at": "2026-12-28T04:35:25Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-FILES3",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-FILES2...v0.2.14-FILES3",
@@ -2562,7 +2652,7 @@
   {
     "tag_name": "v0.2.14-FILES2",
     "name": "Krillion Files v0.2.14-FILES2",
-    "published_at": "12/28/2026 04:23:17",
+    "published_at": "2026-12-28T04:23:17Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-FILES2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14-FILES1...v0.2.14-FILES2",
@@ -2577,7 +2667,7 @@
   {
     "tag_name": "v0.2.14-FILES1",
     "name": "Krillion Files v0.2.14-FILES1",
-    "published_at": "12/28/2026 03:41:42",
+    "published_at": "2026-12-28T03:41:42Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14-FILES1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.14...v0.2.14-FILES1",
@@ -2592,7 +2682,7 @@
   {
     "tag_name": "v0.2.14",
     "name": "KrillionApps v0.2.14",
-    "published_at": "12/28/2026 03:12:11",
+    "published_at": "2026-12-28T03:12:11Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.14",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.13...v0.2.14",
@@ -2700,24 +2790,9 @@
     ]
   },
   {
-    "tag_name": "v0.2.13-MUSIC1",
-    "name": "Krillion Music v0.2.13-MUSIC1",
-    "published_at": "12/28/2026 00:59:39",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.13-MUSIC1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.13...v0.2.13-MUSIC1",
-    "assets": [
-      {
-        "name": "krillion-music-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13-MUSIC1/krillion-music-release.apk",
-        "size": 2802781
-      }
-    ]
-  },
-  {
     "tag_name": "v0.2.13-LAUNCHER2",
     "name": "Krillion Launcher v0.2.13-LAUNCHER2",
-    "published_at": "12/28/2026 01:46:36",
+    "published_at": "2026-12-28T01:46:36Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.13-LAUNCHER2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.13-LAUNCHER1...v0.2.13-LAUNCHER2",
@@ -2730,9 +2805,24 @@
     ]
   },
   {
+    "tag_name": "v0.2.13-MUSIC1",
+    "name": "Krillion Music v0.2.13-MUSIC1",
+    "published_at": "2026-12-28T00:59:39Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.13-MUSIC1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.13...v0.2.13-MUSIC1",
+    "assets": [
+      {
+        "name": "krillion-music-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.13-MUSIC1/krillion-music-release.apk",
+        "size": 2802781
+      }
+    ]
+  },
+  {
     "tag_name": "v0.2.13-LAUNCHER1",
     "name": "Krillion Launcher v0.2.13-LAUNCHER1",
-    "published_at": "12/28/2026 00:59:33",
+    "published_at": "2026-12-28T00:59:33Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.13-LAUNCHER1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.13...v0.2.13-LAUNCHER1",
@@ -2747,7 +2837,7 @@
   {
     "tag_name": "v0.2.13",
     "name": "KrillionApps v0.2.13",
-    "published_at": "12/28/2026 00:17:55",
+    "published_at": "2026-12-28T00:17:55Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.13",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.12...v0.2.13",
@@ -2857,7 +2947,7 @@
   {
     "tag_name": "v0.2.12",
     "name": "KrillionApps v0.2.12",
-    "published_at": "12/27/2026 23:46:08",
+    "published_at": "2026-12-27T23:46:08Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.12",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.11...v0.2.12",
@@ -2967,7 +3057,7 @@
   {
     "tag_name": "v0.2.11",
     "name": "KrillionApps v0.2.11",
-    "published_at": "12/26/2026 14:39:41",
+    "published_at": "2026-12-26T14:39:41Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.11",
     "prerelease": false,
     "body": "## Novidades da v0.2.11\n\n### Icones Hi-Res (todos os 20 apps)\n- Novos fundos adaptativos de estudio (`ic_launcher_bg_dark_vector.xml` e `ic_launcher_bg_light_vector.xml`) e selo Krillion com gradiente multi-paradas.\n- Todos os 40 icones (`foreground` escuro e claro dos 20 apps) recriados como VectorDrawables esculpidos com profundidade, sombras suaves, gradientes e destaques.\n\n### Widgets Editaveis (todos os 20 apps)\n- Kit compartilhado em `:core:common` e `:core:designsystem` (`KrillionWidgetConfigStore`, `KrillionBaseWidgetConfigActivity`, `KrillionWidgetRemoteHelper`) com previa em tempo re",
@@ -3077,7 +3167,7 @@
   {
     "tag_name": "v0.2.10",
     "name": "KrillionApps v0.2.10",
-    "published_at": "12/26/2026 05:19:35",
+    "published_at": "2026-12-26T05:19:35Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.10",
     "prerelease": false,
     "body": "## Novidades da v0.2.10\n\n### Suite (`:core:designsystem` e 15 apps)\n- Barra de pesquisa (`KrillionExpandableSearchFab`) agora fica acoplada em 0px logo acima do teclado, ocupando a largura total da tela e abrindo o teclado automaticamente ao expandir.\n- `KrillionEditableFilterBar` ganhou suporte opcional a `trailingContent` para compartilhar a mesma linha horizontal com controles auxiliares sem padding duplicado.\n\n### Launcher\n- `NiagaraAlphabetScroller` movido mais para a direita (`width = 40.dp`, `end = 17.dp`) para alinhar exatamente com o icone de engrenagem das configuracoes na barra supe",
@@ -3185,24 +3275,9 @@
     ]
   },
   {
-    "tag_name": "v0.2.9-WEATHER1",
-    "name": "KrillionApps v0.2.9-WEATHER1 (Weather)",
-    "published_at": "12/26/2026 04:55:03",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.9-WEATHER1",
-    "prerelease": false,
-    "body": "## KrillionApps v0.2.9-WEATHER1 (Weather)\n\nRelease individual do **Krillion Weather** (`versionCode = 16`).\n\n### Novidades\n- **Permissao `<queries>` para `FileProvider`**: adicionado `<queries>` para `CATEGORY_HOME` no `AndroidManifest.xml` e `MATCH_ALL` + lista de launchers no `WeatherWidgetUpdater`, garantindo entrega confiavel dos quadros em alta resolucao no Android 11+.\n- **Animacao suave com crossfade**: `ViewFlipper` atualizado para `1100ms` com animacoes `alpha` de fade-in/fade-out (`520ms`) e movimento harmonico sutil (ondas calmas, balanco leve do camarao, brilho sutil do sol sem gir",
-    "assets": [
-      {
-        "name": "krillion-weather-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9-WEATHER1/krillion-weather-release.apk",
-        "size": 1957191
-      }
-    ]
-  },
-  {
     "tag_name": "v0.2.9-LAUNCHER2",
     "name": "KrillionApps v0.2.9-LAUNCHER2 (Launcher)",
-    "published_at": "12/26/2026 04:55:06",
+    "published_at": "2026-12-26T04:55:06Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.9-LAUNCHER2",
     "prerelease": false,
     "body": "## KrillionApps v0.2.9-LAUNCHER2 (Launcher)\n\nRelease individual do **Krillion Launcher** (`versionCode = 22`).\n\n### Novidades\n- **Alfabeto lateral sem fundo nem corte**: removida a capsula/borda do `NiagaraAlphabetScroller` e adicionado `clip = false` na camada de animacao para a onda das letras expandir livremente sem recorte.\n\n### Verificacao\n- `tools/check-hygiene.ps1`: `HYGIENE_PASSED`\n- `:apps:launcher:testDebugUnitTest :apps:launcher:assembleRelease`: `BUILD SUCCESSFUL`",
@@ -3215,9 +3290,24 @@
     ]
   },
   {
+    "tag_name": "v0.2.9-WEATHER1",
+    "name": "KrillionApps v0.2.9-WEATHER1 (Weather)",
+    "published_at": "2026-12-26T04:55:03Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.9-WEATHER1",
+    "prerelease": false,
+    "body": "## KrillionApps v0.2.9-WEATHER1 (Weather)\n\nRelease individual do **Krillion Weather** (`versionCode = 16`).\n\n### Novidades\n- **Permissao `<queries>` para `FileProvider`**: adicionado `<queries>` para `CATEGORY_HOME` no `AndroidManifest.xml` e `MATCH_ALL` + lista de launchers no `WeatherWidgetUpdater`, garantindo entrega confiavel dos quadros em alta resolucao no Android 11+.\n- **Animacao suave com crossfade**: `ViewFlipper` atualizado para `1100ms` com animacoes `alpha` de fade-in/fade-out (`520ms`) e movimento harmonico sutil (ondas calmas, balanco leve do camarao, brilho sutil do sol sem gir",
+    "assets": [
+      {
+        "name": "krillion-weather-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.9-WEATHER1/krillion-weather-release.apk",
+        "size": 1957191
+      }
+    ]
+  },
+  {
     "tag_name": "v0.2.9-LAUNCHER1",
     "name": "KrillionApps v0.2.9-LAUNCHER1 (Launcher)",
-    "published_at": "12/26/2026 04:42:55",
+    "published_at": "2026-12-26T04:42:55Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.9-LAUNCHER1",
     "prerelease": false,
     "body": "## KrillionApps v0.2.9-LAUNCHER1 (Launcher)\n\nRelease individual do **Krillion Launcher** (`versionCode = 21`).\n\n### Novidades\n- **Tela dedicada de pesquisa universal**: tocar no botao circular de busca do drawer (ou usar o gesto de busca universal) abre uma tela propria no estilo BundledNotes com foco automatico no teclado.\n- **Google sempre no topo**: pesquisa na internet abre diretamente no navegador (`ACTION_VIEW`, sem permissao de rede no launcher), alem de detectar URLs diretas digitadas.\n- **Resultados separados por secao (sem repetir apps)**: Calculo Rapido (com copia em 1 toque), Conta",
@@ -3232,7 +3322,7 @@
   {
     "tag_name": "v0.2.9",
     "name": "KrillionApps v0.2.9",
-    "published_at": "12/26/2026 04:36:12",
+    "published_at": "2026-12-26T04:36:12Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.9",
     "prerelease": false,
     "body": "## KrillionApps v0.2.9\n\nRelease completa da suite com todos os 20 apps atualizados e assinados (R8).\n\n### Principais novidades\n- **Launcher**: badge de notificacao centralizada no preview e nos icones, capsula do alfabeto ampliada (`56dp`) e alinhada verticalmente com o botao circular de pesquisa, remocao da barrinha laranja no topo do drawer e do aviso de tela vazia, e recolhimento do cabecalho do drawer durante a busca para os apps subirem ate o topo.\n- **Weather**: widgets nativos em alta resolucao (`ARGB_8888` via `FileProvider` e `onAppWidgetOptionsChanged`), animacao do camarao 1:1 com o",
@@ -3342,7 +3432,7 @@
   {
     "tag_name": "v0.2.8-LAUNCHER1",
     "name": "KrillionApps v0.2.8-LAUNCHER1 (Launcher)",
-    "published_at": "12/26/2026 03:51:28",
+    "published_at": "2026-12-26T03:51:28Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.8-LAUNCHER1",
     "prerelease": false,
     "body": "## KrillionApps v0.2.8-LAUNCHER1 (Launcher)\n\nRelease individual do **Krillion Launcher** (`versionCode = 19`).\n\n### Novidades\n- **Drawer em grade separado por letra**: no modo `ALPHA_ASC`, a grade agora exibe cabecalhos de letra ocupando a largura total da linha (`GridItemSpan(maxLineSpan)`), com os icones de cada secao preenchendo da esquerda para a direita com quebra de linha automatica (assim como na lista).\n- **Ordenacao e agrupamento seguros com acentos**: labels acentuados (ex.: `Audio` / `Áudio`) sao agrupados na letra correta (`A`), e o salto pela capsula lateral do alfabeto funciona d",
@@ -3357,7 +3447,7 @@
   {
     "tag_name": "v0.2.8",
     "name": "KrillionApps v0.2.8",
-    "published_at": "12/26/2026 03:45:17",
+    "published_at": "2026-12-26T03:45:17Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.8",
     "prerelease": false,
     "body": "## KrillionApps v0.2.8\n\nConsolidacao da suite completa com todos os 20 apps atualizados e assinados (R8).\n\n### Principais novidades\n- **Acessibilidade completa na suite**: 0 `IconButton`s sem rotulo nos 20 apps (incluindo Manager, Messages, Music, Notes, Phone e Video), alvos de toque minimos de `48dp`, semantica TalkBack (funcoes, cabecalhos e regioes vivas) e suporte a movimento reduzido.\n- **Launcher**: nova capsula flutuante do alfabeto na zona do polegar com exclusao de gestos do sistema, alem das melhorias consolidadas de edicao de dock, abas de configuracoes com previews ao vivo, posici",
@@ -3467,7 +3557,7 @@
   {
     "tag_name": "v0.2.7-WEATHER1",
     "name": "Krillion Weather v0.2.7-WEATHER1",
-    "published_at": "12/26/2026 03:18:30",
+    "published_at": "2026-12-26T03:18:30Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.7-WEATHER1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.7-LAUNCHER2...v0.2.7-WEATHER1",
@@ -3482,7 +3572,7 @@
   {
     "tag_name": "v0.2.7-LAUNCHER3",
     "name": "Krillion Launcher v0.2.7-LAUNCHER3",
-    "published_at": "12/26/2026 03:18:27",
+    "published_at": "2026-12-26T03:18:27Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.7-LAUNCHER3",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.7-LAUNCHER2...v0.2.7-LAUNCHER3",
@@ -3497,7 +3587,7 @@
   {
     "tag_name": "v0.2.7-LAUNCHER2",
     "name": "Krillion Launcher v0.2.7-LAUNCHER2",
-    "published_at": "12/26/2026 02:41:57",
+    "published_at": "2026-12-26T02:41:57Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.7-LAUNCHER2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.7-LAUNCHER1...v0.2.7-LAUNCHER2",
@@ -3512,7 +3602,7 @@
   {
     "tag_name": "v0.2.7-LAUNCHER1",
     "name": "Krillion Launcher v0.2.7-LAUNCHER1",
-    "published_at": "12/26/2026 02:15:03",
+    "published_at": "2026-12-26T02:15:03Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.7-LAUNCHER1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.7...v0.2.7-LAUNCHER1",
@@ -3527,7 +3617,7 @@
   {
     "tag_name": "v0.2.7",
     "name": "KrillionApps v0.2.7",
-    "published_at": "12/26/2026 01:46:56",
+    "published_at": "2026-12-26T01:46:56Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.7",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.6...v0.2.7",
@@ -3637,7 +3727,7 @@
   {
     "tag_name": "v0.2.6-MANAGER1",
     "name": "Krillion Manager v0.2.6-MANAGER1",
-    "published_at": "12/26/2026 00:54:26",
+    "published_at": "2026-12-26T00:54:26Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.6-MANAGER1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.6...v0.2.6-MANAGER1",
@@ -3652,7 +3742,7 @@
   {
     "tag_name": "v0.2.6",
     "name": "KrillionApps v0.2.6",
-    "published_at": "12/26/2026 00:20:20",
+    "published_at": "2026-12-26T00:20:20Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.6",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.5...v0.2.6",
@@ -3762,7 +3852,7 @@
   {
     "tag_name": "v0.2.5",
     "name": "KrillionApps v0.2.5",
-    "published_at": "12/25/2026 22:56:58",
+    "published_at": "2026-12-25T22:56:58Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.5",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.4...v0.2.5",
@@ -3870,24 +3960,9 @@
     ]
   },
   {
-    "tag_name": "v0.2.4-MANAGER1",
-    "name": "KrillionApps v0.2.4-MANAGER1",
-    "published_at": "12/25/2026 20:18:40",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.4-MANAGER1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.4...v0.2.4-MANAGER1",
-    "assets": [
-      {
-        "name": "krillion-manager-release.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4-MANAGER1/krillion-manager-release.apk",
-        "size": 1723379
-      }
-    ]
-  },
-  {
     "tag_name": "v0.2.4-LAUNCHER1",
     "name": "KrillionApps v0.2.4-LAUNCHER1",
-    "published_at": "12/25/2026 20:18:44",
+    "published_at": "2026-12-25T20:18:44Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.4-LAUNCHER1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.4...v0.2.4-LAUNCHER1",
@@ -3900,9 +3975,24 @@
     ]
   },
   {
+    "tag_name": "v0.2.4-MANAGER1",
+    "name": "KrillionApps v0.2.4-MANAGER1",
+    "published_at": "2026-12-25T20:18:40Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.4-MANAGER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.4...v0.2.4-MANAGER1",
+    "assets": [
+      {
+        "name": "krillion-manager-release.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.4-MANAGER1/krillion-manager-release.apk",
+        "size": 1723379
+      }
+    ]
+  },
+  {
     "tag_name": "v0.2.4",
     "name": "KrillionApps v0.2.4",
-    "published_at": "12/25/2026 19:28:26",
+    "published_at": "2026-12-25T19:28:26Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.4",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.3...v0.2.4",
@@ -4012,7 +4102,7 @@
   {
     "tag_name": "v0.2.3",
     "name": "KrillionApps v0.2.3",
-    "published_at": "12/25/2026 17:45:46",
+    "published_at": "2026-12-25T17:45:46Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.3",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.2...v0.2.3",
@@ -4122,7 +4212,7 @@
   {
     "tag_name": "v0.2.2",
     "name": "KrillionApps v0.2.2",
-    "published_at": "12/24/2026 20:43:06",
+    "published_at": "2026-12-24T20:43:06Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.1...v0.2.2",
@@ -4230,24 +4320,9 @@
     ]
   },
   {
-    "tag_name": "v0.2.1-WEATHER1",
-    "name": "Krillion Weather v0.2.1-WEATHER1",
-    "published_at": "12/24/2026 20:14:24",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.1-WEATHER1",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.1...v0.2.1-WEATHER1",
-    "assets": [
-      {
-        "name": "krillion-weather-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1-WEATHER1/krillion-weather-debug.apk",
-        "size": 19484353
-      }
-    ]
-  },
-  {
     "tag_name": "v0.2.1-MANAGER1",
     "name": "Krillion Manager v0.2.1-MANAGER1",
-    "published_at": "12/24/2026 20:14:28",
+    "published_at": "2026-12-24T20:14:28Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.1-MANAGER1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.1...v0.2.1-MANAGER1",
@@ -4260,9 +4335,24 @@
     ]
   },
   {
+    "tag_name": "v0.2.1-WEATHER1",
+    "name": "Krillion Weather v0.2.1-WEATHER1",
+    "published_at": "2026-12-24T20:14:24Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.1-WEATHER1",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.1...v0.2.1-WEATHER1",
+    "assets": [
+      {
+        "name": "krillion-weather-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.2.1-WEATHER1/krillion-weather-debug.apk",
+        "size": 19484353
+      }
+    ]
+  },
+  {
     "tag_name": "v0.2.1",
     "name": "KrillionApps v0.2.1",
-    "published_at": "12/24/2026 19:49:00",
+    "published_at": "2026-12-24T19:49:00Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.2.0...v0.2.1",
@@ -4372,7 +4462,7 @@
   {
     "tag_name": "v0.2.0",
     "name": "KrillionApps v0.2.0",
-    "published_at": "12/24/2026 17:17:27",
+    "published_at": "2026-12-24T17:17:27Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.2.0",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1...v0.2.0",
@@ -4480,294 +4570,9 @@
     ]
   },
   {
-    "tag_name": "v0.1.1.Z",
-    "name": "Krillion Weather v0.1.1.Z",
-    "published_at": "12/24/2026 04:22:21",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.Z",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.Y...v0.1.1.Z",
-    "assets": [
-      {
-        "name": "krillion-weather-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.Z/krillion-weather-debug.apk",
-        "size": 19471069
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.Y",
-    "name": "Krillion App Manager v0.1.1.Y",
-    "published_at": "12/24/2026 04:02:35",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.Y",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.X...v0.1.1.Y",
-    "assets": [
-      {
-        "name": "krillion-appmanager-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.Y/krillion-appmanager-debug.apk",
-        "size": 19353179
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.X",
-    "name": "Krillion App Manager v0.1.1.X",
-    "published_at": "12/24/2026 03:57:56",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.X",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.W...v0.1.1.X",
-    "assets": [
-      {
-        "name": "krillion-appmanager-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.X/krillion-appmanager-debug.apk",
-        "size": 19353175
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.W",
-    "name": "Krillion App Manager v0.1.1.W",
-    "published_at": "12/24/2026 03:48:59",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.W",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.V...v0.1.1.W",
-    "assets": [
-      {
-        "name": "krillion-appmanager-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.W/krillion-appmanager-debug.apk",
-        "size": 19353175
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.V",
-    "name": "Krillion Files v0.1.1.V",
-    "published_at": "12/24/2026 03:37:53",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.V",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.U...v0.1.1.V",
-    "assets": [
-      {
-        "name": "krillion-files-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.V/krillion-files-debug.apk",
-        "size": 19510058
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.U",
-    "name": "Krillion Email v0.1.1.U",
-    "published_at": "12/24/2026 03:24:25",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.U",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.T...v0.1.1.U",
-    "assets": [
-      {
-        "name": "krillion-email-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.U/krillion-email-debug.apk",
-        "size": 19339011
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.T",
-    "name": "Krillion Phone v0.1.1.T",
-    "published_at": "12/24/2026 03:24:18",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.T",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.S...v0.1.1.T",
-    "assets": [
-      {
-        "name": "krillion-phone-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.T/krillion-phone-debug.apk",
-        "size": 19425587
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.S",
-    "name": "Krillion Manager v0.1.1.S",
-    "published_at": "12/24/2026 03:24:13",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.S",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.R...v0.1.1.S",
-    "assets": [
-      {
-        "name": "krillion-manager-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.S/krillion-manager-debug.apk",
-        "size": 19460781
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.R",
-    "name": "Krillion Clock v0.1.1.R",
-    "published_at": "12/24/2026 03:11:09",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.R",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.Q...v0.1.1.R",
-    "assets": [
-      {
-        "name": "krillion-clock-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.R/krillion-clock-debug.apk",
-        "size": 19464889
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.Q",
-    "name": "Krillion Phone v0.1.1.Q",
-    "published_at": "12/24/2026 02:29:27",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.Q",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.P...v0.1.1.Q",
-    "assets": [
-      {
-        "name": "krillion-phone-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.Q/krillion-phone-debug.apk",
-        "size": 19387499
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.P",
-    "name": "Krillion Phone v0.1.1.P",
-    "published_at": "12/24/2026 02:11:30",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.P",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.O...v0.1.1.P",
-    "assets": [
-      {
-        "name": "krillion-phone-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.P/krillion-phone-debug.apk",
-        "size": 19370239
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.O",
-    "name": "Krillion Messages v0.1.1.O",
-    "published_at": "12/24/2026 02:00:40",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.O",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.N...v0.1.1.O",
-    "assets": [
-      {
-        "name": "krillion-messages-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.O/krillion-messages-debug.apk",
-        "size": 19378983
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.N",
-    "name": "Krillion Messages v0.1.1.N",
-    "published_at": "12/24/2026 01:32:40",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.N",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.M...v0.1.1.N",
-    "assets": [
-      {
-        "name": "krillion-messages-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.N/krillion-messages-debug.apk",
-        "size": 19325719
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.M",
-    "name": "Krillion Notes v0.1.1.M",
-    "published_at": "12/24/2026 01:18:34",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.M",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.L...v0.1.1.M",
-    "assets": [
-      {
-        "name": "krillion-notes-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.M/krillion-notes-debug.apk",
-        "size": 19707446
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.L",
-    "name": "Krillion Camera v0.1.1.L",
-    "published_at": "12/24/2026 00:55:30",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.L",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.K...v0.1.1.L",
-    "assets": [
-      {
-        "name": "krillion-camera-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.L/krillion-camera-debug.apk",
-        "size": 19380947
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.K",
-    "name": "KrillionApps v0.1.1.K",
-    "published_at": "12/24/2026 00:32:51",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.K",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.J...v0.1.1.K",
-    "assets": [
-      {
-        "name": "krillion-manager-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.K/krillion-manager-debug.apk",
-        "size": 19463681
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.J",
-    "name": "KrillionApps v0.1.1.J",
-    "published_at": "12/24/2026 00:23:45",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.J",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.I...v0.1.1.J",
-    "assets": [
-      {
-        "name": "krillion-gallery-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.J/krillion-gallery-debug.apk",
-        "size": 19556791
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.I",
-    "name": "KrillionApps v0.1.1.I",
-    "published_at": "12/24/2026 00:17:06",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.I",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.H...v0.1.1.I",
-    "assets": [
-      {
-        "name": "krillion-gallery-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.I/krillion-gallery-debug.apk",
-        "size": 19556791
-      }
-    ]
-  },
-  {
-    "tag_name": "v0.1.1.H",
-    "name": "KrillionApps v0.1.1.H",
-    "published_at": "12/24/2026 00:07:55",
-    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.H",
-    "prerelease": false,
-    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.G...v0.1.1.H",
-    "assets": [
-      {
-        "name": "krillion-gallery-debug.apk",
-        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.H/krillion-gallery-debug.apk",
-        "size": 19556759
-      }
-    ]
-  },
-  {
     "tag_name": "v0.1.1.A6",
     "name": "Krillion Launcher v0.1.1.A6",
-    "published_at": "12/24/2026 17:07:50",
+    "published_at": "2026-12-24T17:07:50Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A6",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.A5...v0.1.1.A6",
@@ -4782,7 +4587,7 @@
   {
     "tag_name": "v0.1.1.A5",
     "name": "Krillion Launcher v0.1.1.A5",
-    "published_at": "12/24/2026 05:15:45",
+    "published_at": "2026-12-24T05:15:45Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A5",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.A4...v0.1.1.A5",
@@ -4797,7 +4602,7 @@
   {
     "tag_name": "v0.1.1.A4",
     "name": "Krillion Launcher v0.1.1.A4",
-    "published_at": "12/24/2026 05:00:56",
+    "published_at": "2026-12-24T05:00:56Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A4",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.A3...v0.1.1.A4",
@@ -4812,7 +4617,7 @@
   {
     "tag_name": "v0.1.1.A3",
     "name": "Krillion Tasks v0.1.1.A3",
-    "published_at": "12/24/2026 04:45:14",
+    "published_at": "2026-12-24T04:45:14Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A3",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.A2...v0.1.1.A3",
@@ -4827,7 +4632,7 @@
   {
     "tag_name": "v0.1.1.A2",
     "name": "Krillion Manager v0.1.1.A2",
-    "published_at": "12/24/2026 04:38:06",
+    "published_at": "2026-12-24T04:38:06Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A2",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.A1...v0.1.1.A2",
@@ -4842,7 +4647,7 @@
   {
     "tag_name": "v0.1.1.A1",
     "name": "Krillion Tasks v0.1.1.A1",
-    "published_at": "12/24/2026 04:37:59",
+    "published_at": "2026-12-24T04:37:59Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.Z...v0.1.1.A1",
@@ -4855,9 +4660,294 @@
     ]
   },
   {
+    "tag_name": "v0.1.1.Z",
+    "name": "Krillion Weather v0.1.1.Z",
+    "published_at": "2026-12-24T04:22:21Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.Z",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.Y...v0.1.1.Z",
+    "assets": [
+      {
+        "name": "krillion-weather-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.Z/krillion-weather-debug.apk",
+        "size": 19471069
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.Y",
+    "name": "Krillion App Manager v0.1.1.Y",
+    "published_at": "2026-12-24T04:02:35Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.Y",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.X...v0.1.1.Y",
+    "assets": [
+      {
+        "name": "krillion-appmanager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.Y/krillion-appmanager-debug.apk",
+        "size": 19353179
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.X",
+    "name": "Krillion App Manager v0.1.1.X",
+    "published_at": "2026-12-24T03:57:56Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.X",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.W...v0.1.1.X",
+    "assets": [
+      {
+        "name": "krillion-appmanager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.X/krillion-appmanager-debug.apk",
+        "size": 19353175
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.W",
+    "name": "Krillion App Manager v0.1.1.W",
+    "published_at": "2026-12-24T03:48:59Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.W",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.V...v0.1.1.W",
+    "assets": [
+      {
+        "name": "krillion-appmanager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.W/krillion-appmanager-debug.apk",
+        "size": 19353175
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.V",
+    "name": "Krillion Files v0.1.1.V",
+    "published_at": "2026-12-24T03:37:53Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.V",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.U...v0.1.1.V",
+    "assets": [
+      {
+        "name": "krillion-files-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.V/krillion-files-debug.apk",
+        "size": 19510058
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.U",
+    "name": "Krillion Email v0.1.1.U",
+    "published_at": "2026-12-24T03:24:25Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.U",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.T...v0.1.1.U",
+    "assets": [
+      {
+        "name": "krillion-email-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.U/krillion-email-debug.apk",
+        "size": 19339011
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.T",
+    "name": "Krillion Phone v0.1.1.T",
+    "published_at": "2026-12-24T03:24:18Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.T",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.S...v0.1.1.T",
+    "assets": [
+      {
+        "name": "krillion-phone-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.T/krillion-phone-debug.apk",
+        "size": 19425587
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.S",
+    "name": "Krillion Manager v0.1.1.S",
+    "published_at": "2026-12-24T03:24:13Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.S",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.R...v0.1.1.S",
+    "assets": [
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.S/krillion-manager-debug.apk",
+        "size": 19460781
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.R",
+    "name": "Krillion Clock v0.1.1.R",
+    "published_at": "2026-12-24T03:11:09Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.R",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.Q...v0.1.1.R",
+    "assets": [
+      {
+        "name": "krillion-clock-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.R/krillion-clock-debug.apk",
+        "size": 19464889
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.Q",
+    "name": "Krillion Phone v0.1.1.Q",
+    "published_at": "2026-12-24T02:29:27Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.Q",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.P...v0.1.1.Q",
+    "assets": [
+      {
+        "name": "krillion-phone-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.Q/krillion-phone-debug.apk",
+        "size": 19387499
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.P",
+    "name": "Krillion Phone v0.1.1.P",
+    "published_at": "2026-12-24T02:11:30Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.P",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.O...v0.1.1.P",
+    "assets": [
+      {
+        "name": "krillion-phone-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.P/krillion-phone-debug.apk",
+        "size": 19370239
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.O",
+    "name": "Krillion Messages v0.1.1.O",
+    "published_at": "2026-12-24T02:00:40Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.O",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.N...v0.1.1.O",
+    "assets": [
+      {
+        "name": "krillion-messages-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.O/krillion-messages-debug.apk",
+        "size": 19378983
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.N",
+    "name": "Krillion Messages v0.1.1.N",
+    "published_at": "2026-12-24T01:32:40Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.N",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.M...v0.1.1.N",
+    "assets": [
+      {
+        "name": "krillion-messages-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.N/krillion-messages-debug.apk",
+        "size": 19325719
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.M",
+    "name": "Krillion Notes v0.1.1.M",
+    "published_at": "2026-12-24T01:18:34Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.M",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.L...v0.1.1.M",
+    "assets": [
+      {
+        "name": "krillion-notes-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.M/krillion-notes-debug.apk",
+        "size": 19707446
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.L",
+    "name": "Krillion Camera v0.1.1.L",
+    "published_at": "2026-12-24T00:55:30Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.L",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.K...v0.1.1.L",
+    "assets": [
+      {
+        "name": "krillion-camera-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.L/krillion-camera-debug.apk",
+        "size": 19380947
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.K",
+    "name": "KrillionApps v0.1.1.K",
+    "published_at": "2026-12-24T00:32:51Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.K",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.J...v0.1.1.K",
+    "assets": [
+      {
+        "name": "krillion-manager-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.K/krillion-manager-debug.apk",
+        "size": 19463681
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.J",
+    "name": "KrillionApps v0.1.1.J",
+    "published_at": "2026-12-24T00:23:45Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.J",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.I...v0.1.1.J",
+    "assets": [
+      {
+        "name": "krillion-gallery-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.J/krillion-gallery-debug.apk",
+        "size": 19556791
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.I",
+    "name": "KrillionApps v0.1.1.I",
+    "published_at": "2026-12-24T00:17:06Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.I",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.H...v0.1.1.I",
+    "assets": [
+      {
+        "name": "krillion-gallery-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.I/krillion-gallery-debug.apk",
+        "size": 19556791
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.1.1.H",
+    "name": "KrillionApps v0.1.1.H",
+    "published_at": "2026-12-24T00:07:55Z",
+    "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.H",
+    "prerelease": false,
+    "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.G...v0.1.1.H",
+    "assets": [
+      {
+        "name": "krillion-gallery-debug.apk",
+        "browser_download_url": "https://github.com/pongitV/KrillionApps/releases/download/v0.1.1.H/krillion-gallery-debug.apk",
+        "size": 19556759
+      }
+    ]
+  },
+  {
     "tag_name": "v0.1.1.G",
     "name": "KrillionApps v0.1.1.G",
-    "published_at": "12/23/2026 23:56:12",
+    "published_at": "2026-12-23T23:56:12Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.G",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.F...v0.1.1.G",
@@ -4872,7 +4962,7 @@
   {
     "tag_name": "v0.1.1.F",
     "name": "KrillionApps v0.1.1.F",
-    "published_at": "12/23/2026 23:46:07",
+    "published_at": "2026-12-23T23:46:07Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.F",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.E...v0.1.1.F",
@@ -4887,7 +4977,7 @@
   {
     "tag_name": "v0.1.1.E",
     "name": "KrillionApps v0.1.1.E",
-    "published_at": "12/23/2026 23:17:13",
+    "published_at": "2026-12-23T23:17:13Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.E",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.D...v0.1.1.E",
@@ -4902,7 +4992,7 @@
   {
     "tag_name": "v0.1.1.D",
     "name": "KrillionApps v0.1.1.D",
-    "published_at": "12/23/2026 23:03:11",
+    "published_at": "2026-12-23T23:03:11Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.D",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.C...v0.1.1.D",
@@ -4917,7 +5007,7 @@
   {
     "tag_name": "v0.1.1.C",
     "name": "KrillionApps v0.1.1.C",
-    "published_at": "12/23/2026 22:38:19",
+    "published_at": "2026-12-23T22:38:19Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.C",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.B...v0.1.1.C",
@@ -4937,7 +5027,7 @@
   {
     "tag_name": "v0.1.1.B",
     "name": "KrillionApps v0.1.1.B",
-    "published_at": "12/23/2026 22:24:29",
+    "published_at": "2026-12-23T22:24:29Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.B",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1.A...v0.1.1.B",
@@ -4952,7 +5042,7 @@
   {
     "tag_name": "v0.1.1.A",
     "name": "KrillionApps v0.1.1.A",
-    "published_at": "12/23/2026 21:28:59",
+    "published_at": "2026-12-23T21:28:59Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1.A",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.1...v0.1.1.A",
@@ -4972,7 +5062,7 @@
   {
     "tag_name": "v0.1.1",
     "name": "KrillionApps v0.1.1",
-    "published_at": "12/23/2026 20:51:02",
+    "published_at": "2026-12-23T20:51:02Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.1",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/compare/v0.1.0...v0.1.1",
@@ -5082,7 +5172,7 @@
   {
     "tag_name": "v0.1.0",
     "name": "KrillionApps v0.1.0",
-    "published_at": "12/22/2026 01:05:28",
+    "published_at": "2026-12-22T01:05:28Z",
     "html_url": "https://github.com/pongitV/KrillionApps/releases/tag/v0.1.0",
     "prerelease": false,
     "body": "**Full Changelog**: https://github.com/pongitV/KrillionApps/commits/v0.1.0",
