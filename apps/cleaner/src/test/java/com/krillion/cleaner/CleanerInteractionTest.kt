@@ -6,11 +6,11 @@ import com.krillion.cleaner.model.CleanerRulesEngine
 import com.krillion.cleaner.model.CleanerScanResult
 import com.krillion.cleaner.model.DuplicateFileEntry
 import com.krillion.cleaner.model.DuplicateGroup
-import com.krillion.cleaner.ui.MapViewport
-import com.krillion.cleaner.ui.TileDetail
-import com.krillion.cleaner.ui.TreemapRect
-import com.krillion.cleaner.ui.tileDetail
-import com.krillion.cleaner.ui.layoutTreemap
+import com.krillion.core.storage.MapViewport
+import com.krillion.core.storage.TileDetail
+import com.krillion.core.storage.TreemapRect
+import com.krillion.core.storage.tileDetail
+import com.krillion.core.storage.layoutTreemap
 import com.krillion.cleaner.model.StorageTreeNode
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*

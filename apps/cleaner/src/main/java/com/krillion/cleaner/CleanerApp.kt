@@ -163,6 +163,7 @@ import kotlinx.coroutines.launch
 fun CleanerApp(
     appState: KrillionAppState,
     viewPrefsRepo: KrillionViewPrefsRepository,
+    requestedFolder: String? = null,
 ) {
     val context = LocalContext.current
     val appResources = LocalAppResources.current
@@ -172,7 +173,7 @@ fun CleanerApp(
     val initialPrefs = remember { viewPrefsRepo.load() }
     var selectedTab by remember {
         mutableStateOf(
-            when (val saved = initialPrefs.selectedTabName.orEmpty()) {
+            if (requestedFolder != null) CleanerTab.STORAGE else when (val saved = initialPrefs.selectedTabName.orEmpty()) {
                 "JUNK" -> CleanerTab.MEDIA_SWIPE
                 else -> runCatching { CleanerTab.valueOf(saved) }.getOrDefault(CleanerTab.OVERVIEW)
             },
@@ -1117,7 +1118,9 @@ fun CleanerApp(
                                 contentPadding = com.krillion.core.designsystem.components.krillionListPaddingWithDock(PaddingValues(top = 8.dp, bottom = 92.dp)),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                val treeRoot = scanResult.storageTreeRoot
+                                val treeRoot = scanResult.storageTreeRoot?.let { root ->
+                                    root.children.firstOrNull { it.name == requestedFolder && it.isDirectory && it.children.isNotEmpty() } ?: root
+                                }
                                 if (treeRoot != null && treeRoot.sizeBytes > 0L) {
                                     item(key = "wiztree_map") {
                                         com.krillion.cleaner.ui.WizTreeStorageMap(

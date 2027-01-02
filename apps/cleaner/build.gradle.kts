@@ -8,7 +8,9 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.cleaner"
-        versionCode = 30
-        versionName = "0.3.6-CLEANER-3"
+        versionCode = 31
+        versionName = "0.3.6-CLEANER-4"
     }
 }
+
+dependencies { implementation(project(":core:storage")) }

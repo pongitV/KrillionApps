@@ -8,7 +8,9 @@ android {
 
     defaultConfig {
         applicationId = "com.krillion.files"
-        versionCode = 30
-        versionName = "0.3.6"
+        versionCode = 31
+        versionName = "0.3.6-FILES-1"
     }
 }
+
+dependencies { implementation(project(":core:storage")) }

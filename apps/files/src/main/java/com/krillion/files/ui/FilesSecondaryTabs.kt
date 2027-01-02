@@ -1,4 +1,6 @@
 package com.krillion.files.ui
+import com.krillion.core.storage.StorageTreeNode
+import com.krillion.core.storage.StorageMap
 
 import com.krillion.files.ui.*
 import android.content.ClipData
@@ -260,86 +262,40 @@ internal fun StorageTab(
         if (folderUsage.isNotEmpty()) {
             item { KrillionSectionHeader(title = appString(R.string.storage_treemap_title)) }
             item {
-                val otherLabel = appString(R.string.storage_treemap_other)
-                val rects = remember(folderUsage, otherLabel) {
-                    StorageTreemapEngine.layout(
-                        items = folderUsage.map { (name, bytes) ->
-                            TreemapItem(id = name, label = name, sizeBytes = bytes, isDirectory = true)
-                        },
-                        maxItems = 10,
-                        otherLabel = otherLabel,
-                    )
-                }
-                var selectedId by remember { mutableStateOf<String?>(null) }
-                val palette = listOf(
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.secondary,
-                    MaterialTheme.colorScheme.tertiary,
-                    MaterialTheme.colorScheme.primaryContainer,
-                    MaterialTheme.colorScheme.secondaryContainer,
-                    MaterialTheme.colorScheme.tertiaryContainer,
-                )
-                val outlineColor = MaterialTheme.colorScheme.background
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Canvas(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp)
-                            .krillionCanvasSemantics(com.krillion.core.designsystem.locale.appString(com.krillion.files.R.string.cd_storage_treemap))
-                            .pointerInput(rects) {
-                                detectTapGestures { tap ->
-                                    val nx = tap.x / size.width.coerceAtLeast(1)
-                                    val ny = tap.y / size.height.coerceAtLeast(1)
-                                    selectedId = rects.firstOrNull { r ->
-                                        nx in r.left..(r.left + r.width) && ny in r.top..(r.top + r.height)
-                                    }?.item?.id
-                                }
-                            },
-                    ) {
-                        rects.forEachIndexed { idx, rect ->
-                            val c = palette[idx % palette.size]
-                            val x = rect.left * size.width
-                            val y = rect.top * size.height
-                            val w = rect.width * size.width
-                            val h = rect.height * size.height
-                            drawRect(
-                                color = if (selectedId == rect.item.id) c.copy(alpha = 0.7f) else c,
-                                topLeft = Offset(x, y),
-                                size = Size(w, h),
-                            )
-                            drawRect(
-                                color = outlineColor,
-                                topLeft = Offset(x, y),
-                                size = Size(w, h),
-                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f),
-                            )
-                        }
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val root = remember(folderUsage) {
+                    val dir = android.os.Environment.getExternalStorageDirectory()
+                    val rows = folderUsage.mapIndexed { index, (name, size) ->
+                        StorageTreeNode(java.io.File(dir, name).absolutePath, name, size, true, index.toString())
                     }
-                    rects.firstOrNull { it.item.id == selectedId }?.let { sel ->
-                        Text(
-                            text = "${sel.item.label}: ${FilesEngine.formatSize(sel.item.sizeBytes)} (%.1f%%)".format(sel.sharePercent),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
+                    StorageTreeNode(dir.absolutePath, dir.name, rows.sumOf { it.sizeBytes }, true, "", children = rows)
+                }
+                val colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary,
+                    MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.outline)
+                var selected by remember(root) { mutableStateOf<StorageTreeNode?>(null) }
+                val cleaner = remember { context.packageManager.getLaunchIntentForPackage("com.krillion.cleaner") }
+                Column {
+                    StorageMap(
+                        categoryColor = { colors[(it.toIntOrNull() ?: 0) % colors.size] },
+                        thumbnail = { _, _ -> Icon(Icons.Outlined.Storage, null) },
+                        zoomIn = appString(R.string.map_zoom_in), zoomOut = appString(R.string.map_zoom_out),
+                        resetLabel = appString(R.string.map_reset), root = root, selectedPaths = setOfNotNull(selected?.path),
+                        onToggleSelect = { path -> selected = root.children.firstOrNull { it.path == path && it != selected } },
+                        onInspectNode = { selected = it },
+                    )
+                    selected?.let { entry ->
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { selected = null }, title = { Text(entry.name) },
+                            text = { Text(FilesEngine.formatSize(entry.sizeBytes)) },
+                            confirmButton = {
+                                if (cleaner != null) TextButton({
+                                    context.startActivity(android.content.Intent(cleaner).putExtra("storageFolder", entry.name))
+                                    selected = null
+                                }) { Text(appString(R.string.map_clean)) }
+                            },
+                            dismissButton = { TextButton({ selected = null }) { Text(appString(android.R.string.ok)) } },
                         )
                     }
-                }
-            }
-            item { KrillionSectionHeader(title = appString(R.string.section_analyzer)) }
-            val maxBytes = folderUsage.maxOfOrNull { it.second }?.coerceAtLeast(1L) ?: 1L
-            items(items = folderUsage.take(10), key = { it.first }) { (name, bytes) ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Text(FilesEngine.formatSize(bytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    LinearProgressIndicator(
-                        progress = { (bytes.toFloat() / maxBytes.toFloat()).coerceIn(0.02f, 1f) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
         }

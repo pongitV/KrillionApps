@@ -203,4 +203,8 @@
     <string name="viewer_truncated_warning">Showing first 2,000 rows x 100 columns for performance</string>
     <string name="viewer_slide_num">Slide %1$d</string>
     <string name="cd_storage_treemap">Storage treemap</string>
+    <string name="map_zoom_in">Zoom in</string>
+    <string name="map_zoom_out">Zoom out</string>
+    <string name="map_reset">Reset zoom and position</string>
+    <string name="map_clean">Analyze in Cleaner</string>
 </resources>

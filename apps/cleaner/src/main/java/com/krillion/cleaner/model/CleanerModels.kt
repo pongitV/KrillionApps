@@ -76,15 +76,7 @@ data class LargeFileItem(
     val category: String,
 )
 
-data class StorageTreeNode(
-    val path: String,
-    val name: String,
-    val sizeBytes: Long,
-    val isDirectory: Boolean,
-    val category: String,
-    val fileCount: Int = 1,
-    val children: List<StorageTreeNode> = emptyList(),
-)
+typealias StorageTreeNode = com.krillion.core.storage.StorageTreeNode
 
 data class CleanerScanResult(
     val corpses: List<JunkCandidate> = emptyList(),

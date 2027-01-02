@@ -20,6 +20,7 @@ class MainActivity : KrillionActivity() {
             CleanerApp(
                 appState = appState,
                 viewPrefsRepo = viewPrefsRepo,
+                requestedFolder = intent.getStringExtra("storageFolder"),
             )
         }
     }
